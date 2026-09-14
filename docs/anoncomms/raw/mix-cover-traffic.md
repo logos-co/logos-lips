@@ -6,7 +6,7 @@
 | Slug | 161 |
 | Status | raw |
 | Category | Standards Track |
-| Editor | Prem Prathi <prem@status.im> |
+| Editor | Prem Prathi <prem@status.im>, Akshaya Mani <akshaya@status.im> |
 | Contributors |  |
 
 <!-- timeline:start -->
@@ -20,18 +20,21 @@
 
 ## Abstract
 
-This document specifies the cover traffic architecture for the [libp2p Mix Protocol](mix.md).
-The architecture ensures that an observer cannot distinguish cover traffic from locally originated messages
-by observing a node's emission pattern.
-It defines how cover packets are generated and emitted,
-how the rate-limit budget is shared across cover and non-cover traffic,
-and specifies the Constant-Rate cover traffic strategy, with Poisson-Rate as a future consideration in §11.5.
+This document specifies the cover traffic architecture for the [libp2p Mix Protocol](./mix.md).
+It defines how each mix node emits cover on a Poisson clock
+and divides its rate-limit budget between origination and forwarding.
+Under this specification, every packet a mix node originates leaves on a tick of a random clock
+whose gaps do not depend on the node's traffic,
+so an observer of the node's outgoing link cannot tell
+whether it is sending its own messages, how many, or when.
+An observer who also counts the node's incoming link can still learn how many of its messages go unanswered.
 
 ## 1. Introduction
 
-The Mix Protocol provides sender anonymity through layered encryption and per-hop delays.
-However, without cover traffic,
-an adversary observing a mix node's emission rate can mount several attacks:
+The Mix Protocol provides sender anonymity through layered encryption and per-hop delays,
+and defines cover traffic as a pluggable component ([Mix Protocol Section 6.4](./mix.md#64-cover-traffic)).
+Without cover traffic,
+an adversary observing a mix node's emissions can mount several attacks:
 
 - **Traffic analysis**: by correlating emission bursts with known events,
   an adversary can link a node's activity periods to specific senders or recipients.
@@ -40,24 +43,30 @@ an adversary observing a mix node's emission rate can mount several attacks:
 - **Timing correlation**: by matching idle and active periods across mix nodes,
   an adversary can correlate ingress and egress packets.
 
-All three attacks rely on the same weakness:
-a node's emission pattern leaks information about whether it is carrying non-cover traffic.
+These attacks rely on the same weakness.
+A node's emission pattern leaks whether it is carrying non-cover traffic,
+either in how many packets it emits or in when it emits them.
 
-Cover traffic addresses this by ensuring a node's emission pattern does not depend on non-cover traffic volume,
-making it indistinguishable to an observer whether the node is sending locally originated messages or none at all.
+This specification provides a concrete instantiation of the cover traffic component,
+compatible with [Mix DoS Protection](./mix-dos-protection.md)
+and specifically with [Mix RLN DoS Protection](./mix-dos-protection-rln.md),
+that removes that weakness for the packets a node originates.
+A node emits one packet on every tick of a clock whose gaps are exponentially distributed and independent of its traffic,
+taking a message of its own when one is waiting and a loop packet when none is,
+so its originations have the same rate and distribution whatever the node is doing ([Section 8.1](#81-emission-unobservability)).
 
-The Mix Protocol defines cover traffic as a pluggable component (see [Mix Protocol §6.4](mix.md#64-cover-traffic)).
-This specification provides a concrete instantiation of that component,
-defining the cover traffic architecture, the rate-limit budget model, and two concrete scheduling strategies.
-The architecture is designed to be compatible with the DoS protection mechanism defined in [Mix DoS Protection](mix-dos-protection.md)
-and specifically with the [Mix RLN DoS Protection](mix-dos-protection-rln.md) mechanism.
+Since a loop and an answered message each bring one packet back,
+unanswered messages stay visible on the node's incoming link ([Section 8.3](#83-inbound-observability)).
+Hiding them would require cover that does not return to the originator,
+or cover that keeps the node's incoming traffic at a constant rate,
+both left to future work ([Section 10](#10-future-work)).
 
 ## 2. Terminology
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL"
 in this document are to be interpreted as described in [RFC 2119](https://datatracker.ietf.org/doc/html/rfc2119).
 
-Other terms used in this document are as defined in the [libp2p Mix Protocol](mix.md) and [Mix DoS Protection](mix-dos-protection.md).
+Other terms used in this document are as defined in the [libp2p Mix Protocol](./mix.md), [Mix DoS Protection](./mix-dos-protection.md), and [Mix Key Rotation](./mix-key-rotation.md).
 
 The following additional terms are used throughout this specification:
 
@@ -65,676 +74,467 @@ The following additional terms are used throughout this specification:
   A dummy Sphinx packet that carries no application payload
   and is indistinguishable from non-cover Sphinx packets in structure, size, and routing behavior.
 
-- **Slot**
-  A single rate-limit token within an epoch's budget of `R` tokens, as defined by the DoS protection mechanism.
-  Each outgoing packet — whether cover or non-cover — consumes exactly one slot.
+- **Loop Packet**
+  A cover packet that follows a valid mix path and returns to the originating node
+  ([Mix Protocol Section 6.4](./mix.md#64-cover-traffic)),
+  the only kind of cover packet a node emits under this specification.
 
-- **Slot Pool**
-  The collection of rate-limit slots available for a given epoch.
+- **Origination**
+  A packet a node emits on its own account,
+  namely a locally originated message, a SURB reply the node produces as an exit, or a cover packet.
+  Forwarded packets are not originations.
+
+- **Initiating-Only Node**
+  A node that sends its own messages through the mixnet but does not forward traffic,
+  typically short-lived and with a dynamic identifier.
+
+- **Path Selector**
+  The path selection component configured for the Mix Protocol instance
+  ([Mix Protocol Section 6](./mix.md#6-pluggable-components)),
+  whose strategies are being specified in [Mix Path Selection](https://github.com/logos-co/logos-lips/pull/445).
 
 - **Epoch**
-  A fixed time window of duration `P` seconds during which each mix node is permitted to emit at most `R` packets,
+  A fixed time window of duration `P` seconds during which each mix node is permitted to emit at most `R_node` packets,
   as enforced by the DoS protection mechanism.
+  Under [Mix RLN DoS Protection](./mix-dos-protection-rln.md), `P` is that specification's `period`.
 
-## 3. Design Principles
+- **Slot**
+  A single rate-limit token within an epoch's budget of `R_node` tokens, as defined by the DoS protection mechanism.
+  Each outgoing packet, whether cover or non-cover, consumes exactly one slot.
 
-The cover traffic architecture is guided by the following principles:
+- **`R_base`**
+  The minimum per-epoch budget every node is guaranteed, exposed by the DoS protection mechanism for the deployment.
+  `R_node ≥ R_base` for every node.
 
-- **Sender unobservability**: A node's emission pattern must not depend on non-cover traffic volume,
-  making it indistinguishable to an observer whether the node is carrying non-cover traffic or not.
-- **Indistinguishability**: Cover packets are structurally identical to non-cover Sphinx packets in size and routing behavior,
-  preventing packet-level classification. ([Mix Protocol §6.4](mix.md#64-cover-traffic))
-- **Self-exit**: Cover packets SHOULD use loop paths where the originating node is also the exit node.
-  This ensures the dummy payload is never decrypted by an external party,
-  eliminating the risk of cover classification at the exit.
-- **DoS protection compliance**: All cover traffic operates within the rate-limit budget `R` enforced per epoch.
-  Proofs are epoch-bound and unused slots are discarded at epoch boundaries. ([Mix DoS Protection](mix-dos-protection.md))
-- **Slot integrity**: Each rate-limit slot is consumed at most once on the wire per epoch.
-  When a non-cover claim reclaims a slot held by a queued cover packet,
-  that packet's pre-computed proof is discarded before the slot is reused.
-- **Mix node only**: Cover traffic is generated only for mix nodes that act as intermediate nodes forwarding mix traffic
-  and participate continuously in the network.
-  Initiating-only nodes are mostly short-lived with dynamic identifiers and do not forward traffic,
-  making cover traffic neither practical nor beneficial for them.
-- **Pre-computation**: As an optimization, cover packets and their proofs MAY be generated during epoch `N-1`,
-  so they are ready to emit at the start of epoch `N` without any cryptographic work at emission time.
+- **Origination Clock**
+  A per-node timer whose gaps between firings are sampled independently from an exponential distribution
+  with the deployment-wide mean `μ_tick` seconds ([Section 5.1](#51-origination-clock)).
+  Each firing of the clock is a **tick**, and a tick that emits nothing is **silent**.
+  The number of ticks in one epoch is a Poisson random variable with mean `P / μ_tick`.
 
-## Overview
+- **Loop Supply**
+  The loop packets a node has built and holds ready for ticks.
 
-A mix node plays multiple roles at once: it sends its own messages, relays messages for other nodes, and ideally hides which of these it is doing.
-Without protection, an observer watching the node's outgoing packets can tell when it is active, how busy it is, and when it is idle —
-enough to link users to their messages through traffic patterns.
+- **Origination Queue**
+  The node's first-in, first-out queue of built locally originated messages and SURB replies waiting for a tick.
 
-Cover traffic addresses this by emitting additional dummy packets that look identical to real mix traffic from the outside.
-An observer still sees packets leaving the node,
-but can no longer tell from the pattern alone whether those packets are real or dummy.
+- **Origination Share** and **Forwarding Share**
+  The two parts into which an epoch's `R_node` slots are divided ([Section 3](#3-rate-limit-budget-model)).
+  Ticks claim the origination share, and forwarded packets claim the forwarding share.
 
-The node operates under a rate limit that bounds total packets emitted per epoch ([§4](#4-rate-limit-budget-model)).
-Every packet — cover, locally originated, or forwarded — consumes one slot from this shared budget.
-Forwarding typically takes a large share of the budget because each originated packet traverses multiple hops,
-so the maximum cover rate is naturally bounded below the total.
+- **Silent-Epoch Tolerance `ε_silent`**
+  An upper bound, chosen by the deployment,
+  on the probability that a node's per-epoch tick count exceeds its origination share,
+  leaving the ticks beyond the share silent.
 
-Cover is emitted at a steady configurable rate, up to this bound ([§7.1](#71-constant-rate-cover-traffic)).
-A `cover_rate_fraction` parameter scales cover down from the maximum,
-leaving headroom in the budget for spikes in real traffic.
-Real traffic (locally originated and forwarded) claims slots from the same pool as it arrives;
-cover yields whatever slots remain.
+## 3. Rate Limit Budget Model
 
-Cover packets follow round-trip paths — the sender is also the final destination,
-so the dummy payload is never decrypted by another party ([§5.1](#51-cover-packet-transmission)).
-For efficiency, cover packets and their rate-limit proofs MAY be pre-built during the previous epoch ([§6.1](#61-at-epoch-boundary))
-and revalidated at send time in case the underlying state has changed ([§6.5](#65-pre-computed-proof-validation-at-send-time)).
-
-Each epoch begins by discarding previous state and initializing a fresh slot budget,
-loading any pre-built cover packets prepared during the prior epoch.
-Throughout the epoch, cover, locally originated, and forwarded packets independently claim slots.
-Near the midpoint, the node starts pre-computing cover packets for the next epoch.
-At epoch end, unused slots are discarded and the cycle repeats.
-
-The specification focuses on the Constant-Rate strategy.
-An alternative Poisson-Rate strategy, where cover emission times are randomized, is kept for future consideration in [§11.5](#115-poisson-rate-cover-traffic).
-
-## 4. Rate Limit Budget Model
-
-Each mix node receives a budget of `R` slots per epoch from the DoS protection mechanism.
-Cover emission, locally originated message sending, and packet forwarding all draw from the same pool.
-Since each originated packet traverses `L` forwarding hops — where `L` is the mix path length
-as defined in [Mix Protocol §6](mix.md#6-pluggable-components) —
-forwarding traffic naturally consumes a significant portion of the budget.
-
-If every node originates at rate `C` packets per epoch (cover plus locally originated combined),
-each node forwards approximately `C * L` packets per epoch.
-Since origination and forwarding share the same budget `R`:
+Each mix node receives a budget of `R_node` slots per epoch from the DoS protection mechanism
+(_e.g.,_ its registered rate limit in [Mix RLN DoS Protection](./mix-dos-protection-rln.md)),
+from which origination and forwarding both draw.
+Each originated packet traverses a path of `L` mix nodes ([Mix Protocol Section 8.5.1](./mix.md#851-inputs)).
+If every node originates `C` packets per epoch,
+each node forwards `C * (L − 1)` on average,
+since the exit verifies the proof it receives without generating a new one
+([Mix DoS Protection Section 4.2.1](./mix-dos-protection.md#421-details) Step 5):
 
 ```text
-C + C * L ≤ R
-C ≤ R / (1 + L)
+C + C * (L − 1) ≤ R_node
+C ≤ R_node / L
 ```
 
-`R / (1 + L)` is therefore the **upper bound on total origination**,
-not a target for cover emission alone.
-Cover rate does not need to be explicitly reduced by a node's locally originated rate,
-because the slot pool is self-balancing (see below).
+`R_node / L` is therefore the most each node can originate when every node originates at the same rate.
 
-This means the actual cover traffic emitted by a node is always less than `R` and depends on:
+The tick mean is a deployment-wide constant ([Section 7](#7-parameters)),
+so the origination share is the same for every node and has to fit within `R_base`.
+It is `floor(R_base / L)` slots,
+with `L` taken as the longest path length the deployment's senders use.
+A node's per-epoch tick count can exceed any fixed share,
+so a deployment MUST bound how often that happens:
 
-- **Path length `L`**: longer paths consume more forwarding slots, leaving fewer for cover.
-  For `L=3`, approximately 25% of slots are available for cover and locally originated message sending.
-- **Network size `N` and forwarding variance**: with random path selection, forwarding load is not uniform.
-  Some nodes receive more forwarding traffic than the equilibrium average, leaving even fewer slots for cover.
-  The actual cover output per node therefore varies with network conditions.
+```text
+Pr[ Poisson(P / μ_tick) > floor(R_base / L) ] ≤ ε_silent
+```
 
-The slot pool is self-balancing — no explicit origination rate constraint is needed.
-Heavier forwarding load automatically leaves fewer slots for cover; lighter load leaves more.
+A deployment that finds no useful tick rate within the bound MUST raise `R_base` rather than `ε_silent`.
 
-**Note on DoS protection architecture:**
-The self-balancing pool model assumes per-hop generated proofs
-([Mix DoS Protection §4.2](mix-dos-protection.md#42-per-hop-generated-proofs)),
-where forwarding consumes slots from the node's own `R` budget.
-With sender-generated proofs ([Mix DoS Protection §4.1](mix-dos-protection.md#41-sender-generated-proofs)),
-forwarding nodes only verify proofs and do not consume their own `R`,
-but cover emission must still account for forwarding load to maintain constant total output.
-The budget model and slot pool semantics for sender-generated proofs require separate analysis
-and are deferred to [§11.4](#114-budget-model-for-sender-generated-proofs).
+The forwarding share is the remainder, `R_node − floor(R_base / L)` slots.
+Forwarding load is not uniform under random path selection,
+so a node drawing more than the average load `C * (L − 1)` can exhaust its share
+while the network as a whole is within budget.
+Initiating-only nodes add to the forwarding load without running a clock ([Section 6](#6-initiating-only-node-considerations)),
+and a deployment accounts for their load through its choice of `R_node` and `R_base`.
 
-## 5. Integration with the Mix Protocol
+This budget model assumes per-hop generated proofs
+([Mix DoS Protection Section 4.2](./mix-dos-protection.md#42-per-hop-generated-proofs)),
+where forwarding consumes slots from the node's own budget.
+Sender-generated proofs ([Mix DoS Protection Section 4.1](./mix-dos-protection.md#41-sender-generated-proofs)) are out of scope.
 
-The cover traffic mechanism integrates with the Mix Protocol at four points in packet processing.
+## 4. Integration with the Mix Protocol
 
-Cover packets are identified by the reserved protocol codec `"/mix/cover/1.0.0"`.
-This codec is used as the origin protocol codec during Sphinx packet construction
-and is checked during exit processing to distinguish cover packets from application traffic.
+The cover traffic mechanism integrates with the Mix Protocol at four points.
+Cover packets are identified by the reserved protocol codec `"/mix/cover/1.0.0"`,
+used as the origin protocol codec during Sphinx packet construction
+and checked during exit processing to distinguish cover packets from application traffic.
 
-All mix nodes in a deployment SHOULD use the same strategy type and parameters
-to ensure uniform emission patterns across the anonymity set.
-The configured path length `L` for cover packets
-MUST match the path length used for locally originated messages
-as defined in [Mix Protocol §6](mix.md#6-pluggable-components).
+### 4.1 Cover Packet Construction
 
-### 5.1 Cover Packet Transmission
-
-**Trigger:** The configured strategy schedules a cover emission.
-
-**[During Sphinx packet construction](mix.md#85-packet-construction):**
-The mechanism constructs a cover Sphinx packet
-following the same construction procedure as a locally originated message,
+**[During Sphinx packet construction](./mix.md#85-packet-construction):**
+A loop packet follows the construction procedure of a locally originated message,
 with the following differences:
 
-- The mix path is a loop path — the final hop routes the packet back to the originating node.
-- The origin protocol codec MUST be set to the cover traffic codec defined in [§5](#5-integration-with-the-mix-protocol).
-  This codec is recognized by the Mix Protocol during exit processing
-  to identify returning cover packets (see [§5.4](#54-cover-packet-reception)).
+- The mix path returns to the originating node.
+  A node MUST request it from the path selector under the same constraints as a locally originated message,
+  including the path length `L` ([Mix Protocol Section 8.5.1](./mix.md#851-inputs)),
+  so that a loop costs the network what a real message costs.
+  The request identifies the path as cover,
+  under an identifier the path selection specification defines.
+- The origin protocol codec MUST be set to the cover traffic codec ([Section 4](#4-integration-with-the-mix-protocol)).
 - The application message content SHOULD be filled with cryptographically random bytes.
-  Random payloads provide defense-in-depth against partial path compromise
-  and ensure that cover packets remain indistinguishable from non-cover traffic
-  if the design evolves to support non-loop cover paths in the future.
-- If pre-computation is enabled, the pre-built cover packet is used directly without re-construction.
 
-**Wire format:**
-Cover packets use the exact Sphinx packet format defined in [Mix Protocol §8](mix.md#8-sphinx-packet-format).
-No additional fields or framing are introduced.
+Cover packets use the Sphinx packet format of [Mix Protocol Section 8](./mix.md#8-sphinx-packet-format) unchanged.
 A cover packet on the wire is indistinguishable from a non-cover traffic packet,
 ensuring that intermediary nodes and external observers cannot classify packets as cover or non-cover.
 
-The cover packet is then transmitted to the first hop following the standard Mix Protocol transmission procedure.
+A node builds loop packets ahead of their ticks
+and keeps its loop supply stocked ([Section 9.1](#91-loop-supply-sizing)),
+so that a tick normally does no Sphinx construction.
+When a tick takes a loop packet, the node transmits it on that tick
+in place of the pre-send delay of [Mix Protocol Section 8.5.2](./mix.md#852-construction-steps) Step 3.f,
+since the clock already randomizes when the packet leaves.
 
-### 5.2 Non-Cover Slot Claim
+### 4.2 Slot Claims
 
-**Procedure:** `ClaimSlot() -> success`
+**Procedure:** `ClaimSlot(kind) -> success`, where `kind ∈ { TICK, FORWARD }`
 
-**Trigger:** The Mix Protocol needs to send a message or forward a packet and requires a slot from the budget.
+Slot claim operations MUST be atomic.
+A node MUST keep count of each kind of claim for the current epoch
+and check each claim against the share of its own kind ([Section 3](#3-rate-limit-budget-model)):
 
-The mechanism atomically claims a slot from the pool using the following procedure:
+1. If the epoch's `TICK` count is below the origination share, a `TICK` claim succeeds and increments that count.
+   Otherwise the claim fails and the tick is silent.
+2. If the epoch's `FORWARD` count is below the forwarding share, a `FORWARD` claim succeeds and increments that count.
+   Otherwise the claim fails and the packet is dropped.
 
-1. If `slots_remaining == 0`, the claim fails.
-2. If `slots_remaining == len(cover_queue)`, the only way to free a slot is to reclaim one held by a queued cover packet:
-   dequeue the head of `cover_queue` and discard it. Its pre-computed proof MUST NOT be sent on the wire.
-3. Decrement `slots_remaining` and return success.
+Both shares are fixed for an epoch,
+so origination share left unused is never lent to forwarding ([Section 8.2](#82-separate-forwarding-share)).
 
-Free (unreserved) slots are taken first;
-a queued cover packet is reclaimed only when no free slots remain
-(_i.e._, when every remaining slot is committed to either non-cover claims already on the wire or pre-built cover in the queue).
-
-On success, the caller then generates a DoS protection proof
-via `GenerateProof(binding_data)` ([Mix DoS Protection §8.2.1](mix-dos-protection.md#821-proof-generation)),
+On a successful claim, the node generates the proof
+via `GenerateProof(binding_data)` ([Mix DoS Protection Section 8.2.1](./mix-dos-protection.md#821-proof-generation)),
 where `binding_data` is the packet-specific data as defined by the DoS protection mechanism.
+The mechanism manages its own state, including the epoch.
+[Stake-Weighted Mix RLN DoS Protection](./mix-dos-protection-rln-stake-weighted.md#43-packet-sending-and-verification), for example,
+itself selects an unused message index for each proof in an epoch.
+If the mechanism generates no proof,
+the claim ends with a silent tick or a dropped packet.
+However, the count of the claim's kind is not decremented,
+since the mechanism may have consumed the slot before failing.
 
-If the claim fails, the packet SHOULD be handled as follows to avoid hitting DoS protection limits:
-
-- **Locally originated messages**: queued for the next epoch.
-- **Forwarded packets**: dropped.
-
-### 5.3 Epoch Boundary
+### 4.3 Epoch Boundary
 
 **Procedure:** `ResetEpoch(epoch) -> void`
 
-**Trigger:** The DoS protection mechanism signals the start of a new epoch
-via `OnEpochChange` ([Mix DoS Protection §8.2.3](mix-dos-protection.md#823-epoch-change-notification)).
+**Trigger:** The DoS protection mechanism signals a new epoch
+via `OnEpochChange` ([Mix DoS Protection Section 8.2.3](./mix-dos-protection.md#823-epoch-change-notification)).
 The Mix Protocol MUST call `ResetEpoch` before processing any packets in the new epoch.
 
-The mechanism refreshes the slot pool for the new epoch:
-all remaining slots from the previous epoch are discarded,
-and a new pool of `R` slots is initialized.
-If pre-computation is enabled, the pre-built cover packets prepared during the previous epoch
-are loaded into the new pool.
+`ResetEpoch` sets both claim counts to zero.
+The origination clock, the loop supply, and the origination queue are not bound to an epoch and are not reset.
+A packet emitted near an epoch's end can reach later hops in a subsequent epoch;
+the DoS protection mechanism is responsible for accepting proofs within a configurable epoch window
+(_e.g.,_ `max_epoch_gap` in [Mix RLN DoS Protection](./mix-dos-protection-rln.md)).
 
-Cover packets emitted near epoch end may arrive at later hops in a subsequent epoch.
-The DoS protection mechanism is responsible for accepting proofs within a configurable epoch window
-(_e.g.,_ the `max_epoch_gap` parameter in [Mix RLN DoS Protection](mix-dos-protection-rln.md)).
+### 4.4 Cover Packet Reception
 
-A cover packet whose pre-send delay ([§6.2](#62-cover-emission)) is still elapsing at the boundary
-is discarded rather than transmitted:
-its slot was claimed from the previous epoch's pool,
-so transmitting it in the new epoch would exceed the fresh budget by one packet.
+**Trigger:** The Mix Protocol completes [exit processing](./mix.md#864-exit-processing) on a received Sphinx packet
+and extracts the origin protocol codec.
 
-### 5.4 Cover Packet Reception
+If the codec matches the cover traffic codec,
+the Mix Protocol MUST handle the packet internally without handing off to the Mix Exit Layer,
+and SHOULD silently discard it.
+[Mix Protocol Section 8.6.4](./mix.md#864-exit-processing) Step 4 performs this check.
+Since the exit of a loop is its originator,
+no other party sees the cover traffic codec.
 
-**Trigger:** The Mix Protocol completes [exit processing](mix.md#864-exit-processing) on a received Sphinx packet
-and extracts the origin protocol codec from the decrypted payload.
+## 5. Node Responsibilities
 
-If the codec matches the cover traffic codec (see [§5](#5-integration-with-the-mix-protocol)),
-the Mix Protocol MUST handle the packet internally without handing off to the Mix Exit Layer.
-The packet SHOULD be silently discarded.
-Implementations MAY use this reception event for diagnostics such as path health monitoring
-(see [§11.2](#112-path-health-monitoring)).
+### 5.1 Origination Clock
 
-This is handled by the cover traffic codec check
-in [Mix Protocol §8.6.4](mix.md#864-exit-processing) step 4,
-which intercepts cover packets before handing off to the Mix Exit Layer.
+Every mix node that forwards traffic MUST run the origination clock
+and MUST NOT transmit an origination except on one of its ticks.
 
-Since cover packets use loop paths (see the self-exit principle in [§3](#3-design-principles)),
-the exit node is always the originating node itself.
-The cover traffic codec is therefore never visible to any external party.
-If a cover packet were routed to a different exit node,
-that node would detect the cover traffic codec during exit processing
-and classify the packet as cover traffic.
-Although the Sphinx construction prevents the exit from identifying the sender,
-a malicious exit could accumulate cover-to-non-cover traffic ratios over time,
-leaking information about network-wide cover strategy and volume.
+**Algorithm: Origination Clock**
 
-### 5.5 Data Structures
-
-```text
-PrebuiltCoverPacket {
-  slot_id:        bytes                 // Slot identifier within the epoch
-  packet:         bytes                 // Pre-built wire-format packet (Sphinx packet + DoS protection proof), ready to transmit
-  path:           []bytes               // Ordered list of mix node identifiers on the cover path
-  created_at:     uint64                // Unix timestamp (seconds) when this packet was constructed
-}
-```
-
-```text
-SlotPool {
-  epoch:              uint64                 // The epoch this pool belongs to
-  cover_queue:        []PrebuiltCoverPacket  // Pre-built cover packets, dequeued on emission or reclaimed by non-cover claims
-  slots_remaining:    uint32                 // Slots still spendable in this epoch (R minus what's already on the wire);
-                                             // invariant: slots_remaining >= len(cover_queue)
-}
-```
-
-```text
-CoverTrafficConfig {
-  strategy_type:  enum { CONSTANT_RATE, POISSON, NONE }
-  cover_rate_fraction:  float64    // f ∈ (0.0, 1.0], scales cover rate relative to the maximum safe rate (see §7); RECOMMENDED default 0.7
-  // Strategy-specific parameters (see §7):
-  // For CONSTANT_RATE: emission_rate (float64, packets per second)
-  // For POISSON:       lambda_cover (float64, packets per second)
-}
-```
-
-## 6. Node Responsibilities
-
-This section defines what each mix node MUST do at each integration point.
-
-The slot pool ([`SlotPool`](#55-data-structures)) is a token bucket of `R` slots per epoch.
-Each outgoing packet — cover or non-cover — atomically claims one slot.
-Slot claim operations MUST be atomic.
-
-### 6.1 At Epoch Boundary
-
-When the DoS protection mechanism signals the start of a new epoch,
-the Mix Protocol instance MUST invoke `ResetEpoch` ([§5.3](#53-epoch-boundary)) on the cover traffic mechanism
-to discard previous epoch state and initialize a new slot pool.
-
-**If pre-computation is enabled (RECOMMENDED):**
-The cover traffic mechanism pre-builds cover packets during epoch `N-1` for use in epoch `N`.
-For each slot to be pre-computed (at most `R`; see [§9.1](#91-pre-computation-scheduling) for sizing guidance),
-construct a cover Sphinx packet following the procedure in [§5.1](#51-cover-packet-transmission)
-and generate a DoS protection proof for the **next** epoch
-via `GenerateProof(binding_data)` ([Mix DoS Protection §8.2.1](mix-dos-protection.md#821-proof-generation)).
-Store the result as a [`PrebuiltCoverPacket`](#55-data-structures).
-Slots without a pre-built packet will require on-demand generation if selected for cover emission.
-Pre-computed proofs are bound to a specific epoch and MUST NOT be reused in subsequent epochs.
-
-**Proof validity over time:**
-Pre-computed proofs may be invalidated within their target epoch, not just across epochs.
-For example, in [Mix RLN DoS Protection](mix-dos-protection-rln.md),
-accumulating membership updates can push the root used at generation time
-out of the current `acceptable_root_window_size` before the epoch ends.
-Implementations MUST therefore validate pre-computed proofs at send time
-(see [§6.5](#65-pre-computed-proof-validation-at-send-time)).
-
-**Fallback caveat:**
-On-demand generation when pre-computation falls behind adds load-dependent delay
-on top of the sampled pre-send delay ([§6.2](#62-cover-emission)),
-skewing emission timing in a way that correlates with pre-computation load
-and weakens timing unobservability.
-Implementations SHOULD size the pre-computation pipeline ([§9.1](#91-pre-computation-scheduling))
-to avoid the fallback path in steady state.
-
-### 6.2 Cover Emission
-
-The cover emission loop runs continuously as a background process.
-Emission timing is governed by the configured strategy ([`CoverTrafficConfig`](#55-data-structures)).
-
-Cover emission consumes from `cover_queue`.
-Slots are deducted from `slots_remaining` at claim time, not at wire transmission:
-forwarded packets within their mixing delay (see [§6.4](#64-packet-forwarding))
-have already been deducted, so their slots are unavailable to any later claim.
-
-**Algorithm: Cover Emission**
-
-> The following steps repeat continuously throughout each epoch:
+> The following steps repeat continuously, across epoch boundaries:
 >
-> 1. Wait for the next emission event as determined by the configured strategy.
->    Emission events occur at fixed times independent of when previous transmissions completed;
->    the pre-send delay of step 2.b MUST NOT shift subsequent emission events.
-> 2. If the strategy schedules an emission **and** `cover_queue` is non-empty:
->    - a. Dequeue the head of `cover_queue` and decrement `slots_remaining`.
->    - b. Sample a pre-send delay from the same distribution used for locally originated sends
->      ([mix.md §8.5.2](mix.md#852-construction-steps) Step 3.f)
->      and schedule steps 2.c–2.e to run once it elapses, without blocking step 1.
->      Otherwise, a delay longer than the emission interval would compress the gap
->      between consecutive transmits to the delay itself — a cover timing signature.
->    - c. If the epoch changed while the delay elapsed, discard the packet:
->      its slot was claimed from a pool that has since been discarded ([§5.3](#53-epoch-boundary)),
->      and transmitting would exceed the new epoch's budget by one packet.
->    - d. Validate the proof per [§6.5](#65-pre-computed-proof-validation-at-send-time).
->      Validation happens after the delay so the staleness window between validation and transmission stays minimal.
->    - e. Transmit the `packet` field of [`PrebuiltCoverPacket`](#55-data-structures) to the first hop
->      (other fields are internal and MUST NOT be sent).
-> 3. If `cover_queue` is empty for the remainder of the epoch
->    (because pre-built packets were exhausted by emission or reclaimed under heavy non-cover load),
->    cover emission is suppressed until the next epoch boundary.
+> 1. Sample a gap `g` from an exponential distribution with mean `μ_tick`,
+>    independently of every previous gap and of whether any origination is waiting.
+>    Wait `g` seconds for the tick.
+> 2. Claim a slot for the tick with `ClaimSlot(TICK)` ([Section 4.2](#42-slot-claims)).
+>    If the claim fails, the tick is silent and the clock returns to step 1.
+> 3. Choose the tick's packet,
+>    skipping any that [Mix Key Rotation Section 5](./mix-key-rotation.md#5-initiating-node-behavior) requires the node to rebuild:
+>    - a. Take the first locally originated message or SURB reply in the origination queue that is not skipped
+>      ([Section 5.2](#52-locally-originated-messages-and-surb-replies)).
+>    - b. If there is none, take a held loop packet.
+>      If the loop supply holds none, build one on demand ([Section 4.1](#41-cover-packet-construction)).
+>      If the build fails, the tick is silent and the clock returns to step 1.
+> 4. Generate the proof for the tick's packet ([Section 4.2](#42-slot-claims)) and attach it.
+>    If no proof is generated, the tick is silent and the clock returns to step 1.
+>    A loop packet the tick took is discarded,
+>    and a message or reply it took fails, since the Mix Protocol provides no retry ([Mix Protocol Section 9.4.2](./mix.md#942-no-built-in-retry-or-acknowledgment)).
+> 5. Transmit the packet to its first hop.
+
+The node generates each tick's proof at the tick (step 4),
+so that every tick does the same proving work whatever it carries.
+A proof generated when its packet is built can go stale while the packet waits.
+Refreshing it after an epoch change spends a second slot.
+Other changes to mechanism state are not visible to the Mix Protocol ([Mix DoS Protection Section 8.2.1](./mix-dos-protection.md#821-proof-generation)),
+so the node cannot refresh a proof they make stale, and the first hop silently discards the packet.
+Either would make what a tick spends or delivers depend on how long packets wait,
+and so on the node's real traffic.
+Rebuilding a packet at the tick would likewise make the tick's work depend on how long it waited,
+so step 3 skips such a packet and the node rebuilds it outside the tick.
+
+A node spending its whole budget on ticks and forwarding proves `R_node` times in an epoch.
+If that takes longer than the epoch,
+the node falls further behind its ticks with every epoch.
+A node MUST therefore keep its `R_node` below `P` divided by its mean proving time,
+and a deployment MUST keep `R_base` below `P` divided by the mean proving time of the slowest node it admits.
+Since these bounds use the mean proving time
+and the gaps between ticks are random,
+a tick can still fire while an earlier proof is being generated.
+A node MUST prove such ticks in the order they fire
+and MUST NOT drop or merge them,
+so that each tick still carries its own packet.
+The packets of such ticks leave late, delayed by the earlier proofs.
+
+### 5.2 Locally Originated Messages and SURB Replies
+
+**[During Sphinx packet construction](./mix.md#85-packet-construction):**
+A node builds a locally originated message and a SURB reply ([Mix Protocol Section 8.7.3](./mix.md#873-using-a-surb)) when they are produced
+and places the built packets in its origination queue,
+so that no tick constructs one.
+The node rejects a message or reply whose construction fails.
+Ticks then take, prove, and transmit the queued packets in order ([Section 5.1](#51-origination-clock) steps 3 to 5).
+A packet rebuilt while it waits keeps its place in the queue.
 
 **Pre-send delay:**
-Locally originated packets and SURB replies apply a sampled pre-send delay before their first-hop write
-([mix.md §8.5.2](mix.md#852-construction-steps) Step 3.f).
-Cover transmissions MUST apply the same delay, sampled from the same distribution:
-a packet class that departs exactly on the strategy schedule while every other class jitters
-would be identifiable by the absence of jitter alone.
-This blurs individual emissions off the strategy grid,
-restoring the separability baseline from before non-cover traffic jittered;
-it does not provide timing unobservability
-([§10.4](#104-timing-separability-of-cover-and-non-cover-packets)).
+Since the clock is memoryless,
+a packet enqueued into an empty queue waits an exponentially distributed time with mean `μ_tick` for its tick,
+and behind a backlog also waits for the ticks its predecessors take.
+This wait takes the place of the delay of [Mix Protocol Section 8.5.2](./mix.md#852-construction-steps) Step 3.f
+and, for replies, of [Mix Protocol Section 8.7.3](./mix.md#873-using-a-surb) Step 3.
+The end-to-end delay estimate of [Mix Protocol Section 9.4.2](./mix.md#942-no-built-in-retry-or-acknowledgment) therefore uses this wait
+for the pre-send delays of both the request and its reply.
+A node's reply timeouts for messages it initiates SHOULD allow for the longer waits behind a backlog.
 
-### 6.3 Locally Originated Message Sending
+**Real traffic rate:**
+If real originations arrive faster than ticks fire,
+the queue and latency grow.
+A node that cannot queue a submission or a reply rejects it;
+a rejected reply leaves the node that initiated the request to time out.
+Applications SHOULD keep their sustained real rate below `1 / μ_tick` packets per second.
+A node's real rate also includes the replies it sends as an exit, at most two for each request it serves
+([Mix Protocol Section 8.5.1](./mix.md#851-inputs)).
 
-**[During Sphinx packet construction](mix.md#85-packet-construction):**
-When the Mix Entry Layer submits a locally originated message for mixification,
-the Mix Protocol instance MUST first call `ClaimSlot()` ([§5.2](#52-non-cover-slot-claim)).
-If no slot can be claimed, the message is queued for the next epoch.
-Otherwise, the Mix Protocol instance proceeds with
-[Sphinx packet construction](mix.md#85-packet-construction).
+### 5.3 Packet Forwarding
 
-### 6.4 Packet Forwarding
-
-**[During Sphinx packet handling](mix.md#86-sphinx-packet-handling):**
+**[During Sphinx packet handling](./mix.md#86-sphinx-packet-handling):**
 When the Mix Protocol instance acts as an intermediary and receives a Sphinx packet to forward,
-it MUST first call `ClaimSlot()` ([§5.2](#52-non-cover-slot-claim)) before applying the mixing delay.
-This ensures no two forwarded packets consume the same slot regardless of how their mixing delays overlap.
-If no slot can be claimed, the packet is dropped.
-Otherwise, the Mix Protocol instance proceeds with
-[intermediary processing](mix.md#863-intermediary-processing).
+it MUST call `ClaimSlot(FORWARD)` ([Section 4.2](#42-slot-claims)).
+On a successful claim, it proceeds with [intermediary processing](./mix.md#863-intermediary-processing),
+generating the forwarding proof and applying the mixing delay independently of the origination clock.
 
-**Slot consumption:**
-The slot is consumed on successful `ClaimSlot()`, not on transmission (see [§6.2](#62-cover-emission)).
+## 6. Initiating-Only Node Considerations
 
-**Send timing:**
-The packet is dispatched when its mixing delay elapses,
-independently of the cover emission schedule.
+Initiating-only nodes SHOULD NOT generate cover traffic,
+as a briefly connected node has little sustained emission pattern to protect or contribute,
+and its cover would add to the forwarding load of the mix nodes that carry it ([Section 3](#3-rate-limit-budget-model)).
+An adversary on the link to the first hop, or a malicious first hop itself,
+can observe the volume and timing of such a node's traffic directly,
+since no cover or forwarded packets are blended with its originated traffic.
 
-### 6.5 Pre-Computed Proof Validation at Send Time
+## 7. Parameters
 
-Before transmitting a pre-built cover packet,
-the mechanism MUST validate the carried DoS protection proof against the current state
-(see [§6.1](#61-at-epoch-boundary) for rationale).
-For [Mix RLN DoS Protection](mix-dos-protection-rln.md),
-this means verifying the `merkle_root` bound into the proof
-is still within the node's `acceptable_root_window_size`.
+This specification has two parameters,
+with the following recommended values:
 
-If validation fails, implementations MUST either:
+| Parameter | Recommended | Rationale |
+|---|---|---|
+| `μ_tick` | 0.48 seconds for the deployment parameters assumed below | Tick mean, chosen so that the mean tick count `P / μ_tick` meets the `ε_silent` bound of [Section 3](#3-rate-limit-budget-model). A longer mean spaces ticks further apart, so a node sends less cover, and proofs are more likely to finish before the next tick ([Section 5.1](#51-origination-clock)). However, it lowers the rate at which a node can originate messages and lengthens the wait for a tick. |
+| `ε_silent` | `0.01` | Silent-epoch tolerance. A smaller value leaves fewer epochs that use up their origination share, at the cost of a lower origination rate. |
 
-- **Regenerate** the proof against the current anchor, keeping the Sphinx packet body unchanged; or
-- **Skip** the emission if regeneration is infeasible.
+A deployment MUST use one `μ_tick` for every node,
+independent of each node's `R_node` ([Section 8.5](#85-uniformity-of-the-origination-clock)).
+The intermediary nodes' mixing delay mean ([Mix Protocol Section 6.2](./mix.md#62-delay-strategy)) is a separate deployment-wide constant
+and need not equal `μ_tick`.
 
-A pre-built packet with a stale proof MUST NOT be sent.
-When regenerating, implementations MAY reuse the message identifier bound to the cover packet
-where the DoS protection mechanism permits (see [Mix RLN DoS Protection](mix-dos-protection-rln.md)).
+The recommended `μ_tick` assumes the following deployment parameters,
+which this specification does not set:
 
-## 7. Recommended Strategy
+| Parameter | Assumed | Rationale |
+|---|---|---|
+| `P` | 10 seconds | The epoch duration. A shorter epoch shortens a run of silent ticks, at the cost of a larger fraction of the share held as margin. |
+| `R_base` | 100 packets | The minimum per-epoch budget every node is guaranteed, which sets the origination share `floor(R_base / L)` ([Section 3](#3-rate-limit-budget-model)). |
+| `L` | 3 | The mix path length, the shortest the Mix Protocol permits, assumed for every sender, so it is also the longest in use. |
 
-This section defines the Constant-Rate cover emission strategy, which is the normative strategy for this specification.
-An alternative Poisson-Rate strategy is documented as a future consideration in [§11.5](#115-poisson-rate-cover-traffic).
-Cover emission operates over the `R`-slot pool and produces irregular total output
-because forwarding traffic claims slots at unpredictable times.
-Cover is emitted at up to `R / (1 + L)` packets per epoch —
-a maximum, not a target;
-the self-balancing pool ([§4](#4-rate-limit-budget-model))
-accommodates locally originated messages without explicit adjustment.
+With these values the origination share is `floor(100 / 3) = 33` slots.
+The largest whole-number mean tick count `P / μ_tick` satisfying the bound is 21,
+since `Pr[Poisson(21) > 33] = 0.006` while `Pr[Poisson(22) > 33] = 0.011`,
+leaving 12 of the 33 slots as margin for the clock's own variance.
+`μ_tick` is therefore `10 / 21`, about 0.48 seconds.
+A node then originates `1 / μ_tick`, about 2.1 packets per second.
+For a node whose `R_node` is also 100,
+the forwarding share is `R_node − floor(R_base / L) = 100 − 33 = 67` slots,
+against an average forwarding load of `(P / μ_tick) × (L − 1) = 21 × 2 = 42` packets ([Section 3](#3-rate-limit-budget-model)).
+Such a node proves its ticks and its forwards together, `(P / μ_tick) × L = 21 × 3 = 63` times in a typical epoch,
+and at most `R_node = 100` times,
+so the bounds of [Section 5.1](#51-origination-clock) hold if every node's mean proving time is below `P / R_node = 10 / 100` seconds, or 100 ms.
+A deployment with a different `P`, `R_base`, or `L` recomputes `μ_tick` from the same bound.
 
-**Cover rate fraction `f`:**
-The strategy takes a configurable `cover_rate_fraction` `f ∈ (0.0, 1.0]` ([§5.5](#55-data-structures))
-that scales the configured cover rate relative to the maximum safe rate `R / ((1 + L) × P)`.
-A value of `f = 1.0` emits cover at the maximum; lower values reduce cover output
-and leave more headroom in the slot budget for locally originated messages and forwarded traffic.
-The RECOMMENDED default is `f = 0.7`,
-which reserves roughly 30% of the per-node slot budget as headroom against forwarding variance.
-All mix nodes in a deployment SHOULD use the same `f` to preserve a uniform anonymity set across the network.
+## 8. Security and Privacy Considerations
 
-### 7.1 Constant-Rate Cover Traffic
+### 8.1 Emission Unobservability
 
-The cover traffic mechanism emits cover packets at a fixed interval of `1 / emission_rate` seconds,
-where `emission_rate = f × R / ((1 + L) × P)` packets per second.
-`f` is the configured `cover_rate_fraction` ([§5.5](#55-data-structures)),
-and `R / ((1 + L) × P)` is the maximum safe cover rate (achieved at `f = 1.0`).
-Non-cover traffic claims slots via `ClaimSlot()` ([§5.2](#52-non-cover-slot-claim)) as it arrives,
-making total output inherently irregular even though the cover emission rate is constant.
+Since every gap is independent of the node's traffic
+and a tick takes a loop packet when nothing real is waiting,
+the node's originations follow its ticks, a Poisson process of rate `1 / μ_tick`,
+whether the node is idle, at capacity, or in between,
+even against an observer who tells originations from forwarded packets perfectly.
+A tick silenced by a failed claim or proof ([Section 5.1](#51-origination-clock) steps 2 and 4)
+sends no packet, but this reveals nothing about the node's traffic,
+since neither depends on what the tick carries.
 
-At the configured rate, up to `f × R / (1 + L)` cover packets are emitted per epoch;
-the actual count is lower when locally originated messages or forwarding variance claim slots first.
-The originated cover emission rate is perfectly constant,
-so an adversary cannot distinguish epochs with heavy locally originated traffic from idle epochs
-by observing cover timing alone.
+Under the bounds of [Section 5.1](#51-origination-clock),
+the delay between a tick and its emission does not depend on what the tick carries,
+since every tick generates one proof and normally carries a packet built in advance.
+Two cases make this delay depend on the node's traffic.
+A tick that finds the loop supply empty is delayed by an on-demand build,
+or silenced if the build fails,
+and the supply drains fastest when the node is idle,
+so that delay and silence correlate with the absence of real traffic.
+A burst of submissions can also delay the ticks that follow it,
+since construction shares a processor with proving,
+and so correlates with the presence of real traffic.
+The rules of [Section 9.1](#91-loop-supply-sizing) make both rare,
+and the clock does not eliminate either.
 
-**Tradeoff — timing separability:**
-Cover packets are scheduled on a fixed grid;
-the pre-send delay ([§6.2](#62-cover-emission)) blurs each transmission off that grid,
-but the constant mean spacing remains.
-Forwarded packets fire at arrival time plus mixing delay,
-uncorrelated with the cover schedule.
-Over enough observations, an adversary can still separate cover from non-cover by timing alone,
-regardless of forwarding load.
-Constant-Rate therefore provides **volume unobservability**
-(the node's emission count does not leak non-cover activity)
-but not **timing unobservability**
-(individual packets remain classifiable by timing).
+### 8.2 Separate Forwarding Share
 
-Full timing unobservability requires the pre-scheduled emission timing enhancement
-([§11.3](#113-pre-scheduled-emission-timing)),
-where all traffic types share the same timing grid.
-Constant-Rate is the only strategy compatible with this upgrade path,
-as it requires deterministic emission times known at epoch start.
+Without a separate forwarding share ([Section 4.2](#42-slot-claims)),
+an adversary routing enough traffic through a node could consume its whole budget
+and silence its real and cover traffic together.
+With it, such a flood leaves the node's origination share intact,
+though the packets the node drops beyond its forwarding share include those of honest senders.
 
-**Characteristics:**
-Constant-Rate emits up to `N = f × R / (1 + L)` cover packets per epoch.
-The count is exact when forwarding does not exhaust the pool —
-the design intent behind the RECOMMENDED `cover_rate_fraction = 0.7` ([§7](#7-recommended-strategy)),
-which reserves roughly 30% of the per-node slot budget as headroom against forwarding spikes.
-Pre-computation sizing matches `N`; no further safety margin beyond `f` is needed.
-Under exhaustion, cover emission is suppressed for the remainder of the epoch
-([§6.2](#62-cover-emission), [§10.5](#105-cover-priority-and-forwarded-packet-drops)),
-and per-epoch cover output drops below `N`.
-An observer who knows `f` can upper-bound the per-epoch forwarding count as `total_emissions - N`,
-so volume unobservability holds only against observers unaware of `f` or watching aggregate rates.
+### 8.3 Inbound Observability
 
-## 8. Initiating-Only Node Considerations
+Where each message is answered by exactly one reply,
+each origination is matched by one terminal arrival, a packet whose path ends at the node.
+A loop is matched by its own return, a message by its reply,
+and a reply the node sends as an exit by the request it answers.
+A node's terminal arrivals therefore occur at the rate of its originations whatever share of its ticks carried real messages.
+This defeats two observers that would otherwise learn its send rate.
+One counts packets in and out on the node's link over several epochs, where forwarded packets cancel.
+The other is a mix node that forwards loops to their originator,
+which samples the originator's terminal arrivals among its ordinary forwards to that node,
+since Sphinx does not tell it whether the originator is the end of the path.
 
-Initiating-only nodes are short-lived with dynamic identifiers and do not forward traffic.
-They SHOULD NOT generate cover traffic,
-as cover traffic is only meaningful for nodes that participate continuously in the network with a stable identity —
-a briefly connected node has no sustained emission pattern to protect or contribute.
+What stays visible to both observers is any origination or arrival left unmatched:
 
-**Residual privacy for initiating-only nodes:**
-Without cover traffic, initiating-only nodes still retain:
+- a message sent with no reply expected, which brings nothing back;
+- a message carrying two SURBs ([Mix Protocol Section 8.5.1](./mix.md#851-inputs)) that are both answered,
+  which brings back one packet more than its tick;
+- a reply lost in transit, which leaves its tick unanswered;
+- a message the node receives as an exit carrying two SURBs that it answers, which takes two ticks for one arrival;
+- a message the node receives as an exit and does not answer, which arrives with no tick.
 
-- **Path anonymity**: Sphinx layered encryption prevents any single intermediary or exit
-  from learning both sender and recipient.
-- **Identity unlinkability**: dynamic identifiers prevent cross-session linking.
+For a node whose traffic is one-directional, every message it originates is unanswered,
+so both observers recover its send rate in full,
+one from a single link and the other from a fraction of the mix nodes,
+even though no packet is distinguishable from any other.
 
-However, an adversary on the link to the first hop — or a malicious first hop itself —
-can directly observe session volume and timing,
-since no cover or forwarded packets are blended with originated traffic.
+### 8.4 An Unenforced Origination Cap
 
-Deployments where this matters SHOULD route initiating-only traffic through trusted first hops.
+Nothing verifies another node's clock.
+A node that originates faster than its tick mean allows, up to its whole budget `R_node`,
+can spread the excess across all first hops,
+so no single neighbor detects it.
+Its excess shows only as forwarding drops at the nodes it routes through,
+which cannot be told apart from the drops of a node drawing more than the average forwarding load ([Section 3](#3-rate-limit-budget-model)).
+The clock therefore protects the anonymity of nodes that follow it
+and does not bound what a node that ignores it can impose on the network.
 
-If an initiating-only node is promoted to a mix node and becomes long-lived,
-it SHOULD activate cover traffic using the Constant-Rate strategy.
-During the first epoch after promotion, pre-computed cover packets are unavailable;
-the node SHOULD fall back to on-demand cover packet generation for that epoch
-and begin pre-computation immediately upon promotion.
+### 8.5 Uniformity of the Origination Clock
 
-## 9. Implementation Recommendations
+A node running a faster or slower clock,
+or forwarding without emitting cover,
+is identifiable by its origination rate alone,
+and its anonymity set shrinks to the nodes sharing its rate.
+Under a stake-weighted budget ([Stake-Weighted Mix RLN DoS Protection](./mix-dos-protection-rln-stake-weighted.md)),
+a larger `R_node` gives a larger forwarding share and the same origination rate,
+so the budget a node holds does not show in what it emits.
 
-This section provides non-normative guidance for implementers.
+## 9. Operational Considerations
 
-### 9.1 Pre-computation Scheduling
+### 9.1 Loop Supply Sizing
 
-The pre-computation pipeline SHOULD be initiated at the midpoint of the current epoch
-to allow sufficient time for slots to be processed before the next epoch begins.
-Implementations SHOULD interleave pre-computation with normal packet processing
-(_e.g.,_ yielding to non-cover traffic between slot generations) to avoid contention with ongoing packet handling.
+A node SHOULD keep at least the mean tick count `P / μ_tick` of loop packets in the supply,
+with margin for the tick count's variance,
+so that a tick rarely falls back to the on-demand build of [Section 5.1](#51-origination-clock) step 3.b.
+A node SHOULD let a tick's proving run between successive builds of loop packets, locally originated messages, and replies,
+so that construction does not hold up a tick's proof ([Section 8.1](#81-emission-unobservability)).
 
-Rather than pre-computing all cover packets in the previous epoch,
-implementations MAY batch pre-computation across epochs:
-an initial batch during epoch `N-1` to ensure cover packets are available at the start of epoch `N`,
-with subsequent batches computed incrementally during epoch `N` itself, staying ahead of the emission schedule.
-This reduces peak computational load and memory usage.
+### 9.2 Runtime Counters and Logging
 
-### 9.2 Pool Status Tracking
+A node SHOULD maintain runtime counters for available slots, silent ticks, loop returns,
+the origination queue depth, and the loop supply size.
+A node MUST NOT export, via metrics endpoints, structured logs, or any monitoring interface,
+the count of real originations or anything from which it can be derived together with the deployment's tick rate.
+This includes loop emissions, loop returns, the origination queue depth, the loop supply size, SURB counts,
+counts of requests received as an exit, per-tick logs that tell loops from real messages, and loop-build failures.
+A node MAY export available slots and silent ticks, whether from share exhaustion or missing proofs,
+which reveal nothing about its real originations.
 
-Implementations SHOULD maintain runtime counters for available slots, cover emissions, and non-cover consumptions.
-These aid in diagnostics, monitoring, and tuning the emission strategy.
-
-**Exposure restrictions:**
-The non-cover consumption counter reveals the exact per-epoch count of real traffic,
-which is what traffic analysis aims to recover.
-
-Implementations MUST keep this counter (and any derived per-epoch breakdowns) in-memory only
-and MUST NOT export it via metrics endpoints, structured logs, or any monitoring interface.
-
-### 9.3 Slot Exhaustion Logging
-
-When a forwarded packet is dropped due to slot exhaustion, implementations SHOULD log a warning.
-Persistent slot exhaustion may indicate that `R` is too low for the network's forwarding load,
+When a forwarded packet is dropped due to forwarding-share exhaustion,
+a node SHOULD log a warning,
+since persistent exhaustion can indicate that `R_node` is too low
 or that the node is under a traffic flooding attack.
 
-### 9.4 Synchronization
+## 10. Future Work
 
-Slot claim operations MUST be atomic.
-Implementations may enforce this using mutexes, lock-free atomic operations, or single-threaded event loops,
-depending on the concurrency model.
-
-## 10. Security Considerations
-
-The design principles motivating slot integrity and DoS protection compliance
-are described in [§3](#3-design-principles).
-This section discusses the threat context behind those principles.
-
-### 10.1 Proof Reuse via Proof Leakage
-
-If a pre-computed cover proof and a freshly generated non-cover proof for the same slot are both sent on the wire,
-the DoS protection mechanism detects a reuse.
-Depending on the mechanism, this may result in slashing or reputation loss for the node.
-The slot integrity principle ([§3](#3-design-principles)) prevents this
-by ensuring the cover proof is discarded before the slot is reused.
-
-### 10.2 Slot Exhaustion Under Heavy Non-Cover Traffic
-
-If non-cover traffic consumes all `R` slots before the epoch ends,
-the node cannot emit further cover traffic.
-This is a natural consequence of DoS protection compliance ([§3](#3-design-principles)).
-Locally originated messages that arrive after slot exhaustion MUST be queued for the next epoch.
-Cover emission ceases when no slots remain.
-
-### 10.3 Network-Wide Cover-Rate Correlation
-
-When a message traverses multiple mix nodes,
-each node on the path claims one slot for forwarding,
-slightly reducing its available cover capacity for the remainder of the epoch.
-A global passive adversary observing all nodes simultaneously could in principle
-detect correlated cover-rate perturbations across nodes and use them to trace message paths.
-
-In practice, each forwarded message consumes only one slot out of `R`,
-making the perturbation negligible for sufficiently large `R`.
-The pre-scheduled emission timing enhancement ([§11.3](#113-pre-scheduled-emission-timing))
-would eliminate this concern entirely by fixing all emission times at epoch start,
-making individual slot consumption events unobservable.
-
-### 10.4 Timing Separability of Cover and Non-Cover Packets
-
-The default Constant-Rate strategy ([§7.1](#71-constant-rate-cover-traffic))
-schedules cover packets on a fixed grid while forwarded packets are dispatched at arrival time plus mixing delay.
-The pre-send delay applied at emission ([§6.2](#62-cover-emission)) removes exact grid alignment,
-but the constant underlying spacing survives averaging:
-with enough observations, a passive adversary can recover the emission schedule
-and classify packets near grid points with high confidence,
-regardless of forwarding load.
-
-Constant-Rate therefore provides volume unobservability but not timing unobservability.
-Under Constant-Rate, the pre-scheduled emission timing enhancement ([§11.3](#113-pre-scheduled-emission-timing))
-is the only design that closes this gap,
-by assigning all outgoing packets — cover, locally originated, and forwarded —
-to a shared fixed-time grid determined at epoch start.
-
-### 10.5 Cover Priority and Forwarded Packet Drops
-
-Cover emissions occur on a schedule independent of forwarding load,
-so slots consumed by cover early in an epoch are unavailable to forwarded packets arriving later.
-Under uneven forwarding load, this can cause honest forwards to be dropped ([§6.4](#64-packet-forwarding))
-even when total traffic stays within the `R` budget.
-
-The `cover_rate_fraction` `f` ([§7](#7-recommended-strategy)) reduces this risk
-by holding back a fraction of the per-node slot budget from cover emission,
-leaving headroom for forwarding spikes.
-With the RECOMMENDED `f = 0.7`, approximately 30% of the budget is reserved as headroom.
-Deployments SHOULD adjust `f` based on observed network behavior;
-see [§11.1](#111-adaptive-cover-rate-fraction) for adaptive tuning as a future enhancement.
-
-## 11. Future Work
-
-### 11.1 Adaptive Cover Rate Fraction
-
-The `cover_rate_fraction` `f` ([§7](#7-recommended-strategy)) is currently a static deployment-wide configuration.
-A future enhancement MAY define a method for nodes to adapt `f` based on observed forwarding load,
-network size `N`, and path length `L`,
-allowing cover rate to be tuned closer to the node's actual available budget
-and reducing unnecessary cryptographic work.
-Any adaptive scheme MUST preserve uniformity of `f` across the anonymity set
-to avoid leaking per-node load through emission rate differences.
-
-### 11.2 Path Health Monitoring
-
-When cover packets are implemented as loop packets —
-dummy Sphinx packets that follow a valid mix path and return to the originating node —
-their return confirms path liveness.
-Failures to return indicate potential node failures or active attacks along the path.
-A future revision of this specification MAY define an interface for exposing loop return status
-to enable path health monitoring.
-
-### 11.3 Pre-Scheduled Emission Timing
-
-Inspired by the [Blend Protocol](../../blockchain/raw/blend-protocol.md), a future enhancement MAY define pre-scheduled emission slots
-where all outgoing packets — cover, locally originated, and forwarded — are assigned to
-fixed time slots determined at epoch start.
-All traffic types would share the same timing grid,
-producing a perfectly periodic total output regardless of traffic mix.
-This would eliminate the periodic emission pattern tradeoff noted in [§7.1](#71-constant-rate-cover-traffic),
-as an observer would see uniform intervals with no way to classify individual packets.
-When using Constant-Rate, this is the only design path to full timing unobservability
-(see [§10.4](#104-timing-separability-of-cover-and-non-cover-packets)).
-
-This approach is only compatible with the Constant-Rate strategy,
-which provides deterministic emission times known at epoch start.
-Poisson-Rate, where emission times are sampled at runtime, cannot support pre-scheduled slots.
-Note that pre-scheduled slots would require changes to the mixing delay strategy
-in the Mix Protocol, as forwarded packets would need to be held until their assigned slot time
-rather than forwarded after the sampled delay elapses.
-The pre-send delays ([mix.md §8.5.2](mix.md#852-construction-steps) Step 3.f, [§6.2](#62-cover-emission))
-would likewise be superseded by slot assignment.
-
-### 11.4 Budget Model for Sender-Generated Proofs
-
-The rate-limit budget model in [§4](#4-rate-limit-budget-model) assumes per-hop generated proofs,
-where forwarding consumes from the node's own `R` budget and the slot pool self-balances.
-With sender-generated proofs, the initiating node generates `L` proofs per originated packet from its own `R`,
-while forwarding nodes only verify and do not consume their own budget.
-A future revision MAY define an adapted budget model for this architecture,
-including revised slot pool semantics, an explicit emission rate target that accounts for observed forwarding load,
-and updated pre-computation sizing.
-
-### 11.5 Poisson-Rate Cover Traffic
-
-Poisson-Rate is a candidate alternative strategy retained here for future consideration.
-
-The node emits cover packets according to a Poisson process with rate `λ_cover` packets per second,
-producing random memoryless inter-emission gaps.
-`λ_cover` would be set to `f × R / ((1 + L) × P)` packets per second,
-where `f` is the configured `cover_rate_fraction` ([§5.5](#55-data-structures)).
-Emissions are suppressed when no slots are available.
-
-**Potential strengths:**
-
-- **Timing unobservability:** both cover and forwarded emissions are exp-distributed,
-  making it statistically hard for an observer to classify individual packets by timing
-  (addressing the separability concern in [§10.4](#104-timing-separability-of-cover-and-non-cover-packets)).
-- **Short-window volume unobservability:** per-epoch cover count is `Poisson(N)` rather than deterministic,
-  so forwarding-count estimates from total emissions carry at least `±√N` uncertainty per epoch.
-
-**Costs:**
-
-- **Per-epoch variance:** cover emissions per epoch are `Poisson(N)` — some epochs are thin and weaken in-epoch mixing.
-- **Front-loading:** random clustering can consume cover budget early, starving late-arriving non-cover traffic.
-- **Pre-computation margin:** pipelines need a safety margin (e.g., `N + 3√N`) to avoid running dry.
-- **Budget coupling:** cover rate drops with non-cover load as the pool nears exhaustion.
-
-**Interaction with `R`:**
-
-Poisson-Rate's per-epoch variance shrinks relative to its mean as `R` grows (`√N / N` → 0).
-At small `R`, front-loading and thin-cover epochs are pronounced.
-At large `R`, these effects become negligible.
-
-Simulation of real traffic distributions is required before adopting Poisson-Rate as a normative option.
+- **Adaptive and per-class tick means**:
+  `μ_tick` could adapt to network size and path length,
+  changing for all nodes together and never per node ([Section 8.5](#85-uniformity-of-the-origination-clock)).
+  Separately, deployment-wide rate classes, each with its own `μ_tick` and share,
+  could let higher-budget nodes originate faster,
+  making each class, observable from its rate, the anonymity set of its members.
+- **Inbound cover**:
+  For the unmatched traffic that stays visible ([Section 8.3](#83-inbound-observability)),
+  a future enhancement could define a constant request rate per node with dummy replies to unused SURBs,
+  or a trusted first hop delivering inbound traffic at a constant rate.
+- **Drop cover**:
+  Idle ticks could carry drops,
+  cover packets whose final hop, a mix node other than the originator, discards them instead of returning them,
+  as in [Loopix](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/piotrowska).
+  Drops would close the inbound channel for one-directional traffic,
+  at the cost of exit proofs ([Mix Protocol Section 6.3](./mix.md#63-exit-abuse-prevention)) for packets nobody reads,
+  drops classifiable by a passive observer at a non-destination exit,
+  a reopened inbound channel for answered traffic,
+  and a companion change to [Mix Protocol Section 6.4](./mix.md#64-cover-traffic), which limits cover to loops.
+- **Enforced origination quota**:
+  A future revision of the DoS protection specification could add an origination proof,
+  carried inside the Sphinx payload, verified at the exit and drawn from a per-node quota,
+  bounding origination cryptographically and independently of the forwarding budget
+  ([Section 8.4](#84-an-unenforced-origination-cap)).
+- **Path health monitoring**:
+  Exposing loop returns to the path selector would let it detect failed paths,
+  though a node whose real traffic fills every tick sends no loops.
+- **Cover for initiating-only nodes**:
+  An initiating-only node could run the origination clock for as long as it is connected, with the deployment `μ_tick`,
+  hiding the timing and volume of its messages during that time,
+  at the cost of more forwarding load on the mix nodes that carry its loops ([Section 3](#3-rate-limit-budget-model)).
 
 ## Copyright
 
@@ -742,9 +542,16 @@ Copyright and related rights waived via [CC0](https://creativecommons.org/public
 
 ## References
 
-- [libp2p Mix Protocol](mix.md)
-- [Mix DoS Protection](mix-dos-protection.md)
-- [Mix RLN DoS Protection](mix-dos-protection-rln.md)
+### Normative
+
+- [libp2p Mix Protocol](./mix.md)
+- [Mix DoS Protection](./mix-dos-protection.md)
+- [Mix RLN DoS Protection](./mix-dos-protection-rln.md)
+- [Stake-Weighted Mix RLN DoS Protection](./mix-dos-protection-rln-stake-weighted.md)
+- [Mix Key Rotation](./mix-key-rotation.md)
+- [RFC 2119](https://datatracker.ietf.org/doc/html/rfc2119)
+
+### Informative
+
+- [Mix Path Selection (in progress)](https://github.com/logos-co/logos-lips/pull/445)
 - [Loopix: Providing Anonymity in a Message Passing System](https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/piotrowska)
-- [Nym: Mixnet for Network-Level Privacy](https://nymtech.net/nym-whitepaper.pdf)
-- [Blend Protocol](../../blockchain/raw/blend-protocol.md)
