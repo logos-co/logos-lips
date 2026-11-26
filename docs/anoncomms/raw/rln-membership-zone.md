@@ -102,6 +102,12 @@ This document adds:
 - A LEZ block holds transactions, not events: events come from executing it and are served by whoever did.
 - A LEZ block's timestamp (Unix milliseconds, from the clock program) is the registry's clock,
   the `logos` time base RLN-API requires; the program and every reader expire a membership on it.
+  The registry takes that clock as given: a jump forward expires leaves early, a jump back brings none back,
+  and the program reads the same clock as every reader, so they never disagree on the tree; keeping it monotonic is LEZ's.
+- The Zone Sequencers are trusted for liveness, not for the roots: only their accredited keys write the Zone channel,
+  so only they publish batches and corrections. A Zone Indexer catches a wrong batch and holds its tip there;
+  an honest Zone Sequencer heals it with a correction, and with none left the Zone channel is replaced ([Funding](#funding)).
+  How far a Module trusts them for the roots is its access level ([Registry access](#registry-access)).
 
 ### Components
 
@@ -152,10 +158,10 @@ Every reader removes the leaf, and the Zone's batch carries the removal to every
 | 3 | The LEZ Sequencer executes it with the registration program, which checks it against `ConfigState` and the membership account, and emits `Registered`, `Extended` or `Erased`. | In the same LEZ block. |
 | 4 | The LEZ Sequencer inscribes the LEZ block in the LEZ channel on Bedrock. | Every LEZ block. |
 | 5 | Every reader (the Zone Sequencer, every Zone Indexer) reads the LEZ block from the LEZ channel on Bedrock, derives the registration program's events from its transactions and applies the derivation rules. A reader that starts empty, or missed blocks while stopped, fills them from the LEZ Sequencer's RPC. It checks each block by hash against the block Bedrock holds, so the RPC is fast but never trusted. A block the LEZ Sequencer has closed but not inscribed yet is a preview, never applied. | The Zone Sequencer once the block's inscription is adopted on Bedrock; a Zone Indexer once it is finalized. |
-| 6 | The Zone Sequencer publishes a batch with the changes and the root to the Zone channel. | On its turn to write, covering every LEZ block not yet covered. |
+| 6 | The Zone Sequencer publishes a batch with the changes and the root to the Zone channel. | At a poll with changes, or at the heartbeat, covering every LEZ block not yet covered. |
 | 7 | Every reader reads the batch from the Zone channel, replays its changes on its tip and compares `root_after` with the root it derived at step 5; a Zone Indexer judges it with its finalized state, and applies it or parks it. | Once the batch is in a Bedrock block; a Zone Indexer judges it once its finalized LEZ blocks reach the batch's `to_lez_block_id`. |
 | 8 | The Module reads from its registry access ([Registry access](#registry-access)) the newest valid root, its Merkle proof path at that root and its membership state; the membership is `MEMBERSHIP_ACTIVE` from here. | Once the batch is at the reference depth. |
-| 9 | A Module that starts, or lost its registry access, answers `RLN_ERR_NOT_READY` until its registry access serves a root recent enough. | At start, or after a disconnection. |
+| 9 | A Module that starts, or lost its registry access, answers `RLN_ERR_NOT_READY` until its registry access serves a batch recent enough ([Writes, roots and status](#writes-roots-and-status)). | At start, or after a disconnection. |
 | 10 | The sender's Module, as proof generator, sends a message with its RLN proof; another node's Module, as validator, checks it. | Every message. |
 | 11 | The validator detects a double-signal and hands `recovered_secret`, the identity secret, to a slasher, or sends the `Slash` itself. | When a nullifier repeats with a different `share_x`. |
 | 12 | The slasher sends `Slash{identity_secret}`; the registration program slashes the deposit to the treasury and emits `Slashed`. | As soon as the slasher has the identity secret. |
@@ -179,8 +185,11 @@ The Zone Sequencer and every Zone Indexer apply the same rules to the same LEZ b
 - **Input.** The events the program emits, one per successful action ([LEZ Requirements](#lez-requirements)).
   The call depth does not matter: a `Register` reached through a chained call emits the same `Registered` as a direct one.
   - Until the LEZ Sequencer serves events, readers derive them from the program's public transactions in each LEZ block:
-    the instruction carries every value the event does except `leaf_index`, which the reader assigns by counting in block order.
-  - Two things are then out of a reader's sight: a chained call, and a transaction the program reverted.
+    the instruction carries every value the event does, `leaf_index` included.
+    The program accepts a `Register` only at its next leaf index, so a reader skips one whose `leaf_index`
+    is below the next it expects: the program reverted it.
+  - Two things are then out of a reader's sight: a chained call, and a transaction the program reverted for another reason,
+    a `Register` for an open commitment at the right index for one.
     LEZ v0.3.2 keeps a reverted transaction in the block without a marker, so it reads as a success. The events settle both.
 - **Output.** A change is an `Insert{leaf_index, rate_commitment}` or a `Remove{leaf_index}`.
 - **The tree.** A Merkle tree of depth 20, append-only in leaf indices: a removed leaf is set to the empty value and its index
@@ -192,10 +201,11 @@ For every LEZ block, in order,
 and every event of the registration program in that LEZ block, in emission order:
 
 - `Registered` produces `Insert{leaf_index, rate_commitment}` from the event's fields.
-  The registration program never allows a `Registered` for an identity commitment whose membership is open.
-  If one appears, it replaces the membership: the old leaf produces `Remove{leaf_index}` first,
-  and readers keep the latest membership per commitment. One for a closed commitment, which the program never allows either,
-  is a new leaf.
+  The registration program never allows a `Registered` for an identity commitment whose membership is open,
+  nor at a leaf index it already gave; a reader deriving from transactions reads one as the reverted `Register` it is
+  and skips it, so no leaf is overwritten. A `Registered` whose `leaf_index` jumps ahead of the reader's count
+  is a `Register` the reader cannot see (a private transaction): it is applied, and the count follows it.
+  One for a closed commitment, which the program never allows either, is a new leaf.
 - `Slashed` produces `Remove{leaf_index}`, if the leaf is live.
   A `Slashed` after the leaf expired produces no change,
   but the Module still reports `MEMBERSHIP_SLASHED` ([Membership status](#membership-status)).
@@ -328,13 +338,14 @@ A batch carries only what changes the tree; each leaf's expiry and the reason fo
 
 ### Publishing
 
-- The Zone Sequencers, one per accredited key, take turns in Mantle's round-robin,
-  `posting_timeout` passing a missed turn to the next one.
-- At every poll, on its turn, a Zone Sequencer publishes one batch when there are changes.
+- At every poll, the Zone Sequencer publishes one batch when there are changes.
   It covers every LEZ block adopted on Bedrock that no applied or in-flight batch covers.
   Without changes, it publishes an empty batch over the blocks adopted since once the heartbeat interval has passed.
   The heartbeat interval, the poll interval and the fee cap of its node wallet are Zone Sequencer configuration.
   Nothing else enforces the pace.
+  The heartbeat changes no root; it moves `to_lez_block_id`, which is how a Module tells a quiet registry from a stalled one.
+  It therefore stays below the ready bound of the Modules ([Writes, roots and status](#writes-roots-and-status));
+  otherwise every Module turns `RLN_ERR_NOT_READY` between two heartbeats.
 - A batch covers whole LEZ blocks. One inscription holds at most 1,835,008 bytes, the Bedrock node's limit:
   the 2 MiB Bedrock block less 1/8 for the rest of the Mantle Transaction.
   When the changes would exceed it, the batch stops at the last LEZ block whose changes still fit
@@ -354,6 +365,10 @@ A batch carries only what changes the tree; each leaf's expiry and the reason fo
   the answer is a correction from the first applied batch whose root differs ([Failure Handling](#failure-handling)).
   A Zone Sequencer MAY wait a Bedrock depth before batching a LEZ block, which makes corrections rarer and roots later;
   the testnet batches at adoption.
+- One Zone Sequencer runs at first ([Funding](#funding)). With several accredited keys, one Zone Sequencer each,
+  they take turns in Mantle's round-robin, `posting_timeout` passing a missed turn to the next one;
+  each publishes on its turn what the rules above say, and each judges the others' batches like any reader,
+  answering a wrong one with a correction.
 
 ### Funding
 
@@ -391,7 +406,7 @@ A batch carries only what changes the tree; each leaf's expiry and the reason fo
 A Zone Indexer is a reader without an accredited key: it keeps the same two channel copies,
 judges every batch with the finalized state of its LEZ channel copy, and publishes nothing.
 
-- The Zone Sequencers are not trusted: every Zone Indexer derives the tree itself, runs the range and replay checks
+- The Zone Sequencers are not trusted for the roots: every Zone Indexer derives the tree itself, runs the range and replay checks
   once the batch is in a Bedrock block, and judges it once the finalized LEZ blocks reach its `to_lez_block_id`.
   A dishonest Zone Sequencer is caught by any reader, not prevented.
 - It runs in any node, local to a Module or as a service, and can run on and off.
@@ -401,7 +416,8 @@ judges every batch with the finalized state of its LEZ channel copy, and publish
 The Zone Sequencer and a Zone Indexer serve the same interface, the Zone Sequencer minutes after a LEZ block is adopted,
 a Zone Indexer once the LEZ blocks are finalized. It serves:
 
-- the valid roots, each with where its batch stands on Bedrock, and the stall;
+- the valid roots, each with where its batch stands on Bedrock, and the stall: the first parked batch with its cause,
+  public to anyone who asks;
 - for a leaf, its Merkle proof path at the newest valid root, with that root;
 - for an identity commitment, the membership state as the events give it
   (live or removed, and how it was removed, `leaf_index`, `rate_limit`, `expiry_timestamp_ms`,
@@ -452,6 +468,8 @@ from the channel's current tip, keeping only the batches it published and has no
   The same batch on the same parent is the same message, since a message id commits to the payload, the parent and the signer.
   A publish that fails is queued and goes out first at the next poll. A Zone Indexer only follows the reorg; nothing parks.
 - **Correction.** A batch already on Bedrock carries a root, and the tree derived from LEZ no longer matches it.
+  The rule in one line: a batch from an accredited key that starts at or before the tip and ends at or after it
+  supersedes every batch it re-covers. In detail:
   - Two causes: a reorg dropped a LEZ block that a batch covered and the LEZ Sequencer produced that block again
     with other contents, or an accredited key published a wrong batch.
   - Every Zone Indexer parks the first such batch at the judge check, and its tip freezes before it.
@@ -473,7 +491,7 @@ The cases, from LEZ down to the reader:
 | Case | Response | A Module meanwhile |
 | --- | --- | --- |
 | LEZ stops inscribing. | Wait: no LEZ block is adopted, so no batch, not even a heartbeat. | `MEMBERSHIP_PENDING`; no expiry either, since the clock is the LEZ blocks'. The LEZ Sequencer's uninscribed blocks are a preview, which MAY be shown as such. |
-| A reverted or privacy-preserving transaction, which a reader without events reads as a success or skips. | None: every reader applies the same rule, so the trees agree; events settle it ([LEZ Requirements](#lez-requirements)). | A leaf the program refused can be live, and the leaf indices after it differ from the on-chain `leaf_index`, until events exist. |
+| A reverted or privacy-preserving transaction, which a reader without events reads as a success or skips. | None: every reader applies the same rule, so the trees agree; a `Register` at a used index or for an open membership is skipped as reverted; events settle the rest ([LEZ Requirements](#lez-requirements)). | A `Register` at the next index that the program refused for another reason (funds, bounds) is a live leaf the program does not have, and the next honest `Register` at that index is skipped as if reverted, until events exist. |
 | A Bedrock reorg orphans a LEZ inscription no batch covers. | Rebuild. | Nothing; the root comes a little later. |
 | A Bedrock reorg orphans a LEZ inscription a batch covers, on Bedrock or in flight, and the LEZ Sequencer produces that block again with other contents. | Correction. | The roots from the wrong batch on leave the valid roots; proofs are made again. |
 | A batch of the Zone's leaves Bedrock or never reaches it. | Republish. | Roots trail; the orphaned roots leave the valid roots until the batches are back. |
@@ -481,7 +499,7 @@ The cases, from LEZ down to the reader:
 | The changes of one LEZ block, or of a correction, exceed one inscription. | Not handled; a correction covers minutes of LEZ blocks as a rule, so this takes a wrong batch unnoticed for days. | Roots trail until the Zone operator intervenes. |
 | A reader restarts, or rebuilds its tree. | Wait; a rebuilt tree judges the parked batches again. | Roots trail; `RLN_ERR_NOT_READY` from that registry access until it serves. |
 | The Bedrock node a reader reads stands still, or is catching up after a restart. | Wait: the reader does not start while the node catches up, and warns when no block has come for long. | Roots trail at the Modules that read this node. |
-| Every Zone Sequencer is down for long, or every accredited key is lost. | Wait: a long outage is a late restart; lost keys are a governance case. | `MEMBERSHIP_PENDING`; a slashed or expired leaf stays accepted until a batch carries its removal. |
+| Every Zone Sequencer is down for longer than the Modules' ready bound, or every accredited key is lost. | Wait: a long outage is a late restart; lost keys are a governance case. Liveness is operational: more than one Zone Sequencer, and an alert when a heartbeat is late. | `RLN_ERR_NOT_READY` by design, rather than validating on roots that may miss a removal; new memberships `MEMBERSHIP_PENDING`. |
 
 ## LEZ Requirements
 
@@ -527,8 +545,11 @@ This document does not specify that program; it requires the following.
   plus the time to detect a double-signal and include the `Slash`. Then every validator has stopped accepting the leaf,
   and any slash has landed, before the deposit can leave the escrow.
   - The number is set per deployment from what the running network shows: the removal latency
-    (batch publishing, Bedrock inclusion, the reference depth and the window length) plus the slash latency, plus a margin.
+    (batch publishing, Bedrock inclusion, the reference depth and how far behind a validator reads) plus the slash latency, plus a margin.
   - Testnet: the deployed program's value, raised once the removal latency is measured.
+  - Until the batch carrying the removal is at the reference depth, the identity secret the `Slash` revealed still proves
+    against the roots in the window, at most `rate_limit` messages per epoch, the spam the slashed member could send anyway;
+    a validator that holds the secret closes even that ([Writes, roots and status](#writes-roots-and-status)).
 - **Rate limit bound.** `max_rate_limit` MUST be below 2^16: the RLN circuits bound `messageId` to 16 bits
   and do not range-check `userMessageLimit`, so a limit at or above 2^16 cannot be fully used.
   The registry is where the bound is enforced (yAcademy 2023 Low-1, RLN-01 of the internal circuit review).
@@ -634,6 +655,8 @@ Three levels of registry access exist; which one a Module uses is its deployment
 1. **A reader's interface.** The Module reads everything from a Zone Sequencer or a Zone Indexer it is configured with,
    and trusts its operator for the roots. This is the simplest level,
    for a Module whose operator runs the Zone or trusts who does.
+   The Module's registry is then as available as that reader: a deployment lists more than one,
+   a Zone Sequencer and a Zone Indexer or several Zone Indexers, and the Module takes the first that answers.
 2. **Roots from Bedrock.** The Module's own node is a Bedrock node, so the Module reads the Zone channel itself.
    Without a tree it cannot replay a batch: it checks the range and the accredited signature of every batch
    and takes `root_after` from it. The valid roots come from Bedrock, a reader serves only the path and the state,
@@ -644,7 +667,9 @@ Three levels of registry access exist; which one a Module uses is its deployment
    This is the most costly level: a few megabytes of tree at the testnet's membership counts, about 64 MB at the leaf capacity.
    It is the choice for a Module that keeps its leaf private, or that audits.
 
-A Module configured with several registry accesses that disagree on a root for the same `to_lez_block_id`, a path or a state
+A Zone Indexer tells what it parked to anyone who asks it, and can do no more: it holds no accredited key.
+A Module that reads a Zone Sequencer MAY list a Zone Indexer as a second registry access for that alone, and then:
+a Module configured with several registry accesses that disagree on a root for the same `to_lez_block_id`, a path or a state
 MUST stop generating and validating and report, rather than follow a majority:
 one of them misread LEZ or Bedrock, or lies, and a majority can be wrong against Bedrock.
 
@@ -655,30 +680,38 @@ one of them misread LEZ or Bedrock, or lies, and a majority can be wrong against
 - **Reference depth.** Validators take their roots from the batches, and a shallow Bedrock reorg can orphan a batch
   for a while: a batch SHOULD be some Bedrock blocks deep before its root is valid.
   For a Module served by a Zone Indexer the depth is finality, whatever is set.
-  - Every Bedrock block of depth adds to the time a registration takes to become `MEMBERSHIP_ACTIVE` and a removal to take effect;
-    Bedrock finality settles it but takes hours: 8 to 10 on the testnet, about 18 at the protocol default of 2160 blocks.
-  - Set per deployment from the reorg depths the running network shows.
-    Testnet: a batch in a Bedrock block counts (`adopted`); a deployment that wants finality takes `finalized` only.
+  - Every Bedrock block of depth adds to the time a registration takes to become `MEMBERSHIP_ACTIVE` and a removal to take effect.
+    Set per deployment from the reorg depths the running network shows.
+    Testnet: a batch in a Bedrock block counts (`adopted`), minutes after its LEZ block.
+  - Finality is the far end, not the default: the depth of a Module served by a Zone Indexer, which judges with finalized
+    LEZ blocks, or of a deployment that wants no correction or republish ever to touch its roots.
+    It costs hours: 8 to 10 on the testnet, about 18 at the protocol default of 2160 blocks.
 - **Valid-root window.** A validator accepts a proof against any root in its window:
   the `root_after` of every batch at the reference depth on Bedrock, starting at the last such batch whose `changes` hold a `Remove`.
-  The window length is measured in LEZ blocks through `to_lez_block_id`.
+  The window length is a count of valid roots, newest first; each root carries the `to_lez_block_id` of its batch.
   - Why it resets at a removal: an insertion leaves every earlier root sound, since the leaves in it are still in the tree;
     a removal makes every earlier root unsound, since the removed leaf still proves against them.
     Honest proofs made against a root before the removal fail and are generated again, partial proofs included.
   - Every validator reads the same batches in the same order, so all hold the same window up to how far each has read Bedrock.
   - The length: validators read Bedrock at slightly different times, so the window has to hold enough roots for a validator
     ahead of a proof generator to still hold the generator's root.
-    The same length bounds how stale a root a Module may still use before it answers `RLN_ERR_NOT_READY`.
-    It therefore bounds how long a removed leaf, whose identity secret is public after a `Slash`, can still be used
+    It also bounds how long a removed leaf, whose identity secret is public after a `Slash`, can still be used
     at a validator that is behind: up to `rate_limit` messages per epoch. Longer covers more skew, shorter bounds the exposure.
     Set per deployment. Testnet: the newest five roots.
 - **Roots for proofs.** A proof generator SHOULD prove against the newest valid root its registry access serves.
   A validator that receives a proof against a root it does not hold first reads the batches
   its registry access has served since, and checks its window again; a root it still does not hold is invalid.
   It runs this at most once per Bedrock block interval, so unknown roots cannot make it poll.
+- **Slashed before removed.** Between a `Slash` and the batch carrying its `Remove` at the reference depth,
+  the revealed identity secret still proves against the roots in the window.
+  A validator that holds that secret, because it recovered it or read the `Slash` on LEZ,
+  SHOULD reject every proof whose nullifier the secret produces for the current epoch at a `message_id` below
+  the member's `rate_limit` (RLN-V2: `rate_limit` hashes per epoch), until a valid root without the leaf is in its window.
+  Validators without the secret are covered by the window reset at the `Remove`.
 - **Ready.** A Module is ready while its registry access answers
-  and the newest valid root trails the latest LEZ block that registry access has read by no more than the window length;
-  otherwise it answers `RLN_ERR_NOT_READY` rather than validating on stale roots.
+  and the newest applied batch it serves, a heartbeat included, is no older than the ready bound,
+  a Module parameter set above the Zone's heartbeat interval plus the reference depth;
+  otherwise it answers `RLN_ERR_NOT_READY` rather than validating on roots that may miss a removal.
 - **Binding.** The anchor account is `ConfigState`.
   - `funding_holding_account_id` pays the deposit and `registration_fee`. It SHOULD be a public account:
     `Erase` refunds the holder, and a refund to a private account id lands in an account no key can spend.
