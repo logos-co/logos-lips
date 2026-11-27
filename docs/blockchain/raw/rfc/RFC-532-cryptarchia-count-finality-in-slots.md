@@ -303,7 +303,9 @@ Every honest block before the stop is a fork point. For one more than `K − S` 
 
 - Before this revision a common stop silenced the chain for at least 24 h 20 min, and the chance of a split is 1 in every state.
 - With the rule, a stop of 21 minutes and a last round of 20 minutes leave a silence of 41 minutes. The sum is then at most `7.2·10^-19` through any two disturbances.
-- Through any two disturbances a common stop may last 1 h 57, since the last round can add 20 minutes. Through any one it may last 3 h 09.
+- By the race, a common stop may last 1 h 57 through any two disturbances, since the last round can add 20 minutes, and 3 h 09 through any one.
+
+**The bound.** The race is one attack. Theorem 2 of Gaži, Ren and Russell, evaluated slot by slot on the slot lottery, bounds every attack in the delay model of the `K` row. A silence costs most in the middle of the `K` slots after the block, because the coalition's wins in the silence give its second chain a lead that drains slowly afterwards. With the silence there, 18 hours holds a silence of 2 h 02 through any one disturbance and 59 minutes through any two. After a stop of 21 minutes and a last round of 20 minutes, the bound gives at most `6.3·10^-11` through any two. So it holds a common stop of 39 minutes through any two disturbances, and of 1 h 42 through any one.
 
 **Why `K`.** The rule reads the tip the node stored itself, which no peer can forge, and the node's clock. A node whose loaded tip is at most `K` old was on the chain at most `K` slots ago. A fork that diverges after that tip can be fixed at the switch only if the coalition alone fills the floor since then: `φ` blocks of its own, beside one honest uncle, within the `K` slots and the time until the switch, about 20 minutes. For 30 % after a deflated inference the chance is `4.7·10^-26`, and the coalition fills the floor with chance `1e-9` only after 21 hours. A fork that diverged before the loaded tip is compared as it was during the period: by length while it is younger than `K`, and by density once it is older.
 
@@ -317,7 +319,7 @@ Every honest block before the stop is a fork point. For one more than `K − S` 
 
 **What is left.**
 
-- A common stop longer than the table allows is not covered by any choice of `T_boot`.
+- A common stop longer than these silences allow is not covered by any choice of `T_boot`.
 - A silence leaves a hole in the chain. A node that bootstraps later compares density over the `s_gen` slots after a divergence block, and the hole stays there. Over a window that holds a hole of 41 minutes, 30 % is at least as dense with chance `8·10^-8` to `2·10^-5`. Over a hole of 101 minutes the chance is 5 to 24 %, and a hole longer than `s_gen` lets one block win. This predates the revision.
 - An IBD peer that goes on delivering blocks holds a node on the Bootstrap rule ([The last round](#the-last-round)). After a common stop, an IBD peer that many nodes share can thereby lengthen the silence of all of them.
 - A node that stops during the last round loads the Bootstrap rule, and runs the whole period at its next start.
@@ -378,7 +380,7 @@ Beyond the study's notes, the figures come from six sources:
 
 The scripts of these six sources and their stored outputs are in the study's folder [`slot-finality`](https://github.com/logos-blockchain/research/tree/0df6f2bb239a8eee6f2ab9267bad3abb7d894b57/tools/simulators/finality/slot-finality). Its README lists each script with its command, its output and its recheck.
 
-The figures of [A restart after a short absence](#a-restart-after-a-short-absence) follow from the formulas stated there, evaluated exactly: its table, its sums, the time the coalition needs to fill the floor, and the density over a window that holds a hole. Two programs written apart agree on the table to within three minutes.
+The figures of [A restart after a short absence](#a-restart-after-a-short-absence) follow from the formulas stated there, evaluated exactly: its table, its sums, the time the coalition needs to fill the floor, and the density over a window that holds a hole. Two programs written apart agree on the table to within three minutes. Its bound with a silence evaluates Theorem 2 slot by slot, by splitting, checked against generating functions at five points.
 
 # Details
 
