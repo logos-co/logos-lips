@@ -185,8 +185,9 @@ A restart that loads the Online rule and a tip at most `K` behind its clock skip
 
 - With a Prolonged Bootstrap Period of 24 hours after every common stop, the chance of a split is 1, at 10 hours as at 18.
 - A stop of 21 minutes and a last round of 20 minutes leave a silence of 41 minutes. The sum is then at most `1.2·10^-12` through any one disturbance.
-- A common stop may last 47 minutes through any one disturbance, where 18 hours allows 3 h 09.
-- Through two disturbances together, which this RFC's row does not require, 10 hours allows a silence of 25 minutes. The last round alone can last 20.
+- By the race, a common stop may last 47 minutes through any one disturbance, where 18 hours allows 3 h 09.
+- Through two disturbances together, which this RFC's row does not require, the race allows a silence of 25 minutes. The last round alone can last 20.
+- The race is one attack. Theorem 2 of Gaži, Ren and Russell, evaluated slot by slot on the slot lottery, bounds every attack in the delay model of the `K` row, and a silence costs most in the middle of the `K` slots after the block. There 10 hours holds a silence of 64 minutes at 10 s, 20 at 15 s, 27 with a tenth of the honest stake offline and 57 after a deflated inference. A stop that takes the Bootstrap rule lasts more than 20 minutes, so at 15 s the bound holds no common stop. After a stop of 21 minutes and a last round of 20 minutes, it gives `5.5·10^-8` at 15 s and `1.7·10^-8` with a tenth offline. 18 hours holds 2 h 02 through any one disturbance and 59 minutes through any two.
 - A fork built while a node was away can be fixed at its switch only if the coalition alone fills the floor. For 30 % after a deflated inference that happens within `K` slots and 20 minutes with chance `1.2·10^-10`, and with chance `1e-9` only after 10.5 hours. At 18 hours it takes 21 hours.
 - A node that restarts with every peer the adversary's is exposed as a running node is. A prepared fork of 30 % needs the eclipse of [The finality floor](#the-finality-floor), about 10.8 hours at mean rates and 9.7 on the specification's Blend, counted from the last honest block the node received, so the time offline counts. The Prolonged Bootstrap Period protected such a node until the switch.
 
@@ -224,7 +225,7 @@ Beyond the study's notes, the figures come from four sources:
 
 The scripts of these four sources and their stored outputs are in the study's folder [`slot-finality`](https://github.com/logos-blockchain/research/tree/0df6f2bb239a8eee6f2ab9267bad3abb7d894b57/tools/simulators/finality/slot-finality). Its README lists each script with its command, its output and its recheck.
 
-The figures on a restart after a short absence in [The restart path](#the-restart-path) evaluate the race after a silence exactly, with the floor's formula for the honest chain and a binomial for the coalition's wins.
+The figures on a restart after a short absence in [The restart path](#the-restart-path) evaluate the race after a silence exactly, with the floor's formula for the honest chain and a binomial for the coalition's wins. Its bound with a silence evaluates Theorem 2 slot by slot, by splitting, checked against generating functions at five points.
 
 # Details
 
