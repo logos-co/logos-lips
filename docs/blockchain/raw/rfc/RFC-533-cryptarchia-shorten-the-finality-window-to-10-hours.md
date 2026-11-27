@@ -17,6 +17,7 @@
 | | Corrected three figures against the study: the waits with two ground nonces, the days for which finality stays late, and the wait after a deflated inference at 8 s | |
 | | [Reproducing the figures](#reproducing-the-figures) links the published study and the folder that holds every script behind the figures | |
 | v4 | Merged the restart that skips the Prolonged Bootstrap Period. [The restart path](#the-restart-path) gives the silence 10 hours holds after a common stop of every honest node | 2026-11-27 |
+| | Merged the start from Genesis with the Online rule before slot `K`. [The restart path](#the-restart-path) gives what the launch held at 10 hours before it | |
 
 ## Reviewer Orientation
 
@@ -190,6 +191,11 @@ A restart that loads the Online rule and a tip at most `K` behind its clock skip
 - The race is one attack. Theorem 2 of Gaži, Ren and Russell, evaluated slot by slot on the slot lottery, bounds every attack in the delay model of the `K` row, and a silence costs most in the middle of the `K` slots after the block. There 10 hours holds a silence of 64 minutes at 10 s, 20 at 15 s, 27 with a tenth of the honest stake offline and 57 after a deflated inference. A stop that takes the Bootstrap rule lasts more than 20 minutes, so at 15 s the bound holds no common stop. After a stop of 21 minutes and a last round of 20 minutes, it gives `5.5·10^-8` at 15 s and `1.7·10^-8` with a tenth offline. 18 hours holds 2 h 02 through any one disturbance and 59 minutes through any two.
 - A fork built while a node was away can be fixed at its switch only if the coalition alone fills the floor. For 30 % after a deflated inference that happens within `K` slots and 20 minutes with chance `1.2·10^-10`, and with chance `1e-9` only after 10.5 hours. At 18 hours it takes 21 hours.
 - A node that restarts with every peer the adversary's is exposed as a running node is. A prepared fork of 30 % needs the eclipse of [The finality floor](#the-finality-floor), about 10.8 hours at mean rates and 9.7 on the specification's Blend, counted from the last honest block the node received, so the time offline counts. The Prolonged Bootstrap Period protected such a node until the switch.
+
+A node that starts from Genesis before slot `K` uses the Online rule ([Setting the Fork Choice Rule](../cryptarchia-v1-bootstr-sync.md#setting-the-fork-choice-rule)). With the Prolonged Bootstrap Period, the chain held no honest block for its first 24 h 20 min, and the window counted them:
+
+- The coalition's fork from Genesis splits the network once nodes fix the first honest block, for 30 % with chance 1. The largest share held at `1e-9` is 14.4 % at 10 s and 13.0 % at 15 s, against 21.1 % and 19.4 % at 18 hours.
+- The inference for epoch 1 came out as low as 0.78 of the stake, so the lottery of epoch 1 ran up to 1.29 times `f`. That is above the 1.094 that 10 hours holds at 15 s ([What the finality window holds](#what-the-finality-window-holds)), where 18 hours holds 1.593.
 
 ## Comparing forks and the switch
 
