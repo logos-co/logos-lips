@@ -20,6 +20,7 @@
 | | The epoch nonce stays as it is, where v2 required a nonce that resists grinding before genesis. The `K` row says that a coalition can bias the nonce. [The epoch nonce](#the-epoch-nonce) gives what the bound proves with it in every state of the row, what can be played, what grinding gives besides, and a sequential delay as an alternative | |
 | | Corrected four figures against the study: the waits with two ground nonces, the depth rule's share at 15 s with today's nonce, the honest blocks a fork replaces, and the case of an undisturbed factor | |
 | | [Reproducing the figures](#reproducing-the-figures) links the published study and the folder that holds every script behind the figures | |
+| v4 | A restart that loads the Online rule and a tip at most `K` behind its clock skips the Prolonged Bootstrap Period, where v3 silenced every node for 24 hours after a common stop ([A restart after a short absence](#a-restart-after-a-short-absence)) | 2026-11-27 |
 
 ## Reviewer Orientation
 
@@ -29,7 +30,7 @@ Read the PR's Motivation first.
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Cryptarchia Protocol](#affected-specifications): [the rule](#1-the-latest-immutable-block-is-counted-in-slots) | the `commit` loop, its first slot and its last slot; `K`, what it must hold, and `φ` ([What the finality window holds](#what-the-finality-window-holds), [The finality floor](#the-finality-floor)) |
 | 2 | Critical | [Fork Choice Rule](#affected-specifications), [Cryptarchia Protocol](#affected-specifications): [both rules](#2-the-fork-choice-rules-read-the-age-of-a-fork-in-slots) | the Bootstrap test runs on every block; both rules visit forks by block ID; the Online rule's only bound is descent from `B_imm` ([Comparing forks](#comparing-forks)) |
-| 3 | Critical | **Start here** — [Bootstrapping & Synchronization](#affected-specifications): [the switch](#3-the-switch-to-online-runs-a-last-round-and-commit) | the last round takes each tip from the peer that returned it, and waits at most `T_offline` for a peer that is not an IBD peer; a fork whose divergence block `commit` passes must not win after the switch, even across a restart; the rule a restart takes, and what it loads ([The switch to Online](#the-switch-to-online)) |
+| 3 | Critical | **Start here** — [Bootstrapping & Synchronization](#affected-specifications): [the switch](#3-the-switch-to-online-runs-a-last-round-and-commit) | the last round takes each tip from the peer that returned it, and waits at most `T_offline` for a peer that is not an IBD peer; a fork whose divergence block `commit` passes must not win after the switch, even across a restart; the rule a restart takes, what it loads, and when it skips the Prolonged Bootstrap Period ([The switch to Online](#the-switch-to-online)) |
 | 4 | High | [Cryptarchia Protocol](#affected-specifications): [the epoch schedule](#4-the-finality-window-sets-the-epoch-schedule) | every epoch value stays as it is |
 | 5 | Medium | [Cryptarchia Protocol, Fork Choice Rule, Bootstrapping & Synchronization](#affected-specifications): [three periods](#5-three-periods-stay-within-the-finality-window) | the bound on the uncle window, and two density windows within `K` |
 | 6 | Medium | [Total Stake Inference](#affected-specifications): [the count](#6-the-count-of-occupied-slots-takes-a-chain) | the inference's own count does not change |
@@ -267,7 +268,7 @@ After Initial Block Download a node receives new blocks only from its connected 
 - **Each tip comes from the peer that returned it.** Initial Block Download asks a tip's blocks from up to 16 connected and 16 discovered peers and uses the first usable answer, which spares the IBD peers. In this round that would defeat the purpose. The adversary that fills the connections answers first, one invalid block ends the download, and the node switches without the honest chain. v1 of this RFC had this flaw.
 - **Each peer is handled on its own, in parallel.** A peer that holds back its tip, returns a tip on a long fork, or streams slowly then delays only its own download.
 - **The steps repeat for each peer, as the rounds of Initial Block Download do.** The node asks the peer's tip, downloads up to it, waits `T_round` and asks again, until the tip it gets is in its block tree. So one failed tip request or one broken download does not cost the node the honest chain. The node also gets the blocks the peer added while it was downloading. As in Initial Block Download, the handling of an IBD peer does not end while each tip it returns is new to the node and each pass brings a block that counts. A node whose clock lags behind the newest block is such a case.
-- **Requests name blocks the peer is likely to hold.** A peer starts its stream at the latest block it shares with the blocks a request names: the local tip, `B_imm` and the last block downloaded. One private block on the node's tip makes that tip unknown to an honest peer, whose stream then starts at `B_imm`, which the Bootstrap rule never moves. So the round's requests also name the latest blocks of `c_loc` that lie at least `T_offline`, `s_gen` and `K` behind its tip. An adversary whose fork has been the node's chain for more than `K` slots made all three. So the requests also name a block the node recorded when its Prolonged Bootstrap Period started: the block that lay `K` behind its tip then. If the node was on the honest chain at that time, every honest peer holds that block, and a stream starts there at the latest. When the round starts, that is 42 hours of blocks, `K` and `T_boot`. That also keeps the load on the IBD peers small.
+- **Requests name blocks the peer is likely to hold.** A peer starts its stream at the latest block it shares with the blocks a request names: the local tip, `B_imm` and the last block downloaded. One private block on the node's tip makes that tip unknown to an honest peer, whose stream then starts at `B_imm`, which the Bootstrap rule never moves. So the round's requests also name the latest blocks of `c_loc` that lie at least `T_offline`, `s_gen` and `K` behind its tip. An adversary whose fork has been the node's chain for more than `K` slots made all three. So the requests also name a block the node recorded when its Prolonged Bootstrap Period started: the block that lay `K` behind its tip then. If the node was on the honest chain at that time, every honest peer holds that block, and a stream starts there at the latest. When the round starts, that is 42 hours of blocks, `K` and `T_boot`, or 18 hours after a restart that skips the period. That also keeps the load on the IBD peers small.
 - **A peer that has delivered a block is asked to go on from it.** A download that follows an earlier one names the last valid block the peer delivered, beside the recorded block and in place of the three blocks behind the tip. A peer that still holds that block goes on from it. Without it, a download that is started again brings blocks the peer has delivered before, which make no progress below, and an honest IBD peer is given up while it sends them. The recorded block stays for a peer that no longer holds the block it delivered. With the three blocks as well, the list would pass the limit of 5 on `additional_blocks` once `download_blocks` adds its own latest block.
 - **The round waits at most `T_offline` for a peer that is not an IBD peer.** Without a limit, one such peer that streams slowly, or that returns a tip on a long valid fork, holds the node on the Bootstrap rule, where it must not propose.
 - **An IBD peer is given up only when it stops delivering.** Its handling ends when `T_offline` passes without a block that counts. A block counts if it is valid and this peer has not delivered it earlier in the round, even when the node holds it. So a stream that starts below what the node holds counts as progress. A peer that sends the same blocks again, or a new invalid block on every request, makes none. With one limit for every peer, a node that is far behind would switch, and make its chain immutable, while a peer its operator chose is still delivering another. The cost is that an IBD peer holds the node on the Bootstrap rule for as long as it delivers, in each `T_offline`, one valid block it has not delivered before. It needs no fork for that, because blocks the node holds count. Today an IBD peer holds Initial Block Download with less: a tip that cannot be downloaded.
@@ -277,9 +278,49 @@ In the reference code of the rules, one IBD peer that returns the honest tip and
 
 **Alternative: one limit for every peer.** The round would end `T_offline` after it started at the latest, whatever its peers do. A node still downloading the honest chain from an IBD peer at that time would switch without the rest. This RFC waits for the IBD peer.
 
-### `T_boot` has no relation to `K`
+### A restart after a short absence
 
-`T_boot` stays at 24 hours. That it exceeds 18 hours is incidental. With an honest peer, the density test does not read `T_boot`. Under an eclipse, the node sees the honest chain only if `T_boot` outlasts the eclipse. So `T_boot` buys time to find an honest peer.
+A node that restarts more than `T_offline` after it stopped takes the Bootstrap rule, and it proposes nothing until it switches to the Online rule. Before this revision every such node first waited `T_boot`, 24 hours. If every honest node stops at once for more than 20 minutes, after a crash bug or a common upgrade, the honest chain then makes no block for the stop, the 24 hours and the last round. `K` counts those slots, and only the floor stands against a fork. A restart now skips the period when it loads the Online rule, the operator did not set the Bootstrap rule, and the tip it loads lies at most `K` slots behind its clock. It runs Initial Block Download and the last round under the Bootstrap rule, and then switches. A start from Genesis or from a checkpoint keeps the period.
+
+**The race after a silence.** Let `C` be an honest block of the chain made before the stop, and `D` its parent. The coalition keeps a fork from `D` in private. A node fixes `C` once its tip lies `K` slots past `C`. The figures take the floor as met by then, which helps the coalition most. If the fork then holds at least as many blocks as the honest chain after `D`, the coalition shows it first to some nodes, which keep it because a tie keeps the chain a node holds. The other nodes fix `C`. Each group then extends its own chain, and the split is permanent.
+
+With `S` silent slots inside the `K` slots after `C`, honest nodes propose during `K − S` slots and the coalition during all `K`. The coalition succeeds at `C` with chance `P(A ≥ H)`:
+
+- `A` is the coalition's wins from the slot after `D` to `Δ` slots after the honest block that fixes `C`. Each slot is won with chance `1 − (1 − f)^a`, where `a` is the coalition's share of the inferred stake.
+- `H` is the honest blocks after `D` within the `K − S` slots. Each block takes `Δ` slots and then a geometric wait, whose chance per slot is `1 − (1 − f)^h`, where `h` is the share of the inferred stake that is honest and online. So `P(H < n)` is the tail of [Finality Floor](../cryptarchia-v1-protocol.md#finality-floor) with `K − S` slots in place of `K`, `Δ` in place of `T_M` and that chance in place of `f`.
+
+Every honest block before the stop is a fork point. For one more than `K − S` slots before the stop, the fix waits for the first honest block after the silence, so the honest chain holds only the blocks made before the stop. The sum of the chance over all fork points bounds the chance that the coalition succeeds at any one of them. The longest silence that keeps this sum at `1e-9` against 30 %, in the states of the `K` row, taking the worse of the two readings of honest stake offline ([What the finality window holds](#what-the-finality-window-holds)):
+
+| State | Longest silence |
+| --- | --- |
+| 10 s | 4 h 44 |
+| 15 s | 3 h 36 |
+| A tenth of the honest stake offline, 10 s | 3 h 29 |
+| After a deflated inference, 10 s | 4 h 24 |
+| 15 s, a tenth of the honest stake offline | 2 h 17 |
+| 15 s, after a deflated inference | 2 h 51 |
+| A tenth of the honest stake offline after a deflated inference, 10 s | 3 h 15 |
+
+- Before this revision a common stop silenced the chain for at least 24 h 20 min, and the chance of a split is 1 in every state.
+- With the rule, a stop of 21 minutes and a last round of 20 minutes leave a silence of 41 minutes. The sum is then at most `7.2·10^-19` through any two disturbances.
+- Through any two disturbances a common stop may last 1 h 57, since the last round can add 20 minutes. Through any one it may last 3 h 09.
+
+**Why `K`.** The rule reads the tip the node stored itself, which no peer can forge, and the node's clock. A node whose loaded tip is at most `K` old was on the chain at most `K` slots ago. A fork that diverges after that tip can be fixed at the switch only if the coalition alone fills the floor since then: `φ` blocks of its own, beside one honest uncle, within the `K` slots and the time until the switch, about 20 minutes. For 30 % after a deflated inference the chance is `4.7·10^-26`, and the coalition fills the floor with chance `1e-9` only after 21 hours. A fork that diverged before the loaded tip is compared as it was during the period: by length while it is younger than `K`, and by density once it is older.
+
+**What it costs.** A node that restarts with every peer the adversary's is now exposed as a running node is. A fork prepared in advance wins once the time since the last honest block the node received reaches the eclipse of [What the floor leaves open](#what-the-floor-leaves-open), and that time includes the time offline. During the period no block was fixed before the switch, so an honest peer found within 24 hours brought such a node back. The last round still closes the case when one IBD peer is honest ([The last round](#the-last-round)).
+
+**Alternatives.**
+
+- **A shorter `T_boot` for every start.** With one hour, a stop of 21 minutes leaves a silence of 1 h 41, and the sum is at most `6.1·10^-13` through any two disturbances. It also leaves a hole of 101 minutes in the chain, and a node that joins with every peer the adversary's has one hour to find an honest peer, where it has 24.
+- **Proposing under the Bootstrap rule.** The nodes that restarted would compare by density for 24 hours, and the density window after the last block before the stop would hold the silence. After a stop of 21 minutes, 30 % is at least as dense over that window with chance `3·10^-11` to `1.2·10^-7`, and after a stop of an hour with chance `2·10^-5` to `9·10^-4`. The restarted nodes then take the fork while the nodes that stayed online keep the honest chain, so the split is permanent.
+- **An operator's flag for an Online start after a declared common stop.** It protects only when every operator uses it.
+
+**What is left.**
+
+- A common stop longer than the table allows is not covered by any choice of `T_boot`.
+- A silence leaves a hole in the chain. A node that bootstraps later compares density over the `s_gen` slots after a divergence block, and the hole stays there. Over a window that holds a hole of 41 minutes, 30 % is at least as dense with chance `8·10^-8` to `2·10^-5`. Over a hole of 101 minutes the chance is 5 to 24 %, and a hole longer than `s_gen` lets one block win. This predates the revision.
+- An IBD peer that goes on delivering blocks holds a node on the Bootstrap rule ([The last round](#the-last-round)). After a common stop, an IBD peer that many nodes share can thereby lengthen the silence of all of them.
+- A node that stops during the last round loads the Bootstrap rule, and runs the whole period at its next start.
 
 ## Comparing forks
 
@@ -314,6 +355,7 @@ The Online rule visits the forks in the same order. There the order decides only
 - **The uncle window.** It is 360 slots against 64,800. A candidate's parent is above the proposer's `B_imm` exactly, not with high probability, because a `B_imm` that has moved lies at least `K` behind the slot being built. No candidate was pruned in a model of 9,000 random trees.
 - **Blocks above `B_imm`.** Their number is no longer bounded by `k`, which changes how a node sizes the ledger states it keeps. On the specification's Blend, `K` slots hold about 1,825 blocks.
 - **The last round.** Its requests name the block that lies `K` behind the local tip, and the block that lay `K` behind it when the Prolonged Bootstrap Period started.
+- **A restart.** A restart skips the Prolonged Bootstrap Period only if the tip it loads lies at most `K` behind its clock ([A restart after a short absence](#a-restart-after-a-short-absence)).
 
 ## Compatibility
 
@@ -335,6 +377,8 @@ Beyond the study's notes, the figures come from six sources:
 - The formula of Finality Floor, a delay per block and a geometric wait: the two tables of [The finality floor](#the-finality-floor) and the times to finality while stake does not build. For the specification's Blend, this formula and the small models take a delay of 5.5 slots per block, fitted so that `K` slots hold 1,825 blocks with all of the stake building. v2 scaled the block rate by 0.845 instead, which gave 22 hours for the depth rule's eclipse where this revision has 23.
 
 The scripts of these six sources and their stored outputs are in the study's folder [`slot-finality`](https://github.com/logos-blockchain/research/tree/0df6f2bb239a8eee6f2ab9267bad3abb7d894b57/tools/simulators/finality/slot-finality). Its README lists each script with its command, its output and its recheck.
+
+The figures of [A restart after a short absence](#a-restart-after-a-short-absence) follow from the formulas stated there, evaluated exactly: its table, its sums, the time the coalition needs to fill the floor, and the density over a window that holds a hole. Two programs written apart agree on the table to within three minutes.
 
 # Details
 
@@ -474,6 +518,19 @@ The sentence that the node does not wait `s_gen` slots after Initial Block Downl
 - The offline case also covers a node that cannot tell how long it was offline. It selects the Bootstrap rule unless it is certain that the node has been offline for at most `T_offline` since it last used the Online rule. It selected that rule only if it was certain that the node had been offline for longer.
 - The node stores `c_loc`, `B_imm` and the fork choice rule it uses together: after it sets the rule at startup, after each block it processes, and after it switches to the Online rule. A restart loads the three as last stored.
 
+[Prolonged Bootstrap Period](../cryptarchia-v1-bootstr-sync.md#prolonged-bootstrap-period) gains the case in which a node skips the period ([A restart after a short absence](#a-restart-after-a-short-absence)):
+
+```text
+A restarting node skips the period if all of the following hold:
+- the fork choice rule it loaded is the Online rule;
+- the operator did not set the Bootstrap rule;
+- the tip of the c_loc it loaded lies at most K slots behind the slot of its clock at startup.
+```
+
+- Such a node records the block `K` behind its tip as before, and switches at once.
+- The row of `T_boot` and the Overview say that a restart after a short absence skips the period. The Overview's diagram says so in its timer.
+- [Offline Grace Period](../cryptarchia-v1-bootstr-sync.md#offline-grace-period) no longer says that a short absence costs the whole period, and drops its paragraph on replacing the period.
+
 ## 4. The finality window sets the epoch schedule
 
 Phases of `3K`, `3K` and `4K` slots, an epoch of `10K`, and a `PERIOD` of `6K` replace `s` and `⌊k/f⌋`. Each phase that waits for a value to finalize must last at least `K` slots, or `commit` cannot make the value final within the phase.
@@ -530,13 +587,14 @@ The range stays `[s, s + p)`. `commit` passes `s = sl_C + 1` and `p = sl_tip −
 - [ ] At the switch, run `commit` before any further block
 - [ ] Store the tip, `B_imm` and the fork choice rule as one record: after the rule is set at startup, after each block, and after the switch. Restart with the Bootstrap rule when the record holds it
 - [ ] Restart with the Bootstrap rule when the time offline cannot be read, or when no record of it exists
+- [ ] At a restart, skip the Prolonged Bootstrap Period when the record holds the Online rule, the operator did not set the Bootstrap rule, and the record's tip lies at most `K` slots behind the slot of the clock: record the block `K` behind the tip, and run the last round at once
 - [ ] Prune all forks below `B_imm` in one call, at every move of `B_imm` and at the switch to Online
 - [ ] Expire the wallet's leader-claim reservations after `K` slots instead of `k` immutable blocks
 - [ ] Size the kept ledger states for blocks above `B_imm`, which `k` no longer bounds
 - [ ] Update the fork monitor of the test framework
 - [ ] Review the forward step of the time service against [the clock faults](#counting-from-the-tips-slot)
 - [ ] Prove the rule in the formal model, floor included: the current theorems read a depth of `k`, or a confirmation rule beside it
-- [ ] Add tests: a fork rejected by the Bootstrap rule against the switch, a restart within `T_offline` after a stop under the Bootstrap rule, a restart with no record of the time offline, a last round in which the other peers return an invalid block, a tip on a long fork, or nothing, a last round that reaches its limit with a download running from an IBD peer and from another peer, an IBD peer that sends only blocks it sent before, an IBD peer that sends a new invalid block on every request, an IBD peer whose stream starts below what the node holds, a tip request that fails once, a tip that moves during the download, a download that breaks once while the local chain is a fork, a peer that no longer holds the block it delivered, a fork that has been the local chain for more than `K` slots, one private block on the local tip, the limit of 5 on `additional_blocks`, pruning of several forks at once, the floor's first and last slot, the Bootstrap test from either branch, in any delivery order, and for tips listed in any order, and two equally long forks under the Online rule listed in either order
+- [ ] Add tests: a fork rejected by the Bootstrap rule against the switch, a restart within `T_offline` after a stop under the Bootstrap rule, a restart with no record of the time offline, a restart after 21 minutes that skips the Prolonged Bootstrap Period, and restarts that do not skip it because the loaded tip lies `K + 1` slots behind the clock, the flag is set, or the record holds the Bootstrap rule, a last round in which the other peers return an invalid block, a tip on a long fork, or nothing, a last round that reaches its limit with a download running from an IBD peer and from another peer, an IBD peer that sends only blocks it sent before, an IBD peer that sends a new invalid block on every request, an IBD peer whose stream starts below what the node holds, a tip request that fails once, a tip that moves during the download, a download that breaks once while the local chain is a fork, a peer that no longer holds the block it delivered, a fork that has been the local chain for more than `K` slots, one private block on the local tip, the limit of 5 on `additional_blocks`, pruning of several forks at once, the floor's first and last slot, the Bootstrap test from either branch, in any delivery order, and for tips listed in any order, and two equally long forks under the Online rule listed in either order
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
