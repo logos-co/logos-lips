@@ -13,7 +13,7 @@
 
 ## Reviewer Orientation
 
-Read [Mantle Rollups](../bedrock-mantle-rollups.md) first, from `# Overview` to the end: it is new, and every other change serves it or follows the note of four fields. The PR sits on [PR #552](https://github.com/logos-co/logos-lips/pull/552), which places the channel Operations in Mantle Channels, and on [PR #480](https://github.com/logos-co/logos-lips/pull/480), the private note ledger.
+Read [Mantle Rollups](../bedrock-mantle-zones.md) first, from `# Overview` to the end: it is new, and every other change serves it or follows the note of four fields. The PR sits on [PR #552](https://github.com/logos-co/logos-lips/pull/552), which places the channel Operations in Mantle Channels, and on [PR #480](https://github.com/logos-co/logos-lips/pull/480), the private note ledger.
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
@@ -299,7 +299,7 @@ Version 1.3.0, from [#526](#chores). The Proof of Quota public values hold the f
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Mantle Rollups](../bedrock-mantle-rollups.md) | Created | 1.0.0 |
+| [Mantle Rollups](../bedrock-mantle-zones.md) | Created | 1.0.0 |
 | [Mantle](../bedrock-mantle.md) | Modified | 2.1.0 |
 | [Mantle Channels](../bedrock-mantle-channels.md) | Modified | 1.1.0 |
 | [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | 2.1.0 |

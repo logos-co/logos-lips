@@ -38,7 +38,7 @@
 | 1.11.0 | [RFC] `SDPWithdraw` drops the redundant `ServiceNoteId` | 2026-10-27 |
 | 2.0.0 | Follow the private note ledger of Mantle 2.0.0: nullifier inputs and commitment outputs with their `CommitmentRoot` and `Value`, steps, tagged by their kind and with their own `Inscription`, in the `MiniBlocks` of `ChannelInscribe`, holder withdrawals, the `Inscription` of `ChannelDeposit`, the SDP payloads over notes with `NotePk` in `SDPDeclare` and no `Nonce` in `SDPWithdraw`, `PowNonce` and no `EpochNonce` in `ClaimPowReward`, the `ZkTransfer` proof variants, and the removal of `ChannelTransfer`, `TransferThreshold` and `LeaderClaim`. A `FieldElement` not less than $`p`$ is rejected | 2026-11-06 |
 | 2.0.1 | The document is published as `bedrock-mantle-encoding.md`. Links to Mantle point to `bedrock-mantle.md` and links to `CHANNEL_INSCRIBE` to `bedrock-mantle-channels.md` | 2026-11-25 |
-| 2.1.0 | The rollup Operations `RollupCreate`, `RollupInscribe`, `RollupDeposit` and `RollupProve`, with the `RollupProveOpProof`, the `Groth16VerificationKey` of an STF proof, encoded by its points without its derived `alpha_beta`, and the `OptionalConfig` of a step, a `RollupConfig` or `%x00`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
+| 2.1.0 | The zone Operations `ZoneCreate`, `ZoneInscribe`, `ZoneDeposit` and `ZoneProve`, with the `ZoneProveOpProof`, the `Groth16VerificationKey` of an STF proof, encoded by its points without its derived `alpha_beta`, and the `OptionalConfig` of a step, a `ZoneConfig` or `%x00`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
 
 # Introduction
 
@@ -83,10 +83,10 @@ OpPayload = Transfer /
             SDPWithdraw /
             SDPActive /
             ClaimPowReward /
-            RollupCreate /
-            RollupInscribe /
-            RollupDeposit /
-            RollupProve
+            ZoneCreate /
+            ZoneInscribe /
+            ZoneDeposit /
+            ZoneProve
 ```
 
 ### Channel Operations
@@ -118,26 +118,26 @@ Signer            = Ed25519PublicKey
 
 A `Step` moves channel notes with the inscription of its holder, and a `MiniBlock` groups the steps proven against the same state of the transaction buffer, as [CHANNEL_INSCRIBE](bedrock-mantle-channels.md#channel_inscribe) defines them.
 
-`MAX_OPERATION_DATA_SIZE` MUST be exactly **1,835,008 bytes**. The payloads of the `Inscription` of a `ChannelInscribe` and of the `Inscription` of each of its steps MUST together be at most `MAX_OPERATION_DATA_SIZE` bytes, and the payload of the `Inscription` of a `ChannelDeposit`, of a `RollupInscribe` and of a `RollupDeposit` MUST be at most `MAX_OPERATION_DATA_SIZE` bytes, each excluding its `UINT32` length prefix. A decoder MUST reject a `ChannelInscribe` when the declared or decoded payload lengths of its inscriptions sum to more than the limit, and a `ChannelDeposit`, a `RollupInscribe` or a `RollupDeposit` when the declared or decoded payload length of its inscription exceeds it.
+`MAX_OPERATION_DATA_SIZE` MUST be exactly **1,835,008 bytes**. The payloads of the `Inscription` of a `ChannelInscribe` and of the `Inscription` of each of its steps MUST together be at most `MAX_OPERATION_DATA_SIZE` bytes, and the payload of the `Inscription` of a `ChannelDeposit`, of a `ZoneInscribe` and of a `ZoneDeposit` MUST be at most `MAX_OPERATION_DATA_SIZE` bytes, each excluding its `UINT32` length prefix. A decoder MUST reject a `ChannelInscribe` when the declared or decoded payload lengths of its inscriptions sum to more than the limit, and a `ChannelDeposit`, a `ZoneInscribe` or a `ZoneDeposit` when the declared or decoded payload length of its inscription exceeds it.
 
-### Rollup Operations
+### Zone Operations
 
 ```schema
-RollupCreate    = ChannelId KeyCount *Signer PostingTimeframe PostingTimeout Groth16VerificationKey StateRoot
+ZoneCreate      = ChannelId KeyCount *Signer PostingTimeframe PostingTimeout Groth16VerificationKey StateRoot
 
-RollupInscribe  = ChannelId Inscription Parent Signer
+ZoneInscribe    = ChannelId Inscription Parent Signer
 
-RollupDeposit   = ChannelId Inputs CommitmentRoot Value Value Intent Inscription ; the excess value paying the
+ZoneDeposit     = ChannelId Inputs CommitmentRoot Value Value Intent Inscription ; the excess value paying the
                                                                                 ; fees, then the deposited value
 Intent          = FieldElement
 
-RollupProve     = ChannelId DepositIds RollupTransfers StateRoot OptionalConfig
+ZoneProve       = ChannelId DepositIds ZoneTransfers StateRoot OptionalConfig
 DepositIds      = UINT16 *Hash32 ; the op_id of each pending deposit the step mints
-RollupTransfers = UINT16 *RollupTransfer
-RollupTransfer  = Inputs Outputs Payouts
+ZoneTransfers   = UINT16 *ZoneTransfer
+ZoneTransfer    = Inputs Outputs Payouts
 Payouts         = Outputs        ; the notes the transfer creates in the ledger note set
-OptionalConfig  = %x00 / (%x01 RollupConfig) ; %x00 keeps the current configuration
-RollupConfig    = KeyCount *Signer PostingTimeframe PostingTimeout OptionalKey
+OptionalConfig  = %x00 / (%x01 ZoneConfig) ; %x00 keeps the current configuration
+ZoneConfig      = KeyCount *Signer PostingTimeframe PostingTimeout OptionalKey
 OptionalKey     = %x00 / (%x01 Groth16VerificationKey) ; %x00 keeps the current key
 
 StateRoot       = FieldElement
@@ -211,7 +211,7 @@ OpProof   = Ed25519SigProof /
             ZkTransferAndEd25519SigProof /
             ChannelInscribeOpProof /
             ChannelConfigOpProof /
-            RollupProveOpProof /
+            ZoneProveOpProof /
             EmptyProof
 
 Ed25519SigProof              = Ed25519Signature
@@ -219,7 +219,7 @@ ZkTransferProof              = ZkTransfer
 ZkTransferAndEd25519SigProof = ZkTransfer Ed25519Signature
 ChannelInscribeOpProof       = Ed25519Signature *ZkTransfer ; one ZkTransfer per step of the inscription
 ChannelConfigOpProof         = ChannelMultiSigProof
-RollupProveOpProof           = *ZkTransfer Groth16Proof ; one ZkTransfer per transfer of the step,
+ZoneProveOpProof             = *ZkTransfer Groth16Proof ; one ZkTransfer per transfer of the step,
                                                         ; then the STF proof
 EmptyProof                   = 0Byte ; no bytes
 
@@ -268,6 +268,6 @@ A `G1Point` holds the coordinate `x` of the point as 32 little-endian bytes. A `
 
 A decoder MUST also reject a coordinate not less than the modulus $`q`$ of the base field of BN254, so that a point has a single encoding.
 
-`IC` has exactly 6 points, since every STF proof has five public inputs ([STF Verification Key](bedrock-mantle-rollups.md#stf-verification-key)), so every `Groth16VerificationKey` has the same length and no other length can be encoded.
+`IC` has exactly 6 points, since every STF proof has five public inputs ([STF Verification Key](bedrock-mantle-zones.md#stf-verification-key)), so every `Groth16VerificationKey` has the same length and no other length can be encoded.
 
 A `Groth16Proof` is decompressed only when it is verified. The null proof of the [Genesis Block](bedrock-genesis-block.md#block-header-fields), never verified, is 128 zero bytes, which encode no point.

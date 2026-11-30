@@ -20,7 +20,7 @@
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
 | 1.0.0 | Initial revision: the channel Operations moved from [Mantle](bedrock-mantle.md). | 2026-11-25 |
-| 1.1.0 | The `channels` map holds channels and rollups, each with a kind fixed at its creation: a channel is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels, rollups being specified in [Mantle Rollups](bedrock-mantle-rollups.md). The null channel, `NULL_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and rollup Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key | 2026-11-25 |
+| 1.1.0 | The `channels` map holds channels and zones, each with a kind fixed at its creation: a channel is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels, zones being specified in [Mantle Zones](bedrock-mantle-zones.md). The null channel, `NULL_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and zone Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key | 2026-11-25 |
 
 # Introduction
 
@@ -32,7 +32,7 @@ Channels let Zones post their updates on chain and bridge notes between Zones an
 
 A [channel](#channel-operations) is a virtual chain of [messages](#channel_inscribe) that overlays the [Cryptarchia](cryptarchia-protocol.md) blockchain, and the Clients and Followers of a [Zone](bedrock-architecture-overview.md#sovereign-zones) watch its channel to learn the state of that Zone. Each message references its parent through a parent hash, so the [sequencers](#decentralized-sequencing) of a Zone post new updates without waiting for [finality](cryptarchia-protocol.md#latest-immutable-block), and each [configuration](#channel_config) names the configuration it supersedes. See [Message Ordering](#message-ordering).
 
-The `channels` map holds [channels](#message-ordering) and [rollups](bedrock-mantle-rollups.md#rollup-operations), each with a kind fixed at its creation. This document specifies channels, and [Mantle Rollups](bedrock-mantle-rollups.md) specifies rollups. The [null channel](#message-ordering) is a channel that exists before [Genesis](bedrock-genesis-block.md).
+The `channels` map holds [channels](#message-ordering) and [zones](bedrock-mantle-zones.md#zone-operations), each with a kind fixed at its creation. This document specifies channels, and [Mantle Zones](bedrock-mantle-zones.md) specifies zones. The [null channel](#message-ordering) is a channel that exists before [Genesis](bedrock-genesis-block.md).
 
 ## Sequencers
 
@@ -84,21 +84,21 @@ class ChannelState:
     posting_timeout: u32    # number of slots (0 = no timeout)
 
     # Kind and Bridging
-    kind: ChannelKind            # CHANNEL or ROLLUP, fixed at creation
-    note_set: int                # the index of the note set of the channel or rollup in ledger.sets
-    rollup: RollupState | None   # the state of a rollup, None for a channel.
-                                 # RollupState is specified in Mantle Rollups,
-                                 # bedrock-mantle-rollups.md
+    kind: ChannelKind            # CHANNEL or ZONE, fixed at creation
+    note_set: int                # the index of the note set of the channel or zone in ledger.sets
+    zone: ZoneState | None       # the state of a zone, None for a channel.
+                                 # ZoneState is specified in Mantle Zones,
+                                 # bedrock-mantle-zones.md
 
 class ChannelKind(Enum):
     CHANNEL=0
-    ROLLUP=1
+    ZONE=1
 
 def default_channel(block_slot: Slot,
                     keys: list[Ed25519PublicKey],
                     kind: ChannelKind,
                     note_set: int,
-                    rollup: RollupState | None) -> ChannelState:
+                    zone: ZoneState | None) -> ChannelState:
     return ChannelState(
         tip_hash = ZERO,
         config_tip_hash = ZERO,
@@ -111,7 +111,7 @@ def default_channel(block_slot: Slot,
         configuration_threshold = 1,
         kind = kind,
         note_set = note_set,
-        rollup = rollup)
+        zone = zone)
 
 def create_channel(channel_id: ChannelId, block_slot: Slot, keys: list[Ed25519PublicKey]):
     # a new channel appends a new note set, so note sets of channels are ordered by creation
@@ -121,7 +121,7 @@ def create_channel(channel_id: ChannelId, block_slot: Slot, keys: list[Ed25519Pu
 
 A channel, of kind `CHANNEL`, carries the messages its sequencers inscribe and holds the notes of its users in its note set, which the steps of its inscriptions and the withdrawals of their holders spend. Each Operation of this document checks that the channel it acts on is of kind `CHANNEL`.
 
-The null channel, whose `ChannelId` `NULL_CHANNEL` is 32 zero bytes, is a channel that exists before Genesis. Its only accredited key is the null key, the Ed25519 public key made of 32 zero bytes, its note set is the note set of index `2` ([Ledger](bedrock-mantle.md#ledger)), and its other fields are those `default_channel` gives at the Genesis slot `0`, its `tip_hash` and `config_tip_hash` being `ZERO`. It exists from the start so that the Cryptarchia inscription of the [Genesis block](bedrock-genesis-block.md) extends it as any inscription extends its channel, with a `parent` of `ZERO`. Every channel and rollup Operation rejects the null channel, since its inscriptions are those of the Genesis block.
+The null channel, whose `ChannelId` `NULL_CHANNEL` is 32 zero bytes, is a channel that exists before Genesis. Its only accredited key is the null key, the Ed25519 public key made of 32 zero bytes, its note set is the note set of index `2` ([Ledger](bedrock-mantle.md#ledger)), and its other fields are those `default_channel` gives at the Genesis slot `0`, its `tip_hash` and `config_tip_hash` being `ZERO`. It exists from the start so that the Cryptarchia inscription of the [Genesis block](bedrock-genesis-block.md) extends it as any inscription extends its channel, with a `parent` of `ZERO`. Every channel and zone Operation rejects the null channel, since its inscriptions are those of the Genesis block.
 
 Note that the user chooses the ChannelId mapping to the ChannelState (but it’s restricted to 32 bytes). We don't currently impose restrictions on it, but we may do so in the future to prevent undesirable behaviors.
 
