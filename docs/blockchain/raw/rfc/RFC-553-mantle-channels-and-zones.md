@@ -135,7 +135,7 @@ A change of configuration applies from the block of its step, not of its inscrip
 
 ## A config root next to the state root
 
-A zone holds a state root and a config root, and each step advances both: the STF proof takes the current config root and the next one as its third and fourth public inputs. The config root is `zone_config_root(config)`, a BLAKE2b-256 hash, under `ZONE_CONFIG_V1`, of the `ZoneConfig` encoding of the configuration, reduced modulo $`p`$ as `op_id` is. It covers the accredited keys, the rotation parameters and the verification key. With a root of its own, the configuration is something the STF reads and proves: the STF reads its current configuration through `config_root` and proves the next one through `next_config_root`, and a shared STF circuit can bind its program through the configuration.
+A zone holds a state root and a config root, and each step advances both: the STF proof takes the current config root and the next one as its third and fourth public inputs. The config root is `zone_config_root(config)`, a BLAKE2b-256 hash, under `ZONE_CONFIG_V1`, of the `ZoneConfig` encoding of the configuration, reduced modulo $`p`$ as `op_id` is. It covers the accredited keys, the rotation parameters and the verification key. With a root of its own, the configuration is something the STF reads and proves: the STF reads its current configuration through `config_root` and proves the next one through `next_config_root`.
 
 A step carries `next_config`, a `ZoneConfig`, or `None`, which keeps the configuration. When it carries one, the ledger hashes it from the payload and passes that hash as `next_config_root`, so the ledger applies exactly the configuration the proof names. When it carries none, `next_config_root` is the current config root, and the proof attests that the step keeps the configuration. The ledger therefore hashes a configuration only when it changes, and most steps keep it, so their payload carries one byte for it. A `ZoneConfig` always carries its verification key, so the configuration of a payload is exactly the one its config root hashes, and a step that changes only the sequencers restates the key.
 
@@ -164,7 +164,7 @@ The alternatives weighed:
 
 The alternatives weighed:
 
-- **No STF slot.** The STF reads only `slot_k`, which bounds when the data was posted, so a rule that needs a slot to have passed when the step applies, such as a timeout, has nothing to check against.
+- **No STF slot.** The STF reads only `slot_k`, the slot of the inscription, so a timeout or expiry that passes between the inscription and its step cannot take effect in that step.
 - **The slot of the block of the step as a public input.** It gives the STF the exact slot, but no prover knows it in advance, which would rule out parallel proving.
 
 ## The STF reads its inscription through its op_id
