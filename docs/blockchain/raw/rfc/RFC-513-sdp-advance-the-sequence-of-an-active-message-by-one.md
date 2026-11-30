@@ -39,7 +39,7 @@ Under the previous rule a message survived both, because any greater `sequence` 
 ## Alternatives
 
 - **An active message keeps any greater `sequence`.** The rule today. One message at 2³²−1 ends the declaration's active messages, and with them its rewards, for the life of the declaration.
-- **Bind the activity metadata to the `nonce`.** A holder of the `provider_id` key could then neither move the node's own activity proof to another `sequence` nor produce a proof of its own. It changes the public inputs of the Blend activity proof to reach what one increment already reaches.
+- **Sign the activity metadata with the key that produced it.** The [Proof of Quota](../proof-of-quota.md) commits the signing key of a blending token as a public input, but no part of the activity metadata is signed by that key: the `provider_id` alone signs the Operation. A signature by the signing key over the `mantle_txhash` would bind the proof to the transaction that carries it, as [every other Operation proof is bound](../bedrock-v1.1-mantle-specification.md#mantle-transaction-hash). It costs 64 bytes and one signature verification, and changes no proof. A holder of the `provider_id` key could then post no active message at all, so this reaches further than one increment. It reaches it for one service: the activity metadata is a service-specific variant, while the `sequence` rule holds for every service that declares. The two are complementary, and this one belongs to the Blend service.
 
 ## Compatibility
 
