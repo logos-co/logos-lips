@@ -10,6 +10,7 @@
 | v2 | Reachable price floor of 7 LEPTA per gas, with Execution Market added; yearly storage costs under the price updates; the block-reward rule fits 128 bits; the storage start is not adjusted at TGE | 2026-10-26 |
 | v3 | Total Stake Inference added, with the stake estimate times `PRECISION` in 128 bits; the first band of the admissible set starts at $`d_{req}`$; Storage Markets drops Genesis State | 2026-10-27 |
 | v4 | Block Rewards' reference code states the width of every value; a PoW claim's reward bounds the storage start | 2026-10-29 |
+| v5 | Implementation names where the node holds the block-reward values and the initial storage price | 2026-11-30 |
 ## Reviewer Orientation
 
 Read the PR's Motivation first, then the Discussion, which derives the precision of nine and the initial storage price. [Mantle](../bedrock-v1.1-mantle-specification.md) is unchanged but assumed: its amounts count LEPTA, as do the prices of [Execution Market](../execution-market.md).
@@ -473,8 +474,8 @@ The rounding paragraphs of [Execution Market](../execution-market.md#base-fee-up
 # Implementation
 
 - [ ] Count every `TokenValue`, gas price and fee in LEPTA, with no whole-token scaling
-- [ ] Scale `STAKE_TARGET`, `A_SCALE` and `INFLATION_NUMERATOR` by $`10^{9}`$ in the block-reward computation (`ledger/src/lib.rs` in logos-blockchain), and keep its `u128` arithmetic and the `saturating_sub` that floors the stake expression at 0
-- [ ] Set `GENESIS_STORAGE_GAS_PRICE` to `800_000` (`core/src/mantle/transactions/gas.rs`)
+- [ ] Scale `stake_target`, `emission_factor_scale` and the numerator of `max_emission_per_block` by $`10^{9}`$ in each era schedule (`nodes/node/binary/src/config/deployment/era/schedule/` in logos-blockchain). Widen the numerator of `NonNegativeRatio` (`utils/src/math.rs`) beyond `u32`, and base the overflow check of `BlockRewardsConfig::new` (`ledger/src/config.rs`) on the bound Block Rewards derives, since both reject the scaled values. `tl/private_utxo` derives the three values from the supply cap ([logos-blockchain#4190](https://github.com/logos-blockchain/logos-blockchain/pull/4190))
+- [ ] Start the storage gas price at `800_000`: `GENESIS_STORAGE_GAS_PRICE` (`core/src/mantle/transactions/gas.rs`), and on `tl/private_utxo` `storage_gas_price` in each `deployment/ceremony/genesis/*/inscribe.yaml`
 - [ ] Parse and render decimal LOGOS amounts per Token Units and Precision, with no floating point
 - [ ] Use the unit names and symbols of Token Units and Precision in interfaces and RPC payloads, and reject `GLEPTON`
 - [ ] Add tests: parsing and rendering at 0, one LEPTON, $`10^{9}-1`$ LEPTA and 18,446,744,073.709551615 LOGOS; block rewards at the scaled constants, with fees up to $`2^{64}-1`$; total stake inference at estimates up to $`10^{19}`$ LEPTA
