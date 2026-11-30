@@ -132,33 +132,33 @@ To determine which sequencer is currently authorized to send messages, we use a 
 ```python
 # Round Robin algorithm determining the new sequencer index and the
 # new sequencer starting slot
-def round_robin(block_slot: Slot, channel: L2State) -> (u16, u64):
-    elapsed_slots = block_slot - channel.tip_slot
-    if elapsed_slots >= channel.posting_timeout and channel.posting_timeout != 0:
+def round_robin(block_slot: Slot, l2_state: L2State) -> (u16, u64):
+    elapsed_slots = block_slot - l2_state.tip_slot
+    if elapsed_slots >= l2_state.posting_timeout and l2_state.posting_timeout != 0:
         # Get the number of sequencers that get timed out
-        sequencers_timed_out = elapsed_slots // channel.posting_timeout
+        sequencers_timed_out = elapsed_slots // l2_state.posting_timeout
         index = (
-            (channel.tip_sequencer + sequencers_timed_out)
-            % len(channel.accredited_keys)
+            (l2_state.tip_sequencer + sequencers_timed_out)
+            % len(l2_state.accredited_keys)
         )
         starting_slot = (
-            channel.tip_slot
-            + sequencers_timed_out * channel.posting_timeout
+            l2_state.tip_slot
+            + sequencers_timed_out * l2_state.posting_timeout
         )
-    elif channel.posting_timeframe == 0:
+    elif l2_state.posting_timeframe == 0:
         # An infinite timeframe never rotates: the tip sequencer keeps its turn
-        index = channel.tip_sequencer
-        starting_slot = channel.tip_sequencer_starting_slot
+        index = l2_state.tip_sequencer
+        starting_slot = l2_state.tip_sequencer_starting_slot
     else:
         # Get the number of timeframes elapsed to get who is the sequencer
-        tip_sequencer_duration = block_slot - channel.tip_sequencer_starting_slot
+        tip_sequencer_duration = block_slot - l2_state.tip_sequencer_starting_slot
         index = (
-            (channel.tip_sequencer + (tip_sequencer_duration // channel.posting_timeframe))
-            % len(channel.accredited_keys)
+            (l2_state.tip_sequencer + (tip_sequencer_duration // l2_state.posting_timeframe))
+            % len(l2_state.accredited_keys)
         )
         starting_slot = (
-            channel.tip_sequencer_starting_slot
-            + (tip_sequencer_duration // channel.posting_timeframe) * channel.posting_timeframe
+            l2_state.tip_sequencer_starting_slot
+            + (tip_sequencer_duration // l2_state.posting_timeframe) * l2_state.posting_timeframe
         )
     return (index, starting_slot)
 ```
