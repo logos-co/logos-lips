@@ -29,7 +29,7 @@ A zone is an entry of the `channels` map through which a Zone computes its state
 
 ## Zones
 
-A [zone](#zone-operations) is an entry of the [`channels` map](bedrock-mantle-channels.md#channel-operations), of kind `ZONE`, whose [state](#zone-state) follows a [state transition function (STF)](#stf-verification-key), a [Groth16](common-cryptographic-components.md#groth16-zk-snark) circuit its [creator](#zone_create) chooses. Its [sequencers](bedrock-mantle-channels.md#decentralized-sequencing) take turns, following the same [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) as channels, to post the data of its state transitions with [`ZONE_INSCRIBE`](#zone_inscribe). Anyone then proves these inscriptions with [`ZONE_PROVE`](#zone_prove), one at a time and in the order they were inscribed. Each proof is a step of the zone, the application of one inscription by `ZONE_PROVE`: a proof of its STF takes the zone from its state root and its [config root](#zone-config) to the next ones, and the step mints pending [deposits](#zone_deposit), moves the [notes](bedrock-mantle.md#notes) of the zone and pays some of them out to the [ledger](bedrock-mantle.md#ledger). The steps of the proven prefix of the inscriptions give the state of the zone, and the inscriptions after it wait for their steps. A step reads the [slot](cryptarchia-protocol.md#slot) of the block that included its inscription, so a zone can depend on time while every prover knows the inputs of a step as soon as its inscription is in a block.
+A [zone](#zone-operations) is an entry of the [`channels` map](bedrock-mantle-channels.md#channel-operations), of kind `ZONE`, whose [state](#zone-state) follows a [state transition function (STF)](#stf-verification-key), a [Groth16](common-cryptographic-components.md#groth16-zk-snark) circuit its [creator](#zone_create) chooses. Its [sequencers](bedrock-mantle-channels.md#decentralized-sequencing) take turns, following the same [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) as channels, to post the data of its state transitions with [`ZONE_INSCRIBE`](#zone_inscribe). Anyone then proves these inscriptions with [`ZONE_PROVE`](#zone_prove), one at a time and in the order they were inscribed. Each proof is a step of the zone, the application of one inscription by `ZONE_PROVE`: a proof of its STF takes the zone from its state root and its [config root](#zone-config) to the next ones, and the step mints pending [deposits](#zone_deposit), moves the [notes](bedrock-mantle.md#notes) of the zone and pays some of them out to the [ledger](bedrock-mantle.md#ledger). The steps of the proven prefix of the inscriptions give the state of the zone, and the inscriptions after it wait for their steps. A step reads the [slot](cryptarchia-protocol.md#slot) of the block that included its inscription, which every prover knows as soon as the inscription is in a block, and the [STF slot](#zone_prove) it carries, a slot its own block is no earlier than, so a zone can depend on time. The STF proof of a step is bound to the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step, so a step can be part of an atomic set of Operations of one transaction.
 
 ## What the Ledger Checks
 
@@ -37,7 +37,7 @@ The [notes](bedrock-mantle.md#notes) of a zone live in a note set of their own, 
 
 ## Sequencers Can Only Delay
 
-A [step](#zone_prove) sets the next [configuration](#zone-config) of its [zone](#zone-operations), its [accredited keys](bedrock-mantle-channels.md#message-ordering), its [rotation parameters](bedrock-mantle-channels.md#decentralized-sequencing) and the verification key of its STF, when it carries one, and its STF proof takes the config root of that configuration as a public input, so the rules of the STF decide who sequences the zone. The [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) hands the turn to the next accredited key when the timeframe or the timeout of a [sequencer](bedrock-mantle-channels.md#decentralized-sequencing) elapses, so a sequencer that refuses to [inscribe](#zone_inscribe) a transition only delays it until a sequencer that accepts it takes its turn, provided the configuration of the zone sets a timeframe; a timeout alone replaces only a sequencer that inscribes nothing. Anyone posts the steps, so no party can hold back the proof of an inscription, and a step applies exactly the data its sequencer inscribed when the STF circuit recomputes the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of that inscription, as [STF Verification Key](#stf-verification-key) recommends.
+A [step](#zone_prove) can carry the next [configuration](#zone-config) of its [zone](#zone-operations), made of its [accredited keys](bedrock-mantle-channels.md#message-ordering), its [rotation parameters](bedrock-mantle-channels.md#decentralized-sequencing) and the verification key of its STF. The step then sets that configuration, and its STF proof takes the config root of that configuration as a public input, so the rules of the STF decide who sequences the zone. The [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) hands the turn to the next accredited key when the timeframe or the timeout of a [sequencer](bedrock-mantle-channels.md#decentralized-sequencing) elapses, so a sequencer that refuses to [inscribe](#zone_inscribe) a transition only delays it until a sequencer that accepts it takes its turn, provided the configuration of the zone sets a timeframe; a timeout alone replaces only a sequencer that inscribes nothing. Anyone posts the steps, so no party can hold back the proof of an inscription, and a step applies exactly the data its sequencer inscribed when the STF circuit recomputes the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of that inscription, as [STF Verification Key](#stf-verification-key) recommends.
 
 ## Recommendations
 
@@ -108,14 +108,14 @@ class Groth16VerificationKey:
     beta: G2
     gamma: G2
     delta: G2
-    ic: list[G1]    # (len = 8) one point per public input of an STF proof, plus one
+    ic: list[G1]    # (len = 9) one point per public input of an STF proof, plus one
     alpha_beta: GT  # the pairing e(alpha, beta), computed by the ledger when it stores the key,
                     # not carried by the payload
 ```
 
 `G1` and `G2` are points of the groups of BN254 of these names, `GT` is an element of its target group, and `alpha`, `beta`, `gamma`, `delta` and `ic` are the points of a [Groth16](common-cryptographic-components.md#groth16-zk-snark) verification key. The pairing $`e(\alpha, \beta)`$ depends on the key alone and is the costliest part of a verification, so it is computed once, when the key is stored.
 
-An STF proof always has seven public inputs: the state root of the zone, its next state root, the config root of the zone, its next config root ([Zone Config](#zone-config)), the `op_id` of the inscription it proves, the slot of the block that included that inscription, and `effects_hash`, the hash of the effects of the step ([`ZONE_PROVE`](#zone_prove)). Since the size of a Groth16 verification key depends only on its number of public inputs, every zone key has the same size, and the ledger stores and verifies the key of every zone the same way.
+An STF proof always has eight public inputs, in this order: the state root of the zone, its next state root, the config root of the zone, its next config root ([Zone Config](#zone-config)), the `op_id` of the inscription it proves, the slot of the block that included that inscription, the `stf_slot` of the step, and `mantle_txhash_fr`, the hash of the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step, reduced modulo $`p`$ ([`ZONE_PROVE`](#zone_prove)). Since the size of a Groth16 verification key depends only on its number of public inputs, every zone key has the same size, and the ledger stores and verifies the key of every zone the same way.
 
 A zone that applies the data of its inscriptions should have its STF circuit recompute the `op_id` it takes as its fifth public input from the encoded [`ZoneInscribe`](#zone_inscribe) it applies, so that its proof covers exactly the data, parent and signer its sequencer inscribed. The circuit then hashes the inscription with BLAKE2b, over up to [`MAX_OPERATION_DATA_SIZE`](bedrock-mantle-encoding.md#channel-operations) bytes of data.
 
@@ -441,31 +441,19 @@ class ZoneProve:
     deposits: list[Hash]                # the op_id of each pending deposit the step mints
     transfers: list[ZoneTransfer]       # the transfers of the step, in the order they apply
     state_root: zkhash                  # the next state root of the zone
+    stf_slot: Slot                      # a slot the STF reads, no later than the block of the step
     next_config: ZoneConfig | None      # the next configuration of the zone, None to keep the current one
 ```
 
 A step that carries a next configuration carries all of it, its verification key included, so the configuration of its payload is exactly the one its [config root](#zone-config) hashes.
 
+The `stf_slot` of a step gives its STF a slot that the block of the step is no earlier than, for rules that depend on when the step lands, such as timeouts and expiries. The ledger checks only that the slot of the block of the step is at least `stf_slot`, so the bound costs the STF circuit nothing.
+
 The deposits a step mints become one note of the zone note set, the deposit note, which holds their total value. It is held by `PK0`, so that any prover can spend it in a transfer of the step or of a later step, and its staking key is `0`, so that no one leads with it ([Keys](bedrock-mantle.md#keys)). Its nonce derives from the `op_id` of the inscription the step proves, and a step proves an inscription once, so no two deposit notes share a commitment.
 
 Each `ZoneTransfer` is a [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) whose outputs are its `outputs` followed by its `payouts`, and it balances exactly, with an `excess_value` of `0`. A step therefore pays no fee: its prover pays the fees of its Mantle Transaction with another Operation of it, such as a Transfer.
 
-The STF proof covers the effects of the step through `effects_hash`, its seventh public input: the value and intent of every minted deposit, in the order of `deposits`, the inputs, outputs and payouts of every transfer, and the next configuration. `effects_hash` is a BLAKE2b-256 hash, under the DST `ZONE_EFFECTS_V1`, of the encoding of these effects, reduced modulo $`p`$ as `op_id` is, since it is a public input of a Groth16 proof. It is a classic hash because most STF circuits are wrapped zkVMs, for which BLAKE2b is the natural hash.
-
-```python
-def zone_effects_hash(minted: list[PendingDeposit],
-                      transfers: list[ZoneTransfer],
-                      next_config: ZoneConfig | None) -> zkhash:
-    h = Hasher() # /!\ This is a classic hash not a zkhash /!\
-    h.update(b"ZONE_EFFECTS_V1")
-    h.update(encode(len(minted)))         # UINT16
-    for deposit in minted:
-        h.update(encode(deposit.value))   # Value
-        h.update(encode(deposit.intent))  # Intent
-    h.update(encode(transfers))           # ZoneTransfers of the encoding
-    h.update(encode(next_config))         # OptionalConfig
-    return FiniteField(h.digest(), byte_order="little", modulus= p)
-```
+The STF proof covers the step through `mantle_txhash_fr`, its eighth public input, the hash of the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step. That hash binds the whole payload of the step, its minted deposit ids, its transfers, its next state root, its STF slot and its next configuration, together with the rest of the transaction. The STF proof is therefore valid only in the transaction it was made for, as Operation proofs are by default, so a step can be part of an atomic set of Operations of one transaction. An STF reads what its step applies by opening the transaction, and reads the value and intent of each deposit the step mints from the payload of its [`ZONE_DEPOSIT`](#zone_deposit), whose `op_id` the step lists in `deposits`.
 
 #### Proof
 
@@ -475,7 +463,7 @@ class ZoneProveOpProof:
     stf_proof: Groth16Proof            # the proof of the STF, under the current key of the zone
 ```
 
-The ZkTransfers and the STF proof of a step are bound to the `op_id` of the inscription it proves, which is the `msg` of every ZkTransfer and the fifth public input of the STF proof, and not to the `mantle_txhash`, so anyone can post the step.
+The ZkTransfers of a step are bound to the inscription it proves, whose `op_id` is the `msg` of every ZkTransfer and the fifth public input of the STF proof, and the STF proof is bound to the transaction that carries the step, whose `mantle_txhash_fr` is its eighth public input. The STF proof covers the whole step, so a step is valid only in the transaction its STF proof was made for.
 
 #### Execution Gas
 
@@ -486,17 +474,19 @@ The ZkTransfers and the STF proof of a step are bound to the `op_id` of the insc
   *Given*
 
 ```python
+mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, reduced modulo p
 prove: ZoneProve
 proof: ZoneProveOpProof
 
 channels: dict[ChannelId, ChannelState]
 
 ledger: Ledger
+block_slot: Slot
 ```
 
   *Validate*
 
-  1. Ensure the `channel` exists, is not the null channel, is of kind `ZONE` and has an unproven inscription. The step proves the oldest one, `k`, whose `op_id` binds its proofs.
+  1. Ensure the `channel` exists, is not the null channel, is of kind `ZONE` and has an unproven inscription. The step proves the oldest one, `k`, whose `op_id` its proofs take.
       ```python
       assert prove.channel in channels and prove.channel != NULL_CHANNEL
       chan = channels[prove.channel]
@@ -566,10 +556,17 @@ ledger: Ledger
               assert is_valid_g1(point)
           for point in [key.beta, key.gamma, key.delta]:
               assert is_valid_g2(point)
-      next_config_root = zone_config_root(prove.next_config) if prove.next_config is not None else zone.config_root
+          next_config_root = zone_config_root(config)
+      else:
+          next_config_root = zone.config_root
       ```
 
-  7. Verify the STF proof under the current key of the zone, from its state root and config root to the next ones, for the inscription `k`, the slot of its block and the effects of the step.
+  7. Ensure the block of the step is no earlier than its STF slot.
+      ```python
+      assert block_slot >= prove.stf_slot
+      ```
+
+  8. Verify the STF proof under the current key of the zone, from its state root and config root to the next ones, for the inscription `k`, the slot of its block, the STF slot of the step and the transaction that carries the step.
       ```python
       assert Groth16_verify(zone.key,
                             [zone.state_root,
@@ -578,11 +575,12 @@ ledger: Ledger
                              next_config_root,
                              msg,
                              FiniteField(slot_k, byte_order="little", modulus= p),
-                             zone_effects_hash(minted, prove.transfers, prove.next_config)],
+                             FiniteField(prove.stf_slot, byte_order="little", modulus= p),
+                             mantle_txhash_fr],
                             proof.stf_proof)
       ```
 
-  8. Add the payouts to the buffer of the ledger note set.
+  9. Add the payouts to the buffer of the ledger note set.
       ```python
       for transfer in prove.transfers:
           ledger.sets[LEDGER_SET].tx_commitment_buffer.extend(transfer.payouts)
@@ -632,7 +630,7 @@ block_slot: Slot
       zone.state_root = prove.state_root
       ```
 
-  4. If the step carries a next configuration, set its accredited keys, its rotation parameters, its verification key, stored with its `alpha_beta`, and its config root, the `next_config_root` the STF proof takes, and restart the round-robin.
+  4. If the step carries a next configuration, set its accredited keys, its rotation parameters and its verification key, stored with its `alpha_beta`, and restart the round-robin. Set the config root of the zone to the config root of that configuration, which is the `next_config_root` the STF proof takes.
       ```python
       config = prove.next_config
       if config is not None:

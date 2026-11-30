@@ -118,7 +118,7 @@ class SignedMantleTx:
     op_proofs: list[OpProof] # each Op has exactly 1 associated proof
 ```
 
-Every Operation proof (zk proofs or signatures) must be cryptographically bound to the `MantleTx` through the `mantle_txhash` to prevent replay attacks. This binding is achieved by signing the 32-byte `mantle_txhash` digest with every Ed25519 signature, and by including it reduced modulo $`p`$ as a public input in every ZK proof. The exceptions are the [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) of a channel step, signed before the Mantle Transaction exists, which is bound to the step itself ([CHANNEL_INSCRIBE](bedrock-mantle-channels.md#channel_inscribe)), the ZkTransfers and the STF proof of a [ZONE_PROVE](bedrock-mantle-zones.md#zone_prove), which are bound to the `op_id` of the inscription they prove so that anyone can post them, and the empty proof of [CLAIM_POW_REWARD](proof-of-work.md#claim_pow_reward), whose ticket is bound to the public key it pays: a claim copied into another Mantle Transaction pays the same key, but invalidates the transaction it was copied from.
+Every Operation proof (zk proofs or signatures) must be cryptographically bound to the `MantleTx` through the `mantle_txhash` to prevent replay attacks. This binding is achieved by signing the 32-byte `mantle_txhash` digest with every Ed25519 signature, and by including it reduced modulo $`p`$ as a public input in every ZK proof. The exceptions are the [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) of a channel step, signed before the Mantle Transaction exists, which is bound to the step itself ([CHANNEL_INSCRIBE](bedrock-mantle-channels.md#channel_inscribe)), the ZkTransfers of a [ZONE_PROVE](bedrock-mantle-zones.md#zone_prove), which are bound to the `op_id` of the inscription the step proves and covered by the STF proof of the step, itself bound to the `mantle_txhash`, and the empty proof of [CLAIM_POW_REWARD](proof-of-work.md#claim_pow_reward), whose ticket is bound to the public key it pays: a claim copied into another Mantle Transaction pays the same key, but invalidates the transaction it was copied from.
 
 ```python
 mantle_txhash_fr = FiniteField(mantle_txhash, byte_order="little", modulus = p)
@@ -263,7 +263,7 @@ Each Operation is specified in the document of its protocol, and this table, the
 | *RESERVED* | *0x23 - 0x2F* |  |
 | [CLAIM_POW_REWARD](proof-of-work.md#claim_pow_reward) | 0x30 | Claim a reward from the pow reward pool. |
 | *RESERVED* | *0x31 - 0x3F* |  |
-| [ZONE_CREATE](bedrock-mantle-zones.md#zone_create) | 0x40 | Create a zone with the verification key of its state transition function. |
+| [ZONE_CREATE](bedrock-mantle-zones.md#zone_create) | 0x40 | Create a zone with its parent and its configuration, which holds the verification key of its state transition function. |
 | [ZONE_INSCRIBE](bedrock-mantle-zones.md#zone_inscribe) | 0x41 | Write the data of a state transition onto a zone. |
 | [ZONE_DEPOSIT](bedrock-mantle-zones.md#zone_deposit) | 0x42 | Deposit notes into a zone, pending until a step mints them. |
 | [ZONE_PROVE](bedrock-mantle-zones.md#zone_prove) | 0x43 | Apply the oldest unproven inscription of a zone with a proven step. |

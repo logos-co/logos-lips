@@ -131,11 +131,12 @@ ZoneDeposit     = ChannelId Inputs CommitmentRoot Value Value Intent Inscription
                                                                                 ; fees, then the deposited value
 Intent          = FieldElement
 
-ZoneProve       = ChannelId DepositIds ZoneTransfers StateRoot OptionalConfig
+ZoneProve       = ChannelId DepositIds ZoneTransfers StateRoot StfSlot OptionalConfig
 DepositIds      = UINT16 *Hash32 ; the op_id of each pending deposit the step mints
 ZoneTransfers   = UINT16 *ZoneTransfer
 ZoneTransfer    = Inputs Outputs Payouts
 Payouts         = Outputs        ; the notes the transfer creates in the ledger note set
+StfSlot         = UINT64         ; a slot the STF reads, no later than the block of the step
 OptionalConfig  = %x00 / (%x01 ZoneConfig) ; %x00 keeps the current configuration
 ZoneConfig      = KeyCount *Signer PostingTimeframe PostingTimeout Groth16VerificationKey
 
@@ -251,7 +252,7 @@ Alpha                  = G1Point
 Beta                   = G2Point
 Gamma                  = G2Point
 Delta                  = G2Point
-IC                     = 8G1Point ; one point per public input of an STF proof, plus one
+IC                     = 9G1Point ; one point per public input of an STF proof, plus one
 
 ; Primitive types
 UINT64 = 8BYTE ; 64-bit unsigned integer, little-endian
@@ -267,6 +268,6 @@ A `G1Point` holds the coordinate `x` of the point as 32 little-endian bytes. A `
 
 A decoder MUST also reject a coordinate not less than the modulus $`q`$ of the base field of BN254, so that a point has a single encoding.
 
-`IC` has exactly 8 points, since every STF proof has seven public inputs ([STF Verification Key](bedrock-mantle-zones.md#stf-verification-key)), so every `Groth16VerificationKey` has the same length and no other length can be encoded.
+`IC` has exactly 9 points, since every STF proof has eight public inputs ([STF Verification Key](bedrock-mantle-zones.md#stf-verification-key)), so every `Groth16VerificationKey` has the same length and no other length can be encoded.
 
 A `Groth16Proof` is decompressed only when it is verified. The null proof of the [Genesis Block](bedrock-genesis-block.md#block-header-fields), never verified, is 128 zero bytes, which encode no point.
