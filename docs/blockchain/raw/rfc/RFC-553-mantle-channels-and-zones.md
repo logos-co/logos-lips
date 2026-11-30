@@ -34,25 +34,17 @@ Read [Mantle Zones](../bedrock-mantle-zones.md) first, from `# Overview` to the 
 
 Channels and zones live in one `channels` map and one id space, and `ChannelState` holds the sequencing fields they share next to its `kind`, `CHANNEL` or `ZONE`, fixed at creation, the index of its `note_set`, and `zone`, a `ZoneState` for a zone and `None` for a channel. The round-robin and the parent and signer checks of an inscription are the same for both kinds, and every channel and zone has a note set, so the Operations of both kinds read it the same way.
 
-Three alternatives lost:
-
-- **A separate zone structure, with its own map and Operations.** It gives fully independent documents, but duplicates the sequencing rules and opens two id spaces to keep apart.
-- **The zone fields directly on every entry.** It needs no new type, but every channel carries fields it never uses.
-- **One type per kind, each holding the fields of its kind.** Each kind holds only its own fields, but the note set, which every channel has, sits in both types, and every check tests a type where an enum comparison reads plainly.
-
-Each kind has its own Operations: `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` for channels, and `ZONE_CREATE`, `ZONE_INSCRIBE`, `ZONE_DEPOSIT` and `ZONE_PROVE`, at opcodes `0x40` to `0x43`, for zones. Each Operation asserts the kind it expects. Shared Operations that branch on the kind would give one payload two meanings, and some of them would be invalid for one kind, such as a withdrawal from a zone. One Operation per kind keeps each payload and each validation for one kind. The range `0x44` to `0x4F` is reserved for later zone Operations.
+Each kind has its own Operations: `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` for channels, and `ZONE_CREATE`, `ZONE_INSCRIBE`, `ZONE_DEPOSIT` and `ZONE_PROVE`, at opcodes `0x40` to `0x43`, for zones. Each Operation asserts the kind it expects, so each payload has one meaning and each validation serves one kind. The range `0x44` to `0x4F` is reserved for later zone Operations.
 
 ## Creation by configuration, and the null channel before Genesis
 
-A channel is created only by its first `CHANNEL_CONFIG`, whose `parent` is `ZERO`, and a zone only by `ZONE_CREATE`, which carries its configuration. No inscription creates a channel or a zone. An inscription that created its channel could not say which kind it creates, and the channel would start with its first signer as its only accredited key. With creation by configuration, every channel and zone starts with the kind, committee and parameters its creator chose, and every inscription lands on an entry whose kind is known.
+A channel is created only by its first `CHANNEL_CONFIG`, whose `parent` is `ZERO`, and a zone only by `ZONE_CREATE`, which carries its configuration. No inscription creates a channel or a zone. With creation by configuration, every channel and zone starts with the kind, committee and parameters its creator chose, and every inscription lands on an entry whose kind is known.
 
 The null channel is a channel that exists before Genesis, with the null key as its only accredited key, `ZERO` as its `tip_hash` and the note set of index `2`, empty before Genesis. Index `2` is the first one after the ledger note set `LEDGER_SET = 0` and the SDP note set `SDP_SET = 1` ([Note sets](../bedrock-mantle.md#ledger)), and the null channel is the first channel. The Cryptarchia inscription of the Genesis block extends it as any inscription extends its channel. So `CHANNEL_INSCRIBE` needs no branch that creates a channel, and the Genesis block needs no configuration to create the null channel. The null channel has a note set like every channel and zone. Every channel and zone Operation rejects it, since its inscriptions are those of the Genesis block, and the Genesis block exempts its two inscriptions from that check.
 
 ## A zone is created with its parent
 
 `ZONE_CREATE` carries `parent`, the first `tip_hash` of the zone, which the first `ZONE_INSCRIBE` of the zone names as its `parent`. The creator chooses it, so a zone can continue a lineage it already has, such as the one of a zone it migrates from: its first inscription extends the last message of that lineage as any inscription extends the tip of its zone. The ledger checks nothing else about the parent.
-
-The alternative weighed is a parent of `ZERO` for every zone, as a channel has at creation. It takes no field in the payload, but a zone continuing a lineage would start a second chain of messages, unrelated to the one it continues.
 
 ## Notes with a staking key and a nullifier key, without program or data
 
@@ -67,17 +59,11 @@ No secret key is known whose public key is `0`, so a note whose staking key is `
 
 Sequencers post the data of their state transitions with `ZONE_INSCRIBE`. Anyone posts the step of an inscription with `ZONE_PROVE`, and only for the oldest unproven one. Every input of a step is known once its inscription is in a block, apart from the STF slot and the transaction, which its prover chooses. A step whose STF reads the rest of its transaction only as far as its inscription names it depends on its inscription, the state before it, the slot of its inscription and its STF slot, so once the STF slot of each earlier step is fixed, provers compute the steps of consecutive inscriptions in parallel off chain, and post them in order. The mempool orders the steps by their inscriptions, and consecutive steps can share a block.
 
-The alternatives weighed:
-
-- **The sequencer proves its own inscription.** This ties the proposer to the prover: a sequencer must finish a proof before it posts, and a zone whose proofs take longer than a turn cannot run.
-- **Steps accepted out of order and held until the earlier ones are proven.** Nodes would keep proofs waiting to be applied, which anyone can fill with proofs that never apply.
-- **An accredited set of provers.** The liveness of the zone would depend on that set.
-
 With FIFO proving, a node never holds a proof it has not applied, and posting a step applies it.
 
 ## The live root
 
-The transfers of a step are verified against the live commitment MMR root of the zone note set, extended by the deposit note and by the outputs of the earlier transfers of the step. Ledger Operations name a root of one of the last `ROOT_WINDOW` blocks. With such a root, the step of inscription `k + 1` could only spend what the step of `k` creates once a block holds the step of `k`. Only `ZONE_PROVE` appends to a zone note set, and in the order of the inscriptions, so a prover knows the live root in advance. Consecutive steps then share a block, and even a Mantle Transaction, and a step can name no stale or forged root. A step never reads or writes the buffer of the zone note set.
+The transfers of a step are verified against the live commitment MMR root of the zone note set, extended by the deposit note and by the outputs of the earlier transfers of the step. Only `ZONE_PROVE` appends to a zone note set, and in the order of the inscriptions, so a prover knows the live root in advance. Consecutive steps then share a block, and even a Mantle Transaction, and a step can name no stale or forged root. A step never reads or writes the buffer of the zone note set.
 
 ## Transfers of a step are ZkTransfers
 
@@ -85,7 +71,7 @@ Each transfer of a step is a ZkTransfer, the circuit every other spend uses, wit
 
 A zone holds its notes by `PK0`, the public key of the spending secret key `0`, so that any prover can spend them. The ledger recommends this and does not enforce it, apart from the deposit note, which it creates under `PK0`.
 
-The alternative is a dedicated spend circuit for zone notes, which would check the balance and the fields of the zone notes. It needs a circuit, a trusted setup and a verification path of its own, and gives no guarantee a ZkTransfer does not. A ZkTransfer spends at most 4 notes and creates at most 8, so a step lists as many transfers as it needs, and pays the Execution Gas of each.
+A ZkTransfer spends at most 4 notes and creates at most 8, so a step lists as many transfers as it needs, and pays the Execution Gas of each.
 
 ## One STF proof with eight public inputs
 
@@ -112,22 +98,13 @@ The ZkTransfers of a step are bound to `op_id_k`, the fifth public input of the 
 
 `ZONE_DEPOSIT` consumes ledger notes and records a pending deposit, its value and intent, under its `op_id`. A deposit waits until a step mints it, and the sequencers of the zone choose which deposits a step mints through the data they inscribe. The ledger never refunds a deposit.
 
-A rule over deposits can give at most two of three properties: no stall of the zone, no censorship of a deposit, and no harm from spam. The rules weighed:
+The ledger sets no rule on which deposits a step mints, so a deposit never stalls the zone. A sequencer that ignores a deposit delays it until a sequencer of the rotation mints it, and the STF decides what a deposit means and when the zone takes it in. If every sequencer ignores a deposit, its value stays pending: users trust the sequencers of a zone with their deposits as they trust its STF with their notes.
 
-| Rule | What fails |
-| --- | --- |
-| Forced inclusion: an inscription is invalid while it leaves deposits pending | the circuit handles a fixed number of deposits per step, so a flood of deposits blocks the zone for good |
-| A queue that refuses deposits once full | spam crowds out real deposits |
-| An inscription takes the oldest deposits first | spam delays real deposits |
-| The sequencer takes `min(max_deposits, queued)`, each deposit at least `min_deposit` | two ledger parameters per zone, a count the ledger checks, and a sequencer willing to pay can delay a deposit |
-
-With no rule, a deposit never stalls the zone. A sequencer that ignores a deposit delays it until a sequencer of the rotation mints it, and the STF decides what a deposit means and when the zone takes it in. If every sequencer ignores a deposit, its value stays pending: users trust the sequencers of a zone with their deposits as they trust its STF with their notes.
-
-A refund by the ledger after a delay would race the step that mints the deposit. That step lists the deposit, and its STF proof covers its value, so a refund that lands first invalidates a proven step, and every later inscription waits for a new proof of it. A refund made by the STF is a payout, and every payout costs the prover of the step a ZkTransfer output, so crediting each minted deposit in the state of the zone is the recommended practice.
+The STF can refund a deposit as a payout, and every payout costs the prover of the step a ZkTransfer output, so crediting each minted deposit in the state of the zone is the recommended practice.
 
 ## Sequencers can only delay
 
-A step carries the next configuration of the zone, its accredited keys, rotation parameters and verification key, when its STF changes it, and its STF proof takes the config root of that configuration as its next config root, so the rules of the STF decide who sequences the zone. A channel reconfigures with a threshold of signatures of its accredited keys. For a zone, that threshold could replace the other sequencers and censor without limit, so the configuration of a zone changes only through its steps.
+A step carries the next configuration of the zone, its accredited keys, rotation parameters and verification key, when its STF changes it, and its STF proof takes the config root of that configuration as its next config root, so the rules of the STF decide who sequences the zone. The configuration of a zone changes only through its steps, so its sequencers cannot replace one another to censor.
 
 The round-robin hands the turn to the next accredited key when the timeframe or the timeout of a sequencer elapses. A sequencer that refuses an inscription therefore only delays it until a sequencer that accepts it takes its turn, provided the configuration sets a `posting_timeframe`. A `posting_timeout` alone replaces only a sequencer that inscribes nothing, so a sequencer that inscribes other data holds its turn. A zone that wants censorship to cost only a delay sets a timeframe.
 
@@ -137,14 +114,9 @@ A change of configuration applies from the block of its step, not of its inscrip
 
 A zone holds a state root and a config root, and each step advances both: the STF proof takes the current config root and the next one as its third and fourth public inputs. The config root is `zone_config_root(config)`, a BLAKE2b-256 hash, under `ZONE_CONFIG_V1`, of the `ZoneConfig` encoding of the configuration, reduced modulo $`p`$ as `op_id` is. It covers the accredited keys, the rotation parameters and the verification key. With a root of its own, the configuration is something the STF reads and proves: the STF reads its current configuration through `config_root` and proves the next one through `next_config_root`.
 
-A step carries `next_config`, a `ZoneConfig`, or `None`, which keeps the configuration. When it carries one, the ledger hashes it from the payload and passes that hash as `next_config_root`, so the ledger applies exactly the configuration the proof names. When it carries none, `next_config_root` is the current config root, and the proof attests that the step keeps the configuration. The ledger therefore hashes a configuration only when a step changes it, and most steps keep it, so their payload carries one byte for it. A `ZoneConfig` always carries its verification key, so the configuration of a payload is exactly the one its config root hashes, and a step that changes only the sequencers restates the key.
+A step carries `next_config`, a `ZoneConfig`, or `None`, which keeps the configuration. When it carries one, the ledger hashes it from the payload and passes that hash as `next_config_root`, so the ledger applies exactly the configuration the proof names. When it carries none, `next_config_root` is the current config root, and the proof attests that the step keeps the configuration. The ledger therefore hashes a configuration only when a step changes it, and most steps keep it, so their payload carries one byte for it. A `ZoneConfig` always carries its verification key, so the configuration of a payload is exactly the one its config root hashes, and a step that changes only the sequencers restates the key. The config root is a BLAKE2b hash because most STF circuits are wrapped zkVMs, for which BLAKE2b is the natural hash.
 
-The alternatives weighed:
-
-- **A configuration whose verification key is optional.** A step that changes only the sequencers would save the 512 bytes of the key, but the configuration the ledger hashes would differ from the one the payload carries, and the ledger would assemble it from the payload and the stored key.
-- **A `zkhash` of the configuration.** A hand-written circuit recomputes it cheaply, but the configuration holds Ed25519 keys and BN254 points of 32 and 64 bytes, which a `zkhash` would have to split into field elements in a packing of its own. Most STF circuits are wrapped zkVMs, for which BLAKE2b is the natural hash.
-
-A step that carries a configuration applies it and restarts the round-robin, as `CHANNEL_CONFIG` does, which sets the turn to `keys[0]`. A step with no configuration leaves the rotation as it stands: restarting on every step would hand the turn back to `keys[0]` at each step, and with steps landing within a timeframe, `keys[0]` would hold the turn for good.
+A step that carries a configuration applies it and restarts the round-robin, as `CHANNEL_CONFIG` does, which sets the turn to `keys[0]`. A step with no configuration leaves the rotation as it stands, so the turn keeps passing from one accredited key to the next.
 
 ## The STF proof is bound to its transaction
 
@@ -152,31 +124,19 @@ The STF proof takes `mantle_txhash_fr`, the `mantle_txhash` of the Mantle Transa
 
 The cost is accepted: a change to the transaction, such as its fee Transfer or its gas price, needs a new STF proof, and an STF that reads what its step applies opens the encoding of the Mantle Transaction. A prover therefore fixes the whole transaction before it proves the step.
 
-The alternatives weighed:
-
-- **A hash of the effects of the step.** A BLAKE2b hash of the minted deposits, the transfers and the next configuration packs the step into one field element, which the STF opens without parsing a transaction, and a proven step fits any transaction, such as one paying a higher fee. The step is then bound to no other Operation of its transaction: a copy of it applies in any transaction, so it cannot take part in an atomic composition.
-- **A Merkle root of the Operations of the transaction.** The STF would open only its own Operation, with a path, at a cost that does not grow with the rest of the transaction, and the proof would be bound to the transaction as with `mantle_txhash_fr`. Every node would compute that root, a second hash of each transaction carrying a step, next to the `mantle_txhash` it computes for every transaction.
-
 ## The STF slot
 
 `ZONE_PROVE` carries `stf_slot`, the seventh public input of the STF proof, and the ledger checks only that the slot of the block of the step is at least `stf_slot`. The slot of the inscription bounds when the data was posted, and `stf_slot` is a lower bound on the slot of the block of the step, which its prover chooses. It serves rules that take effect once a slot has passed, such as timeouts and expiries: such a rule takes effect in a step whose prover sets `stf_slot` at or after that slot, and nothing bounds the slot of the block of the step from above. The ledger checks the bound with one comparison, at no proving cost, and checks no relation between `stf_slot` and the slot of the inscription. The prover chooses `stf_slot`, so it is known before the step is proven and consecutive steps are proven in parallel, and a step is valid only in a block at or after its STF slot.
-
-The alternatives weighed:
-
-- **No STF slot.** The STF reads only `slot_k`, the slot of the inscription, so a timeout or expiry that passes between the inscription and its step cannot take effect in that step.
-- **The slot of the block of the step as a public input.** It gives the STF the exact slot, but no prover knows it in advance, which would rule out parallel proving.
 
 ## The STF reads its inscription through its op_id
 
 The ledger does not read the data of a zone inscription. A zone that applies that data should have its STF circuit recompute `op_id_k` from the encoded `ZoneInscribe` it applies, so that its proof covers exactly the data, parent and signer its sequencer inscribed. Without it, a prover could apply data no sequencer inscribed, and the sequencers would lose their role.
 
-The cost is BLAKE2b inside the circuit, over up to `MAX_OPERATION_DATA_SIZE`, 1,835,008 bytes, of data. BLAKE2b takes about 100 times the constraints of Poseidon2 ([Common Cryptographic Components](../common-cryptographic-components.md)), and the cost grows with the size of the inscription, which the zone chooses.
-
-The alternative weighed is a `zkhash` commitment to the inscription, as a ninth public input. A circuit opens it cheaply, but every node would compute Poseidon2 over up to 1,835,008 bytes for each inscription, and the key of every zone would grow by one point. `op_id` exists for every Operation and costs nodes nothing more, so the cost of binding the data falls on the provers of the zones that need it.
+The cost is BLAKE2b inside the circuit, over up to `MAX_OPERATION_DATA_SIZE`, 1,835,008 bytes, of data. BLAKE2b takes about 100 times the constraints of Poseidon2 ([Common Cryptographic Components](../common-cryptographic-components.md)), and the cost grows with the size of the inscription, which the zone chooses. `op_id` exists for every Operation and costs nodes nothing more, so the cost of binding the data falls on the provers of the zones that need it.
 
 ## Deposits of zero value
 
-A `ZONE_DEPOSIT` with a `value` of `0` is valid. It leaves a pending deposit that the STF may never mint, and that entry stays in the state of the zone. The depositor pays its gas, and its ZkTransfer consumes at least one ledger note, so a spammer pays for every entry it adds. A minimum deposit value would add a ledger parameter per zone and leave spam at that minimum. The spam is accepted.
+A `ZONE_DEPOSIT` with a `value` of `0` is valid. It leaves a pending deposit that the STF may never mint, and that entry stays in the state of the zone. The depositor pays its gas, and its ZkTransfer consumes at least one ledger note, so a spammer pays for every entry it adds. The spam is accepted.
 
 ## Programs governing notes
 
