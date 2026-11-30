@@ -53,6 +53,7 @@
 | 2.1.0 | Add programs: notes gain `stake_public_key`, `program` and `data` fields, a nullifier key sitting between the spending secret key and the public key, program notes leading in Proof of Stake unless their staking key is `0`, a declaration naming in `note_stake_pk` the staking key of its service note and rewards, `PROGRAM_REGISTER` registers a Groth16 verification key, and the mini-blocks of channel inscriptions carry, next to user steps, program deposits and program steps made of a `ZkProgramSpend`, a program proof and the openings of the program notes they create, each step with its own inscription and its kind carried only by its encoding. A program deposit, like a user step, is proven against the buffer before its mini-block, and a program spend against the whole buffer at its position. A program step consumes the program deposits after the previous program step of its mini-block, which all pay its program, and lists the notes of the program it creates apart from the user notes it pays. Every program note is held by the key of the spending secret key `0`. The ZkProgramSpend derives the nonces of the outputs of a step consuming a note of the program. Add the proving time benchmarks of the ZkTransfer and the ZkProgramSpend | 2026-11-06 |
 | 2.1.1 | Added Note Delivery: how the holder of a note learns its `value` and `nonce`, the user notes a sender creates being delivered off chain, by the Note Encryption of [Common Cryptographic Components](common-cryptographic-components.md#note-encryption-construction), a delivered note taking the public key of its recipient as staking key unless the recipient asked for another | 2026-11-02 |
 | 2.2.0 | Execution Gas from [Gas Cost Determination](analysis-gas-cost-determination.md) 2.0.0: a Mantle Transaction pays its bytes, each channel or SDP note set it changes and each root extension its proofs share, as the note sets record them, and each Operation pays, from itself and its proof alone, its proofs, nullifiers, commitments, signatures, steps, program deposits and openings, through `spend_gas` and the per-component constants of Gas Determination | 2026-11-06 |
+| 2.3.0 | [RFC] `SDP_ACTIVE` advances the `sequence` of the declaration's `nonce` by exactly one | 2026-11-30 |
 
 # Introduction
 
@@ -1500,7 +1501,7 @@ assert found is not None
 _, declaration_info = found
 
 assert active.nonce >> 32 == declaration_info.created
-assert active.nonce & 0xFFFFFFFF > declaration_info.nonce & 0xFFFFFFFF
+assert active.nonce & 0xFFFFFFFF == (declaration_info.nonce & 0xFFFFFFFF) + 1
 
 assert Ed25519_verify(txhash, declaration_info.provider_id, signature)
 ```
