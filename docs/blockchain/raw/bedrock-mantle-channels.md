@@ -94,11 +94,11 @@ class L2Kind(Enum):
     CHANNEL=0
     ZONE=1
 
-def default_channel(block_slot: Slot,
-                    keys: list[Ed25519PublicKey],
-                    kind: L2Kind,
-                    note_set: int,
-                    zone: ZoneState | None) -> L2State:
+def default_l2_state(block_slot: Slot,
+                     keys: list[Ed25519PublicKey],
+                     kind: L2Kind,
+                     note_set: int,
+                     zone: ZoneState | None) -> L2State:
     return L2State(
         tip_hash = ZERO,
         config_tip_hash = ZERO,
@@ -116,12 +116,12 @@ def default_channel(block_slot: Slot,
 def create_channel(channel_id: L2Id, block_slot: Slot, keys: list[Ed25519PublicKey]):
     # a new channel appends a new note set, so note sets of channels are ordered by creation
     ledger.sets.append(empty_note_set())
-    channels_and_zones[channel_id] = default_channel(block_slot, keys, CHANNEL, len(ledger.sets) - 1, None)
+    channels_and_zones[channel_id] = default_l2_state(block_slot, keys, CHANNEL, len(ledger.sets) - 1, None)
 ```
 
 A channel, of kind `CHANNEL`, carries the messages its sequencers inscribe and holds the notes of its users in its note set, which the steps of its inscriptions and the withdrawals of their holders spend. Each Operation of this document checks that the channel it acts on is of kind `CHANNEL`.
 
-The null channel, whose `L2Id` `NULL_CHANNEL` is 32 zero bytes, is a channel that exists before Genesis. Its only accredited key is the null key, the Ed25519 public key made of 32 zero bytes, its note set is the note set of index `2` ([Ledger](bedrock-mantle.md#ledger)), and its other fields are those `default_channel` gives at the Genesis slot `0`, its `tip_hash` and `config_tip_hash` being `ZERO`. It exists from the start so that the Cryptarchia inscription of the [Genesis block](bedrock-genesis-block.md) extends it as any inscription extends its channel, with a `parent` of `ZERO`. Every channel and zone Operation rejects the null channel, since its inscriptions are those of the Genesis block.
+The null channel, whose `L2Id` `NULL_CHANNEL` is 32 zero bytes, is a channel that exists before Genesis. Its only accredited key is the null key, the Ed25519 public key made of 32 zero bytes, its note set is the note set of index `2` ([Ledger](bedrock-mantle.md#ledger)), and its other fields are those `default_l2_state` gives at the Genesis slot `0`, its `tip_hash` and `config_tip_hash` being `ZERO`. It exists from the start so that the Cryptarchia inscription of the [Genesis block](bedrock-genesis-block.md) extends it as any inscription extends its channel, with a `parent` of `ZERO`. Every channel and zone Operation rejects the null channel, since its inscriptions are those of the Genesis block.
 
 Note that the user chooses the L2Id mapping to the L2State (but it’s restricted to 32 bytes). We don't currently impose restrictions on it, but we may do so in the future to prevent undesirable behaviors.
 

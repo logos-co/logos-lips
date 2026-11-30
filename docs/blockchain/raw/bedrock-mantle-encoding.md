@@ -247,7 +247,7 @@ Ed25519Signature = 64BYTE
 FieldElement     = 32BYTE      ; BN254 field element (little-endian), less than p
 Hash32           = 32BYTE
 
-; Groth16 verification key of an STF proof, whose alpha_beta the ledger derives from Alpha and Beta
+; Groth16 verification key of an STF proof
 Groth16VerificationKey = Alpha Beta Gamma Delta IC
 Alpha                  = G1Point
 Beta                   = G2Point

@@ -201,15 +201,15 @@ config = create.config
 key = config.verification_key
 key.alpha_beta = pairing(key.alpha, key.beta)
 ledger.sets.append(empty_note_set())
-l2 = default_channel(block_slot,
-                     config.keys,
-                     ZONE,
-                     len(ledger.sets) - 1,
-                     ZoneState(key = key,
-                               state_root = create.state_root,
-                               config_root = zone_config_root(config),
-                               deposits = {},
-                               unproven = []))
+l2 = default_l2_state(block_slot,
+                      config.keys,
+                      ZONE,
+                      len(ledger.sets) - 1,
+                      ZoneState(key = key,
+                                state_root = create.state_root,
+                                config_root = zone_config_root(config),
+                                deposits = {},
+                                unproven = []))
 l2.tip_hash = create.parent
 l2.posting_timeframe = config.posting_timeframe
 l2.posting_timeout = config.posting_timeout
@@ -226,7 +226,7 @@ The STF reads the data of the inscription through its `op_id` ([STF Verification
 
 ```python
 class ZoneInscribe:
-    zone: L2Id                # 32 bytes Zone being written to
+    zone: L2Id                # 32 bytes, the zone being written to
     inscription: bytes        # the data of the state transition
     parent: hash              # Previous message in the zone
     signer: Ed25519PublicKey  # Identity of message sender

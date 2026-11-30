@@ -213,9 +213,9 @@ Version 2.1.0.
 
 Version 1.1.0.
 
-- Channels and zones share the map `channels_and_zones: dict[L2Id, L2State]`. `L2State` holds `kind: L2Kind`, `CHANNEL` or `ZONE`, and `zone: ZoneState | None` next to its `note_set`. `default_channel` takes the kind, the note set and the zone state. Each channel payload names its channel in its `channel` field, an `L2Id`.
+- `ChannelState` becomes `L2State`, `ChannelKind` `L2Kind`, `ChannelId` `L2Id`, the map `channels` `channels_and_zones`, and `default_channel` `default_l2_state`. Channels and zones share the map `channels_and_zones: dict[L2Id, L2State]`. `L2State` holds `kind: L2Kind`, `CHANNEL` or `ZONE`, and `zone: ZoneState | None` next to its `note_set`. `default_l2_state` takes the kind, the note set and the zone state. Each channel payload names its channel in its `channel` field, an `L2Id`.
 - A channel is created only by its first `CHANNEL_CONFIG`, whose `parent` is `ZERO`. `CHANNEL_INSCRIBE` creates no channel. `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` assert `chan.kind == CHANNEL`.
-- The null channel is a channel that exists before Genesis, with the null key, the note set of index `2` and the fields `default_channel` gives at slot `0`. Its `L2Id` is `NULL_CHANNEL`, which every channel and zone Operation rejects.
+- The null channel is a channel that exists before Genesis, with the null key, the note set of index `2` and the fields `default_l2_state` gives at slot `0`. Its `L2Id` is `NULL_CHANNEL`, which every channel and zone Operation rejects.
 - `UserStep` becomes `Step`, bound to `step_id`, a BLAKE2b-256 hash under the DST `STEP_V1`.
 - The party table splits the roles: the spending secret key moves and withdraws a note, and the nullifier key with the staking secret key leads with it.
 
@@ -223,7 +223,7 @@ Version 1.1.0.
 
 Version 2.1.0.
 
-- The id of a channel or a zone is the terminal `L2Id`, in the channel and zone payloads.
+- `ChannelId` becomes `L2Id`. Channel and zone payloads name their channel or zone with the terminal `L2Id = Hash32`.
 - `ZoneCreate`, `ZoneInscribe`, `ZoneDeposit` and `ZoneProve` under `### Zone Operations`, and `ZoneProveOpProof` among the proofs. `ZoneCreate = L2Id Parent ZoneConfig StateRoot`. `ZoneProve = L2Id InscriptionId DepositIds ZoneTransfers StateRoot StfSlot OptionalConfig`, with `InscriptionId` the `op_id` of the inscription the step proves, `StfSlot` a `UINT64` and `OptionalConfig` `%x00` to keep the current configuration, or `%x01` and a `ZoneConfig`.
 - `ZoneConfig = KeyCount *Signer PostingTimeframe PostingTimeout Groth16VerificationKey`, the bytes its config root hashes, its verification key always included.
 - `Groth16VerificationKey = Alpha Beta Gamma Delta IC`, with `IC` exactly 9 points, one per public input of an STF proof plus one. Its `alpha_beta` is derived, not encoded.
@@ -254,7 +254,7 @@ Version 1.5.0. The leader reward note has `reward_public_key` as both its keys. 
 
 ## Bedrock Genesis Block
 
-Version 1.4.0. The public key of each initial note is also its staking key, and each initial declaration names `note_stake_pk`. The null channel, whose `L2Id` is 32 zero bytes, exists before Genesis with the note set of index `2`, a third empty note set, and the Cryptarchia inscription extends it from its `tip_hash`, `ZERO`. A fourth Genesis Validation Exemption lifts the rejection of the null channel for the two Genesis inscriptions. The null proof of leadership is 128 zero bytes, which encode no point.
+Version 1.4.0. The public key of each initial note is also its staking key, and each initial declaration names `note_stake_pk`. The null channel exists before Genesis with the note set of index `2`, a third empty note set, and the Cryptarchia inscription extends it from its `tip_hash`, `ZERO`. A fourth Genesis Validation Exemption lifts the rejection of the null channel for the two Genesis inscriptions. The null proof of leadership is 128 zero bytes, which encode no point.
 
 ## Service Declaration Protocol
 
