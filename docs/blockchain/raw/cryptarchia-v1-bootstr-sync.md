@@ -27,7 +27,7 @@
 | 1.0.0 | Initial revision. | 2026-02-17 |
 | 1.0.1 | Noted that a streamed `Block` carries the signed headers of the uncles it references, which is what lets a synchronizing node validate those blocks and reproduce the [Total Stake Inference](cryptarchia-v1-protocol.md#total-stake-inference) without ever seeing their proposals, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-08-06 |
 | 1.0.2 | Spread block download requests across connected and discovered peers instead of downloading only from the configured IBD peers, which now only provide the chain tips to catch up with. Added [Selecting Peers for Downloading](#selecting-peers-for-downloading) and the `GetTipRequest` message. | 2026-10-20 |
-| 1.1.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-v1-protocol.md#commit). Bounded `T_offline` by the finality window `K`. A node restarts with the Bootstrap rule if it stopped under it or cannot tell how long it was offline, and stores `c_loc`, `B_imm` and its fork choice rule together. A restart that loads the Online rule and a tip at most `K` behind its clock skips the Prolonged Bootstrap Period. A node that starts from Genesis before slot `K` uses the Online rule. | 2026-11-27 |
+| 1.1.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-v1-protocol.md#commit). Bounded `T_offline` by the finality window `K`. A node restarts with the Bootstrap rule if it stopped under it or cannot tell how long it was offline, and stores `c_loc`, `B_imm` and its fork choice rule together. A restart that loads the Online rule and a tip at most `K` behind its clock skips the Prolonged Bootstrap Period. A node that starts from Genesis before slot `K` uses the Online rule. | 2026-11-30 |
 
 # Introduction
 
@@ -133,7 +133,7 @@ Upon startup, a node sets the fork choice rule to the **Bootstrap** rule in one 
 - **A node operator set the Bootstrap rule explicitly (e.g., by** **`--bootstrap`** **flag).**
   In any case where the node operator is clearly aware that the tip of the node's local chain is more than the finality window $`K`$ old, they should be able to start the node with the Bootstrap rule. For example, the operator may obtain the slot of the latest block from another trusted operator and realize that their node has fallen significantly behind due to some issue.
 
-A node stores $`c_{loc}`$, $`B_\text{imm}`$ and the fork choice rule it uses together: after it sets the rule at startup, after each block it processes, and after it switches to the Online rule. A restart loads the three as last stored.
+A node stores $`c_{loc}`$, $`B_\text{imm}`$ and the fork choice rule it uses together: after it sets the rule at startup, after each block it processes, and after it switches to the Online rule and has run Commit. A restart loads the three as last stored.
 
 ## Initial Block Download
 
@@ -218,7 +218,7 @@ The node runs the last round under the Bootstrap rule, and keeps [Listening for 
    - the last valid block that the peer delivered in an earlier download of the round;
    - if the peer has delivered none, the latest blocks of $`c_{loc}`$ whose slots lie at least $`T_\text{offline}`$, $`s_\text{gen}`$ and $`K`$ behind the slot of its tip, where each exists.
 
-   A peer that does not hold the tip of $`c_{loc}`$ can then start its stream from one of them, not from $`B_\text{imm}`$.
+   Each block is named once. A peer that does not hold the tip of $`c_{loc}`$ can then start its stream from one of them, not from $`B_\text{imm}`$.
 4. It waits $`T_\text{round}`$ and starts again at step 1.
 
 The handling of a peer also ends as follows, in any step:
@@ -276,7 +276,7 @@ def listen_and_process_new_blocks(fork_choice: ForkChoice, local_tree: Tree):
             # because immutable blocks should never be revereted.
             # This check doesn't cover all cases, but the uncovered cases will be handled by
             # the Cryptarchia block validation during the `download_blocks` below.
-            if block.height ≤ local_tree.latest_immutable_block().height:
+            if block.slot ≤ local_tree.latest_immutable_block().slot:
                 continue
             # In real implemention, downloading can be run in background with the retry policy.
             download_blocks(local_tree, target_block=block.id)
@@ -425,7 +425,7 @@ Sending one request to many peers costs some duplicate traffic, because peers th
 
 ## Proposing New Blocks
 
-Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start proposing blocks after [Prolonged Bootstrap Period](#prolonged-bootstrap-period) is complete. In other words, the node should not propose blocks before switching to the Online fork choice rule.
+Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start proposing blocks only once it has switched to the Online fork choice rule ([Switching to the Online Rule](#switching-to-the-online-rule)).
 
 ## Bootstrapping from Checkpoint
 
@@ -462,7 +462,7 @@ The following example explains why $`T_\text{offline}`$ should not be set too lo
 - The local node has been offline shorter than $`T_\text{offline}`$ and just restarted. As defined in this protocol, the Online fork choice rule is used because the offline duration is short.
 - During the offline duration, the malicious peer extended its fork. Now the fork is longer than the local chain, its first block lies at least $`K`$ slots behind the tip of the fork, and at least the finality floor $`\phi`$ of occupied slots follows that block.
 - If the malicious peer sends the fork to the restarted node faster than the honest peer, the restarted node will switch to the fork and [Commit](cryptarchia-v1-protocol.md#commit) will move $`B_\text{imm}`$ past the divergence block. Even if the node later receives the honest chain from the honest peer, it cannot revert blocks that are already immutable.
-- Even if the malicious peer made its fork long enough after $`T_\text{offline}`$, the fork will be rejected by the syncing node because it will use the Bootstrap rule if it has been offline longer after $`T_\text{offline}`$.
+- Even if the malicious peer made its fork long enough after $`T_\text{offline}`$, a node offline for longer than $`T_\text{offline}`$ uses the Bootstrap rule, and rejects the fork unless the fork is denser than the honest chain over the $`s_\text{gen}`$ slots after the divergence block.
 
 ```mermaid
 %%{init: {'gitGraph': {'showCommitLabel': false, 'mainBranchName': 'local_chain'}}}%%

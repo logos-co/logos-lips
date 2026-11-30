@@ -36,6 +36,7 @@
 | 1.6.0 | Declarations are removed at `withdraw_at + 1`, one epoch after the node stops, making the last served epoch rewardable | 2026-09-03 |
 | 1.7.0 | [RFC] The `declaration_id` is the hash of the service and the `zk_id`; a declaration covers one service, a note backs one declaration per service, and a `nonce` carries the `created` epoch of its declaration | 2026-10-01 |
 | 1.8.0 | The minimum stake is one `MinStake` of `threshold` and the block number `timestamp`, matching the implementation | 2026-10-27 |
+| 1.8.1 | Tracked the protocol from a block that is final at every honest node, the snapshot of epoch `current_epoch - 2`, and not from a node's own latest immutable block. | 2026-11-30 |
 
 # Introduction
 
@@ -68,7 +69,7 @@ The logic of the protocol is straightforward.
 4. The node must confirm its activity with a service-specific minimum frequency; otherwise, its declaration is inactive.
 5. The node sends a withdrawal message. It provides the service for one more epoch. Its declaration is removed and its service note released once that epoch has been rewarded.
 
-> The protocol messages are subject to a finality that means messages become part of the immutable ledger after a delay. The delay at which it happens is defined by the consensus. Therefore, the protocol’s progress must be tracked from the perspective of the latest finalized block, not the tip of the chain. Otherwise, the protocol and services using it would need to handle chain reorganizations, which we must avoid due to their potential to break services. Hence, the services must use a snapshot from a fully finalized epoch: `finalized_epoch = current_epoch - 2`. For more details about finalization, refer to [Cryptarchia Protocol](cryptarchia-v1-protocol.md).
+> The protocol messages are subject to a finality that means messages become part of the immutable ledger after a delay. The delay at which it happens is defined by the consensus. Therefore, the protocol’s progress must be tracked from a block that is final at every honest node, not from the tip of the chain. A node's own latest immutable block is not such a block, because it depends on the order in which the node received its blocks. Otherwise, the protocol and services using it would need to handle chain reorganizations, which we must avoid due to their potential to break services. Hence, the services must use a snapshot from a fully finalized epoch: `finalized_epoch = current_epoch - 2`. For more details about finalization, refer to [Cryptarchia Protocol](cryptarchia-v1-protocol.md).
 
 # Construction
 
@@ -131,7 +132,7 @@ parameters: list[ServiceParameters]
 At the start of epoch $`n`$, each node takes a snapshot of the SDP registry at the last block from the finalized epoch.
 Each snapshot updates the common view of the registry. Changes to the declaration registry take effect with up to a two-epoch delay: messages sent during epoch `n` are included in the next snapshot (for epoch `n+2`).
 
-Epochs 0 and 1 read the snapshot at the genesis block, because the chain has not yet progressed far enough to provide a later finalized block. While at epoch 2, the last block of epoch 0 is read, and so forth according to the above logic.
+Epochs 0 and 1 read the snapshot at the genesis block, because no epoch lies two epochs before them. While at epoch 2, the last block of epoch 0 is read, and so forth according to the above logic.
 
 ### Message Timing
 
@@ -408,12 +409,12 @@ The logic of the withdraw action is:
 
 ### Query
 
-A node must answer the following queries from the finalized state ([Snapshots](#snapshots)):
+A node must answer the following queries from the registry of its current snapshot ([Snapshots](#snapshots)):
 
 - `GetDeclarationInfo(declaration_id)`, returns the `DeclarationInfo` held under the `declaration_id`.
 - `GetAllDeclarationInfo(service_type)`, returns every `DeclarationInfo` of the `service_type`, keyed by `declaration_id`.
 
-A query for a `declaration_id` or a `service_type` the finalized state does not hold returns an error.
+A query for a `declaration_id` or a `service_type` that snapshot does not hold returns an error.
 
 ## Mantle and ZK Proofs
 

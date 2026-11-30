@@ -33,7 +33,7 @@
 | 1.1.5 | Renamed locked notes into service notes: the Blend declarations of the Genesis Mantle Transaction name a `service_note_id` | 2026-08-27 |
 | 1.2.0 | Seed the pow reward pool at genesis from the initial token distribution | 2026-09-08 |
 | 1.2.1 | Align the initial service declarations with the Service Declaration Protocol: the `BN` service type, the full `DeclarationMessage` shape, and multiaddr locators | 2026-10-01 |
-| 1.2.2 | Removed the reading of finality as a block depth. | 2026-11-06 |
+| 1.2.2 | Removed the reading of finality as a block depth, and stated the snapshot from which Blend takes its provider set. | 2026-11-30 |
 
 # Introduction
 
@@ -331,7 +331,7 @@ The Mantle Transaction contains an inscription sent to the null channel containi
 
 Two conditions are specific to Genesis. The inscription must be addressed to the null channel and signed by the null key, an inscription anywhere else not being a set of Cryptarchia parameters. It must also decode to exactly the three parameters, encoded as [Cryptarchia Parameters](#cryptarchia-parameters) specifies and with no trailing bytes. A node that cannot decode them has no clock, no chain identifier and no lottery randomness, and must reject the Genesis block.
 
-The Cryptarchia slot clock is initialized to `genesis_time`, `LIB` is set to the Genesis block and the epoch state is then initialized:
+The Cryptarchia slot clock is initialized to `genesis_time`, the [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block) (`LIB`) is set to the Genesis block and the epoch state is then initialized:
 
 ### Initial Epoch State
 
@@ -351,7 +351,7 @@ Beyond their proofs, the declarations carry no exemption: each is validated as [
 
 The number of declarations is a property of the Genesis block rather than of any single Operation, and is the one [Initial Service Declarations](#initial-service-declarations) requires.
 
-During normal operations, Blend services would wait until a block is finalized, but for the Genesis block, we consider it finalized by definition and so Blend will immediately use the provider set without the usual finalization delay.
+During normal operations, Blend services use the provider set of the snapshot taken two epochs earlier ([Snapshots](bedrock-service-declaration-protocol.md#snapshots)). Epochs 0 and 1 use the snapshot at the Genesis block, so Blend uses the provider set of the Genesis block at once.
 
 # References
 

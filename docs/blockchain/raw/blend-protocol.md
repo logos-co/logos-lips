@@ -40,7 +40,7 @@
 | 1.7.0 | Derived the observation window $`W`$ from cover traffic in place of the maximal release delay. | 2026-10-29 |
 | 1.8.0 | Refused a neighbor closed as not live for $`W`$ rounds, restarting its liveness count, in place of shutting it out for the rest of the epoch. | 2026-10-30 |
 | 1.8.1 | Derived $`M_W`$ from the messages a neighbor is expected to deliver in an observation window and from the peering degree, in place of a fixed value. | 2026-10-30 |
-| 1.8.2 | Pointed from $`T_M`$ to the finality window and the finality floor in [Constants](cryptarchia-v1-protocol.md#constants), which must be checked again when it changes. | 2026-11-06 |
+| 1.8.2 | Counted the broadcast of the payload in $`T_M`$, set the deadline of a direct broadcast to $`T_M - \eta`$, and pointed from $`T_M`$ to the finality window and the finality floor in [Constants](cryptarchia-v1-protocol.md#constants). | 2026-11-30 |
 
 # Introduction
 
@@ -418,7 +418,7 @@ This section defines how a node detects that the Blend network is not delivering
 
 ### Detection
 
-**Delivery failure.** The sender of a data message knows its payload: the identifier of the block it proposed, or the hash of the transaction it submitted. If the sender does not observe that payload on the broadcasting channel within the message traversal time $`T_M`$ ([Transition Period](#transition-period)), counted from the round in which the message was released, it must treat the message as lost.
+**Delivery failure.** The sender of a data message knows its payload: the identifier of the block it proposed, or the hash of the transaction it submitted. If the sender does not observe that payload on the broadcasting channel within $`T_M - \eta`$ rounds, counted from the round in which the message was released, it must treat the message as lost. $`T_M`$ is the message traversal time ([Transition Period](#transition-period)), and $`\eta`$ the network absorption of one hop ([Global Parameters](#global-parameters)).
 
 ### Direct Broadcast
 
@@ -426,7 +426,7 @@ Nodes that value privacy above block rewards should disable this fallback and ab
 
 When a sender **detects** a Blend network failure to broadcast, the sender broadcasts the payload directly to the Logos Blockchain broadcasting channel.
 
-The deadline is the message traversal time, so a directly broadcast payload never reaches the network earlier than a delivered one. [Block Proposal Reconstruction](bedrock-v1.1-block-construction.md#block-proposal-reconstruction) assumes that delay for the transactions a proposal references.
+The deadline leaves $`\eta`$ rounds for the direct broadcast. A payload therefore reaches every node within $`T_M`$ rounds of its release, whether it is delivered or broadcast directly, and a directly broadcast payload never reaches the network earlier than a delivered one. [Block Proposal Reconstruction](bedrock-v1.1-block-construction.md#block-proposal-reconstruction) assumes that delay for the transactions a proposal references.
 
 ## Rewarding
 
@@ -478,7 +478,7 @@ Every active core node receives a reward. The activity of a node is verified in 
 - $`\beta_C=3`$, the expected number of blending operations for each cover message;
 - $`\beta_D=3`$, the expected number of blending operations for each data message;
 - $`\eta=2`$ rounds, the network absorption of one hop.
-- $`T_M = 15`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section. A change of $`T_M`$ requires the finality window and the finality floor in the Cryptarchia [Constants](cryptarchia-v1-protocol.md#constants) to be checked again.
+- $`T_M = 17`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section. A change of $`T_M`$ requires the finality window to be checked again and the finality floor to be derived again ([Constants](cryptarchia-v1-protocol.md#constants)).
 - $`W = \lceil M_W / (F_C \cdot (1 + R_C) \cdot \beta_C) \rceil = 30`$ rounds, the observation window: the rounds in which a core connection carries $`M_W`$ messages from cover traffic alone ([Expected Traffic](#expected-traffic)).
 - $`M_W = \lambda \cdot (\Phi_{CC} - 1) / (\Phi_{CC} - 2) = 90`$ messages. A neighbor sends a node every message except the ones it first received from that node ([Releasing](#releasing)). A neighbor holds at least $`\Phi_{CC} - 1`$ connections, so on average at most one message in $`\Phi_{CC} - 1`$ reaches it first from that node ([Connectivity Maintenance](#connectivity-maintenance)).
 - $`\lambda = 60`$ messages. For deliveries arriving at random, an honest neighbor delivers nothing within $`W`$ rounds with probability at most $`e^{-\lambda}`$, and is closed as not live ([Connectivity Maintenance](#connectivity-maintenance)). A larger $`\lambda`$ lengthens $`W`$: a neighbor that delivers nothing holds a connection slot for longer, a neighbor closed as not live is refused for longer, and a blacklist entry lasts longer.
@@ -588,10 +588,10 @@ Each entry carries the identity of the neighbor and the reason.
 
 When a new epoch begins, the set of public information checked against proofs embedded in messages changes, which renders some messages invalid. However, these messages may still contain valid payloads that must reach their destination. Therefore, we implement a Transition Period (TP, $`T`$) during which the network can gracefully react to the change and allow these messages to safely exit the network.
 
-A message crosses $`\beta_{max}`$ blend nodes, each holding it for at most $`\Delta_{max}`$ and the network carrying it for $`\eta`$:
+A message is sent by its sender and by each of the $`\beta_{max}`$ blend nodes it crosses, the last of which sends its payload to every node ([Broadcasting](#broadcasting)). Each sending reaches every node within $`\eta`$, and each blend node holds the message for at most $`\Delta_{max}`$:
 
 $$
-T_M = \beta_{max} \cdot (\Delta_{max} + \eta) = 3 \cdot (3 + 2) = 15 \text{ rounds}
+T_M = \beta_{max} \cdot (\eta + \Delta_{max}) + \eta = 3 \cdot (2 + 3) + 2 = 17 \text{ rounds}
 $$
 
 where:
