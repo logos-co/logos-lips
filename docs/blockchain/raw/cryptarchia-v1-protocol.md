@@ -45,7 +45,7 @@ The values that Cryptarchia optimizes for are **resilience and privacy**. These 
 
 ## Resilience
 
-In consensus, we are presented with a choice of prioritizing either safety or liveness in the presence of catastrophic failure (this is a re-formalization of the CAP theorem). Choosing safety means the chain never forks, instead the chain halts until the network heals. On the other hand, choosing liveness (a la Bitcoin/Ethereum) means that block production continues but finality will stall, leading to confusion around which blocks are on the honest chain.
+In consensus, we are presented with a choice of prioritizing either safety or liveness in the presence of catastrophic failure (this is a re-formalization of the CAP theorem). Choosing safety means the chain never forks, instead the chain halts until the network heals. On the other hand, choosing liveness (a la Bitcoin/Ethereum) means that block production continues, finality is delayed on a side of a partition that makes too few blocks, and each side that makes enough blocks makes its own chain final, leading to confusion around which blocks are on the honest chain.
 
 On the surface both options seem to provide similar guarantees. If finality is delayed indefinitely, is this not equivalent to a halted chain? The differences come down to how safety or liveness is implemented.
 
@@ -100,12 +100,12 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | --- | --- | --- | --- |
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
 | $`k`$ | security parameter | A number of blocks from which other constants are derived, each at its definition. | 2160 blocks |
-| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. It also sets the [Epoch Schedule](#epoch-schedule). It must exceed $`W\cdot f^{-1}`$ and $`T_\text{offline}`$ ([Constants](cryptarchia-v1-bootstr-sync.md#constants)), and must be at least $`2s_{gen}`$ ([Definitions](fork-choice.md#definitions)). Their definitions state what breaks otherwise. It must also keep the chance that a coalition displaces an immutable block at most $`\varepsilon`$ per block while at most two of three disturbances hold together. The coalition holds a share $`\alpha_\text{max}`$ of the total active stake. The share is counted while all of the honest stake is online. Without a disturbance, every honest block is delivered up to $`\Delta`$ late, all of the honest stake is online, and the inferred total stake $`D`$ ([Epoch State](#epoch-state)) equals the total active stake. In the first disturbance, every honest block is delivered up to $`T_M`$ late, the message traversal time of the [Blend Protocol](blend-protocol.md). In the second, a tenth of the honest stake is offline. In the third, $`D`$ leaves out the coalition's stake and equals only the honest stake that is online. Active stake beyond $`D`$ makes slots occupied faster than $`f`$ and lowers the delay that $`K`$ holds. The targets are $`\alpha_\text{max} = 3/10`$, $`\Delta = 10`$ slots and the $`\varepsilon`$ of [Finality Floor](#finality-floor). Every pair of disturbances takes the [epoch nonce](#epoch-nonce) as unbiased. A coalition can bias it by withholding or forking its own blocks before the Lottery Constants Finalization phase of the [Epoch Schedule](#epoch-schedule) starts. A biased nonce lowers the share that $`K`$ holds. A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of these targets requires the three pairs to be checked again and $`\phi`$ to be derived again. (see [What the finality window holds](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-532-cryptarchia-count-finality-in-slots.md#what-the-finality-window-holds) for the analysis behind the value) | $`\lfloor \frac{k}{f}\rfloor`$ = 64,800 slots (18 hours) |
+| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. It also sets the [Epoch Schedule](#epoch-schedule). It must meet the conditions of [Finality Window](#finality-window). | $`\lfloor \frac{k}{f}\rfloor`$ = 64,800 slots (18 hours) |
 | $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). A floor above what the chain holds in $`K`$ slots delays finality. | 1,238 occupied slots |
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the block body (not including the header) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
-| $`W`$ | uncle reference window | The window width in expected block-intervals (each of $`f^{-1}`$ slots): the slot of the **parent** of a referenced [uncle](#uncle-references) must precede the slot of the referencing block by at most $`W\cdot f^{-1}`$ slots (360 at $`W=12`$). Anchoring the window to the parent bounds how far back the referencing chain must be retained to verify the uncle. $`W\cdot f^{-1} \lt K`$ must hold, or a valid candidate can be pruned from the proposer's block tree while its parent is still within the window (see the note in [Uncle Selection](#uncle-selection)). | 12 |
+| $`W`$ | uncle reference window | The window width in expected block-intervals (each of $`f^{-1}`$ slots): the slot of the **parent** of a referenced [uncle](#uncle-references) must precede the slot of the referencing block by at most $`W\cdot f^{-1}`$ slots (360 at $`W=12`$). Anchoring the window to the parent bounds how far back the referencing chain must be retained to verify the uncle. $`W\cdot f^{-1} \le K`$ must hold, or a valid candidate can be pruned from the proposer's block tree while its parent is still within the window (see the note in [Uncle Selection](#uncle-selection)). | 12 |
 | MAX_UNCLES | max uncle references | The maximum number of [uncles](#uncle-references) a block may reference. | 4 |
 
 ## Notation
@@ -121,7 +121,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 
 ## Latest Immutable Block
 
-The latest immutable block $`B_\text{imm}`$ is the most recent block considered permanently finalized. The blocks deeper than $`B_\text{imm}`$ in the local chain $`c_{loc}`$ are never to be reorganized.
+The latest immutable block $`B_\text{imm}`$ is the most recent block considered permanently finalized. The blocks deeper than $`B_\text{imm}`$ in the local chain $`c_{loc}`$ are never to be reorganized. A block is final at a node once it is $`B_\text{imm}`$ or an ancestor of it. $`B_\text{imm}`$ depends on the order in which a node received its blocks, so two nodes on the same chain can hold different $`B_\text{imm}`$.
 
 [Commit](#commit) moves it along $`c_{loc}`$ while the [Online fork choice rule](fork-choice.md) is in use. It does not move while the [Bootstrap](fork-choice.md) rule is in use, so it may lie further behind the tip of $`c_{loc}`$ if the fork choice rule has been switched from Online to Bootstrap.
 
@@ -153,7 +153,7 @@ An epoch is divided into 3 phases, as outlined below.
 | Buffer phase | $`3K`$ slots | After the stake distribution is finalized, we wait another $`3K`$ slots before entering the next phase. This is to further ensure that there is at least one honest leader contributing to the epoch nonce randomness. If an adversary can predict the nonce, they can grind their coin secret keys to gain an advantage. |
 | Lottery Constants Finalization | $`4K`$ slots | On the $`6K^{th}`$ slot into the epoch, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait another $`4K`$ slots for these values to finalize. |
 
-Each phase that waits for a value to finalize must last at least the finality window $`K`$, or [Commit](#commit) cannot make the value final within the phase.
+Each phase that waits for a value to finalize must last longer than the finality window $`K`$, or [Commit](#commit) cannot make the value final within the phase.
 
 The **epoch length** is the sum of the individual phases: $`3K + 3K + 4K = 10K`$ slots.
 
@@ -267,7 +267,7 @@ We use two fork choice rules, one during bootstrapping and a second once a node 
 
 During bootstrapping, we must be resilient to malicious peers feeding us false chains, this calls for a more expensive fork choice rule that can differentiate between malicious long-range attacks and honest chains.
 
-After bootstrapping we commit to the most honest looking chain we found and switch to a fork choice rule that takes the longest chain among those that descend from $`B_\text{imm}`$
+After bootstrapping we switch to a fork choice rule that takes the longest chain among those that descend from $`B_\text{imm}`$, and commit to the most honest looking chain we found.
 
 [Cryptarchia Fork Choice Rule](fork-choice.md)
 
@@ -391,9 +391,9 @@ A referenced uncle never becomes part of the chain:
 
 The only effect of a referenced uncle is that its slot counts as occupied in the [Total Stake Inference](#total-stake-inference) and in the finality floor of [Commit](#commit). Nothing further gates it: an uncle carried by a block of the chain has already been verified as a condition of that block's validity, so each count includes its slot — whenever that slot and its referencing block both fall in the range counted — without re-examining the entry.
 
-> **Note:** The uncle reference window spans $`W`$ expected block-intervals — $`W\cdot f^{-1}`$ slots, 360 at the default $`W=12`$ and $`f=1/30`$ — and `MAX_UNCLES` is 4. Forks are predominantly caused by network delays and resolve within a few slots, so this window comfortably captures the forks worth referencing. No validation rule evaluates the bound $`W\cdot f^{-1} \lt K`$ of [Constants](#constants). It constrains the choice of the constant, and with it how far back the chain of a referencing block must be kept to verify an uncle. The bound keeps every candidate in the proposer's block tree. Only forks that diverged before the latest immutable block are pruned (see [Fork Pruning](#fork-pruning)), and that block lies at least $`K`$ slots behind the slot of the block being constructed, unless it is still the block the node started from. The window and the pruning both read the parent of the uncle, which is the divergence block of its fork. The [Total Stake Inference](#total-stake-inference) needs no such bound: it counts only the blocks of its observation window and the uncles those blocks carry, so the count of a past window is closed once the window ends whatever the value of $`W`$, and recomputing $`N_\text{BLOCKS}`$ for a past epoch always yields the same value.
+> **Note:** The uncle reference window spans $`W`$ expected block-intervals — $`W\cdot f^{-1}`$ slots, 360 at the default $`W=12`$ and $`f=1/30`$ — and `MAX_UNCLES` is 4. Forks are predominantly caused by network delays and resolve within a few slots, so this window comfortably captures the forks worth referencing. No validation rule evaluates the bound $`W\cdot f^{-1} \le K`$ of [Constants](#constants). It constrains the choice of the constant, and with it how far back the chain of a referencing block must be kept to verify an uncle. The bound keeps every candidate in the proposer's block tree. Only forks that diverged before the latest immutable block are pruned (see [Fork Pruning](#fork-pruning)), and that block lies at least $`K`$ slots behind the slot of the block being constructed, unless it is still the block the node started from. The window and the pruning both read the parent of the uncle, which is the divergence block of its fork. The [Total Stake Inference](#total-stake-inference) needs no such bound: it counts only the blocks of its observation window and the uncles those blocks carry, so the count of a past window is closed once the window ends whatever the value of $`W`$, and recomputing $`N_\text{BLOCKS}`$ for a past epoch always yields the same value.
 >
-> **Note:** The validity rules are functions only of the referencing chain and the carried entry, and the signed headers are carried inside the blocks themselves (the `uncle_headers` field of [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md#block)) — availability is structural, and referencing an uncle is inseparable from publishing its signed header. Every node therefore accepts exactly the same blocks and, from them, computes the same $`N_\text{BLOCKS}`$ and the same $`D`$, at any time; a bootstrapping node reproduces the estimate of every past epoch from the chain data alone. An adversary manipulating the visibility of fork blocks can thus affect neither block inclusion nor the agreement of the estimate — only whether its own lottery wins are referenced at all. Because a block carrying an unverifiable entry is rejected outright, no such entry ever becomes chain data, and the cost of checking one is paid once by the receiving node rather than by every node that later synchronizes. The carried signed headers are retained as part of the chain data, bounded by `MAX_UNCLES` entries per block.
+> **Note:** The validity rules are functions only of the referencing chain and the carried entry, and the signed headers are carried inside the blocks themselves (the `uncle_headers` field of [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md#block)) — availability is structural, and referencing an uncle is inseparable from publishing its signed header. Every node therefore accepts exactly the same blocks and, from them, computes the same $`N_\text{BLOCKS}`$ and the same $`D`$, at any time; a bootstrapping node reproduces the estimate of every past epoch from the chain data alone. An adversary manipulating the visibility of fork blocks can thus affect neither block inclusion nor the agreement of the estimate — only which fork blocks are referenced at all, its own and, through what its blocks reference and when it delivers honest blocks, some honest ones. Because a block carrying an unverifiable entry is rejected outright, no such entry ever becomes chain data, and the cost of checking one is paid once by the receiving node rather than by every node that later synchronizes. The carried signed headers are retained as part of the chain data, bounded by `MAX_UNCLES` entries per block.
 
 ### Block Header Validation
 
@@ -520,6 +520,30 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
   $`\textbf{return} \space (T', B)`$
 
+#### Finality Window
+
+$`K`$ must meet two conditions.
+
+- It meets the bounds stated for $`W`$ in [Constants](#constants), for $`T_\text{offline}`$ in [Constants](cryptarchia-v1-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
+- A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below and in each pair of its three disturbances.
+
+A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery).
+
+The bound is taken against a coalition that holds a share $`\alpha_\text{max}`$ of the total active stake, counted while all of the honest stake is online. The coalition leads the slots its stake wins, delays each honest block up to the delay of the state, and wins every tie. A block of slot $`s`$ that is $`d`$ slots late may be missing at the leaders of slots $`s + 1`$ to $`s + d`$.
+
+| State | Honest blocks are at most this late | Honest stake online | The inferred total stake $`D`$ ([Epoch State](#epoch-state)) equals |
+| --- | --- | --- | --- |
+| No disturbance | $`\Delta`$ | all | the total active stake |
+| Late blocks | $`T_M`$ ([Global Parameters](blend-protocol.md#global-parameters)) | all | the total active stake |
+| Stake offline | $`\Delta`$ | nine tenths | the stake that is online |
+| Coalition not inferred | $`\Delta`$ | all | the honest stake that is online |
+
+A pair of disturbances takes the larger delay, the smaller honest stake online and the smaller $`D`$ of its two rows.
+
+The targets are $`\alpha_\text{max} = 3/10`$, $`\Delta = 10`$ slots and $`\varepsilon = 10^{-9}`$. The conditions take the [epoch nonce](#epoch-nonce) as unbiased. A coalition can bias it, and the conditions are not shown for a biased nonce.
+
+A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of these targets requires the conditions to be checked again and $`\phi`$ to be derived again. [What the finality window holds](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-532-cryptarchia-count-finality-in-slots.md#what-the-finality-window-holds) gives the analysis behind the value.
+
 #### Finality Floor
 
 $`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ blocks in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)) and every block is delivered $`T_M`$ rounds late ([Global Parameters](blend-protocol.md#global-parameters)), each round one slot long ([Time](blend-protocol.md#time)). A block of the chain occupies its own slot, so the chain holds at least as many occupied slots as blocks.
@@ -527,7 +551,7 @@ $`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer th
 ```python
 from math import exp, lgamma, log
 
-EPSILON = 1e-9      # ε, the chance allowed that the chain misses the floor
+EPSILON = 1e-9      # ε of Finality Window, here the chance allowed that the chain misses the floor
 
 def blocks_short(n: int) -> float:
     # The chance that fewer than n blocks fit in K slots. A gap between blocks is T_M
