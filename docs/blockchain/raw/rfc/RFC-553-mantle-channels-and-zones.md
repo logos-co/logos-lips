@@ -32,7 +32,7 @@ Read [Mantle Zones](../bedrock-mantle-zones.md) first, from `# Overview` to the 
 
 ## Channels and zones in one map
 
-Channels and zones live in one `channels` map and one id space, and `ChannelState` holds the sequencing fields they share next to its `kind`, `CHANNEL` or `ZONE`, fixed at creation, the index of its `note_set`, and `zone`, a `ZoneState` for a zone and `None` for a channel. The round-robin and the parent and signer checks of an inscription are the same for both kinds, and every channel and zone has a note set, so the Operations of both kinds read it the same way.
+Channels and zones live in one map, `channels_and_zones: dict[L2Id, L2State]`, and one id space, and `L2State` holds the sequencing fields they share next to its `kind`, an `L2Kind`, `CHANNEL` or `ZONE`, fixed at creation, the index of its `note_set`, and `zone`, a `ZoneState` for a zone and `None` for a channel. The round-robin and the parent and signer checks of an inscription are the same for both kinds, and every channel and zone has a note set, so the Operations of both kinds read it the same way.
 
 Each kind has its own Operations: `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` for channels, and `ZONE_CREATE`, `ZONE_INSCRIBE`, `ZONE_DEPOSIT` and `ZONE_PROVE`, at opcodes `0x40` to `0x43`, for zones. Each Operation asserts the kind it expects, so each payload has one meaning and each validation serves one kind. The range `0x44` to `0x4F` is reserved for later zone Operations.
 
@@ -159,7 +159,7 @@ A node that follows this PR and one that follows its base disagree on every note
 
 Version 1.0.0, a new document, published as `bedrock-mantle-zones.md`. It specifies zones and their four Operations, each with the sections Payload, Proof, Execution Gas, Validation and Execution. Its Overview, between the Introduction and the Operations as in Mantle and Mantle Channels, describes zones and states what the ledger checks, why the sequencers can only delay, what it recommends to a zone that wants any prover to prove it, and what it does not guarantee. The state of a zone, its configuration with its config root, and the verification key of its STF have a section of their own, before the Operations.
 
-The state of a zone is the `zone` field of its `ChannelState`, whose `kind` is `ZONE`, and its key a `Groth16VerificationKey`, the points of a Groth16 verification key with `ic` of 9 points and `alpha_beta`, their pairing $`e(\alpha, \beta)`$, computed when the key is stored. Its configuration is a `ZoneConfig`, whose config root is a BLAKE2b-256 hash under the DST `ZONE_CONFIG_V1`, reduced modulo $`p`$:
+The state of a zone is the `zone` field of its `L2State`, whose `kind` is `ZONE`, and its key a `Groth16VerificationKey`, the points of a Groth16 verification key with `ic` of 9 points and `alpha_beta`, their pairing $`e(\alpha, \beta)`$, computed when the key is stored. Its configuration is a `ZoneConfig`, whose config root is a BLAKE2b-256 hash under the DST `ZONE_CONFIG_V1`, reduced modulo $`p`$:
 
 ```python
 class ZoneState:
@@ -182,12 +182,12 @@ def zone_config_root(config: ZoneConfig) -> zkhash:
     return FiniteField(h.digest(), byte_order="little", modulus= p)
 ```
 
-- **`ZONE_CREATE`** (`0x40`) creates a zone under a `ChannelId` no channel or zone holds, with its parent, its `ZoneConfig` and its initial state root. The parent is the first `tip_hash` of the zone, which its first `ZONE_INSCRIBE` names, and the config root is `zone_config_root` of the configuration. Every point of the key is checked on its curve, in its prime-order subgroup and not at infinity. Its proof is empty.
+- **`ZONE_CREATE`** (`0x40`) creates a zone under an `L2Id` no channel or zone holds, with its parent, its `ZoneConfig` and its initial state root. The parent is the first `tip_hash` of the zone, which its first `ZONE_INSCRIBE` names, and the config root is `zone_config_root` of the configuration. Every point of the key is checked on its curve, in its prime-order subgroup and not at infinity. Its proof is empty.
 - **`ZONE_INSCRIBE`** (`0x41`) writes the data of a state transition. The sequencer the round-robin designates signs it, it extends the tip of the zone, and its `op_id` and block slot join `unproven`.
 - **`ZONE_DEPOSIT`** (`0x42`) consumes ledger notes with a ZkTransfer with no outputs, whose excess is `value + excess_value`, and records a `PendingDeposit(value, intent)` under its `op_id`. Its `excess_value` pays fees. Its `inscription` publishes data for the zone, which the ledger does not keep.
 - **`ZONE_PROVE`** (`0x43`) applies the oldest unproven inscription `k`, whose `op_id` it names in `inscription_id`. It mints the deposits it lists into one deposit note, `Note(total, derive_note_nonce(op_id_k, 0, total, PK0), PK0, 0)`, applies its transfers to the zone note set and creates their payouts in the ledger note set, and sets the next state root and, when the step carries a `next_config`, the next configuration and its config root. It carries `stf_slot`, and the slot of its block is at least `stf_slot`. Its proof is a `ZoneProveOpProof`: one ZkTransfer per transfer, bound to `op_id_k`, then the STF proof, verified under the current key of the zone with eight public inputs: the state root and the config root before and after the step, `op_id_k`, `slot_k`, `stf_slot` and `mantle_txhash_fr`. The next config root is `zone_config_root(next_config)` when the step carries a configuration, and the current config root otherwise. The round-robin restarts only when the step carries a configuration.
 
-`ZONE_CREATE` asserts that the channel does not exist, the other three that it is not the null channel and that its kind is `ZONE`, and only `ZONE_PROVE` spends from or adds to a zone note set. The Execution Gas of `ZONE_CREATE` is `EXECUTION_ZONE_KEY_GAS`; that of `ZONE_PROVE` is `EXECUTION_TRANSFER_GAS * len(transfers) + EXECUTION_ZONE_PROOF_GAS`, plus `EXECUTION_ZONE_KEY_GAS` with a next configuration. `ZONE_INSCRIBE` and `ZONE_DEPOSIT` cost what `CHANNEL_INSCRIBE` and `CHANNEL_DEPOSIT` cost.
+Each zone payload names its zone in its `zone` field, an `L2Id`. `ZONE_CREATE` asserts that no channel or zone exists under that id, the other three that the zone is not the null channel and that its kind is `ZONE`, and only `ZONE_PROVE` spends from or adds to a zone note set. The Execution Gas of `ZONE_CREATE` is `EXECUTION_ZONE_KEY_GAS`; that of `ZONE_PROVE` is `EXECUTION_TRANSFER_GAS * len(transfers) + EXECUTION_ZONE_PROOF_GAS`, plus `EXECUTION_ZONE_KEY_GAS` with a next configuration. `ZONE_INSCRIBE` and `ZONE_DEPOSIT` cost what `CHANNEL_INSCRIBE` and `CHANNEL_DEPOSIT` cost.
 
 ## Mantle
 
@@ -206,16 +206,16 @@ Version 2.1.0.
 - **Keys.** A new `### Keys` section derives `nf_sk = zkhash(NF_KDF_V1, spending_sk)` and `public_key = zkhash(KDF, nf_sk)`, defines `PK0` and `NF_SK0`, and states that spending takes `spending_sk` alone and leading takes `nf_sk` and `staking_sk`. `derive_note_nullifier` hashes `nf_sk`.
 - **ZkTransfer.** The witness holds the spending secret key and the staking key of each input and output. The circuit derives `nf_sk` and the public key from the spending secret key, and every commitment over four fields. It does not prove the staking key of an input.
 - **Opcodes.** `ZONE_CREATE` to `ZONE_PROVE` at `0x40` to `0x43`, linked to Mantle Zones, with `0x44` to `0x4F` reserved. `ZONE_CREATE` creates a zone with its parent and its configuration.
-- **Transaction and ledger.** The `excess_value` of `ZONE_DEPOSIT` pays fees. The ZkTransfers of `ZONE_PROVE` are bound to the `op_id` of the inscription the step proves and verified against the live MMR of the zone note set, and the STF proof of the step is bound to the `mantle_txhash`. The Ledger table gives every channel and every zone, the null channel first, a note set from index `2` on, in creation order. The deposit note of a step derives its nonce from the `op_id` of the inscription the step proves.
+- **Transaction and ledger.** The `excess_value` of `ZONE_DEPOSIT` pays fees. The ZkTransfers of `ZONE_PROVE` are bound to the `op_id` of the inscription the step proves and verified against the live MMR of the zone note set, and the STF proof of the step is bound to the `mantle_txhash`. Validation reads channels and zones from one map, `channels_and_zones: dict[L2Id, L2State]`. The Ledger table gives every channel and every zone, the null channel first, a note set from index `2` on, in creation order. The deposit note of a step derives its nonce from the `op_id` of the inscription the step proves.
 - **Test vectors.** They cover the zone Operations, a `ZONE_CREATE` with its parent and a `ZONE_PROVE` with the id of its inscription, its STF slot and a next configuration, and follow the encoding of `ChannelInscribe` and `SDPDeclare`. The verification key of `ZONE_CREATE`, which the configuration of `ZONE_PROVE` carries as well, holds real points, with nine `ic` points.
 
 ## Mantle Channels
 
 Version 1.1.0.
 
-- `ChannelState` gains `kind: ChannelKind`, `CHANNEL` or `ZONE`, and `zone: ZoneState | None` next to its `note_set`. `default_channel` takes the kind, the note set and the zone state.
+- Channels and zones share the map `channels_and_zones: dict[L2Id, L2State]`. `L2State` holds `kind: L2Kind`, `CHANNEL` or `ZONE`, and `zone: ZoneState | None` next to its `note_set`. `default_channel` takes the kind, the note set and the zone state. Each channel payload names its channel in its `channel` field, an `L2Id`.
 - A channel is created only by its first `CHANNEL_CONFIG`, whose `parent` is `ZERO`. `CHANNEL_INSCRIBE` creates no channel. `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` assert `chan.kind == CHANNEL`.
-- The null channel is a channel that exists before Genesis, with the null key, the note set of index `2` and the fields `default_channel` gives at slot `0`. Its `ChannelId` is `NULL_CHANNEL`, which every channel and zone Operation rejects.
+- The null channel is a channel that exists before Genesis, with the null key, the note set of index `2` and the fields `default_channel` gives at slot `0`. Its `L2Id` is `NULL_CHANNEL`, which every channel and zone Operation rejects.
 - `UserStep` becomes `Step`, bound to `step_id`, a BLAKE2b-256 hash under the DST `STEP_V1`.
 - The party table splits the roles: the spending secret key moves and withdraws a note, and the nullifier key with the staking secret key leads with it.
 
@@ -223,7 +223,8 @@ Version 1.1.0.
 
 Version 2.1.0.
 
-- `ZoneCreate`, `ZoneInscribe`, `ZoneDeposit` and `ZoneProve` under `### Zone Operations`, and `ZoneProveOpProof` among the proofs. `ZoneCreate = ChannelId Parent ZoneConfig StateRoot`. `ZoneProve = ChannelId InscriptionId DepositIds ZoneTransfers StateRoot StfSlot OptionalConfig`, with `InscriptionId` the `op_id` of the inscription the step proves, `StfSlot` a `UINT64` and `OptionalConfig` `%x00` to keep the current configuration, or `%x01` and a `ZoneConfig`.
+- The id of a channel or a zone is the terminal `L2Id`, in the channel and zone payloads.
+- `ZoneCreate`, `ZoneInscribe`, `ZoneDeposit` and `ZoneProve` under `### Zone Operations`, and `ZoneProveOpProof` among the proofs. `ZoneCreate = L2Id Parent ZoneConfig StateRoot`. `ZoneProve = L2Id InscriptionId DepositIds ZoneTransfers StateRoot StfSlot OptionalConfig`, with `InscriptionId` the `op_id` of the inscription the step proves, `StfSlot` a `UINT64` and `OptionalConfig` `%x00` to keep the current configuration, or `%x01` and a `ZoneConfig`.
 - `ZoneConfig = KeyCount *Signer PostingTimeframe PostingTimeout Groth16VerificationKey`, the bytes its config root hashes, its verification key always included.
 - `Groth16VerificationKey = Alpha Beta Gamma Delta IC`, with `IC` exactly 9 points, one per public input of an STF proof plus one. Its `alpha_beta` is derived, not encoded.
 - `Groth16Proof` replaces the `Groth16` terminal and is made of compressed `G1Point` (32 bytes) and `G2Point` (64 bytes). A decoder rejects the infinity flag and any coordinate not less than $`q`$, so each point has a single encoding. A proof is decompressed only when verified.
@@ -253,7 +254,7 @@ Version 1.5.0. The leader reward note has `reward_public_key` as both its keys. 
 
 ## Bedrock Genesis Block
 
-Version 1.4.0. The public key of each initial note is also its staking key, and each initial declaration names `note_stake_pk`. The null channel exists before Genesis with the note set of index `2`, a third empty note set, and the Cryptarchia inscription extends it from its `tip_hash`, `ZERO`. A fourth Genesis Validation Exemption lifts the rejection of the null channel for the two Genesis inscriptions. The null proof of leadership is 128 zero bytes, which encode no point.
+Version 1.4.0. The public key of each initial note is also its staking key, and each initial declaration names `note_stake_pk`. The null channel, whose `L2Id` is 32 zero bytes, exists before Genesis with the note set of index `2`, a third empty note set, and the Cryptarchia inscription extends it from its `tip_hash`, `ZERO`. A fourth Genesis Validation Exemption lifts the rejection of the null channel for the two Genesis inscriptions. The null proof of leadership is 128 zero bytes, which encode no point.
 
 ## Service Declaration Protocol
 

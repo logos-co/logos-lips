@@ -38,7 +38,7 @@
 | 1.11.0 | [RFC] `SDPWithdraw` drops the redundant `ServiceNoteId` | 2026-10-27 |
 | 2.0.0 | Follow the private note ledger of Mantle 2.0.0: nullifier inputs and commitment outputs with their `CommitmentRoot` and `Value`, steps, tagged by their kind and with their own `Inscription`, in the `MiniBlocks` of `ChannelInscribe`, holder withdrawals, the `Inscription` of `ChannelDeposit`, the SDP payloads over notes with `NotePk` in `SDPDeclare` and no `Nonce` in `SDPWithdraw`, `PowNonce` and no `EpochNonce` in `ClaimPowReward`, the `ZkTransfer` proof variants, and the removal of `ChannelTransfer`, `TransferThreshold` and `LeaderClaim`. A `FieldElement` not less than $`p`$ is rejected | 2026-11-06 |
 | 2.0.1 | The document is published as `bedrock-mantle-encoding.md`. Links to Mantle point to `bedrock-mantle.md` and links to `CHANNEL_INSCRIBE` to `bedrock-mantle-channels.md` | 2026-11-25 |
-| 2.1.0 | The zone Operations `ZoneCreate`, which carries the `Parent` of the zone, `ZoneInscribe`, `ZoneDeposit` and `ZoneProve`, which carries the `InscriptionId` of the inscription the step proves and the `StfSlot` of the step, with the `ZoneProveOpProof`. A `ZoneConfig` holds the accredited keys, the rotation parameters and the `Groth16VerificationKey` of the STF proofs, encoded by its points without its derived `alpha_beta`, with exactly 9 `IC` points for the eight public inputs of an STF proof, and the `OptionalConfig` of a step is `%x00` or a `ZoneConfig`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
+| 2.1.0 | The id of a channel or a zone is the terminal `L2Id`. The zone Operations `ZoneCreate`, which carries the `Parent` of the zone, `ZoneInscribe`, `ZoneDeposit` and `ZoneProve`, which carries the `InscriptionId` of the inscription the step proves and the `StfSlot` of the step, with the `ZoneProveOpProof`. A `ZoneConfig` holds the accredited keys, the rotation parameters and the `Groth16VerificationKey` of the STF proofs, encoded by its points without its derived `alpha_beta`, with exactly 9 `IC` points for the eight public inputs of an STF proof, and the `OptionalConfig` of a step is `%x00` or a `ZoneConfig`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
 
 # Introduction
 
@@ -92,7 +92,7 @@ OpPayload = Transfer /
 ### Channel Operations
 
 ```schema
-ChannelInscribe = ChannelId Inscription Parent Signer MiniBlocks
+ChannelInscribe = L2Id Inscription Parent Signer MiniBlocks
 Inscription     = UINT32 *BYTE ; Max MAX_OPERATION_DATA_SIZE bytes, the inscriptions
                                ; of a ChannelInscribe counting together
 MiniBlocks      = MiniBlockCount *MiniBlock
@@ -101,17 +101,17 @@ MiniBlock       = StepCount *Step ; StepCount at least 1, a decoder MUST reject 
 StepCount       = UINT16
 Step            = Inputs Outputs CommitmentRoot Inscription
 
-ChannelConfig     = ChannelId Parent KeyCount *Signer PostingTimeframe PostingTimeout ConfigThreshold
+ChannelConfig     = L2Id Parent KeyCount *Signer PostingTimeframe PostingTimeout ConfigThreshold
 KeyCount                   = UINT16
 PostingTimeframe           = UINT32
 PostingTimeout             = UINT32
 ConfigThreshold            = UINT16
 
-ChannelDeposit    = ChannelId Inputs Outputs CommitmentRoot Value Inscription
+ChannelDeposit    = L2Id Inputs Outputs CommitmentRoot Value Inscription
 
-ChannelWithdraw   = ChannelId Inputs Outputs CommitmentRoot
+ChannelWithdraw   = L2Id Inputs Outputs CommitmentRoot
 
-ChannelId         = Hash32
+L2Id              = Hash32
 Parent            = Hash32
 Signer            = Ed25519PublicKey
 ```
@@ -123,22 +123,22 @@ A `Step` moves channel notes with the inscription of its holder, and a `MiniBloc
 ### Zone Operations
 
 ```schema
-ZoneCreate      = ChannelId Parent ZoneConfig StateRoot
+ZoneCreate      = L2Id Parent ZoneConfig StateRoot
 
-ZoneInscribe    = ChannelId Inscription Parent Signer
+ZoneInscribe    = L2Id Inscription Parent Signer
 
-ZoneDeposit     = ChannelId Inputs CommitmentRoot Value Value Intent Inscription ; the excess value paying the
-                                                                                ; fees, then the deposited value
+ZoneDeposit     = L2Id Inputs CommitmentRoot Value Value Intent Inscription ; the excess value,
+                                                                           ; then the deposited value
 Intent          = FieldElement
 
-ZoneProve       = ChannelId InscriptionId DepositIds ZoneTransfers StateRoot StfSlot OptionalConfig
-InscriptionId   = Hash32         ; the op_id of the inscription the step proves
-DepositIds      = UINT16 *Hash32 ; the op_id of each pending deposit the step mints
+ZoneProve       = L2Id InscriptionId DepositIds ZoneTransfers StateRoot StfSlot OptionalConfig
+InscriptionId   = Hash32         ; the op_id of an inscription
+DepositIds      = UINT16 *Hash32 ; the op_id of each deposit
 ZoneTransfers   = UINT16 *ZoneTransfer
 ZoneTransfer    = Inputs Outputs Payouts
-Payouts         = Outputs        ; the notes the transfer creates in the ledger note set
-StfSlot         = UINT64         ; a slot the STF reads, no later than the block of the step
-OptionalConfig  = %x00 / (%x01 ZoneConfig) ; %x00 keeps the current configuration
+Payouts         = Outputs        ; commitments of ledger notes
+StfSlot         = UINT64
+OptionalConfig  = %x00 / (%x01 ZoneConfig)
 ZoneConfig      = KeyCount *Signer PostingTimeframe PostingTimeout Groth16VerificationKey
 
 StateRoot       = FieldElement

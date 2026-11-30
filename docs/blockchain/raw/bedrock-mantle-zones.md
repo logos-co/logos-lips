@@ -29,7 +29,7 @@ A zone lets a Zone compute its state off chain and settle it on chain with valid
 
 ## Zones
 
-A [zone](#zone-operations) is an entry of the [`channels` map](bedrock-mantle-channels.md#channel-operations), of kind `ZONE`, whose [state](#zone-state) follows a [state transition function (STF)](#stf-verification-key), a [Groth16](common-cryptographic-components.md#groth16-zk-snark) circuit its [creator](#zone_create) chooses. Its [sequencers](bedrock-mantle-channels.md#decentralized-sequencing) take turns, following the same [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) as channels, to post the data of its state transitions with [`ZONE_INSCRIBE`](#zone_inscribe). Anyone then proves these inscriptions with [`ZONE_PROVE`](#zone_prove), one at a time and in the order they were inscribed. Each proof is a step of the zone, the application of one inscription by `ZONE_PROVE`: a proof of its STF takes the zone from its state root and its [config root](#zone-config) to the next ones, and the step mints pending [deposits](#zone_deposit), moves the [notes](bedrock-mantle.md#notes) of the zone and pays some of them out to the [ledger](bedrock-mantle.md#ledger). The steps of the proven prefix of the inscriptions give the state of the zone, and the inscriptions after it wait for their steps. A step reads the [slot](cryptarchia-protocol.md#slot) of the block that included its inscription, which every prover knows as soon as the inscription is in a block, and the [STF slot](#zone_prove) it carries, a slot its own block is no earlier than, so a zone can depend on time. The STF proof of a step is bound to the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step, so a step applies only together with the other Operations of its transaction.
+A [zone](#zone-operations) is an entry of the [`channels_and_zones` map](bedrock-mantle-channels.md#channel-operations), of kind `ZONE`, whose [state](#zone-state) follows a [state transition function (STF)](#stf-verification-key), a [Groth16](common-cryptographic-components.md#groth16-zk-snark) circuit its [creator](#zone_create) chooses. Its [sequencers](bedrock-mantle-channels.md#decentralized-sequencing) take turns, following the same [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) as channels, to post the data of its state transitions with [`ZONE_INSCRIBE`](#zone_inscribe). Anyone then proves these inscriptions with [`ZONE_PROVE`](#zone_prove), one at a time and in the order they were inscribed. Each proof is a step of the zone, the application of one inscription by `ZONE_PROVE`: a proof of its STF takes the zone from its state root and its [config root](#zone-config) to the next ones, and the step mints pending [deposits](#zone_deposit), moves the [notes](bedrock-mantle.md#notes) of the zone and pays some of them out to the [ledger](bedrock-mantle.md#ledger). The steps of the proven prefix of the inscriptions give the state of the zone, and the inscriptions after it wait for their steps. A step reads the [slot](cryptarchia-protocol.md#slot) of the block that included its inscription and the [STF slot](#zone_prove) it carries, a slot its own block is no earlier than, so a zone can depend on time. The STF proof of a step is bound to the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step, so a step applies only together with the other Operations of its transaction.
 
 ## What the Ledger Checks
 
@@ -57,7 +57,7 @@ Funds leave a zone only through its [steps](#zone_prove): a user exits when a st
 
 ## Zone State
 
-Validators keep the state of a zone, of kind `ZONE`, in the `zone` field of its [`ChannelState`](bedrock-mantle-channels.md#channel-operations), next to the sequencing fields and the note set that channels and zones share:
+Validators keep the state of a zone, of kind `ZONE`, in the `zone` field of its [`L2State`](bedrock-mantle-channels.md#channel-operations), next to the sequencing fields and the note set that channels and zones share:
 
 ```python
 class ZoneState:
@@ -98,7 +98,7 @@ def zone_config_root(config: ZoneConfig) -> zkhash:
     return FiniteField(h.digest(), byte_order="little", modulus= p)
 ```
 
-The `config_root` of a zone is the config root of the configuration it holds: the accredited keys and rotation parameters of its `ChannelState` and its `key`. The ledger derives it from the configuration a payload carries, so the STF reads the current configuration of the zone through its config root, and the STF proof of a step, through its next config root, covers exactly the configuration the step carries.
+The `config_root` of a zone is the config root of the configuration it holds: the accredited keys and rotation parameters of its `L2State` and its `key`. The ledger derives it from the configuration a payload carries, so the STF reads the current configuration of the zone through its config root, and the STF proof of a step, through its next config root, covers exactly the configuration the step carries.
 
 ## STF Verification Key
 
@@ -127,7 +127,7 @@ A zone that applies the data of its inscriptions should have its STF circuit rec
 
 ### ZONE_CREATE
 
-Create a zone with its parent, its [configuration](#zone-config) and its initial state root. Anyone can create a zone, under a `ChannelId` no channel or zone holds.
+Create a zone with its parent, its [configuration](#zone-config) and its initial state root. Anyone can create a zone, under an `L2Id` no channel or zone holds.
 
 The creator chooses the parent of the zone, its first `tip_hash`, which the first [`ZONE_INSCRIBE`](#zone_inscribe) of the zone names as its `parent`, so a zone can continue a lineage it already has, such as the one of a zone it migrates from.
 
@@ -135,7 +135,7 @@ The creator chooses the parent of the zone, its first `tip_hash`, which the firs
 
 ```python
 class ZoneCreate:
-    channel: ChannelId  # 32 bytes, the channel to create
+    zone: L2Id          # 32 bytes, the zone to create
     parent: Hash        # the parent the first inscription of the zone names
     config: ZoneConfig  # the configuration of the zone
     state_root: zkhash  # the initial state root of the zone
@@ -156,14 +156,14 @@ class ZoneCreate:
 ```python
 create: ZoneCreate
 
-channels: dict[ChannelId, ChannelState]
+channels_and_zones: dict[L2Id, L2State]
 ```
 
   *Validate*
 
-  1. Ensure the channel does not exist.
+  1. Ensure no channel or zone exists under the id of the zone.
       ```python
-      assert create.channel not in channels
+      assert create.zone not in channels_and_zones
       ```
 
   2. Ensure the zone has accredited keys, each with an index the round-robin can hold in a `u16`.
@@ -187,7 +187,7 @@ channels: dict[ChannelId, ChannelState]
 ```python
 create: ZoneCreate
 
-channels: dict[ChannelId, ChannelState]
+channels_and_zones: dict[L2Id, L2State]
 ledger: Ledger
 block_slot: Slot
 ```
@@ -201,19 +201,19 @@ config = create.config
 key = config.verification_key
 key.alpha_beta = pairing(key.alpha, key.beta)
 ledger.sets.append(empty_note_set())
-chan = default_channel(block_slot,
-                       config.keys,
-                       ZONE,
-                       len(ledger.sets) - 1,
-                       ZoneState(key = key,
-                                 state_root = create.state_root,
-                                 config_root = zone_config_root(config),
-                                 deposits = {},
-                                 unproven = []))
-chan.tip_hash = create.parent
-chan.posting_timeframe = config.posting_timeframe
-chan.posting_timeout = config.posting_timeout
-channels[create.channel] = chan
+l2 = default_channel(block_slot,
+                     config.keys,
+                     ZONE,
+                     len(ledger.sets) - 1,
+                     ZoneState(key = key,
+                               state_root = create.state_root,
+                               config_root = zone_config_root(config),
+                               deposits = {},
+                               unproven = []))
+l2.tip_hash = create.parent
+l2.posting_timeframe = config.posting_timeframe
+l2.posting_timeout = config.posting_timeout
+channels_and_zones[create.zone] = l2
 ```
 
 ### ZONE_INSCRIBE
@@ -226,9 +226,9 @@ The STF reads the data of the inscription through its `op_id` ([STF Verification
 
 ```python
 class ZoneInscribe:
-    channel: ChannelId        # 32 bytes Channel being written to
+    zone: L2Id                # 32 bytes Zone being written to
     inscription: bytes        # the data of the state transition
-    parent: hash              # Previous message in the channel
+    parent: hash              # Previous message in the zone
     signer: Ed25519PublicKey  # Identity of message sender
 ```
 
@@ -251,7 +251,7 @@ txhash: hash
 msg: ZoneInscribe
 sig: Ed25519Signature
 
-channels: dict[ChannelId, ChannelState]
+channels_and_zones: dict[L2Id, L2State]
 block_slot: Slot
 ```
 
@@ -262,22 +262,22 @@ block_slot: Slot
       assert len(msg.inscription) <= MAX_OPERATION_DATA_SIZE
       ```
 
-  2. Ensure the `channel` exists, is not the null channel and is of kind `ZONE`.
+  2. Ensure the zone exists, is not the null channel and is of kind `ZONE`.
       ```python
-      assert msg.channel in channels and msg.channel != NULL_CHANNEL
-      chan = channels[msg.channel]
-      assert chan.kind == ZONE
+      assert msg.zone in channels_and_zones and msg.zone != NULL_CHANNEL
+      l2 = channels_and_zones[msg.zone]
+      assert l2.kind == ZONE
       ```
 
   3. Ensure the signer is the sequencer the [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) designates.
       ```python
-      current_sequencer_index = round_robin(block_slot, chan)[0]
-      assert msg.signer == chan.accredited_keys[current_sequencer_index]
+      current_sequencer_index = round_robin(block_slot, l2)[0]
+      assert msg.signer == l2.accredited_keys[current_sequencer_index]
       ```
 
-  4. Ensure the inscription continues the channel sequence.
+  4. Ensure the inscription continues the zone sequence.
       ```python
-      assert msg.parent == chan.tip_hash
+      assert msg.parent == l2.tip_hash
       ```
 
   5. Verify the signature of the signer.
@@ -292,35 +292,35 @@ block_slot: Slot
 ```python
 msg: ZoneInscribe
 
-channels: dict[ChannelId, ChannelState]
+channels_and_zones: dict[L2Id, L2State]
 block_slot: Slot
 ```
 
   *Execute*
 
-  1. Update the channel sequencer.
+  1. Update the zone sequencer.
       ```python
-      chan = channels[msg.channel]
-      (new_sequencer_index, new_sequencer_starting_slot) = round_robin(block_slot, chan)
+      l2 = channels_and_zones[msg.zone]
+      (new_sequencer_index, new_sequencer_starting_slot) = round_robin(block_slot, l2)
 
-      chan.tip_sequencer_starting_slot = new_sequencer_starting_slot
-      chan.tip_sequencer = new_sequencer_index
+      l2.tip_sequencer_starting_slot = new_sequencer_starting_slot
+      l2.tip_sequencer = new_sequencer_index
       ```
 
-  2. Update the channel tip.
+  2. Update the zone tip.
       ```python
-      chan = channels[msg.channel]
-      chan.tip_hash = hash(encode(msg))
-      chan.tip_slot = block_slot
+      l2 = channels_and_zones[msg.zone]
+      l2.tip_hash = hash(encode(msg))
+      l2.tip_slot = block_slot
       ```
 
   3. Queue the inscription for its step, with the slot of its block.
       ```python
-      chan = channels[msg.channel]
-      chan.zone.unproven.append((derive_op_id(msg), block_slot))
+      zone = channels_and_zones[msg.zone].zone
+      zone.unproven.append((derive_op_id(msg), block_slot))
       ```
 
-The slot of the block is recorded with the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of the inscription because the STF proof of its step takes it as a public input: it is fixed once the inscription is in a block, and the prover reads it from the ledger.
+The slot of the block is recorded with the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of the inscription because the STF proof of its step takes it as a public input: it is fixed once the inscription is in a block.
 
 ### ZONE_DEPOSIT
 
@@ -332,7 +332,7 @@ A deposit waits until a step chosen by the sequencers of the zone mints it, and 
 
 ```python
 class ZoneDeposit:
-    channel: ChannelId
+    zone: L2Id
     inputs: list[NoteNullifier]  # nullifiers of the consumed notes of the ledger note set
     commitment_root: MerkleRoot  # the MMR root of the ledger note set at the end of one of the last ROOT_WINDOW blocks
     excess_value: TokenValue     # the excess to pay the fees
@@ -362,7 +362,7 @@ mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, re
 deposit: ZoneDeposit
 deposit_proof: ZkTransfer
 
-channels: dict[ChannelId, ChannelState]
+channels_and_zones: dict[L2Id, L2State]
 
 ledger: Ledger
 ```
@@ -374,11 +374,11 @@ ledger: Ledger
       assert len(deposit.inscription) <= MAX_OPERATION_DATA_SIZE
       ```
 
-  2. Ensure the `channel` exists, is not the null channel and is of kind `ZONE`.
+  2. Ensure the zone exists, is not the null channel and is of kind `ZONE`.
       ```python
-      assert deposit.channel in channels and deposit.channel != NULL_CHANNEL
-      chan = channels[deposit.channel]
-      assert chan.kind == ZONE
+      assert deposit.zone in channels_and_zones and deposit.zone != NULL_CHANNEL
+      l2 = channels_and_zones[deposit.zone]
+      assert l2.kind == ZONE
       ```
 
   3. Ensure all inputs are spendable in the [ledger note set](bedrock-mantle.md#ledger), `LEDGER_SET`.
@@ -403,7 +403,7 @@ ledger: Ledger
 ```python
 deposit: ZoneDeposit
 
-channels: dict[ChannelId, ChannelState]
+channels_and_zones: dict[L2Id, L2State]
 
 ledger: Ledger
 ```
@@ -417,16 +417,14 @@ ledger: Ledger
 
   2. Record the deposit as pending under its `op_id`.
       ```python
-      chan = channels[deposit.channel]
-      chan.zone.deposits[derive_op_id(deposit)] = PendingDeposit(value=deposit.value,
-                                                                 intent=deposit.intent)
+      zone = channels_and_zones[deposit.zone].zone
+      zone.deposits[derive_op_id(deposit)] = PendingDeposit(value=deposit.value,
+                                                            intent=deposit.intent)
       ```
 
 ### ZONE_PROVE
 
 Apply the oldest unproven inscription of a zone with a step of the zone. Anyone posts it: the step mints the pending deposits it lists into one note of the zone note set, applies its transfers to the notes of the zone and pays their payouts to the ledger note set, and sets the next state root of the zone and, when the step carries one, its next configuration, all of which its STF proof covers.
-
-A step proves only the oldest entry of `unproven`, so a node never holds a proof it has not applied. Provers compute the steps of consecutive inscriptions in parallel, each from the state the step before it leaves, once the STF slot of each earlier step is fixed, and the mempool orders the steps by their inscriptions. The transfers of a step are verified against the live commitment MMR root of the zone note set, which a prover knows in advance since only this Operation appends to that set, so consecutive steps of a zone can share a block, and even a Mantle Transaction.
 
 #### Payload
 
@@ -437,7 +435,7 @@ class ZoneTransfer:
     payouts: list[NoteCommitment]  # commitments of the notes created in the ledger note set
 
 class ZoneProve:
-    channel: ChannelId                  # 32 bytes, the zone
+    zone: L2Id                          # 32 bytes, the zone
     inscription_id: Hash                # the op_id of the inscription the step proves
     deposits: list[Hash]                # the op_id of each pending deposit the step mints
     transfers: list[ZoneTransfer]       # the transfers of the step, in the order they apply
@@ -468,7 +466,7 @@ The ZkTransfers of a step are bound to the inscription it proves, whose `op_id` 
 
 #### Execution Gas
 
-  Zone Prove Operations have an Execution Gas cost of `EXECUTION_TRANSFER_GAS * len(transfers) + EXECUTION_ZONE_PROOF_GAS`, plus `EXECUTION_ZONE_KEY_GAS` when it carries a next configuration, whose verification key the ledger stores. See [Gas Determination](bedrock-mantle.md#gas-determination) for the Execution Gas values.
+  Zone Prove Operations have an Execution Gas cost of `EXECUTION_TRANSFER_GAS * len(transfers) + EXECUTION_ZONE_PROOF_GAS`, plus `EXECUTION_ZONE_KEY_GAS` when it carries a next configuration. See [Gas Determination](bedrock-mantle.md#gas-determination) for the Execution Gas values.
 
 #### Validation
 
@@ -479,7 +477,7 @@ mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, re
 prove: ZoneProve
 proof: ZoneProveOpProof
 
-channels: dict[ChannelId, ChannelState]
+channels_and_zones: dict[L2Id, L2State]
 
 ledger: Ledger
 block_slot: Slot
@@ -487,12 +485,12 @@ block_slot: Slot
 
   *Validate*
 
-  1. Ensure the `channel` exists, is not the null channel, is of kind `ZONE` and has an unproven inscription, and that the step names the oldest one, `k`, whose `op_id` its proofs take.
+  1. Ensure the zone exists, is not the null channel, is of kind `ZONE` and has an unproven inscription, and that the step names the oldest one, `k`, whose `op_id` its proofs take.
       ```python
-      assert prove.channel in channels and prove.channel != NULL_CHANNEL
-      chan = channels[prove.channel]
-      assert chan.kind == ZONE
-      zone = chan.zone
+      assert prove.zone in channels_and_zones and prove.zone != NULL_CHANNEL
+      l2 = channels_and_zones[prove.zone]
+      assert l2.kind == ZONE
+      zone = l2.zone
       assert len(zone.unproven) > 0
       (k, slot_k) = zone.unproven[0]
       assert prove.inscription_id == k
@@ -522,7 +520,7 @@ block_slot: Slot
 
   4. Start from the commitment MMR of the zone note set as it stands, extended with the deposit note.
       ```python
-      note_set = ledger.sets[chan.note_set]
+      note_set = ledger.sets[l2.note_set]
       peaks = list(note_set.commitments)
       for note_commitment in deposit_outputs:
           mmr_append(peaks, note_commitment)
@@ -595,7 +593,7 @@ block_slot: Slot
 ```python
 prove: ZoneProve
 
-channels: dict[ChannelId, ChannelState]
+channels_and_zones: dict[L2Id, L2State]
 ledger: Ledger
 block_slot: Slot
 ```
@@ -604,9 +602,9 @@ block_slot: Slot
 
   1. Mint the deposits: remove them from the pending deposits, and add the deposit note to the zone note set.
       ```python
-      chan = channels[prove.channel]
-      zone = chan.zone
-      note_set = ledger.sets[chan.note_set]
+      l2 = channels_and_zones[prove.zone]
+      zone = l2.zone
+      note_set = ledger.sets[l2.note_set]
       (k, _) = zone.unproven[0]
       total = sum(zone.deposits[deposit_id].value for deposit_id in prove.deposits)
       for deposit_id in prove.deposits:
@@ -636,12 +634,12 @@ block_slot: Slot
       ```python
       config = prove.next_config
       if config is not None:
-          chan.accredited_keys = config.keys
-          chan.tip_slot = block_slot
-          chan.tip_sequencer = 0
-          chan.tip_sequencer_starting_slot = block_slot
-          chan.posting_timeframe = config.posting_timeframe
-          chan.posting_timeout = config.posting_timeout
+          l2.accredited_keys = config.keys
+          l2.tip_slot = block_slot
+          l2.tip_sequencer = 0
+          l2.tip_sequencer_starting_slot = block_slot
+          l2.posting_timeframe = config.posting_timeframe
+          l2.posting_timeout = config.posting_timeout
           key = config.verification_key
           key.alpha_beta = pairing(key.alpha, key.beta)
           zone.key = key
