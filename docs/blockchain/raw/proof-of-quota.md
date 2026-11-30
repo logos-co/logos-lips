@@ -28,7 +28,7 @@
 | 1.0.1 | Remove the protection against adaptive adversary from PoL. It impacts the PoL section of PoQ. Update the performance according to the new circuit. Remove old project name from DSTs | 2026-04-09 |
 | 1.1.0 | [RFC] Remove Concept of a Session | 2026-06-22 |
 | 1.2.0 | Add the proof of work branch: third selector value, `pow_quota` and `pow_blend_difficulty` public inputs, a private `pow_nonce` witness, and Lagrange branch selection; benchmark the three branch circuit | 2026-09-08 |
-| 1.3.0 | Follow the Proof of Leadership of the private ledger: the leader branch proves the note commitment in its note set under the eligible root of the time the stake distribution was frozen, and its nullifier absent from the nullifier IMT of that set at that time. Paths and selectors follow the Merkle path convention of Mantle, from the leaf level up, the commitment path and the path in the eligible tree having depth 40 | 2026-10-07 |
+| 1.3.0 | Follow the Proof of Leadership of the private ledger: the leader branch proves the note commitment in its note set under the eligible root of the time the stake distribution was frozen, and its nullifier absent from the nullifier IMT of that set at that time. Paths and selectors follow the Merkle path convention of Mantle, from the leaf level up, the commitment path and the path in the eligible tree having depth 40. `pol_epoch_nonce`, `pol_t0` and `pol_t1` are field elements, as in the Proof of Leadership, and `core_sk` is the Non-ephemeral Quota Key | 2026-11-06 |
 | 1.3.1 | The note commitment of the leader branch takes the staking key, the `program` and the `data` of the note, the branch proving the public key from the nullifier key and the staking key from the staking secret key, from which it derives the key nullifier, which changes the verification key | 2026-11-06 |
 
 
@@ -69,9 +69,9 @@ class ProofOfQuotaPublic:
     K_part_one: int       # First part of the signature public key (16 bytes)
     K_part_two: int       # Second part of the signature public key (16 bytes)
     pow_blend_difficulty: zkhash # Blend threshold a PoW ticket must be below
-    pol_epoch_nonce: int  # PoL Epoch nonce
-    pol_t0: int           # PoL constant t0
-    pol_t1: int           # PoL constant t1
+    pol_epoch_nonce: zkhash # PoL Epoch nonce
+    pol_t0: zkhash        # PoL constant t0
+    pol_t1: zkhash        # PoL constant t1
 ```
 
 The proof's public signal vector is fixed by the circuit: the output first, then the public inputs in the order listed above.
@@ -98,20 +98,19 @@ class ProofOfQuotaWitness:
     pol_note_nonce: zkhash                     # PoL note nonce
     pol_note_program: zkhash                   # PoL note program, 0 for a user note
     pol_note_data: zkhash                      # PoL note data, 0 for a user note
-    pol_commitment_aged_path: list[zkhash]     # PoL Merkle path proving the note commitment membership in the commitment Merkle Mountain Range (MMR) of its note set (len = 40)
+    pol_commitment_aged_path: list[zkhash]     # PoL Merkle path proving the note commitment membership in the commitment Merkle Mountain Range (MMR) of its note set (len = NOTE_SET_DEPTH)
     pol_commitment_aged_selectors: list[bool]  # Indicates how to read the pol_commitment_aged_path (if Merkle nodes are left or right in the path)
-    pol_low_leaf_nullifier: zkhash             # PoL nullifier of the leaf of the IMT of the note set, when the stake distribution was frozen, holding the greatest nullifier lower than the nullifier of the note
+    pol_low_leaf_nullifier: zkhash             # PoL nullifier of the leaf of the nullifier Indexed Merkle Tree (IMT) of the note set, when the stake distribution was frozen, holding the greatest nullifier lower than the nullifier of the note
     pol_low_leaf_next_nullifier: zkhash        # PoL next nullifier of that leaf
-    pol_low_leaf_next_index: int               # PoL next index of that leaf
-    pol_low_leaf_path: list[zkhash]            # PoL Merkle path of that leaf to the nullifier IMT root of the note set when the stake distribution was frozen (len = 40)
+    pol_low_leaf_path: list[zkhash]            # PoL Merkle path of that leaf to the nullifier IMT root of the note set when the stake distribution was frozen (len = NOTE_SET_DEPTH)
     pol_low_leaf_selectors: list[bool]         # Indicates how to read the pol_low_leaf_path (if Merkle nodes are left or right in the path)
-    pol_set_aged_path: list[zkhash]            # PoL Merkle path of the leaf of the note set to pol_eligible_aged (len = 40)
+    pol_set_aged_path: list[zkhash]            # PoL Merkle path of the leaf of the note set to pol_eligible_aged (len = ELIGIBLE_DEPTH)
     pol_set_selectors: list[bool]              # Position of the note set in the eligible tree
     # This part is filled randomly by core nodes and by potential leaders
     pow_nonce: zkhash                          # Private nonce the prover ground to solve the puzzle
 ```
 
-Note that every inputs and outputs of zero-knowledge proofs are all scalar field elements. Every path and its selectors follow the Merkle path convention of [Mantle](bedrock-v1.1-mantle-specification.md#commitment-merkle-mountain-range): from the leaf level up, a selector being the bit of the leaf index at its level. `path_root`, defined there, computes the root of a path, and `merkle_verify(root, path, selectors, leaf)` is `path_root(leaf, path, selectors) == root`. The proof checks that every selector is a bit, `s * (1 - s) == 0`.
+Note that every inputs and outputs of zero-knowledge proofs are all scalar field elements. `NOTE_SET_DEPTH` is the depth of the trees of a note set ([Mantle](bedrock-v1.1-mantle-specification.md#ledger)) and `ELIGIBLE_DEPTH` the depth of the eligible tree ([Proof of Leadership](cryptarchia-proof-of-leadership.md#eligible-sets)). Every path and its selectors follow the Merkle path convention of [Mantle](bedrock-v1.1-mantle-specification.md#commitment-merkle-mountain-range): from the leaf level up, a selector being the bit of the leaf index at its level. `path_root`, defined there, computes the root of a path, and `merkle_verify(root, path, selectors, leaf)` is `path_root(leaf, path, selectors) == root`. The proof checks that every selector is a bit, `s * (1 - s) == 0`.
 
 ### Constraints
 
@@ -143,7 +142,7 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 
   Where `sk` is:
 
-  - The `core_sk` as defined in the [Mantle specification](bedrock-v1.1-mantle-specification.md) if the node is a core node.
+  - The `core_sk`, the [Non-ephemeral Quota Key](key-types-and-generation.md#non-ephemeral-quota-key) of the node, if the node is a core node.
   - The staking secret key of the PoL note if it’s a leader node, which stays private even when the nullifier key of the note is public, as for a program note open to everyone.
   - The `pow_nonce` if the proof is backed by proof of work.
 
@@ -195,7 +194,6 @@ is_leader = would_win_leadership(pol_epoch_nonce,
         pol_commitment_aged_selectors,
         pol_low_leaf_nullifier,
         pol_low_leaf_next_nullifier,
-        pol_low_leaf_next_index,
         pol_low_leaf_path,
         pol_low_leaf_selectors,
         pol_set_aged_path,
@@ -237,7 +235,7 @@ class UncompressedProof:
 
 ## Proof Serialization
 
-The `ProofOfQuota` structure contains `key_nullifier` and the compressed `proof` transformed in bytes according [**Use in the Logos Blockchain:**](common-cryptographic-components.md). The `key_nullifier` must be transformed into bytes. The bytes of the compressed proof are then concatenated together with the bytes representing the `key_nullifier`, with the encoded `key_nullifier` preceding the encoded compressed `proof`. Reconstruction of a serialized `ProofOfQuota` interpreting the bytes as the concatenation of the `key_nullifier` and of the compressed `proof` following the same rule of conversion.
+The `ProofOfQuota` structure contains `key_nullifier` and the compressed `proof`, encoded as a `Groth16Proof` of [Mantle Transaction Encoding](mantle-transaction-encoding.md#common-structures). The `key_nullifier` must be transformed into bytes. The bytes of the compressed proof are then concatenated together with the bytes representing the `key_nullifier`, with the encoded `key_nullifier` preceding the encoded compressed `proof`. Reconstruction of a serialized `ProofOfQuota` interpreting the bytes as the concatenation of the `key_nullifier` and of the compressed `proof` following the same rule of conversion.
 
 ```python
 class ProofOfQuota:

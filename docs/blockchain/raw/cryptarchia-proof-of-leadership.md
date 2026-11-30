@@ -27,9 +27,9 @@
 | 1.0.0 | Initial revision. | 2026-12-09 |
 | 1.1.0 | Remove the protection against adaptive adversary from PoL removing a non-enforced feature, simplifying work for engineers, improving UX and performances of PoL and PoQ. Update the performance according to the new circuit. Remove the notion of NOMOS in DSTs | 2026-01-29 |
 | 1.1.1 | Introduced a discussion for when the value of a participating note is way higher than the total estimated stake | 2026-06-24 |
-| 1.2.0 | Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by `msg`, a hash of the block header, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40 | 2026-10-06 |
+| 1.2.0 | Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by `msg`, its block ID, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40 | 2026-11-06 |
 | 1.2.1 | The note commitment takes the staking key, the `program` and the `data` of the note, and the proof derives the public key from the nullifier key and the staking key from the staking secret key, never taking the spending secret key, so program notes lead unless their staking key is `0`, and the leader reward note is a user note with `reward_public_key` as both keys | 2026-11-06 |
-| 1.2.2 | A channel creation pays the Execution Gas of a changed note set ([Gas Cost Determination](analysis-gas-cost-determination.md) 2.0.0), so blocks full of channel creations take about 1,140 years to fill the eligible tree | 2026-10-27 |
+| 1.2.2 | A channel creation pays the Execution Gas of a changed note set ([Gas Cost Determination](analysis-gas-cost-determination.md) 2.0.0), so blocks full of channel creations take about 2,990 years to fill the eligible tree | 2026-10-27 |
 
 # Introduction
 
@@ -82,9 +82,11 @@ Our description differs from the original paper proposition, proving that a note
 
 In order to prove that the winning note exists and existed at the start of the previous epoch, and that it is unspent, every node must compute the eligible root.
 
-Every [note set](bedrock-v1.1-mantle-specification.md#ledger) of the Mantle Ledger is eligible: the ledger note set, the SDP note set and the note set of every channel. The eligible root commits to all of them. It is the root of a Merkle tree of depth $`40`$ whose leaf at position $`i`$ hashes the root of the commitment [Merkle Mountain Range](bedrock-v1.1-mantle-specification.md#commitment-merkle-mountain-range) (MMR) and the root of the [nullifier Indexed Merkle Tree](bedrock-v1.1-mantle-specification.md#nullifier-indexed-merkle-tree) (IMT) of the note set of index $`i`$, every position past the last note set holding the value $`0`$, a capacity that blocks full of channel creations take about 1,140 years to fill:
+Every [note set](bedrock-v1.1-mantle-specification.md#ledger) of the Mantle Ledger is eligible: the ledger note set, the SDP note set and the note set of every channel. The eligible root commits to all of them. It is the root of a Merkle tree of depth `ELIGIBLE_DEPTH` whose leaf at position $`i`$ hashes the root of the commitment [Merkle Mountain Range](bedrock-v1.1-mantle-specification.md#commitment-merkle-mountain-range) (MMR) and the root of the [nullifier Indexed Merkle Tree](bedrock-v1.1-mantle-specification.md#nullifier-indexed-merkle-tree) (IMT) of the note set of index $`i`$, every position past the last note set holding the value $`0`$, a capacity that blocks full of channel creations take about 2,990 years to fill:
 
 ```python
+ELIGIBLE_DEPTH = 40  # depth of the eligible tree, which holds one leaf per note set
+
 def eligible_leaf(commitment_root: MerkleRoot, nullifier_root: MerkleRoot) -> zkhash:
     return zkhash(
         FiniteField(b"ELIGIBLE_SET_LEAF_V1", byte_order="little", modulus= p),
@@ -97,15 +99,15 @@ def eligible_root(sets: list[NoteSet]) -> MerkleRoot:
     for note_set in sets:
         # the root of the commitment MMR and the root of the nullifier IMT of the set
         mmr_append(peaks, eligible_leaf(note_set.commitment_root(), note_set.nullifier_root()))
-    # Merkle root of depth 40 over the leaves, every position past the last note set holding 0
+    # Merkle root of depth ELIGIBLE_DEPTH over the leaves, every position past the last note set holding 0
     return mmr_root(peaks)
 ```
 
-`mmr_append` and `mmr_root` are those of the [commitment MMR](bedrock-v1.1-mantle-specification.md#commitment-merkle-mountain-range), which compute the same tree, and `commitment_root()` and `nullifier_root()` are the [methods of a note set](bedrock-v1.1-mantle-specification.md#nullifier-indexed-merkle-tree) giving these two roots. `zkhash` is the [Poseidon2 hash](common-cryptographic-components.md), and a `MerkleRoot` is the root of a Merkle tree.
+`mmr_append` and `mmr_root` are those of the [commitment MMR](bedrock-v1.1-mantle-specification.md#commitment-merkle-mountain-range), which compute the same tree, with `ELIGIBLE_DEPTH` in place of [`NOTE_SET_DEPTH`](bedrock-v1.1-mantle-specification.md#ledger), and `commitment_root()` and `nullifier_root()` are the [methods of a note set](bedrock-v1.1-mantle-specification.md#nullifier-indexed-merkle-tree) giving these two roots. `zkhash` is the [Poseidon2 hash](common-cryptographic-components.md), and a `MerkleRoot` is the root of a Merkle tree.
 
-The first leaf is the ledger note set, the second the SDP note set, and the next ones the channels in the order they were created. Its root when the stake distribution was frozen is $`eligible_{AGED}`$, and its latest root is $`eligible_{LATEST}`$.
+The first leaf is the ledger note set, the second the SDP note set, and the next ones the channels in the order they were created. Its root when the stake distribution was frozen is `eligible_aged`, and its latest root is `eligible_latest`.
 
-A note is proven aged by the membership of its commitment in the commitment MMR of its note set under $`eligible_{AGED}`$, and unspent by the non-membership of its nullifier in the nullifier IMT of the same note set under $`eligible_{LATEST}`$.
+A note is proven aged by the membership of its commitment in the commitment MMR of its note set under `eligible_aged`, and unspent by the non-membership of its nullifier in the nullifier IMT of the same note set under `eligible_latest`.
 
 ## Zero-knowledge Proof Statement
 
@@ -119,7 +121,7 @@ class ProofOfLeadershipPublic:
     t1: zkhash
     eligible_aged: MerkleRoot       # eligible root when the stake distribution was frozen
     eligible_latest: MerkleRoot     # latest eligible root
-    msg: zkhash                     # hash of the header of the proposed block
+    msg: zkhash                     # block ID of the proposed block, reduced modulo p
     reward_value: TokenValue        # value of the leader reward note of the proposed block
     entropy_contribution: zkhash    # rho_LEAD
     reward_commitment: NoteCommitment  # commitment of the leader reward note
@@ -139,18 +141,17 @@ class ProofOfLeadershipWitness:
     nonce: NoteNonce                          # nonce of the note
     program: ProgramId                        # program of the note, 0 for a user note
     data: zkhash                              # data of the note, 0 for a user note
-    set_selectors: list[boolean]              # position of the note set in the eligible tree (len = 40)
-    commitment_aged_path: list[zkhash]        # path of the note commitment in the commitment MMR of its set (len = 40)
+    set_selectors: list[boolean]              # position of the note set in the eligible tree (len = ELIGIBLE_DEPTH)
+    commitment_aged_path: list[zkhash]        # path of the note commitment in the commitment MMR of its set (len = NOTE_SET_DEPTH)
     commitment_aged_selectors: list[boolean]  # selectors of commitment_aged_path
     nullifier_root_aged: MerkleRoot           # nullifier IMT root of the set when the stake distribution was frozen
-    set_aged_path: list[zkhash]               # path of the leaf of the set to eligible_aged (len = 40)
+    set_aged_path: list[zkhash]               # path of the leaf of the set to eligible_aged (len = ELIGIBLE_DEPTH)
     low_leaf_nullifier: NoteNullifier         # greatest nullifier of the set lower than the note nullifier
     low_leaf_next_nullifier: NoteNullifier    # next greater nullifier of the set, 0 if none
-    low_leaf_next_index: int                  # index of the IMT leaf holding low_leaf_next_nullifier, 0 if none
-    low_leaf_path: list[zkhash]               # path of the IMT leaf of low_leaf_nullifier (len = 40)
+    low_leaf_path: list[zkhash]               # path of the IMT leaf of low_leaf_nullifier (len = NOTE_SET_DEPTH)
     low_leaf_selectors: list[boolean]         # selectors of low_leaf_path
     commitment_root_latest: MerkleRoot        # latest commitment MMR root of the set
-    set_latest_path: list[zkhash]             # path of the leaf of the set to eligible_latest (len = 40)
+    set_latest_path: list[zkhash]             # path of the leaf of the set to eligible_latest (len = ELIGIBLE_DEPTH)
     reward_public_key: ZkPublicKey            # public key of the leader reward note
     reward_nonce: NoteNonce                   # nonce of the leader reward note
 ```
@@ -191,8 +192,7 @@ Such that the following constraints hold:
   nullifier = zkhash(FiniteField(b"NOTE_NF_V1", byte_order="little", modulus= p), commitment, nf_sk)
   low_leaf = zkhash(FiniteField(b"NULLIFIER_IMT_LEAF_V1", byte_order="little", modulus= p),
       low_leaf_nullifier,
-      low_leaf_next_nullifier,
-      FiniteField(low_leaf_next_index, byte_order="little", modulus= p))
+      low_leaf_next_nullifier)
   nullifier_root_latest = path_root(leaf=low_leaf,
       path=low_leaf_path,
       selectors=low_leaf_selectors)
@@ -224,23 +224,13 @@ Such that the following constraints hold:
 
 # Linking the Proof of Leadership to a Block
 
-The PoL is bound to the block it proposes through its public input `msg`, a hash of the [header](cryptarchia-v1-protocol.md#block-header) of that block, where `hash` is Blake2b:
+The PoL is bound to the block it proposes through its public input `msg`, the 32-byte [block ID](cryptarchia-v1-protocol.md#block-id) of that block reduced modulo $`p`$:
 
 ```python
-def pol_msg(header: Header) -> zkhash:
-    digest = hash(
-        b"POL_MSG_V1",
-        header.bedrock_version,
-        header.parent_block,
-        header.slot.to_bytes(8, byteorder='little'),
-        header.body_root,
-        header.proof_of_leadership.reward_commitment,
-        header.proof_of_leadership.reward_value.to_bytes(8, byteorder='little'),
-    )
-    return FiniteField(digest, byte_order="little", modulus= p)
+msg = FiniteField(block_id(header), byte_order="little", modulus= p)
 ```
 
-- `msg` covers every field of the header except the proof and the entropy contribution, which the proof itself produces. `reward_commitment` is an output of the proof as well, but the leader computes it from values it holds before proving. Through `body_root`, `msg` covers the transactions and the uncle headers of the block.
+- `msg` covers every field of the [header](cryptarchia-v1-protocol.md#block-header) but the proof. `entropy_contribution` and `reward_commitment` are outputs of the proof, but the leader computes them from values it holds before proving. Through `body_root`, `msg` covers the transactions and the uncle headers of the block.
 - A PoL is therefore valid for a single block: it cannot be attached to other content, and the leader reward cannot be redirected to another `reward_commitment`.
 - The leader proves the PoL once the content of its block is fixed, which also fixes the reward value.
 

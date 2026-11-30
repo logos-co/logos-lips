@@ -69,7 +69,7 @@ A control function combines these KPIs into the emission rate factor, bounded be
 
 ![Block rewards high-level system design](block-rewards/assets/high-level-system-design.png)
 
-The reward of the block $`t`$ is given by:
+The reward of the block at height $`t`$ is given by:
 
 $$
 R_t = A_t \cdot I_{max} \cdot S_{cap} \cdot \Delta_t + (1-A_t) \cdot \bar{R}_t
@@ -115,7 +115,7 @@ This KPI-based approach delivers several advantages:
 
 The calibration of these parameters can be found in [\[Analysis\] Block Reward Parameter Calibration](analysis-block-reward-parameter-calibration.md).
 
-The following values are read at block $`t`$:
+The following values are read at the block at height $`t`$:
 
 - $`D_{0,t}`$ is the inferred total stake of the epoch of the block ([Total Stake Inference](cryptarchia-v1-protocol.md#total-stake-inference)).
 - $`D_{1,t} = R_\text{block}`$ is the amount of Execution base fees and Permanent Storage fees collected in the block and routed to the rewards pool, net of the share diverted to the [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool). Refer to [Execution Market](execution-market.md) and [Storage Markets](storage-markets.md) for how the fees are computed.
@@ -123,7 +123,7 @@ The following values are read at block $`t`$:
 
 ## Emission Rate Factor Function
 
-The emission rate factor $`A_t \in [0,1]`$ determines the portion of $`I_{max}`$ released from the reserve at block $`t`$:
+The emission rate factor $`A_t \in [0,1]`$ determines the portion of $`I_{max}`$ released from the reserve at the block at height $`t`$:
 
 $$
 A_t = \min \lbrace 1, \max \lbrace 0, \dfrac{ \alpha_d \cdot \delta_t + \alpha_a \cdot \gamma_t + I_{min}}{I_{max}} \rbrace \rbrace
@@ -144,7 +144,7 @@ All terms are expressed in annualized form to ease comparison. It implies that:
 
 ## Block Rewards
 
-The reward of the block $`t`$ is:
+The reward of the block at height $`t`$ is:
 
 $$
 R_t = A_t \cdot I_{max} \cdot S_{cap} \cdot \Delta_t + (1-A_t) \cdot \bar{R}_t
@@ -167,7 +167,7 @@ In the bootstrap regime, where activity is low and $`\bar{R}_t \lt I_{max} \cdot
 
 The reserve holds tokens pre-allocated from the fixed cap $`S_{cap}`$ at genesis. It is sized so that releasing at the maximum rate $`I_{max}`$ of $`S_{cap}`$ per year lasts $`Y`$ years, giving an initial balance $`B_0 = I_{max} \cdot S_{cap} \cdot Y`$.
 
-The flows of block $`t`$ are:
+The flows of the block at height $`t`$ are:
 
 - Fee inflow to the pool: $`R_\text{block}`$.
 - Reserve release: $`\iota_t = \min \lbrace A_t \cdot I_{max} \cdot S_{cap} \cdot \Delta_t, \; B_{t-1} \rbrace`$.
@@ -179,7 +179,7 @@ $$
 B_t = B_{t-1} - \iota_t, \qquad P_t = P_{t-1} + R_\text{block} - (1 - A_t) \cdot \bar{R}_t.
 $$
 
-The reserve is non-increasing and bounded below by zero. Once it is depleted, $`\iota_t = 0`$ and the reward reduces to $`(1 - A_t) \cdot \bar{R}_t`$, funded entirely by pooled fees. The increment of the pool can take either sign: near target ($`A_t \rightarrow 0`$) the pool pays the average and banks the difference $`R_\text{block} - \bar{R}_t`$, acting as a buffer that smooths fee fluctuations; far from target ($`A_t \rightarrow 1`$) it retains the full fee while the reserve release carries the reward. Every pooled fee is paid out at most once, a $`1/T`$ share in each of the $`T`$ blocks of the window, so the pool never goes below zero.
+The reserve falls with each release, rises only by the Blend rewards an epoch does not distribute ([Deterministic Implementation](#deterministic-implementation)), and is bounded below by zero. Once it is depleted, $`\iota_t = 0`$ and the reward reduces to $`(1 - A_t) \cdot \bar{R}_t`$, funded entirely by pooled fees. The increment of the pool can take either sign: near target ($`A_t \rightarrow 0`$) the pool pays the average and banks the difference $`R_\text{block} - \bar{R}_t`$, acting as a buffer that smooths fee fluctuations; far from target ($`A_t \rightarrow 1`$) it retains the full fee while the reserve release carries the reward. Every pooled fee is paid out at most once, a $`1/T`$ share in each of the $`T`$ blocks of the window, so the pool never goes below zero.
 
 The mechanism conserves tokens. With $`S_t`$ the circulating supply, counting the Blend share of the rewards as paid at once (its delay is covered below), the controlled total $`S_t + P_t + B_t`$ is constant:
 
@@ -255,7 +255,7 @@ The reserve balance `rewards_reserve`, the pool balance `rewards_pool`, the Blen
 
 ```python
 # pooled_fees is D_1_t, the pooled fees of the block, and total_stake is D_0_t
-pow_share: int128 = get_collected_fees(block) * POW_SHARE // SHARE_DEN
+pow_share: int128 = get_pow_pool_refill(block)
 pooled_fees = get_collected_fees(block) - pow_share
 pooled_fees_window = pooled_fees_window[1:] + [pooled_fees]
 release, payout = block_reward(total_stake, pooled_fees_window, rewards_reserve)
@@ -266,7 +266,7 @@ blend_rewards_pending += release + payout - leader_share(block)
 pow_reward_pool += pow_share
 ```
 
-`leader_share`, `get_collected_fees`, `POW_SHARE` and `SHARE_DEN` are defined in [Blend Service and Consensus Leaders](overview-cryptoeconomics.md#blend-service-and-consensus-leaders) and [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool).
+`leader_share`, `get_collected_fees` and `get_pow_pool_refill` are defined in [Blend Service and Consensus Leaders](overview-cryptoeconomics.md#blend-service-and-consensus-leaders) and [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool).
 
 At the first block of an epoch, the Blend reward of the epoch before the previous one is paid from `blend_rewards_closed` ([Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)), and what it does not distribute, when no reward is calculated or as the remainder of the division among the nodes, returns to `rewards_reserve`: the pool pays only what the fee window sets, so a balance left in it would never circulate. `blend_rewards_pending` then moves into `blend_rewards_closed` and is reset to `0`.
 

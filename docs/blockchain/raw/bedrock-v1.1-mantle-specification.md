@@ -49,11 +49,10 @@
 | 1.17.0 | Bound channel inscription data and channel deposit metadata by `MAX_OPERATION_DATA_SIZE` as defined in Mantle Transaction Encoding; aligned SDP activity metadata and its test vectors with the tagged variant encoding. | 2026-10-06 |
 | 1.18.0 | [RFC] The `declaration_id` is the hash of the service and the `zk_id`; a note backs one declaration per service, `SDP_WITHDRAW` no longer names the note, and a `nonce` carries the `created` epoch of its declaration | 2026-10-27 |
 | 1.19.0 | `MinStake` holds `threshold` and the block number `timestamp`, following the Service Declaration Protocol | 2026-10-27 |
-| 2.0.0 | Changed the UTXO ledger to private notes with transaction unlinkability, kept in a ledger, an SDP and one note set per channel but the null channel. Channel notes are moved by the steps their holders sign, each with its own inscription, grouped in the mini-blocks of an inscription, each proven against a recent root and the transaction buffer before its mini-block, and are withdrawn by their holders. Removed `LEADER_CLAIM`, `CHANNEL_TRANSFER` and the Example sections of the Operations, signed `SDP_ACTIVE` with the `provider_id`, made the `CLAIM_POW_REWARD` ticket publicly verifiable and moved `CLAIM_POW_REWARD` to the opcode `0x30`. A declaration names in `note_pk` the key of its service note. The commitment MMR and the nullifier IMT of a note set have depth 40 | 2026-11-06 |
-| 2.1.0 | Add programs: notes gain `stake_public_key`, `program` and `data` fields, a nullifier key sitting between the spending secret key and the public key, program notes leading in Proof of Stake unless their staking key is `0`, a declaration naming in `note_stake_pk` the staking key of its service note and rewards, `PROGRAM_REGISTER` registers a Groth16 verification key, and channel inscriptions carry program steps made of user payments, each step and payment with its own inscription, a `ZkProgramSpend`, a program proof and the openings of the program notes they create. A payment, like a user step, is proven against the buffer before its mini-block, and a program spend against the whole buffer at its position. The ZkProgramSpend derives the nonces of the outputs of a step consuming a note of the program. Add the proving time benchmarks of the ZkTransfer and the ZkProgramSpend | 2026-11-06 |
+| 2.0.0 | Changed the UTXO ledger to private notes with transaction unlinkability, kept in a ledger, an SDP and one note set per channel but the null channel. Channel notes are moved by the steps their holders sign, each with its own inscription, grouped in the mini-blocks of an inscription, each proven against a recent root and the transaction buffer before its mini-block, and are withdrawn by their holders. Removed `LEADER_CLAIM`, `CHANNEL_TRANSFER` and the Example sections of the Operations, signed `SDP_ACTIVE` with the `provider_id`, made the `CLAIM_POW_REWARD` ticket publicly verifiable and independent of the epoch nonce, and moved `CLAIM_POW_REWARD` to the opcode `0x30`. A declaration names in `note_pk` the key of its service note, and `SDP_WITHDRAW` carries no nonce, consumes the service note, and releases its outputs with the channel withdrawals when its declaration is removed. A channel deposit carries an `inscription`. The commitment MMR and the nullifier IMT of a note set have depth `NOTE_SET_DEPTH` = 40, and a commitment root stays recent for `ROOT_WINDOW` = 1024 blocks | 2026-11-06 |
+| 2.1.0 | Add programs: notes gain `stake_public_key`, `program` and `data` fields, a nullifier key sitting between the spending secret key and the public key, program notes leading in Proof of Stake unless their staking key is `0`, a declaration naming in `note_stake_pk` the staking key of its service note and rewards, `PROGRAM_REGISTER` registers a Groth16 verification key, and the mini-blocks of channel inscriptions carry, next to user steps, program deposits and program steps made of a `ZkProgramSpend`, a program proof and the openings of the program notes they create, each step with its own inscription and its kind carried only by its encoding. A program deposit, like a user step, is proven against the buffer before its mini-block, and a program spend against the whole buffer at its position. A program step consumes the program deposits after the previous program step of its mini-block, which all pay its program, and lists the notes of the program it creates apart from the user notes it pays. Every program note is held by the key of the spending secret key `0`. The ZkProgramSpend derives the nonces of the outputs of a step consuming a note of the program. Add the proving time benchmarks of the ZkTransfer and the ZkProgramSpend | 2026-11-06 |
 | 2.1.1 | Added Note Delivery: how the holder of a note learns its `value` and `nonce`, the user notes a sender creates being delivered off chain, by the Note Encryption of [Common Cryptographic Components](common-cryptographic-components.md#note-encryption-construction), a delivered note taking the public key of its recipient as staking key unless the recipient asked for another | 2026-11-02 |
-| 2.2.0 | Execution Gas from [Gas Cost Determination](analysis-gas-cost-determination.md) 2.0.0: a Mantle Transaction pays its bytes, each channel or SDP note set it changes and each root extension its proofs share, and each Operation pays its proofs, nullifiers, commitments, signatures, steps, payments, openings and program proofs, through `spend_gas` and the per-component constants of Gas Determination | 2026-10-27 |
-| 2.3.0 | [RFC] `SDP_ACTIVE` and `SDP_WITHDRAW` advance the `sequence` of the declaration's `nonce` by exactly one | 2026-11-04 |
+| 2.2.0 | Execution Gas from [Gas Cost Determination](analysis-gas-cost-determination.md) 2.0.0: a Mantle Transaction pays its bytes, each channel or SDP note set it changes and each root extension its proofs share, as the note sets record them, and each Operation pays, from itself and its proof alone, its proofs, nullifiers, commitments, signatures, steps, program deposits and openings, through `spend_gas` and the per-component constants of Gas Determination | 2026-11-06 |
 
 # Introduction
 
@@ -122,7 +121,7 @@ class SignedMantleTx:
 
 Every Operation proof (zk proofs or signatures) must be cryptographically bound to the `MantleTx` through the `mantle_txhash` to prevent replay attacks. This binding is achieved by signing the 32-byte `mantle_txhash` digest with every Ed25519 signature, and by including it reduced modulo $`p`$ as a public input in every ZK proof. The proofs of the steps of an inscription ([CHANNEL_INSCRIBE](#channel_inscribe)) and the proof of a proof of work claim are the exceptions:
 
-- The [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) of a user step and of a payment is signed by its holder before the Mantle Transaction exists, so it is bound to its own content, through `step_msg` or `payment_msg`.
+- The [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) of a user step and of a program deposit is signed by its holder before the Mantle Transaction exists, so it is bound to its own content, through `user_step_id` or `program_deposit_id`.
 - The [ZkProgramSpend](#zero-knowledge-program-spend-proof-zkprogramspend) and the program proof of a [program step](#programs) are produced by the sequencer, and bound to the `op_id` of the inscription, which covers the public data of every step without any proof.
 - The proof of [CLAIM_POW_REWARD](#claim_pow_reward) is empty, its ticket being bound to the public key it pays: a claim copied into another Mantle Transaction pays the same key, but invalidates the transaction it was copied from.
 
@@ -163,7 +162,7 @@ def mandatory_fees(signed_tx: SignedMantleTx,
     return checked_uint64(execution_base_fees + permanent_storage_fees)
 ```
 
-The Execution Gas of a Mantle Transaction is the sum of the Execution Gas of its Operations, of `EXECUTION_KB_GAS` per 1,000 bytes of the encoded signed Mantle Transaction, rounded down, for its decoding and hashing, and of `EXECUTION_NOTE_SET_GAS` for each channel or SDP note set its Operations create or change, for the end of block work of that set. The Execution Gas of an Operation is deterministically derived from that Operation and the state it is validated against. See [Gas Determination](#gas-determination) for the Execution Gas values.
+The Execution Gas of a Mantle Transaction is the sum of the Execution Gas of its Operations, of `EXECUTION_KB_GAS` per 1,000 bytes of the encoded signed Mantle Transaction, rounded down, for its decoding and hashing, of `EXECUTION_NOTE_SET_GAS` for each channel or SDP note set its Operations create or change, for the end of block work of that set, and of `root_gas` for each root its proofs extend by buffered commitments, computed once ([Input Notes Spendability Validation](#input-notes-spendability-validation)). The Execution Gas of an Operation is deterministically derived from that Operation and its proof. See [Gas Determination](#gas-determination) for the Execution Gas values.
 
 If the Mantle Transaction is unbalanced (meaning that the Transaction consume more value than it creates) and that the leftover balance cover more than the mandatory fees, the remaining is treated as execution tip fees.
 
@@ -186,7 +185,7 @@ channels: dict[ChannelId, ChannelState]
 
 The state validation reads is not a fixed snapshot: it advances as the block is processed. A Mantle Transaction is validated against the state left by the Mantle Transactions preceding it in the block, as defined in [Block Proposal Validation](bedrock-v1.1-block-construction.md#block-proposal-validation), and validation and execution then follow one another Operation by Operation, in the order the Operations appear: the Operation at index `i` is validated against the state the Operations at indices `0` to `i-1` left, then executed to produce the state the Operation at index `i+1` is validated against. This is what the `ledger`, `channels` and `declarations` given to each Operation below denote.
 
-The commitment MMRs of the [note sets](#ledger) that some Operations are proven against follow the same Operation by Operation progression, but locally to the Mantle Transaction. Every Operation adding notes to the ledger note set or to a channel note set appends their commitments to the buffer of that set for the Mantle Transaction, its `tx_commitment_buffer`, when validated, and every Operation referencing a commitment MMR root of a set references the root of that set at one of the last 1024 blocks, against which it is verified once the buffer of the set is appended to it. A user step or a payment, proven before the Mantle Transaction exists, is verified against its root extended with the buffer as it stands when its mini-block starts, so that its proof depends on what precedes its mini-block and not on its position inside it ([CHANNEL_INSCRIBE](#channel_inscribe)). `SDP_WITHDRAW` references no root: its proof is verified against the root of an MMR holding only the service note of its declaration ([SDP_WITHDRAW](#sdp_withdraw)). An Operation can therefore consume the outputs of a previous Operation of the same Mantle Transaction without waiting for a block to include them.
+The commitment MMRs of the [note sets](#ledger) that some Operations are proven against follow the same Operation by Operation progression, but locally to the Mantle Transaction. Every Operation adding notes to the ledger note set or to a channel note set appends their commitments to the buffer of that set for the Mantle Transaction, its `tx_commitment_buffer`, when validated, and every Operation referencing a commitment MMR root of a set references the root of that set at one of the last [`ROOT_WINDOW`](#ledger) blocks, against which it is verified once the buffer of the set is appended to it. A user step or a program deposit, proven before the Mantle Transaction exists, is verified against its root extended with the buffer as it stands when its mini-block starts, so that its proof depends on what precedes its mini-block and not on its position inside it ([CHANNEL_INSCRIBE](#channel_inscribe)). `SDP_WITHDRAW` references no root: its proof is verified against the root of an MMR holding only the service note of its declaration ([SDP_WITHDRAW](#sdp_withdraw)). An Operation can therefore consume the outputs of a previous Operation of the same Mantle Transaction without waiting for a block to include them.
 
 Atomicity is what a failed check means, not simultaneity. If any of the checks below fails, the whole Mantle Transaction is invalid: none of its Operations takes effect, whether or not it was reached. An invalid Mantle Transaction is never skipped over either, the block including it being invalid and nothing of that block being executed.
 
@@ -201,29 +200,27 @@ Mantle validators will ensure the following:
     ```python
     tx_balance = 0
     tx_execution_gas = 0
-    tx_note_sets = set()  # indexes of the channel and SDP note sets the Operations create or change
-    tx_extended_roots = set()  # (note set, referenced root, covered) of the proofs extending a root
+    for note_set in ledger.sets:  # the transaction state of every note set starts empty
+        note_set.tx_commitment_buffer = []
+        note_set.tx_extended_roots = {}
+        note_set.tx_changed = False
     for op, op_proof in zip(ops, op_proofs):
         assert op.opcode in MANTLE_OPCODES
-        tx_execution_gas = checked_uint64(tx_execution_gas + execution_gas(op, ledger, channels))
+        tx_execution_gas = checked_uint64(tx_execution_gas + execution_gas(op, op_proof))
         validate_mantle_op(mantle_txhash(tx), op.opcode, op.payload, op_proof)
         # the excess of the ZkTransfer of these Operations pays the fees
         if op.opcode in (TRANSFER, CHANNEL_DEPOSIT, SDP_WITHDRAW):
             tx_balance = checked_uint64(tx_balance + op.payload.excess_value)
         execute_mantle_op(op.opcode, op.payload)
-        # the sets the Operation creates, spends from or adds to, at its execution
-        # or at the release of its withdrawal, the ledger note set excluded
-        tx_note_sets |= note_sets_changed_by(op)
-        # the proofs of the Operation whose root at least one buffered commitment extends,
-        # `covered` being the number of commitments of the buffer each proof covers,
-        # each extension priced by root_gas of Gas Determination
-        tx_extended_roots |= roots_extended_by(op)
+    # the bytes of the transaction, then the channel and SDP note sets the Operations created or
+    # changed and the root extensions their proofs computed, as the note sets recorded them; a node
+    # keeps the note sets the transaction touches rather than scanning every set
     tx_execution_gas = checked_uint64(tx_execution_gas
                                       + len(encode(signed_tx)) * EXECUTION_KB_GAS // 1000
-                                      + EXECUTION_NOTE_SET_GAS * len(tx_note_sets)
-                                      + sum(root_gas(covered) for (_, _, covered) in tx_extended_roots))
-    for note_set in note_sets_appended_to(tx):  # the note sets the transaction appended a commitment to
-        note_set.tx_commitment_buffer = []  # the buffers start empty with every Mantle Transaction
+                                      + EXECUTION_NOTE_SET_GAS * sum(note_set.tx_changed
+                                                                     for note_set in ledger.sets[SDP_SET:])
+                                      + sum(root_gas(covered) for note_set in ledger.sets
+                                            for (_, covered) in note_set.tx_extended_roots))
 
     def validate_mantle_op(txhash, opcode, payload, op_proof):
         if opcode == CHANNEL_INSCRIBE:
@@ -288,7 +285,7 @@ Channels allow Zones to post their updates on chain. Channels form virtual chain
 
 ### Message Ordering
 
-Channels form virtual chains by having each message reference its parent message. The order of messages in these channels is enforced by the sequencer by building a hash chain of messages, i.e. new messages reference the previous messages through a parent hash. Given that Cryptarchia has long finality times, these message parent references allow Zone sequencers to continue to post new updates to channels without having to wait for finality. No matter how Cryptarchia forks and reorgs, the channel messages from honest sequencers will eventually be re-included in a way that satisfies the virtual chain order, with one limit: a step is valid only against a commitment root recorded in the last 1024 blocks of the fork it lands on. A reorg that moves the deposits or the steps a step builds on into other blocks can leave its root absent from the winning fork, which invalidates the inscription carrying the step and the inscriptions chained after it, and the sequencer, who cannot prove the step again for its holder, re-publishes the chain without it, proving again the program steps of these inscriptions, whose proofs are bound to the `op_id` of their inscription.
+Channels form virtual chains by having each message reference its parent message. The order of messages in these channels is enforced by the sequencer by building a hash chain of messages, i.e. new messages reference the previous messages through a parent hash. Given that Cryptarchia has long finality times, these message parent references allow Zone sequencers to continue to post new updates to channels without having to wait for finality. No matter how Cryptarchia forks and reorgs, the channel messages from honest sequencers will eventually be re-included in a way that satisfies the virtual chain order, with one limit: a step is valid only against a commitment root recorded in the last [`ROOT_WINDOW`](#ledger) blocks of the fork it lands on. A reorg that moves the channel deposits or the steps a step builds on into other blocks can leave its root absent from the winning fork, which invalidates the inscription carrying the step and the inscriptions chained after it, and the sequencer, who cannot prove the step again for its holder, re-publishes the chain without it, proving again the program steps of these inscriptions, whose proofs are bound to the `op_id` of their inscription.
 
 Configurations form a second hash chain within the channel: each configuration names the configuration it supersedes, so a pending reconfiguration stays valid while the sequencer keeps posting inscriptions.
 
@@ -341,6 +338,7 @@ def create_channel(channel_id: ChannelId, block_slot: Slot, keys: list[Ed25519Pu
     else:
         # a new channel appends a new note set, so note sets of channels are ordered by creation
         ledger.sets.append(empty_note_set())
+        ledger.sets[-1].tx_changed = True  # created by the Mantle Transaction, which pays it
         channels[channel_id] = default_channel(block_slot, keys, len(ledger.sets) - 1)
 ```
 
@@ -395,64 +393,64 @@ Channels let their bridged notes keep participating in Proof of Stake. When a us
 
 **Holders keep their notes.** A user note of a channel is owned by the holder of its `ZkPublicKey`. Only that holder can spend it, in one of two ways:
 
-- *Inside the channel*, the holder signs off-chain, with its zone message as inscription, a user step, a ZkTransfer that consumes its user notes and creates user notes of the same total value, or a payment to a [program](#programs). The sequencers of the channel collect the steps and payments of their users and publish them in a [`CHANNEL_INSCRIBE`](#channel_inscribe), grouping them in mini-blocks and ordering each mini-block as they choose, since a step or payment holds at any position in its mini-block. The ledger verifies every step, so a sequencer orders the moves of the user notes of a channel but never makes one.
-- *Out of the channel*, the holder posts a [`CHANNEL_WITHDRAW`](#channel_withdraw) alone, its fee paid by a ledger note in the same Mantle Transaction. It takes effect `WITHDRAW_DELAY` slots later, unless an inscription of the channel consumes its notes with a valid step or payment in the meantime. The withdrawal is the forced exit of a holder whose steps the sequencers do not publish. It also settles a holder who signs both a step and a withdrawal of the same notes optimistically: the step wins if an inscription publishes it before the withdrawal is due, and the holder has then paid the fees of the withdrawal for nothing.
+- *Inside the channel*, the holder signs off-chain, with its zone message as inscription, a user step, a ZkTransfer that consumes its user notes and creates user notes of the same total value, or a program deposit to a [program](#programs). The sequencers of the channel collect the steps of their users and publish them in a [`CHANNEL_INSCRIBE`](#channel_inscribe), grouping them in mini-blocks and ordering each mini-block as they choose, since a user step or a program deposit holds at any position in its mini-block. The ledger verifies every step, so a sequencer orders the moves of the user notes of a channel but never makes one.
+- *Out of the channel*, the holder posts a [`CHANNEL_WITHDRAW`](#channel_withdraw) alone, its fee paid by a ledger note in the same Mantle Transaction. It takes effect `WITHDRAW_DELAY` slots later, unless an inscription of the channel consumes its notes with a valid user step or program deposit in the meantime. The withdrawal is the forced exit of a holder whose steps the sequencers do not publish. It also settles a holder who signs both a step and a withdrawal of the same notes optimistically: the step wins if an inscription publishes it before the withdrawal is due, and the holder has then paid the fees of the withdrawal for nothing.
 
-**Ageing.** Because a deposit and a step consume notes and create new ones, a note of a channel restarts the ageing process and must age again before it can create a PoL. Bridged funds still count toward Proof of Stake, so the goals above hold, but the participation is not continuous across these moves: only a note left unspent across the freeze of the stake distribution leads, so a program that wants to stake keeps its stake in notes its steps do not move.
+**Ageing.** Because a channel deposit and a step consume notes and create new ones, a note of a channel restarts the ageing process and must age again before it can create a PoL. Bridged funds still count toward Proof of Stake, so the goals above hold, but the participation is not continuous across these moves: only a note left unspent across the freeze of the stake distribution leads, so a program that wants to stake keeps its stake in notes its steps do not move.
 
 **What each party can do.**
 
 | Party | Can | Cannot |
 |---|---|---|
-| Holder of a user note's spending secret key | Sign a user step moving the note inside the channel, or a payment to a program. Withdraw the note alone, paying the fee with a ledger note | Spend the note in any other Operation. Create a PoL with the note without the staking secret key |
+| Holder of a user note's spending secret key | Sign a user step moving the note inside the channel, or a program deposit. Withdraw the note alone, paying the fee with a ledger note | Spend the note in any other Operation. Create a PoL with the note without the staking secret key |
 | Holder of a note's nullifier key and staking secret key, the same key by default | Create a PoL with the note and earn its rewards under a key of its choice. See when the note is spent | Spend the note. Create a PoL with a note whose staking key is `0` |
-| Channel sequencers | Collect the steps and payments of their users and publish them in the inscriptions of the channel, grouped in mini-blocks in the order they choose, a step or payment consuming an output of the inscription coming in a later mini-block. Prove the program steps, choosing the staking key of the notes they create when the program does not fix it. Freeze the program notes of the channel, by publishing no program step. Hold a signed payment until its root leaves the window | Move a user note without its holder's step or payment. Move a program note without the proof of its program |
+| Channel sequencers | Collect the user steps and program deposits of their users and publish them in the inscriptions of the channel, grouped in mini-blocks in the order they choose, a user step or program deposit consuming an output of the inscription coming in a later mini-block. Prove the program steps, choosing the staking key of the notes they create when the program does not fix it. Freeze the program notes of the channel, by publishing no program step. Hold a signed program deposit until its root leaves the window | Move a user note without its holder's user step or program deposit. Move a program note without the proof of its program |
 | Program | Authorize, by its proof, the program steps consuming and creating its notes and paying users. Fix the staking key of the notes it creates, to `0` to keep them out of Proof of Stake | Consume a user note. Create value |
 
 ### Programs
 
-A program governs notes of a channel that no single user holds, such as the reserves of a pool. It is a Groth16 circuit, registered by its verification key with [`PROGRAM_REGISTER`](#program_register), and its notes are the program notes whose `program` field is its identifier. A program runs in the program steps of the [inscriptions](#channel_inscribe) of a channel:
+A program governs notes of a channel that no single user holds, such as the reserves of a pool. It is a Groth16 circuit, registered by its verification key with [`PROGRAM_REGISTER`](#program_register), and its notes are the program notes whose `program` field is its identifier. A program runs in the steps of the [inscriptions](#channel_inscribe) of a channel:
 
-- **Payments.** Users pay the program with ZkTransfers consuming their user notes, whose excess is the value paid to the program. Each payment commits to the program and to an intent, the hash of what its user expects from the program.
-- **Program spend.** The sequencer consumes notes of the program and creates notes of the program and the user notes the program pays, with a [ZkProgramSpend](#zero-knowledge-program-spend-proof-zkprogramspend) balancing exactly with the value paid. It publishes the opening of every note of the program it creates.
-- **Program proof.** The sequencer proves the rule of the program with a Groth16 proof under its registered key, over the notes of the program spend, the payments with their intents, and the `op_id` of the inscription.
+- **Program deposits.** Users pay the program with program deposits, steps whose ZkTransfer consumes their user notes and whose excess is the value paid to the program. Each program deposit commits to the program and to an intent, the hash of what its user expects from the program.
+- **Program steps.** A program step consumes the program deposits after the previous program step of its mini-block, which must all pay its program; a sequencer usually places them right before it. The sequencer consumes notes of the program and creates notes of the program and the user notes the program pays, with a [ZkProgramSpend](#zero-knowledge-program-spend-proof-zkprogramspend) balancing exactly with the value deposited, and publishes the opening of every note of the program it creates. It proves the rule of the program with a Groth16 proof under its registered key, over the notes of the program spend, the deposits with their intents, and the `op_id` of the inscription.
 
 `Groth16_verify(key, public_inputs, proof)` verifies a [Groth16](common-cryptographic-components.md#groth16-zk-snark) proof against a verification key, given with the pairing $`e(\alpha, \beta)`$ stored by [`PROGRAM_REGISTER`](#program_register), and its public inputs. `pairing(P, Q)` is the optimal ate pairing of BN254, from $`\mathbb{G}_1 \times \mathbb{G}_2`$ to $`\mathbb{G}_T`$, the subgroup of order $`p`$ of $`\mathbb{F}_{q^{12}}^*`$, $`q`$ being the modulus of the base field of BN254, whose elements take 384 bytes.
 
-**Holder.** A program note has a holder like any note, whose spending secret key derives its nullifier key and its public key, and is known to whoever proves the program spend. The program chooses it. For a note open to everyone, such as the reserves of a pool, the convention is the public key of the spending secret key `0` ([Keys](#keys)): anyone can derive its nullifier key and its nullifiers, and only the program proof authorizes its moves.
+**Holder.** Every program note is held by `PK0`, the public key of the spending secret key `0` ([Keys](#keys)). A program note moves only with the proof of its program, so it needs no holder of its own, and a fixed holder keeps a sequencer from creating a note of the program under its own key, which no other sequencer could then spend. Anyone can therefore derive the nullifiers of the program notes, and which program notes a step consumes is public, as the state of a program is. A program whose notes only some sequencers may move enforces it in its circuit, for example with a signature over the `op_id`.
 
-**Staker.** A program note has a [staking key](#keys) like any note, which the program chooses like its holder.
+**Staker.** A program note has a [staking key](#keys) like any note, which the program chooses. A program should never give a note of the program the staking key `PK0`: `NF_SK0`, its nullifier key and its staking secret key, is public, so anyone could lead with that note.
 
-The ledger fixes neither the holder of the notes a program creates, nor the value of each note it pays, nor the staking key of the notes it pays, nor the note an intent targets, so a program should fix all four, the staking key of a payout for example to the public key of its payee. Otherwise a sequencer can give a new note of the program its own key, and no other sequencer can then spend it, split a payout so that its payee cannot recompute the note, or give a payout a staking key its payee does not know, so that the payee cannot spend it and the sequencer stakes it. The program proof sees neither the channel nor the signer, so a creation step its rule admits runs in any channel, by any sequencer, and two pools of one program in one channel can serve each other's intents unless each intent names its pool.
+The ledger fixes neither the value of each note a program pays, nor the staking key of the notes it pays, nor the note an intent targets, so a program should fix all three, the staking key of a payout for example to the public key of its payee. Otherwise a sequencer can split a payout so that its payee cannot recompute the note, or give a payout a staking key its payee does not know, so that the payee cannot spend it. The program proof sees neither the channel nor the signer, so a creation step its rule admits runs in any channel, by any sequencer, and two pools of one program in one channel can serve each other's intents unless each intent names its pool.
 
 **What enforces what.**
 
 | Property | Enforced by |
 | --- | --- |
-| No value is created | The ZkTransfers and the ZkProgramSpend balance exactly, and the ledger sums the paid values into the program spend |
+| No value is created | The ZkTransfers and the ZkProgramSpend balance exactly, and the ledger sums the values of the program deposits into the `paid_value` of the program spend that consumes them |
 | A user note moves only with the key of its holder | The ZkTransfer |
-| A payment only pays the program it names, in a step carrying the intent its holder signed | The message of the payment, which commits to the program and the intent |
-| A program note is created and consumed only with the proof of its program | The ZkTransfer, which only derives commitments with `program` and `data` set to `0`; the ZkProgramSpend, whose inputs are notes of the program and whose outputs are notes of the program or user notes; the program proof, required by every program step |
+| A program deposit only pays the program it names, a registered one, with the intent its holder signed | `program_deposit_id`, which commits to the program and the intent; the ledger, which checks that the program is registered |
+| A program deposit is consumed by the next program step of its mini-block, which runs its program | The ledger, which checks the program of the program deposits a program step consumes and rejects an inscription leaving one unconsumed at the end of a mini-block |
+| A program note is created and consumed only with the proof of its program, and held by `PK0` | The ZkTransfer, which only derives commitments with `program` and `data` set to `0`; the ZkProgramSpend, whose inputs and program outputs are notes of the program held by `PK0` and whose other outputs are user notes; the program proof, required by every program step |
 | A note leads only with its nullifier key and its staking secret key | The Proof of Leadership |
-| A program step serves the intents over LOGOS as the rule of the program states | The program proof, which reads the payments and the notes of the program spend |
+| A program step serves the intents over LOGOS as the rule of the program states | The program proof, which reads the program deposits and the notes of the program spend |
 | The opening of every note of a program is published in the block creating it, and every node holds it until that block is immutable | The ledger, which checks the opening of every note of the program a step creates |
 | A program step serves the intents over the assets of the zone | Not enforced by the ledger: the users of the zone can detect a step that does not serve an intent over the assets of the zone |
 
 A program using LOGOS only, such as lending, is thus enforced by the ledger, and its users trust the circuit of the program they pay and the setup that produced its key: whoever kept the trapdoor of that setup can prove any statement under the key and move every note of the program, and nothing on chain shows how a key was produced. A public phase-2 ceremony over shared powers of tau is recommended for the key of a program ([Trusted Setup Ceremony](trusted-setup-ceremony.md)). A program exchanging LOGOS with assets of the zone, such as a swap, is enforced by the ledger for its LOGOS only. Depending on the program, publishing the preimage of each intent in the inscription is recommended, so that the users of the zone can verify how the program step served it.
 
-**What the ledger does not guarantee.** A program note moves only in a program step of an inscription, and only the current sequencer of a channel posts inscriptions. The sequencers of a channel can therefore freeze every program note of the channel for good by publishing no program step, with all the value users paid into it: they cannot take that value, but they can hold it. A signed payment has no expiry either. A sequencer can hold it until 1024 blocks, about 8.5 hours, after its root stopped being the current root of the note set, a root that stays current staying valid, and fill it at the worst price its intent accepts, since the program proof sees no time. Its holder can cancel it only with a `CHANNEL_WITHDRAW`, which takes `WITHDRAW_DELAY` slots, and a step published before the withdrawal is due wins.
+**What the ledger does not guarantee.** A program note moves only in a program step of an inscription, and only the current sequencer of a channel posts inscriptions. The sequencers of a channel can therefore freeze every program note of the channel for good by publishing no program step, with all the value users paid into it: they cannot take that value, but they can hold it. A signed program deposit has no expiry either. A sequencer can hold it until [`ROOT_WINDOW`](#ledger) blocks, about 8.5 hours, after its root stopped being the current root of the note set, a root that stays current staying valid, and fill it at the worst price its intent accepts, since the program proof sees no time. Its holder can cancel it only with a `CHANNEL_WITHDRAW`, which takes `WITHDRAW_DELAY` slots, and a step published before the withdrawal is due wins.
 
 **Design choices.**
 
 - Creating a program note requires the proof of its program. Otherwise anyone could create a note of the program with any `data`, such as a fake pool state, and the program could not tell it from its own.
-- A payment exists only inside its program step. A payment left unconsumed cannot happen: if the sequencer does not publish the program step, the notes of the user are not consumed.
+- A program deposit exists only together with the program step that consumes it, the next program step of its mini-block, so it is never left unconsumed: if the sequencer does not publish the program step, the inscription carrying the program deposit is invalid and the notes of the user are not consumed.
 - The program spend and the program proof are bound to the `op_id` of the inscription, which covers the inscription and the public data of every step but no proof. A program step is thus attributable to its inscription and valid in no other.
 - Program notes take part in Proof of Stake by default, as every note does through its staking key: the Proof of Leadership reads the `program` and `data` of its note. The LOGOS a program keeps in notes its steps do not move thus stakes, and a program open to everyone, such as a pool, can offer liquid staking, its notes moved by any sequencer and staked by the holder of their staking secret key. A program opts out by constraining the staking key of its notes to `0` in its proof ([Keys](#keys)).
-- The reward of a block led by a program note goes, as for any leader, to the key its staker chooses, not to the program: the ledger cannot make the reward a note of the program, since only the proof of a program creates its notes. A program that does not constrain the staking key of the notes it creates, its own notes and its payouts, lets the sequencer proving the step choose it: that sequencer can stake those notes and keep their rewards, the value of its own notes staying governed by the program, and a payout whose staking key its payee does not know cannot be spent by the payee.
+- The reward of a block led by a program note goes, as for any leader, to the key its staker chooses, not to the program: the ledger cannot make the reward a note of the program, since only the proof of a program creates its notes. A program that does not constrain the staking key of the notes it creates, its own notes and its payouts, lets the sequencer proving the step choose it: that sequencer can stake the notes of the program and keep their rewards, their value staying governed by the program, and a payout whose staking key its payee does not know cannot be spent by the payee.
 - Program notes are never withdrawn, since a withdrawal consumes notes with a ZkTransfer.
 - The opening of every note of the program a step creates is published with the step, and checked by the ledger. A sequencer withholding the opening of a note of the program would otherwise freeze it: program notes are never withdrawn, and no sequencer can prove a program spend consuming a note it cannot open. The openings serve this data availability only: the ledger keeps nothing from them, and they are prunable from the blocks behind the latest immutable block of the node.
 
-**Privacy.** The paid values are public, and so are the notes of the program, opened in the steps that create them. The amount of each interaction with a program is therefore visible, and so is the total value a program step pays to users: with a single payee, what that payee receives. Its interactions are subject to timing attacks. The users stay hidden: payments consume notes by nullifier, and the notes the program pays are commitments, as long as each payee uses a one-time public key, since the [nonce of such a note](#zero-knowledge-program-spend-proof-zkprogramspend) is a public function of its value and public key.
+**Privacy.** The values of the program deposits are public, and so are the notes of the program, opened in the steps that create them. The amount of each interaction with a program is therefore visible, and so is the total value a program step pays to users: with a single payee, what that payee receives. Its interactions are subject to timing attacks. The users stay hidden: program deposits consume notes by nullifier, and the notes the program pays are commitments, as long as each payee uses a one-time public key, since the [nonce of such a note](#zero-knowledge-program-spend-proof-zkprogramspend) is a public function of its value and public key.
 
 ### CHANNEL_INSCRIBE
 
@@ -462,104 +460,91 @@ Write a message to a channel with the message data being permanently stored on t
 
 ```python
 class UserStep:
-    is_program: bool = False       # whether the step is a program step
     inputs: list[NoteNullifier]    # nullifiers of the consumed user notes of the channel
     outputs: list[NoteCommitment]  # commitments of the created user notes of the channel
-    commitment_root: MerkleRoot    # the MMR root of the channel note set at the end of one of the last 1024 blocks
+    commitment_root: MerkleRoot    # the MMR root of the channel note set at the end of one of the last ROOT_WINDOW blocks
     inscription: bytes             # the zone message of this step, signed by its holder
 
-class Payment:
+class ProgramDeposit:
+    program_id: ProgramId          # the program the program deposit pays
     inputs: list[NoteNullifier]    # nullifiers of the consumed user notes of the channel
     outputs: list[NoteCommitment]  # commitments of the change, user notes of the channel
-    commitment_root: MerkleRoot    # a recent (less than 1024 blocks) MMR root of the channel note set
-    paid_value: TokenValue         # the value paid to the program
+    commitment_root: MerkleRoot    # the MMR root of the channel note set at the end of one of the last ROOT_WINDOW blocks
+    value: TokenValue              # the value the program deposit pays to the program
     intent: zkhash                 # the hash of what the user expects from the program
-    inscription: bytes             # the zone message of this payment, signed by its holder
+    inscription: bytes             # the zone message of this program deposit, signed by its holder
 
 class ProgramStep:
-    is_program: bool = True        # whether the step is a program step
-    program_id: ProgramId          # the program the step executes
-    payments: list[Payment]        # the payments of the users to the program, possibly empty
-    inputs: list[NoteNullifier]    # nullifiers of the consumed notes of the program, possibly empty
-    outputs: list[NoteCommitment]  # commitments of the created notes of the program and of the user notes it pays
-    program_outputs: list[bool]    # (len = len(outputs)) whether each output is a note of the program
-    commitment_root: MerkleRoot    # a recent (less than 1024 blocks) MMR root of the channel note set
-    spend_notes_hash: zkhash       # the hash of the input and output notes of the program spend
-    inscription: bytes             # the zone message of this step, bound by the op_id
+    program_id: ProgramId                  # the program the step executes
+    inputs: list[NoteNullifier]            # nullifiers of the consumed notes of the program, possibly empty
+    program_outputs: list[NoteCommitment]  # commitments of the created notes of the program
+    outputs: list[NoteCommitment]          # commitments of the user notes the step pays
+    commitment_root: MerkleRoot            # the MMR root of the channel note set at the end of one of the last ROOT_WINDOW blocks
+    program_step_id: zkhash                # the hash of the input and output notes of the program spend
+    inscription: bytes                     # the zone message of this step, bound by the op_id
+
+Step = UserStep | ProgramDeposit | ProgramStep
 
 class Inscribe:
     channel: ChannelId       # 32 bytes Channel being written to
     inscription : bytes      # Message to be written on the blockchain
     parent: hash             # Previous message in the channel
     signer: Ed25519PublicKey # Identity of message sender
-    mini_blocks: list[list[UserStep | ProgramStep]]  # Moves of channel notes, in the order they apply, possibly
-                                                     # empty. A mini-block holds at least one step
+    mini_blocks: list[list[Step]]  # Moves of channel notes, in the order they apply, possibly
+                                   # empty. A mini-block holds at least one step
 ```
 
-A `NoteNullifier` is the nullifier of a note and a `NoteCommitment` its commitment, as [Note Commitment and Nullifier](#note-commitment-and-nullifier) defines them, a `MerkleRoot` the root of a Merkle tree, and a `ProgramId` the identifier of a program, derived in [PROGRAM_REGISTER](#program_register).
+A `NoteNullifier` is the nullifier of a note and a `NoteCommitment` its commitment, as [Note Commitment and Nullifier](#note-commitment-and-nullifier) defines them, a `MerkleRoot` the root of a Merkle tree, and a `ProgramId` the identifier of a program, derived in [PROGRAM_REGISTER](#program_register). The [encoding](mantle-transaction-encoding.md#channel-operations) tags each step with its kind.
 
-A user step moves the user notes of its holder. A program step executes a [program](#programs): users pay it with their payments, and the program spend consumes and creates the notes of the program and pays users.
+A mini-block is a flat list of steps of three kinds. A user step moves the user notes of its holder. A program deposit pays a [program](#programs) from the user notes of its holder. A program step executes a program: it consumes the program deposits after the previous program step of its mini-block, which must all pay its program, taken in their order in the mini-block, which the sequencer chooses, and its program spend consumes the notes of the program, creates its `program_outputs`, notes of the program, and pays its `outputs`, user notes. A sequencer usually places the program deposits of a program step right before it. A program deposit that no program step consumes in its mini-block makes the inscription invalid, so a program deposit is never left unconsumed.
 
-The `inscription` of the `Inscribe` is the message of the sequencer, and the `inscription` of a user step or of a payment the zone message of its holder. The ZkTransfer of the user step or of the payment binds its inscription together with its inputs and outputs, so a sequencer publishes the message a holder signed with the move it signed, or drops it whole. The `inscription` of a program step is the zone message of the step, bound like the rest of its public data by the `op_id`, to which the proofs of the sequencer are bound. The inscription of the `Inscribe` and the inscriptions of its steps and payments count together against `MAX_OPERATION_DATA_SIZE`.
+The `inscription` of the `Inscribe` is the message of the sequencer, and the `inscription` of a user step or of a program deposit the zone message of its holder. The ZkTransfer of the user step or of the program deposit binds its inscription together with its inputs and outputs, so a sequencer publishes the message a holder signed with the move it signed, or drops it whole. The `inscription` of a program step is the zone message of the step, bound like the rest of its public data by the `op_id`, to which the proofs of the sequencer are bound. The inscription of the `Inscribe` and the inscriptions of its steps count together against `MAX_OPERATION_DATA_SIZE`.
 
-The steps of an inscription are grouped in mini-blocks. A user step and a payment are signed and proven by the holder of the notes they consume, off-chain and before the Mantle Transaction carrying them exists. The ZkTransfer of each is verified, by the [`verify_transfer`](#input-notes-spendability-validation) method of the note set, against its referenced root extended with the buffer of the channel note set as it stands when its mini-block starts: the commitments the earlier Operations of the Mantle Transaction and the earlier mini-blocks of the inscription added. It can therefore consume the notes of earlier blocks and the outputs of the earlier mini-blocks, but not the outputs of its own mini-block. Its proof depends on what precedes its mini-block and not on its position inside it, and the holders prove theirs independently of one another:
+The steps of an inscription are grouped in mini-blocks. A user step and a program deposit are signed and proven by the holder of the notes they consume, off-chain and before the Mantle Transaction carrying them exists. The ZkTransfer of each is verified, by the [`verify_transfer`](#input-notes-spendability-validation) method of the note set, against its referenced root extended with the buffer of the channel note set as it stands when its mini-block starts: the commitments the earlier Operations of the Mantle Transaction and the earlier mini-blocks of the inscription added. It can therefore consume the notes of earlier blocks and the outputs of the earlier mini-blocks, but not the outputs of its own mini-block. Its proof depends on what precedes its mini-block and not on its position inside it, and the holders prove theirs independently of one another:
 
-- The steps and payments of the first mini-block, when no earlier Operation of the Mantle Transaction added to the channel note set, are proven against their recent root alone, so a sequencer collects those of many users and publishes them in the order it chooses. A sequencer should place an Operation adding to that note set after the inscription: if it comes first, every step and payment of the first mini-block covers what it adds.
-- If the first mini-block adds 400 commitments to the buffer, every user step and payment of the second mini-block covers these 400: it can consume the outputs of the first mini-block, and those of the second mini-block are again ordered freely among themselves. The same holds for the next mini-blocks.
+- The user steps and program deposits of the first mini-block, when no earlier Operation of the Mantle Transaction added to the channel note set, are proven against their recent root alone, so a sequencer collects those of many users and publishes them in the order it chooses. A sequencer should place an Operation adding to that note set after the inscription: if it comes first, every user step and program deposit of the first mini-block covers what it adds.
+- If the first mini-block adds 400 commitments to the buffer, every user step and program deposit of the second mini-block covers these 400: it can consume the outputs of the first mini-block, and those of the second mini-block are again ordered freely among themselves. The same holds for the next mini-blocks.
 
-Extending every proof of a holder with the whole buffer would instead tie each proof to its position: each holder would have to wait for the sequencer to fix everything before its own step or payment, and they would be proven one after another.
+Extending every proof of a holder with the whole buffer would instead tie each proof to its position: each holder would have to wait for the sequencer to fix everything before its own user step or program deposit, and they would be proven one after another.
 
 The program spend of a program step is proven by the sequencer once the inscription is fixed, so it covers the whole buffer at its position, whatever its mini-block. It can consume a note of the program created by an earlier program step of the same mini-block, so the program steps moving one pool can follow each other in a single mini-block.
 
-The mini-block of a step or payment is public, so one of a later mini-block reveals that its inputs are among the notes under its root and the commitments it covers. Covering the whole of the previous mini-blocks keeps it from pointing at the notes it consumes.
+The mini-block of a user step or program deposit is public, so one of a later mini-block reveals that its inputs are among the notes under its root and the commitments it covers. Covering the whole of the previous mini-blocks keeps it from pointing at the notes it consumes.
 
-Since they are signed before the Mantle Transaction exists, their ZkTransfer is bound to their own content rather than to the `mantle_txhash`. A user step balances exactly, with an `excess_value` of `0`. The `excess_value` of the ZkTransfer of a payment is its `paid_value`, and the message of a payment also commits to the program it pays and to its intent, so its ZkTransfer only verifies in a step of that program, for that intent.
+Since they are signed before the Mantle Transaction exists, their ZkTransfer is bound to their own content rather than to the `mantle_txhash`: `user_step_id` for a user step and `program_deposit_id` for a program deposit. A user step balances exactly, with an `excess_value` of `0`. The `excess_value` of the ZkTransfer of a program deposit is its `value`, and `program_deposit_id` also commits to the program it pays and to its intent, so its ZkTransfer only verifies for that program and that intent.
 
-Both messages commit to the channel. A channel ID is 32 free bytes, larger than the field, so a single reduced element would give channels `x` and `x + p` the same message. Each message therefore holds the channel ID as two elements, low first: `channel_lo`, its low 16 bytes `channel[:16]`, and `channel_hi`, its high 16 bytes `channel[16:]`. The inscription of a user step or of a payment, of any length, enters its message through its 32-byte BLAKE2b-256 hash `Hash(inscription)`, held the same way as two elements, low first: `inscription_lo`, its low 16 bytes `Hash(inscription)[:16]`, and `inscription_hi`, its high 16 bytes `Hash(inscription)[16:]`.
+Each identifier is a BLAKE2b-256 hash, under its own domain separation tag, of the channel and of the encoded step, its kind tag and every field included, reduced modulo $`p`$ as `op_id` is. It is a classic hash because it is only the public `msg` of the ZkTransfer of the holder, which no circuit recomputes.
 
 ```python
-def step_msg(channel: ChannelId, step: UserStep) -> zkhash:
-    return zkhash(
-        FiniteField(b"CHANNEL_STEP_V1", byte_order="little", modulus=p),
-        FiniteField(channel_lo, byte_order="little", modulus=p),
-        FiniteField(channel_hi, byte_order="little", modulus=p),
-        FiniteField(inscription_lo, byte_order="little", modulus=p),
-        FiniteField(inscription_hi, byte_order="little", modulus=p),
-        FiniteField(len(step.inputs), byte_order="little", modulus=p),
-        *step.inputs,
-        FiniteField(len(step.outputs), byte_order="little", modulus=p),
-        *step.outputs)
+def step_id(dst: bytes, channel: ChannelId, step: UserStep | ProgramDeposit) -> zkhash:
+    h = Hasher() # /!\ This is a classic hash not a zkhash /!\
+    h.update(dst)
+    h.update(channel)
+    h.update(encode(step))  # the Step of the encoding, its kind tag included
+    return FiniteField(h.digest(), byte_order="little", modulus= p)
 
-def payment_msg(channel: ChannelId, program_id: ProgramId, payment: Payment) -> zkhash:
-    return zkhash(
-        FiniteField(b"PROGRAM_PAYMENT_V1", byte_order="little", modulus=p),
-        FiniteField(channel_lo, byte_order="little", modulus=p),
-        FiniteField(channel_hi, byte_order="little", modulus=p),
-        FiniteField(inscription_lo, byte_order="little", modulus=p),
-        FiniteField(inscription_hi, byte_order="little", modulus=p),
-        program_id,
-        payment.intent,
-        FiniteField(len(payment.inputs), byte_order="little", modulus=p),
-        *payment.inputs,
-        FiniteField(len(payment.outputs), byte_order="little", modulus=p),
-        *payment.outputs)
+def user_step_id(channel: ChannelId, step: UserStep) -> zkhash:
+    return step_id(b"USER_STEP_V1", channel, step)
+
+def program_deposit_id(channel: ChannelId, program_deposit: ProgramDeposit) -> zkhash:
+    return step_id(b"PROGRAM_DEPOSIT_V1", channel, program_deposit)
 ```
 
-The program spend and the program proof of a program step are produced by the sequencer and bound to the `op_id` of the Inscribe Operation, which covers the inscription and the public data of every step but no proof. The program proof takes three public inputs: `spend_notes_hash`, the hash of the payments of the step, and the `op_id`:
+The program spend and the program proof of a program step are produced by the sequencer and bound to the `op_id` of the Inscribe Operation, which covers the inscription and the public data of every step but no proof. The program proof takes three public inputs: the `program_step_id` of the step, the hash of its program deposits, taken in their order in the mini-block, and the `op_id`. The `program_step_id` hashes the notes of the program spend, private fields included, so the ledger cannot recompute it: it is the public value that links the ZkProgramSpend and the program proof of the step.
 
 ```python
-def payments_hash(step: ProgramStep) -> zkhash:
+def program_deposits_hash(program_deposits: list[ProgramDeposit]) -> zkhash:
     paid = []
-    for payment in step.payments:
-        paid.append(FiniteField(payment.paid_value, byte_order="little", modulus=p))
-        paid.append(payment.intent)
+    for program_deposit in program_deposits:
+        paid.append(FiniteField(program_deposit.value, byte_order="little", modulus=p))
+        paid.append(program_deposit.intent)
     return zkhash(
-        FiniteField(b"PROGRAM_PAYMENTS_V1", byte_order="little", modulus=p),
-        FiniteField(len(step.payments), byte_order="little", modulus=p),
+        FiniteField(b"PROGRAM_DEPOSITS_V1", byte_order="little", modulus=p),
+        FiniteField(len(program_deposits), byte_order="little", modulus=p),
         *paid)
 ```
 
-An intent is not authenticated. `payments_hash` gives the program only `(paid_value, intent)` pairs and nothing about the payer: anyone with a note in the channel can pay 0 with any intent, and a secret inside an intent does not help, since the sequencer learns the preimage to prove the step and can reuse it. A program should authorize a user inside its circuit, for example with a signature over the action by a key the position of the user records.
+An intent is not authenticated. `program_deposits_hash` gives the program only `(value, intent)` pairs and nothing about the payer: anyone with a note in the channel can pay 0 with any intent, and a secret inside an intent does not help, since the sequencer learns the preimage to prove the step and can reuse it. A program should authorize a user inside its circuit, for example with a signature over the action by a key the position of the user records.
 
 A program step consuming no note applies only with its inscription, to whose `op_id` its proofs are bound, and an inscription extends its channel only once.
 
@@ -569,27 +554,28 @@ A program step consuming no note applies only with its inscription, to whose `op
 class ProgramNoteOpening:
     value: TokenValue              # the value of the note
     nonce: NoteNonce               # the nonce of the note
-    public_key: ZkPublicKey        # the public key of the note
     stake_public_key: ZkPublicKey  # the staking key of the note
     data: zkhash                   # the data of the note
 
 class ProgramStepProof:
-    payment_proofs: list[ZkTransfer]  # one per payment, in the order of the payments
     spend_proof: ZkProgramSpend       # the proof of the program spend
     program_proof: Groth16Proof       # under the verification key of the program
-    program_notes: list[ProgramNoteOpening]  # the opening of each output of the program,
-                                             # in the order of the outputs
+    program_notes: list[ProgramNoteOpening]  # the opening of each of the program_outputs,
+                                             # in their order
 
 class ChannelInscribeOpProof:
     signature: Ed25519Signature                       # by the signer, over the mantle_txhash
-    step_proofs: list[ZkTransfer | ProgramStepProof]  # one per step, in the order of the steps
+    step_proofs: list[ZkTransfer | ProgramStepProof]  # one per step, in the order of the steps: a ZkTransfer
+                                                      # for a user step or a program deposit
 ```
 
-The openings of the program notes a step creates serve only the availability of the state of the program: the next sequencer needs them to consume these notes, and the users of the program may need this state to learn the notes it pays them. The ledger checks each opening against its output and keeps nothing from it. The openings are part of the proof of the step, outside the `op_id` and the Mantle transaction hash, so pruning them changes no hash. A block is valid only with all its openings, so no one can skip the check by stripping them. Since the `block_id` does not cover the openings, a copy of a block lacking some of them, or carrying altered ones, fails as a copy, whether received as a proposal, as in [Block Proposal Validation](bedrock-v1.1-block-construction.md#block-proposal-validation), or in full through synchronisation: it is discarded without recording a verdict against its `block_id`. A node may prune the openings of the blocks behind its [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block), which it never validates again. A node syncing these blocks needs a peer that kept their openings, or [bootstraps from a checkpoint](cryptarchia-v1-bootstr-sync.md#bootstrapping-from-checkpoint) after them. Every node thus holds an opening until the block carrying it is immutable. Past that point the sequencers of a channel should keep the openings of its unspent program notes, and a sequencer joining the channel can get them from the others. An opening covers only the fields of its note: the next sequencer can take over a program from the openings alone as long as its notes hold its state in their opened fields, rather than a hash of it in `data`, and have the key of the spending secret key `0` as holder.
+An opening holds no public key, since every program note is held by `PK0`.
+
+The openings of the program notes a step creates serve only the availability of the state of the program: the next sequencer needs them to consume these notes, and the users of the program may need this state to learn the notes it pays them. The ledger checks each opening against its output and keeps nothing from it. The openings are part of the proof of the step, outside the `op_id` and the Mantle transaction hash, so pruning them changes no hash. A block is valid only with all its openings, so no one can skip the check by stripping them. Since the `block_id` does not cover the openings, a copy of a block lacking some of them, or carrying altered ones, fails as a copy, whether received as a proposal, as in [Block Proposal Validation](bedrock-v1.1-block-construction.md#block-proposal-validation), or in full through synchronisation: it is discarded without recording a verdict against its `block_id`. A node may prune the openings of the blocks behind its [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block), which it never validates again. A node syncing these blocks needs a peer that kept their openings, or [bootstraps from a checkpoint](cryptarchia-v1-bootstr-sync.md#bootstrapping-from-checkpoint) after them. Every node thus holds an opening until the block carrying it is immutable. Past that point the sequencers of a channel should keep the openings of its unspent program notes, and a sequencer joining the channel can get them from the others. An opening covers only the fields of its note: the next sequencer can take over a program from the openings alone as long as its notes hold its state in their opened fields, rather than a hash of it in `data`.
 
 #### Execution Gas
 
-  Channel Inscribe Operations have an Execution Gas cost of `EXECUTION_CHANNEL_INSCRIBE_GAS + EXECUTION_SIGNATURE_GAS`, plus `EXECUTION_USER_STEP_GAS + spend_gas(step.inputs, step.outputs)` for each user step, plus `EXECUTION_PROGRAM_STEP_GAS + EXECUTION_PROGRAM_PROOF_GAS + spend_gas(step.inputs, step.outputs) + EXECUTION_OPENING_GAS * len(program_notes)` for each program step, plus `EXECUTION_PAYMENT_GAS + spend_gas(payment.inputs, payment.outputs)` for each payment of a program step. See [Gas Determination](#gas-determination) for `spend_gas` and the Execution Gas values. The inscriptions of the inscribe, of its steps and of their payments pay as bytes of the Mantle Transaction, through `EXECUTION_KB_GAS` and the Permanent Storage Gas ([Mantle Transaction Fee](#mantle-transaction-fee)).
+  Channel Inscribe Operations have an Execution Gas cost of `EXECUTION_CHANNEL_INSCRIBE_GAS + EXECUTION_SIGNATURE_GAS`, the signature of its proof, plus `EXECUTION_USER_STEP_GAS + spend_gas(step.inputs, step.outputs)` for each user step, plus `EXECUTION_PROGRAM_DEPOSIT_GAS + spend_gas(step.inputs, step.outputs)` for each program deposit, plus `EXECUTION_PROGRAM_STEP_GAS + spend_gas(step.inputs, step.program_outputs + step.outputs) + EXECUTION_OPENING_GAS * len(step.program_outputs)` for each program step, its program proof included. See [Gas Determination](#gas-determination) for `spend_gas` and the Execution Gas values. The inscriptions of the inscribe and of its steps pay as bytes of the Mantle Transaction, through `EXECUTION_KB_GAS` and the Permanent Storage Gas ([Mantle Transaction Fee](#mantle-transaction-fee)).
 
 #### Validation
 
@@ -608,13 +594,11 @@ block_slot: Slot
  
   *Validate*
 
-  1. Ensure the inscription and the inscriptions of the steps and payments together do not exceed `MAX_OPERATION_DATA_SIZE`, and that the inscription continues the channel or creates it.
+  1. Ensure the inscription and the inscriptions of the steps together do not exceed `MAX_OPERATION_DATA_SIZE`, and that the inscription continues the channel or creates it.
       ```python
       inscription_size = len(msg.inscription)
       for step in [step for mini_block in msg.mini_blocks for step in mini_block]:
           inscription_size += len(step.inscription)
-          if step.is_program:
-              inscription_size += sum(len(payment.inscription) for payment in step.payments)
       assert inscription_size <= MAX_OPERATION_DATA_SIZE
 
       if msg.channel in channels:
@@ -633,11 +617,7 @@ block_slot: Slot
           # Ensure that this message is the genesis message (parent == ZERO)
           assert msg.parent == ZERO
 
-          # the note set the channel gets at its creation, none for the null channel: the notes
-          # its steps create are consumed by the next program spends and the next mini-blocks of
-          # the inscription, by the next Operations of the Mantle Transaction, or from the next
-          # block on
-          note_set = empty_note_set() if msg.channel != ZERO else None
+          note_set = None  # a channel being created holds no note yet
       ```
 
   2. Ensure the signature of the signer.
@@ -645,102 +625,98 @@ block_slot: Slot
       assert Ed25519_verify(txhash, msg.signer, proof.signature)
       ```
 
-  3. Ensure the null channel, which has no note set, receives no step, that a mini-block holds at least one step, and that there is one proof per step.
+  3. Ensure a channel being created, which holds no note, and the null channel, which has no note set, receive no step, that a mini-block holds at least one step, and that there is one proof per step.
       ```python
       assert note_set is not None or len(msg.mini_blocks) == 0
       assert all(len(mini_block) > 0 for mini_block in msg.mini_blocks)
-      # each step, with whether it starts its mini-block
-      steps = [(position == 0, step) for mini_block in msg.mini_blocks
-                                     for position, step in enumerate(mini_block)]
-      assert len(proof.step_proofs) == len(steps)
+      assert len(proof.step_proofs) == sum(len(mini_block) for mini_block in msg.mini_blocks)
+      step_proofs = iter(proof.step_proofs)
       op_id_fr = FiniteField(op_id, byte_order="little", modulus=p)
       step_nullifiers = set()  # the nullifiers of the steps already validated
       ```
 
-  4. Validate the steps in their order, each with its proof in `step_proofs`, a ZkTransfer for a user step and a `ProgramStepProof` for a program step. A user step or a payment is validated against the commitments the earlier Operations and mini-blocks of the Mantle Transaction appended to the buffer of the channel note set, and a program spend against the whole buffer at its position. Each is validated against `step_nullifiers`, so no two steps or payments consume the same note.
+  4. Validate the steps in their order, each with its proof in `step_proofs`, a ZkTransfer for a user step or a program deposit and a `ProgramStepProof` for a program step. A user step or a program deposit is validated against the commitments the earlier Operations and mini-blocks of the Mantle Transaction appended to the buffer of the channel note set, and a program spend against the whole buffer at its position. Each step is validated against `step_nullifiers`, so no two steps consume the same note. A program deposit is pending until the next program step, which consumes every pending program deposit and must run its program, and none is left pending at the end of a mini-block.
       ```python
-      for (starts_mini_block, step), step_proof in zip(steps, proof.step_proofs):
-          if starts_mini_block:
-              covered = len(note_set.tx_commitment_buffer)
-          if step.is_program:
-              # Ensure the program is registered.
-              assert step.program_id in ledger.programs
+      for mini_block in msg.mini_blocks:
+          # the user steps and program deposits of the mini-block cover the buffer as it stands now
+          covered = len(note_set.tx_commitment_buffer)
+          program_deposits = []  # the program deposits pending for the next program step
+          for step in mini_block:
+              step_proof = next(step_proofs)
 
-              # Ensure every payment is spendable and signed by its holder, for this program
-              # and its intent, and sum the value paid to the program.
-              assert len(step_proof.payment_proofs) == len(step.payments)
-              paid_value = 0
-              for payment, payment_proof in zip(step.payments, step_proof.payment_proofs):
-                  note_set.assert_spendable(payment.inputs, payment.commitment_root)
-                  for note_nullifier in payment.inputs:
-                      assert note_nullifier not in step_nullifiers
-                      step_nullifiers.add(note_nullifier)
-                  assert note_set.verify_transfer(payment.inputs,
-                                                  payment.outputs,
-                                                  payment.paid_value,
-                                                  payment.commitment_root,
-                                                  payment_msg(msg.channel, step.program_id, payment),
-                                                  payment_proof,
+              # Ensure the step consumes unspent notes of the channel, which no earlier step
+              # consumed, a program step possibly none.
+              if not isinstance(step, ProgramStep) or len(step.inputs) > 0:
+                  note_set.assert_spendable(step.inputs)
+              for note_nullifier in step.inputs:
+                  assert note_nullifier not in step_nullifiers
+                  step_nullifiers.add(note_nullifier)
+
+              if isinstance(step, UserStep):
+                  # Ensure the user step is signed by its holder.
+                  assert note_set.verify_transfer(step.inputs,
+                                                  step.outputs,
+                                                  0,  # a user step balances exactly
+                                                  step.commitment_root,
+                                                  user_step_id(msg.channel, step),
+                                                  step_proof,
                                                   covered)
-                  # the program spend is verified with the change of the payments
-                  note_set.tx_commitment_buffer.extend(payment.outputs)
-                  paid_value = checked_uint64(paid_value + payment.paid_value)
-
-              # Ensure the program spend consumes unspent notes of the program, possibly none,
-              # and balances exactly with the value paid.
-              if len(step.inputs) > 0:
-                  note_set.assert_spendable(step.inputs, step.commitment_root)
+              elif isinstance(step, ProgramDeposit):
+                  # Ensure the program deposit pays a registered program and is signed by its
+                  # holder for that program and its intent, and keep it for the next program step.
+                  assert step.program_id in ledger.programs
+                  assert note_set.verify_transfer(step.inputs,
+                                                  step.outputs,
+                                                  step.value,
+                                                  step.commitment_root,
+                                                  program_deposit_id(msg.channel, step),
+                                                  step_proof,
+                                                  covered)
+                  program_deposits.append(step)
               else:
-                  assert step.commitment_root in note_set.recent_commitment_roots
-                  last_block = note_set.recent_commitment_roots[step.commitment_root].last_block
-                  assert last_block is None or last_block >= block_height - 1024
-              for note_nullifier in step.inputs:
-                  assert note_nullifier not in step_nullifiers
-                  step_nullifiers.add(note_nullifier)
-              assert len(step.program_outputs) == len(step.outputs)
-              assert note_set.verify_program_spend(step.inputs,
-                                                   step.outputs,
-                                                   step.program_outputs,
-                                                   step.commitment_root,
-                                                   step.program_id,
-                                                   paid_value,
-                                                   step.spend_notes_hash,
-                                                   op_id_fr,
-                                                   step_proof.spend_proof)
+                  # Ensure the program is registered and is the one every pending program
+                  # deposit pays.
+                  assert step.program_id in ledger.programs
+                  assert all(program_deposit.program_id == step.program_id
+                             for program_deposit in program_deposits)
+                  paid_value = 0  # the value the program deposits of the step pay into the program
+                  for program_deposit in program_deposits:
+                      paid_value = checked_uint64(paid_value + program_deposit.value)
 
-              # Ensure every output of the program is opened, for the availability of its state.
-              program_commitments = [commitment for commitment, of_program
-                                     in zip(step.outputs, step.program_outputs) if of_program]
-              assert len(step_proof.program_notes) == len(program_commitments)
-              for commitment, opening in zip(program_commitments, step_proof.program_notes):
-                  assert commitment == derive_note_commitment(Note(value=opening.value,
-                                                                   nonce=opening.nonce,
-                                                                   public_key=opening.public_key,
-                                                                   stake_public_key=opening.stake_public_key,
-                                                                   program=step.program_id,
-                                                                   data=opening.data))
+                  # Ensure the program spend consumes notes of the program, creates the program
+                  # outputs and the user outputs, and balances exactly with the value deposited.
+                  assert note_set.verify_program_spend(step.inputs,
+                                                       step.program_outputs,
+                                                       step.outputs,
+                                                       step.commitment_root,
+                                                       step.program_id,
+                                                       paid_value,
+                                                       step.program_step_id,
+                                                       op_id_fr,
+                                                       step_proof.spend_proof)
 
-              # Ensure the program accepts the step.
-              assert Groth16_verify(ledger.programs[step.program_id],
-                                    [step.spend_notes_hash, payments_hash(step), op_id_fr],
-                                    step_proof.program_proof)
-          else:
-              # Ensure the user step is spendable and signed by its holder.
-              note_set.assert_spendable(step.inputs, step.commitment_root)
-              for note_nullifier in step.inputs:
-                  assert note_nullifier not in step_nullifiers
-                  step_nullifiers.add(note_nullifier)
-              assert note_set.verify_transfer(step.inputs,
-                                              step.outputs,
-                                              0,  # a user step balances exactly
-                                              step.commitment_root,
-                                              step_msg(msg.channel, step),
-                                              step_proof,
-                                              covered)
+                  # Ensure every note of the program the step creates is opened, for the
+                  # availability of its state.
+                  assert len(step_proof.program_notes) == len(step.program_outputs)
+                  for commitment, opening in zip(step.program_outputs, step_proof.program_notes):
+                      assert commitment == derive_note_commitment(Note(value=opening.value,
+                                                                       nonce=opening.nonce,
+                                                                       public_key=PK0,
+                                                                       stake_public_key=opening.stake_public_key,
+                                                                       program=step.program_id,
+                                                                       data=opening.data))
 
-          # Append the outputs of the step to the buffer: the next program spends cover them,
-          # and so do the user steps and payments of the next mini-blocks.
-          note_set.tx_commitment_buffer.extend(step.outputs)
+                  # Ensure the program accepts the step, which consumes the pending program deposits.
+                  assert Groth16_verify(ledger.programs[step.program_id],
+                                        [step.program_step_id, program_deposits_hash(program_deposits), op_id_fr],
+                                        step_proof.program_proof)
+                  program_deposits = []
+                  note_set.tx_commitment_buffer.extend(step.program_outputs)
+
+              # Append the outputs of the step to the buffer: the next program spends cover them,
+              # and so do the user steps and program deposits of the next mini-blocks.
+              note_set.tx_commitment_buffer.extend(step.outputs)
+          assert len(program_deposits) == 0  # every program deposit of the mini-block was consumed
       ```
 
 #### Execution
@@ -749,7 +725,6 @@ block_slot: Slot
 
 ```python
 msg: Inscribe
-note_set: NoteSet | None  # the note set the validation worked on
 
 channels: dict[ChannelId, ChannelState]
 ledger: Ledger
@@ -758,23 +733,19 @@ block_slot: Slot
 
   *Execute*
 
-  1. If the channel does not exist, create it just-in-time. Its note set keeps the buffer the validation of the steps filled, which the next Operations of the Mantle Transaction cover.
+  1. If the channel does not exist, create it just-in-time.
       ```python
       if msg.channel not in channels:
           create_channel(msg.channel, block_slot, [msg.signer])
-          if note_set is not None:
-              ledger.sets[channels[msg.channel].note_set].tx_commitment_buffer = note_set.tx_commitment_buffer
       ```
 
-  2. Apply the steps, in their order: the payments of a program step, then its program spend.
+  2. Apply the steps, in their order, a program step creating its `program_outputs` before its `outputs`.
       ```python
       for step in [step for mini_block in msg.mini_blocks for step in mini_block]:
           note_set = ledger.sets[channels[msg.channel].note_set]
-          if step.is_program:
-              for payment in step.payments:
-                  note_set.execute_spending(payment.inputs)
-                  note_set.execute_adding(payment.outputs)
           note_set.execute_spending(step.inputs)
+          if isinstance(step, ProgramStep):
+              note_set.execute_adding(step.program_outputs)
           note_set.execute_adding(step.outputs)
       ```
 
@@ -824,7 +795,7 @@ class ChannelConfigOpProof:
 
 #### Execution Gas
 
-  Channel Config Operations have an Execution Gas cost of `EXECUTION_CHANNEL_CONFIG_GAS + EXECUTION_SIGNATURE_GAS * configuration_threshold`, where `configuration_threshold` is the one held in the channel state, and `0` for a channel that does not exist yet. See [Gas Determination](#gas-determination) for the Execution Gas values.
+  Channel Config Operations have an Execution Gas cost of `EXECUTION_CHANNEL_CONFIG_GAS + EXECUTION_SIGNATURE_GAS * len(proof.signatures)`, one `EXECUTION_SIGNATURE_GAS` for each signature its proof carries, which validation holds to the `configuration_threshold` of the channel state. See [Gas Determination](#gas-determination) for the Execution Gas values.
 
 #### Validation
 
@@ -921,14 +892,14 @@ block_slot: Slot
 
 ### CHANNEL_DEPOSIT
 
-Deposit notes to a channel. The deposit consumes notes of the ledger note set and creates notes of the channel note set, which resets their ageing.
+Deposit notes to a channel. The channel deposit consumes notes of the ledger note set and creates notes of the channel note set, which resets their ageing.
 
-A deposit creates its outputs under the keys its depositor chooses, and the holder of each output withdraws it alone. A Zone should therefore credit in its own state only deposit outputs under a key it holds: a withdrawal shows a nullifier, which the Zone cannot link to a commitment without the key of the holder.
+A channel deposit creates its outputs under the keys its depositor chooses, and the holder of each output withdraws it alone. A Zone should therefore credit in its own state only channel deposit outputs under a key it holds: a withdrawal shows a nullifier, which the Zone cannot link to a commitment without the key of the holder.
 
-A Zone that credits a deposit in its own state must be sure the deposit really lands on-chain. If the Zone reflects the deposit through a `CHANNEL_INSCRIBE` posted in a separate Mantle Transaction, a reorganization can reorder the two so that the inscription is included while the deposit is not, leaving the Zone crediting funds it never received. Two options avoid this:
+A Zone that credits a channel deposit in its own state must be sure the channel deposit really lands on-chain. If the Zone reflects the channel deposit through a `CHANNEL_INSCRIBE` posted in a separate Mantle Transaction, a reorganization can reorder the two so that the inscription is included while the channel deposit is not, leaving the Zone crediting funds it never received. Two options avoid this:
 
-- Wait for the deposit to be finalized before interpreting it, at the cost of the finalization delay.
-- Include the deposit in the same Mantle Transaction as the inscription. Mantle Transactions validate atomically, so the inscription is included only if the deposit is. This removes the waiting period entirely.
+- Wait for the channel deposit to be finalized before interpreting it, at the cost of the finalization delay.
+- Include the channel deposit in the same Mantle Transaction as the inscription. Mantle Transactions validate atomically, so the inscription is included only if the channel deposit is. This removes the waiting period entirely.
 
 #### Payload
 
@@ -936,10 +907,10 @@ A Zone that credits a deposit in its own state must be sure the deposit really l
 class ChannelDeposit:
     channel: ChannelId
     inputs: list[NoteNullifier]    # nullifiers of the consumed notes of the ledger note set
-    commitment_root: MerkleRoot    # the MMR root of the ledger note set at the end of one of the last 1024 blocks
     outputs: list[NoteCommitment]  # commitments of the created notes of the channel note set
+    commitment_root: MerkleRoot    # the MMR root of the ledger note set at the end of one of the last ROOT_WINDOW blocks
     excess_value: TokenValue       # the excess to pay the fees
-    metadata: bytes
+    inscription: bytes             # the zone message of the channel deposit
 ```
 
 #### Proof
@@ -970,9 +941,9 @@ ledger: Ledger
 
   *Validate*
 
-  1. Ensure the metadata does not exceed `MAX_OPERATION_DATA_SIZE`.
+  1. Ensure the inscription does not exceed `MAX_OPERATION_DATA_SIZE`.
       ```python
-      assert len(deposit.metadata) <= MAX_OPERATION_DATA_SIZE
+      assert len(deposit.inscription) <= MAX_OPERATION_DATA_SIZE
       ```
 
   2. Verify that the channel exist and has a note set, which the null channel has not.
@@ -983,7 +954,7 @@ ledger: Ledger
 
   3. Ensure all inputs are spendable in the [ledger note set](#ledger), `LEDGER_SET`.
       ```python
-      ledger.sets[LEDGER_SET].assert_spendable(deposit.inputs, deposit.commitment_root)
+      ledger.sets[LEDGER_SET].assert_spendable(deposit.inputs)
       ```
 
   4. Validate ownership over deposited notes and balance.
@@ -1024,13 +995,13 @@ ledger.sets[channels[deposit.channel].note_set].execute_adding(deposit.outputs)
 
 ### CHANNEL_WITHDRAW
 
-Withdraw notes from a channel. The holder of the notes posts the withdrawal alone, and it takes effect `WITHDRAW_DELAY` slots later: its inputs are then consumed in the channel note set and its outputs created in the ledger note set, if none of its inputs was consumed in the meantime. Until then, an inscription of the channel can consume these notes with a valid step or payment, which cancels the withdrawal. A holder therefore cannot invalidate an inscription carrying one of its steps by withdrawing the same note, as long as the inscription lands before the withdrawal is due. A due withdrawal is executed at the start of its block, before the transactions ([Block Execution](bedrock-v1.1-block-construction.md#block-execution)), and a later step consuming its notes is invalid, and so is the transaction carrying it. The nullifiers and due slots of pending withdrawals are public in the ledger state: a sequencer should not accept a step whose inputs a pending withdrawal may release before its inscription lands, nor a step whose inputs another accredited key of the channel may consume first, since removing the step afterwards also invalidates the steps of the later mini-blocks, whose proofs cover its outputs, and changes the `op_id` the proofs of every program step of the inscription are bound to. The sequencers of a channel should share the nullifiers of the steps they hold before a later mini-block covers them.
+Withdraw notes from a channel. The holder of the notes posts the withdrawal alone, and it takes effect `WITHDRAW_DELAY` slots later: its inputs are then consumed in the channel note set and its outputs created in the ledger note set, if none of its inputs was consumed in the meantime. Until then, an inscription of the channel can consume these notes with a valid user step or program deposit, which cancels the withdrawal. A holder therefore cannot invalidate an inscription carrying one of its steps by withdrawing the same note, as long as the inscription lands before the withdrawal is due. A due withdrawal is executed at the start of its block, before the transactions ([Block Execution](bedrock-v1.1-block-construction.md#block-execution)), and a later step consuming its notes is invalid, and so is the transaction carrying it. The nullifiers and due slots of pending withdrawals are public in the ledger state: a sequencer should not accept a step whose inputs a pending withdrawal may release before its inscription lands, nor a step whose inputs another accredited key of the channel may consume first, since removing the step afterwards also invalidates the steps of the later mini-blocks, whose proofs cover its outputs, and changes the `op_id` the proofs of every program step of the inscription are bound to. The sequencers of a channel should share the nullifiers of the steps they hold before a later mini-block covers them.
 
 ```python
 WITHDRAW_DELAY: Slot = 86_400  # 1 day
 ```
 
-`WITHDRAW_DELAY` exceeds the slots the 1024 blocks of the root window span, about 30,720 on average, so that a step a sequencer accepted lands or expires before a withdrawal posted after it is due.
+`WITHDRAW_DELAY` leaves the sequencers of the channel time to include the steps they accepted before a forced exit takes their notes, so that a withdrawal does not bypass a step its holder authorized. A sequencer checks the `pending_withdrawals` of the channel when it publishes a step, not only when it accepts it, since a step stays valid as long as its root is recent, which on a quiet channel can outlast the delay.
 
 #### Payload
 
@@ -1038,8 +1009,8 @@ WITHDRAW_DELAY: Slot = 86_400  # 1 day
 class ChannelWithdraw:
     channel: ChannelId
     inputs: list[NoteNullifier]    # nullifiers of the consumed notes of the channel note set
-    commitment_root: MerkleRoot    # the MMR root of the channel note set at the end of one of the last 1024 blocks
     outputs: list[NoteCommitment]  # commitments of the notes created in the ledger note set
+    commitment_root: MerkleRoot    # the MMR root of the channel note set at the end of one of the last ROOT_WINDOW blocks
 ```
 
 A withdrawal balances exactly and carries no fee: another Operation of its Mantle Transaction, such as a Transfer, pays the fees. A holder whose funds are all in channels therefore needs a ledger note, of its own or added by a third party, to post its withdrawal. An excess paid when the withdrawal is posted would stay paid even if the withdrawal is dropped later, which would create tokens.
@@ -1054,7 +1025,7 @@ ZkTransfer
 
 #### Execution Gas
 
-  Channel Withdraw Operations have an Execution Gas cost of `EXECUTION_CHANNEL_WITHDRAW_GAS + spend_gas(inputs, outputs)`. The Operation pays in advance the release of the withdrawal at its slot. See [Gas Determination](#gas-determination) for `spend_gas` and the Execution Gas values.
+  Channel Withdraw Operations have an Execution Gas cost of `EXECUTION_CHANNEL_WITHDRAW_GAS + EXECUTION_NOTE_SET_GAS + spend_gas(inputs, outputs)`: the Operation pays in advance the release of the withdrawal at its slot, `EXECUTION_NOTE_SET_GAS` for the change that release makes to the channel note set. See [Gas Determination](#gas-determination) for `spend_gas` and the Execution Gas values.
 
 #### Validation
 
@@ -1080,7 +1051,7 @@ ledger: Ledger
 
   2. Ensure all inputs are spendable in the channel note set.
       ```python
-      ledger.sets[chan.note_set].assert_spendable(withdrawal.inputs, withdrawal.commitment_root)
+      ledger.sets[chan.note_set].assert_spendable(withdrawal.inputs)
       ```
 
   3. Validate ownership over the withdrawn notes and balance.
@@ -1107,7 +1078,7 @@ block_slot: Slot
 
   *Execute*
 
-Keep the withdrawal in the [`pending_withdrawals`](#ledger) of the ledger until its due slot.
+Keep the withdrawal in the [`pending_withdrawals`](#ledger) of the ledger until its due slot. The Operation pays in advance, in its own Execution Gas, the change its release makes to the channel note set, so the channel note set does not record a change of the Mantle Transaction.
 
 ```python
 ledger.pending_withdrawals.append((block_slot + WITHDRAW_DELAY,
@@ -1116,7 +1087,7 @@ ledger.pending_withdrawals.append((block_slot + WITHDRAW_DELAY,
                                    withdrawal.outputs))
 ```
 
-At the start of every block, before its transactions, every pending withdrawal whose due slot is reached is applied if its inputs are still unspent, and dropped otherwise (see [Block Execution](bedrock-v1.1-block-construction.md#block-execution)):
+At the start of every block, before its transactions, every pending withdrawal whose due slot is reached is applied if its inputs are still unspent, and dropped otherwise, in the order the withdrawals were posted (see [Block Execution](bedrock-v1.1-block-construction.md#block-execution)). That order is not the order of the due slots, since an SDP withdrawal can fall due after a channel withdrawal posted later, and it sets the order in which the outputs are appended to the ledger note set:
 
 ```python
 def release_withdrawals(block_slot: Slot):
@@ -1174,7 +1145,7 @@ class Locator(bytes):
 
 class MinStake:
     threshold: TokenValue # stake value
-    timestamp: BlockNumber # see SDP: Minimum Stake
+    timestamp: BlockHeight # see SDP: Minimum Stake
 
 class ServiceParameters:
     inactivity_period: NumberOfEpochs # number of epochs
@@ -1184,7 +1155,6 @@ class DeclarationInfo:
     service: ServiceType
     provider_id: Ed25519PublicKey
     service_note: NoteCommitment            # the note of the SDP note set staked by the declaration
-    withdraw_outputs: list[NoteCommitment]  # the notes the withdrawal creates, released at removal
     locators: list[Locator]
     zk_id: ZkPublicKey
     note_pk: ZkPublicKey        # the public key of the service note and of the rewards
@@ -1269,7 +1239,7 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
 
   3. Ensure the inputs are spendable and the value is sufficient for joining the service.
       ```python
-      ledger.sets[LEDGER_SET].assert_spendable(declaration.inputs, declaration.commitment_root)
+      ledger.sets[LEDGER_SET].assert_spendable(declaration.inputs)
       assert declaration.amount >= min_stake.threshold
       ```
 
@@ -1327,7 +1297,6 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
           service=declaration.service_type,
           provider_id=declaration.provider_id,
           service_note=derive_note_commitment(service_note),
-          withdraw_outputs=[],
           locators=declaration.locators,
           zk_id=declaration.zk_id,
           note_pk=declaration.note_pk,
@@ -1348,13 +1317,14 @@ The service withdrawal follows the definition given in [Withdraw Message](bedroc
 ```python
 class WithdrawMessage:
     declaration: DeclarationId
-    nonce: int
     service_note_nullifier: NoteNullifier  # nullifier of the service note of the declaration
     outputs: list[NoteCommitment]          # commitments of the notes created in the ledger note set
     excess_value: TokenValue               # the excess to pay the fees
 ```
 
-The withdrawal consumes the service note of the declaration and creates the notes that return its value. Its ZkTransfer is proven against the root of an empty MMR to which only the service note is appended. That root is computed from the commitment held in the declaration, so the nullifier is the one of this service note and of no other note.
+The withdrawal consumes the service note of the declaration and creates the notes that return its value. Its ZkTransfer is proven against the root of an empty MMR to which only the service note is appended. That root is computed from the commitment held in the declaration, so the nullifier is the one of this service note and of no other note. A withdrawal carries no nonce: it is valid only while the declaration has no withdrawal scheduled, and that single nullifier is consumed once, so it cannot be replayed.
+
+The service note is consumed when the withdrawal is posted, so the stake leaves Proof of Stake at once and its excess pays the fees. The outputs wait in the [`pending_withdrawals`](#ledger) of the ledger, as an entry with no input, until the declaration is removed at the first slot of epoch `withdraw_at + 1`, where [`release_withdrawals`](#channel_withdraw) creates them in the ledger note set. Having no input to check, the entry is always released, so the value of the service note is counted once.
 
 #### Proof
 
@@ -1368,7 +1338,7 @@ class WithdrawProof:
 
 #### Execution Gas
 
-  SDP Withdraw Operations have an Execution Gas cost of `EXECUTION_SDP_WITHDRAW_GAS + EXECUTION_SIGNATURE_GAS + spend_gas([service_note], outputs)`: no buffer extends the root of an MMR holding only the service note, and `EXECUTION_SDP_WITHDRAW_GAS` covers its computation. See [Gas Determination](#gas-determination) for `spend_gas` and the Execution Gas values.
+  SDP Withdraw Operations have an Execution Gas cost of `EXECUTION_SDP_WITHDRAW_GAS + EXECUTION_SIGNATURE_GAS + spend_gas([service_note_nullifier], outputs) + root_gas(1)`: the root of an MMR holding only the service note is the root of the empty MMR extended by that one commitment, priced as any root extension. See [Gas Determination](#gas-determination) for `spend_gas`, `root_gas` and the Execution Gas values.
 
 #### Validation
 
@@ -1401,14 +1371,9 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
       ```python
       assert Ed25519_verify(txhash, declare_info.provider_id, proof.provider_sig)
       ```
-  4. Ensure that the nonce belongs to this declaration and that its sequence is the previous one plus one.
+  4. Ensure the service note of the declaration is unspent, consumed by its holder and balances the outputs, with [`ZkTransfer_verify`](#zero-knowledge-transfer-proof-zktransfer) against the [`mmr_root`](#commitment-merkle-mountain-range) of the single peak holding the service note.
       ```python
-      assert withdraw.nonce >> 32 == declare_info.created
-      assert withdraw.nonce & 0xFFFFFFFF == (declare_info.nonce & 0xFFFFFFFF) + 1
-      ```
-  5. Ensure the service note of the declaration is consumed by its holder and balances the outputs, with [`ZkTransfer_verify`](#zero-knowledge-transfer-proof-zktransfer) against the [`mmr_root`](#commitment-merkle-mountain-range) of the single peak holding the service note.
-      ```python
-      assert withdraw.service_note_nullifier not in ledger.sets[SDP_SET].nullifiers
+      ledger.sets[SDP_SET].assert_spendable([withdraw.service_note_nullifier])
       assert ZkTransfer_verify([withdraw.service_note_nullifier],
                                withdraw.outputs,
                                withdraw.excess_value,
@@ -1433,17 +1398,23 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
 
   Executes the withdrawal protocol [**Withdraw**](bedrock-service-declaration-protocol.md#withdraw).
 
-  1. Update the declaration info with the nonce, the withdrawal epoch and the notes released at removal.
+  1. Update the declaration info with the withdrawal epoch.
       ```python
       _, declare_info = find_declaration(declarations, withdraw.declaration)
-      declare_info.nonce = withdraw.nonce
       declare_info.withdraw_at = current_epoch + 2
-      declare_info.withdraw_outputs = withdraw.outputs
       ```
 
   2. Consume the service note in the SDP note set.
       ```python
       ledger.sets[SDP_SET].execute_spending([withdraw.service_note_nullifier])
+      ```
+
+  3. Keep the outputs in the [`pending_withdrawals`](#ledger) of the ledger, with no input, until the first slot of epoch `withdraw_at + 1`, `EPOCH_LENGTH` being the number of slots of an epoch ([Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule)).
+      ```python
+      ledger.pending_withdrawals.append(((declare_info.withdraw_at + 1) * EPOCH_LENGTH,
+                                         SDP_SET,
+                                         [],
+                                         withdraw.outputs))
       ```
 
 ### SDP Epoch Finalization
@@ -1454,7 +1425,8 @@ not when the `WithdrawMessage` is processed. The rewards of epoch
 are distributed in the first block of epoch `withdraw_at + 1` (see
 [Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)).
 In that same block, after the rewards have been distributed, every declaration
-with `withdraw_at + 1 <= current_epoch` is removed and its stake released.
+with `withdraw_at + 1 <= current_epoch` is removed and the outputs of its withdrawal
+released, through its [pending withdrawal](#sdp_withdraw).
 Declarations that withdrew without earning a final reward are removed by the
 same step.
 
@@ -1462,7 +1434,6 @@ same step.
 
 ```python
 current_epoch: EpochNumber
-ledger: Ledger
 providers: dict[ServiceType, dict[Ed25519PublicKey, DeclarationId]]
 declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
 ```
@@ -1470,12 +1441,10 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
   *Execute*
 
   For every `service`, `declare_id`, `declare_info` in `declarations` where
-  `declare_info.withdraw_at is not None and declare_info.withdraw_at + 1 <= current_epoch`,
-  in ascending order of `service` and then in ascending lexicographic order of the 32 bytes of `declare_id`, so that every node appends the released notes in the same order:
+  `declare_info.withdraw_at is not None and declare_info.withdraw_at + 1 <= current_epoch`:
 
-  1. Release the notes created by the withdrawal in the ledger note set and the provider identity the declaration held.
+  1. Release the provider identity the declaration held.
       ```python
-      ledger.sets[LEDGER_SET].execute_adding(declare_info.withdraw_outputs)
       del providers[service][declare_info.provider_id]
       ```
 
@@ -1531,7 +1500,7 @@ assert found is not None
 _, declaration_info = found
 
 assert active.nonce >> 32 == declaration_info.created
-assert active.nonce & 0xFFFFFFFF == (declaration_info.nonce & 0xFFFFFFFF) + 1
+assert active.nonce & 0xFFFFFFFF > declaration_info.nonce & 0xFFFFFFFF
 
 assert Ed25519_verify(txhash, declaration_info.provider_id, signature)
 ```
@@ -1580,11 +1549,12 @@ This Operation claims a reward from the proof of work [reward pool](proof-of-wor
 
 ```python
 class ClaimPowRewardOp:
-    epoch_nonce: zkhash        # Epoch nonce the solution was found against
-    block_hash: hash           # Block ID, as defined in Cryptarchia, of a recent canonical block the solution is anchored to
+    block_hash: hash           # Block ID of a recent canonical block the solution is anchored to
     public_key: ZkPublicKey    # Key the reward note is paid to
     nonce: zkhash              # Value searched for a ticket satisfying the reward threshold
 ```
+
+`block_hash` is the [Block ID](cryptarchia-v1-protocol.md#block-id) of that block.
 
 #### Proof
 
@@ -1603,8 +1573,6 @@ claim: ClaimPowRewardOp            # the CLAIM_POW_REWARD payload
 ledger: Ledger
 
 current_slot: SlotNumber           # slot of the block including this claim
-epoch_nonce_current: zkhash        # Cryptarchia epoch nonce of the current epoch
-epoch_nonce_previous: zkhash       # and of the epoch before it, genesis_epoch_nonce at epoch 0
 WINDOW: SlotNumber                 # the acceptance window, in slots
 difficulty_reward: PowTarget       # retargeted every block
 pow_nullifiers: set[zkhash]        # spent solutions, retained for WINDOW
@@ -1612,7 +1580,7 @@ pow_reward_pool: TokenValue
 epoch_pow_reward: TokenValue
 ```
 
-  The epoch nonces are the Cryptarchia epoch nonce $`\eta`$ of [Epoch Nonce](cryptarchia-v1-protocol.md#epoch-nonce), and `WINDOW` is derived in [Acceptance Window](proof-of-work.md#acceptance-window).
+  `WINDOW` is derived in [Acceptance Window](proof-of-work.md#acceptance-window). The ticket hashes no epoch nonce: the referenced block is at most `WINDOW` slots old, so its hash already binds the claim to the chain and makes the ticket unpredictable before that block exists.
 
   *Validate*
 
@@ -1626,21 +1594,17 @@ block = get_block_from_hash(claim.block_hash)   # None if unknown or not canonic
 assert block is not None
 assert 0 <= current_slot - block.slot <= WINDOW
 
-# 3. The solution must have been found against the current or the previous epoch.
-assert claim.epoch_nonce in (epoch_nonce_current, epoch_nonce_previous)
-
-# 4. The ticket must satisfy the reward threshold.
+# 3. The ticket must satisfy the reward threshold.
 puzzle_ticket = zkhash(FiniteField(b"POW_CLAIM_V1", byte_order="little", modulus=p),
                        claim.public_key,
                        claim.nonce,
-                       FiniteField(claim.block_hash, byte_order="little", modulus=p),
-                       claim.epoch_nonce)
+                       FiniteField(claim.block_hash, byte_order="little", modulus=p))
 assert puzzle_ticket < difficulty_reward
 
-# 5. The solution must not have been claimed before. The nullifier is the ticket.
+# 4. The solution must not have been claimed before. The nullifier is the ticket.
 assert puzzle_ticket not in pow_nullifiers
 
-# 6. Construct a single output note of value epoch_pow_reward under the public key
+# 5. Construct a single output note of value epoch_pow_reward under the public key
 #    given in the payload, which is also its staking key, and add it to the buffer
 #    of the ledger note set.
 claim_id = derive_op_id(claim)
@@ -1659,8 +1623,8 @@ ledger.sets[LEDGER_SET].tx_commitment_buffer.append(derive_note_commitment(outpu
 
 ```python
 claim: ClaimPowRewardOp
-puzzle_ticket: zkhash              # computed in validation step 4
-output_note: Note                  # constructed in validation step 6
+puzzle_ticket: zkhash              # computed in validation step 3
+output_note: Note                  # constructed in validation step 5
 
 ledger: Ledger
 pow_reward_pool: TokenValue
@@ -1703,7 +1667,7 @@ class ProgramRegister:
 
 `G1` and `G2` are points of the groups of BN254 of these names, and `alpha`, `beta`, `gamma`, `delta` and `ic` are the points of a [Groth16](common-cryptographic-components.md#groth16-zk-snark) verification key.
 
-A program proof always has the three public inputs `spend_notes_hash`, `payments_hash` and the `op_id` of its inscription. Since the size of a Groth16 verification key depends only on its number of public inputs, every program key has the same size, and the ledger stores and verifies every program the same way.
+A program proof always has the three public inputs `program_step_id`, `program_deposits_hash` and the `op_id` of its inscription. Since the size of a Groth16 verification key depends only on its number of public inputs, every program key has the same size, and the ledger stores and verifies every program the same way.
 
 The identifier of a program is derived from its key:
 
@@ -1780,7 +1744,7 @@ class Transfer:
     inputs: list[NoteNullifier]    # the list of consumed note nullifiers
                                    # must be non-empty
     outputs: list[NoteCommitment]  # the list of created note commitments
-    commitment_root: MerkleRoot    # the MMR root of the ledger note set at the end of one of the last 1024 blocks
+    commitment_root: MerkleRoot    # the MMR root of the ledger note set at the end of one of the last ROOT_WINDOW blocks
     excess_value: TokenValue       # the excess to pay the fees
 ```
 
@@ -1812,7 +1776,7 @@ ledger: Ledger
 
   1. Ensure all inputs are spendable.
       ```python
-      ledger.sets[LEDGER_SET].assert_spendable(transfer.inputs, transfer.commitment_root)
+      ledger.sets[LEDGER_SET].assert_spendable(transfer.inputs)
       ```
 
   2. Validate transfer proof.
@@ -1868,7 +1832,7 @@ class Note:
     data: zkhash = 0        # the state the program commits in the note, 0 for a user note
 ```
 
-A note whose `program` is `0` is a user note, moved by its holder alone. A note whose `program` is the identifier of a [program](#programs) is a program note: it is created and consumed only with a proof of that program, and its `data` is set by that program.
+A note whose `program` is `0` is a user note, moved by its holder alone. A note whose `program` is the identifier of a [program](#programs) is a program note: it is created and consumed only with a proof of that program, its `data` is set by that program, and it is held by `PK0` ([Keys](#keys)).
 
 `MerkleRoot`, `NoteCommitment`, `NoteNullifier` and `NoteNonce` are `zkhash` values, elements of $`\mathbb{F}_p`$. A `NoteCommitment` hashes the fields of a note and identifies it without revealing them, and a `NoteNullifier` hashes the commitment and the nullifier key of the holder and is published when the note is spent.
 
@@ -1877,12 +1841,21 @@ A note whose `program` is `0` is a user note, moved by its holder alone. A note 
 The holder of a note keeps three secrets. Its spending secret key `spending_sk` derives its nullifier key `nf_sk`, which derives the `public_key` of the note, and its staking secret key `staking_sk` derives the staking key `stake_public_key` of the note:
 
 ```python
-nf_sk = zkhash(FiniteField(b"NF_KDF", byte_order="little", modulus= p), spending_sk)
+nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), spending_sk)
 public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
 stake_public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), staking_sk)
 ```
 
 These derivations use the compression mode of Poseidon2 ([Common Cryptographic Components](common-cryptographic-components.md)), each over a single field element.
+
+The keys of the spending secret key `0`, which everyone knows, hold every [program note](#programs):
+
+```python
+NF_SK0 = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), 0)
+PK0 = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), NF_SK0)
+```
+
+`NF_SK0` is public, so `PK0` should never be the staking key of a note `PK0` holds: anyone could lead with it, taking `NF_SK0` as nullifier key and as staking secret key.
 
 - **Spending.** A [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) proves `spending_sk`, from which it derives `nf_sk`, then the `public_key` and the nullifier of the note. Spending a note takes `spending_sk`, and no other secret.
 - **Leading.** A [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) proves the `public_key` from `nf_sk`, which ties the nullifier it shows unspent to the note, and the `stake_public_key` from `staking_sk`, which derives the lottery ticket. The nullifier key sits between the spending secret key and the public key so that this proof never takes `spending_sk`.
@@ -1894,8 +1867,8 @@ No secret key is known whose public key is `0`, so a note whose staking key is `
 A note can be uniquely identified by its fields. Any two notes with the same fields share a commitment and a nullifier, so only one of them can be spent: value can be lost this way, never created. For notes the ledger creates itself, such as rewards and service notes, the nonce can be derived from the Operation that created it and its output number: `(op_id, output_number)` if each Operation are uniquely identifiable. For this reason, every Operation that output notes have a unique payload that is used to derive the Operation identifier.
 
 ```python
-def derive_op_id(operation: Op) -> Hash:
-    op_bytes = encode(operation.payload)
+def derive_op_id(payload) -> Hash:
+    op_bytes = encode(payload)
     h = Hasher() # /!\ This is a classic hash not a zkhash /!\
     h.update(b"OPERATION_ID_V1")
     h.update(op_bytes)
@@ -1937,8 +1910,8 @@ These note commitments and nullifiers uniquely define notes in the system. Nodes
 
 The ledger holds the commitment of a note and nothing of its contents. The holder of a note learns its `value` and `nonce` in one of two ways:
 
-- Notes the ledger creates, such as rewards and service notes, carry their nonce in the Operation that creates them ([Note Commitment and Nullifier](#note-commitment-and-nullifier)), and the user notes a program pays in a step consuming a note of the program carry the nonce the [ZkProgramSpend](#zero-knowledge-program-spend-proof-zkprogramspend) derives. Their value is public, or fixed by the rule of the program from public data, and their staking key is their public key, or the key the rule of the program fixes for a payout ([Keys](#keys)), so their holder recomputes the commitment alone. The leader reward note comes from no Operation: its value is in the header of its block, and its leader chose its nonce ([Block Execution](bedrock-v1.1-block-construction.md#block-execution)).
-- A user note created by a Transfer, a channel deposit, a channel withdrawal, a user step, a payment or a program step consuming no note of the program, or paid in an amount its holder cannot recompute, is delivered off chain: the ledger carries nothing of it but the commitment. The RECOMMENDED delivery is the note ciphertext of [Note Encryption](common-cryptographic-components.md#note-encryption-construction), the encryption of `value` and `nonce` under the encryption key of the recipient with the commitment as associated data, handed over through a direct channel or published on a data availability layer the recipient reads. The staking key of a note delivered this way is the public key of its recipient, unless the recipient asked the sender for another ([Keys](#keys)). The recipient decrypts it and owns the note if the commitment it recomputes, from the plaintext and its keys, is the one in the ledger ([Wallet Technical Standard](wallet-technical-standard.md#note-discovery-and-recovery)).
+- Notes the ledger creates, such as rewards and service notes, carry their nonce in the Operation that creates them ([Note Commitment and Nullifier](#note-commitment-and-nullifier)), and the user notes a program pays in a step consuming a note of the program carry the nonce the [ZkProgramSpend](#zero-knowledge-program-spend-proof-zkprogramspend) derives. Their value is public, or fixed by the rule of the program from public data, and their staking key is their public key, the `note_stake_pk` of their declaration for a service note or a service reward note, or the key the rule of the program fixes for a payout ([Keys](#keys)), so their holder recomputes the commitment alone. The leader reward note comes from no Operation: its value is in the header of its block, and its leader chose its nonce ([Block Execution](bedrock-v1.1-block-construction.md#block-execution)). A service reward note comes from no Operation either: its value and nonce follow [Service Reward Distribution](bedrock-service-reward-distribution.md), and its keys are those of its declaration.
+- A user note created by a Transfer, a channel deposit, a channel withdrawal, an SDP withdrawal, a user step, a program deposit or a program step consuming no note of the program, or paid in an amount its holder cannot recompute, is delivered off chain: the ledger carries nothing of it but the commitment. The RECOMMENDED delivery is the note ciphertext of [Note Encryption](common-cryptographic-components.md#note-encryption-construction), the encryption of `value` and `nonce` under the encryption key of the recipient with the commitment as associated data, handed over through a direct channel or published on a data availability layer the recipient reads. A sender MUST give a note delivered this way the public key of its recipient as staking key, unless the recipient named another key to it ([Keys](#keys)): the recipient cannot recompute the commitment, nor spend the note, under a staking key it does not know. The recipient decrypts it and owns the note if the commitment it recomputes, from the plaintext and its keys, is the one in the ledger ([Wallet Technical Standard](wallet-technical-standard.md#note-discovery-and-recovery)).
 
 ### Service notes
 
@@ -1950,9 +1923,16 @@ The notes live in note sets, each with its own commitment MMR and nullifier IMT.
 
 | Note set | Index | Notes | Spent by |
 | --- | --- | --- | --- |
-| Ledger | `LEDGER_SET = 0` | the notes of transfers, rewards and withdrawals | Transfers, deposits and declarations |
+| Ledger | `LEDGER_SET = 0` | the notes of transfers, rewards and withdrawals | Transfers, channel deposits and declarations |
 | SDP | `SDP_SET = 1` | service notes | the Withdraw Operation of their declaration |
 | Channel | `2` onward, in the order the channels were created, the null channel having none | channel notes, user and program notes | the steps of the channel's inscriptions, and the withdrawals of user notes |
+
+Two parameters fix the trees of a note set and how long their roots can be proven against:
+
+```python
+NOTE_SET_DEPTH = 40  # depth of the commitment MMR and of the nullifier IMT of every note set
+ROOT_WINDOW = 1024   # number of blocks a commitment MMR root stays recent for the Operations
+```
 
 ```python
 class NoteSet:
@@ -1960,13 +1940,18 @@ class NoteSet:
     nullifiers: set[NoteNullifier]              # the set of nullifiers
     nullifier_leaves: list[NullifierLeaf]       # the leaves of the nullifier IMT, in insertion order
     current_commitment_root: MerkleRoot         # the commitment MMR root at the end of the previous block
-    recent_commitment_roots: dict[MerkleRoot, RecentRoot]  # the current root and the roots of the last 1024 blocks
+    recent_commitment_roots: dict[MerkleRoot, RecentRoot]  # the current root and the roots of the last ROOT_WINDOW blocks
     tx_commitment_buffer: list[NoteCommitment]  # the commitments added by the previous Operations
                                                 # of the Mantle Transaction, empty at its start
+    tx_extended_roots: dict[(MerkleRoot, int), MerkleRoot]  # the roots the proofs of the Mantle
+                                                # Transaction extended, by referenced root and number
+                                                # of buffered commitments covered, empty at its start
+    tx_changed: bool                            # whether the Mantle Transaction created or changed
+                                                # the set, False at its start
 
 class RecentRoot:
     peaks: list[(MerkleRoot, int)]  # the peaks of the commitment MMR at this root
-    last_block: int | None          # the height of the last block at whose end this was the root
+    last_block: BlockHeight | None  # the height of the last block at whose end this was the root
                                     # of the set, None for the current root
 
 class Groth16StoredKey:
@@ -1975,7 +1960,7 @@ class Groth16StoredKey:
 
 class Ledger:
     sets: list[NoteSet]  # indexed as in the table above
-    # the channel withdrawals waiting for their due slot: (due slot, note set, inputs, outputs)
+    # the channel and SDP withdrawals waiting for their due slot: (due slot, note set, inputs, outputs)
     pending_withdrawals: list[(Slot, int, list[NoteNullifier], list[NoteCommitment])]
     programs: dict[ProgramId, Groth16StoredKey]  # the registered programs: their key and e(alpha, beta)
 
@@ -1983,33 +1968,35 @@ def empty_note_set() -> NoteSet:
     return NoteSet(
         commitments=[],                       # an empty MMR has no peak
         nullifiers={0},                       # the nullifier of the sentinel leaf
-        nullifier_leaves=[NullifierLeaf(0, 0, 0)],  # an IMT holding only its sentinel leaf
+        nullifier_leaves=[NullifierLeaf(0, 0)],  # an IMT holding only its sentinel leaf
         current_commitment_root=mmr_root([]),  # the root of the empty MMR
         recent_commitment_roots={mmr_root([]): RecentRoot([], None)},
-        tx_commitment_buffer=[]
+        tx_commitment_buffer=[],
+        tx_extended_roots={},
+        tx_changed=False
     )
 ```
 
-At the end of a block at height `block_height`, after its transactions and its leader reward, every note set a commitment was appended to in the block records its commitment MMR root and forgets the roots that have left the window of the last 1024 blocks ([Block Execution](bedrock-v1.1-block-construction.md#block-execution)), `note_sets_appended_to` giving the note sets a block or a Mantle Transaction appended a commitment to. The work of a block thus follows the note sets it changes, and a note set no block changes costs the later blocks nothing:
+At the end of a block at height `block_height`, after its transactions and its leader reward, every note set a commitment was appended to in the block records its commitment MMR root and forgets the roots that have left the window of the last `ROOT_WINDOW` blocks ([Block Execution](bedrock-v1.1-block-construction.md#block-execution)), `note_sets_appended_to` giving the note sets a block or a Mantle Transaction appended a commitment to. The work of a block thus follows the note sets it changes, and a note set no block changes costs the later blocks nothing:
 
 ```python
 class NoteSet:
-    def record_commitment_root(self, block_height: int):
+    def record_commitment_root(self, block_height: BlockHeight):
         self.recent_commitment_roots[self.current_commitment_root].last_block = block_height - 1
         self.current_commitment_root = mmr_root(self.commitments)
         self.recent_commitment_roots[self.current_commitment_root] = RecentRoot(list(self.commitments), None)
         for root, recent in list(self.recent_commitment_roots.items()):
-            if recent.last_block is not None and recent.last_block < block_height - 1023:
+            if recent.last_block is not None and recent.last_block < block_height - ROOT_WINDOW + 1:
                 del self.recent_commitment_roots[root]
 ```
 
-A root is recent for a block at height `h` if it is the current root of the set, or if its `last_block` is at least `h - 1024`: a root is the root of the set at the end of each block from the one that recorded it until the block before the one that replaces it.
+A root is recent for a block at height `block_height` if it is the current root of the set, or if its `last_block` is at least `block_height - ROOT_WINDOW`: a root is the root of the set at the end of each block from the one that recorded it until the block before the one that replaces it.
 
 The note sets are what the [Proof of Leadership](cryptarchia-proof-of-leadership.md#eligible-sets) proves a note against.
 
 ### Commitment Merkle Mountain Range
 
-The commitments of each note set are appended, in insertion order, to the leaves of a Merkle tree of depth $`40`$ whose every leaf past the last appended one holds $`0`$. The root of that tree is the commitment MMR root of the set, and a commitment is proven in it by a Merkle path of length $`40`$. A note set therefore holds at most $`2^{40}`$ commitments and, its [IMT](#nullifier-indexed-merkle-tree) giving a leaf to the sentinel, $`2^{40} - 1`$ nullifiers, a capacity that transfers of 8 outputs at the Execution Gas target take about 220 years to fill. An Operation adding a commitment or a nullifier to a full set is invalid.
+The commitments of each note set are appended, in insertion order, to the leaves of a Merkle tree of depth `NOTE_SET_DEPTH` whose every leaf past the last appended one holds $`0`$. The root of that tree is the commitment MMR root of the set, and a commitment is proven in it by a Merkle path of length `NOTE_SET_DEPTH`. A note set therefore holds at most `2**NOTE_SET_DEPTH` commitments and, its [IMT](#nullifier-indexed-merkle-tree) giving a leaf to the sentinel, `2**NOTE_SET_DEPTH - 1` nullifiers, a capacity that transfers of 8 outputs at the Execution Gas target take about 535 years to fill. An Operation adding a commitment or a nullifier to a full set is invalid.
 
 A Merkle path, in this tree and in every Merkle tree the circuits prove membership in, lists its nodes from the leaf level up to the root, and its selectors in the same order: the selector of a level is the bit of the leaf index at that level, starting from the least significant, `1` when the node computed at that level from the leaf is the right child, so that the path node is on the left. The root of a path is computed as follows:
 
@@ -2025,7 +2012,7 @@ The ledger keeps only the peaks of the tree: the roots of its largest perfect su
 
 ```python
 def mmr_append(peaks: list[(MerkleRoot, int)], note_commitment: NoteCommitment):
-    assert sum(2**height for (_, height) in peaks) < 2**40  # the tree has 2**40 leaves
+    assert sum(2**height for (_, height) in peaks) < 2**NOTE_SET_DEPTH  # the number of leaves of the tree
     peaks.append((note_commitment, 0))
     while len(peaks) > 1 and peaks[-1][1] == peaks[-2][1]:
         (left, height), (right, _) = peaks[-2], peaks[-1]
@@ -2039,7 +2026,7 @@ def empty_root(height: int) -> MerkleRoot:
     return root
 
 def mmr_root(peaks: list[(MerkleRoot, int)]) -> MerkleRoot:
-    if len(peaks) == 1 and peaks[0][1] == 40:
+    if len(peaks) == 1 and peaks[0][1] == NOTE_SET_DEPTH:
         return peaks[0][0]  # a full tree is its single peak
     # fold the peaks from the right, each peak being the left sibling of what lies after it
     root = 0
@@ -2050,7 +2037,7 @@ def mmr_root(peaks: list[(MerkleRoot, int)]) -> MerkleRoot:
             height += 1
         root = zkhash(peak, root)
         height += 1
-    while height < 40:
+    while height < NOTE_SET_DEPTH:
         root = zkhash(root, empty_root(height))
         height += 1
     return root
@@ -2058,36 +2045,30 @@ def mmr_root(peaks: list[(MerkleRoot, int)]) -> MerkleRoot:
 
 ### Nullifier Indexed Merkle Tree
 
-The nullifiers of each note set are maintained in an indexed Merkle tree (IMT) of depth $`40`$, whose leaves are appended in insertion order. Each leaf points to the leaf holding the next greater nullifier, so the leaves form a sorted linked list. The first leaf is the sentinel `(0, 0, 0)`, and a `next_nullifier` of `0` means there is no greater nullifier.
+The nullifiers of each note set are maintained in an indexed Merkle tree (IMT) of depth `NOTE_SET_DEPTH`, whose leaves are appended in insertion order. Each leaf holds the next greater nullifier of the set, so the leaves form a sorted linked list. The first leaf is the sentinel `(0, 0)`, and a `next_nullifier` of `0` means there is no greater nullifier.
 
 ```python
 class NullifierLeaf:
     nullifier: NoteNullifier       # the nullifier this leaf holds
     next_nullifier: NoteNullifier  # the next greater nullifier of the set, 0 if none
-    next_index: int                # the index of the leaf holding next_nullifier, 0 if none
 
 def nullifier_leaf_hash(leaf: NullifierLeaf) -> zkhash:
     return zkhash(
         FiniteField(b"NULLIFIER_IMT_LEAF_V1", byte_order="little", modulus= p),
         leaf.nullifier,
-        leaf.next_nullifier,
-        FiniteField(leaf.next_index, byte_order="little", modulus= p)
+        leaf.next_nullifier
     )
 
 def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
-    assert len(leaves) < 2**40  # the IMT has 2**40 leaves, the sentinel included
-    # walk the sorted list to the leaf of the greatest nullifier lower than nullifier
-    low_index = 0
-    while leaves[low_index].next_nullifier != 0 and leaves[low_index].next_nullifier < nullifier:
-        low_index = leaves[low_index].next_index
-    low = leaves[low_index]
+    assert len(leaves) < 2**NOTE_SET_DEPTH  # the number of leaves of the IMT, the sentinel included
+    # the leaf of the greatest nullifier lower than nullifier
+    low = max((leaf for leaf in leaves if leaf.nullifier < nullifier), key=lambda leaf: leaf.nullifier)
 
-    leaves.append(NullifierLeaf(nullifier=nullifier, next_nullifier=low.next_nullifier, next_index=low.next_index))
+    leaves.append(NullifierLeaf(nullifier=nullifier, next_nullifier=low.next_nullifier))
     low.next_nullifier = nullifier
-    low.next_index = len(leaves) - 1
 ```
 
-A `nullifier` is not in the set if and only if there is a leaf `low` with `low.nullifier < nullifier` and either `nullifier < low.next_nullifier` or `low.next_nullifier == 0`. The root of the IMT is the Merkle root of depth $`40`$ over the hashes of its leaves, where every position past the last appended leaf holds the value $`0`$. An empty position is therefore distinct from the sentinel, whose position holds `nullifier_leaf_hash(NullifierLeaf(0, 0, 0))`.
+A `nullifier` is not in the set if and only if there is a leaf `low` with `low.nullifier < nullifier` and either `nullifier < low.next_nullifier` or `low.next_nullifier == 0`. The root of the IMT is the Merkle root of depth `NOTE_SET_DEPTH` over the hashes of its leaves, where every position past the last appended leaf holds the value $`0`$. An empty position is therefore distinct from the sentinel, whose position holds `nullifier_leaf_hash(NullifierLeaf(0, 0))`.
 
 For a note set, the method `commitment_root()` is `mmr_root(self.commitments)`, the root of its commitment MMR as it stands, and `nullifier_root()` is the root of its nullifier IMT, over the hashes of `self.nullifier_leaves`. The `commitment_root` field of an Operation is one of the roots the set recorded.
 
@@ -2097,35 +2078,39 @@ The following method validates that an input of notes of a note set can be consu
 
 ```python
 class NoteSet:
-    def assert_spendable(self, inputs: list[NoteNullifier], commitment_root: MerkleRoot):
+    def assert_spendable(self, inputs: list[NoteNullifier]):
         # Assert inputs are not empty
         assert len(inputs) > 0
 
         ## Check there is no duplicate
         assert len(inputs) == len(set(inputs))
 
-        # Check the root is the commitment MMR root of the set at the end of one of the last
-        # 1024 blocks, block_height being the height of the block validated
-        assert commitment_root in self.recent_commitment_roots
-        last_block = self.recent_commitment_roots[commitment_root].last_block
-        assert last_block is None or last_block >= block_height - 1024
-
         # Check that each note is unspent
         for note_nullifier in inputs:
             assert note_nullifier not in self.nullifiers
 ```
 
-The proofs spending notes of a note set are verified against the root referenced by the Operation once the commitments of the `tx_commitment_buffer` of the set are appended to it, all of them, or only those before its mini-block for a user step or a payment ([CHANNEL_INSCRIBE](#channel_inscribe)). The inputs can therefore be notes created by the previous Operations of the Mantle Transaction. The proofs of a Mantle Transaction naming the same note set, referenced root and number of buffered commitments are verified against one extended root, computed once:
+The proofs spending notes of a note set are verified against the root referenced by the Operation, which must be recent, once the commitments of the `tx_commitment_buffer` of the set are appended to it, all of them, or only those before its mini-block for a user step or a program deposit ([CHANNEL_INSCRIBE](#channel_inscribe)). The inputs can therefore be notes created by the previous Operations of the Mantle Transaction. The proofs of a Mantle Transaction naming the same note set, referenced root and number of buffered commitments are verified against one extended root, computed once and recorded in `tx_extended_roots`, where the Mantle Transaction pays it ([Validation](#validation)). A proof covering no buffered commitment is verified against the referenced root itself:
 
 ```python
 class NoteSet:
     def tx_commitment_root(self, commitment_root: MerkleRoot, covered: int | None = None) -> MerkleRoot:
-        # append the first covered commitments of tx_commitment_buffer, all of them by default,
-        # to a copy of the peaks of the MMR of root commitment_root
-        peaks = list(self.recent_commitment_roots[commitment_root].peaks)
-        for note_commitment in self.tx_commitment_buffer[:covered]:
-            mmr_append(peaks, note_commitment)
-        return mmr_root(peaks)
+        # Check the root is the commitment MMR root of the set at the end of one of the last
+        # ROOT_WINDOW blocks, block_height being the height of the block validated
+        assert commitment_root in self.recent_commitment_roots
+        last_block = self.recent_commitment_roots[commitment_root].last_block
+        assert last_block is None or last_block >= block_height - ROOT_WINDOW
+        # the first covered commitments of tx_commitment_buffer, all of them by default
+        buffered = self.tx_commitment_buffer[:covered]
+        if len(buffered) == 0:
+            return commitment_root
+        if (commitment_root, len(buffered)) not in self.tx_extended_roots:
+            # append them to a copy of the peaks of the MMR of root commitment_root
+            peaks = list(self.recent_commitment_roots[commitment_root].peaks)
+            for note_commitment in buffered:
+                mmr_append(peaks, note_commitment)
+            self.tx_extended_roots[(commitment_root, len(buffered))] = mmr_root(peaks)
+        return self.tx_extended_roots[(commitment_root, len(buffered))]
 
     def verify_transfer(self, inputs: list[NoteNullifier], outputs: list[NoteCommitment], excess_value: TokenValue,
                         commitment_root: MerkleRoot, msg: zkhash, proof: ZkTransfer,
@@ -2133,14 +2118,14 @@ class NoteSet:
         return ZkTransfer_verify(inputs, outputs, excess_value,
                                  self.tx_commitment_root(commitment_root, covered), msg, proof)
 
-    def verify_program_spend(self, inputs: list[NoteNullifier], outputs: list[NoteCommitment],
-                             program_outputs: list[bool], commitment_root: MerkleRoot,
+    def verify_program_spend(self, inputs: list[NoteNullifier], program_outputs: list[NoteCommitment],
+                             outputs: list[NoteCommitment], commitment_root: MerkleRoot,
                              program_id: ProgramId, paid_value: TokenValue,
-                             spend_notes_hash: zkhash, msg: zkhash,
+                             program_step_id: zkhash, msg: zkhash,
                              proof: ZkProgramSpend) -> bool:
-        return ZkProgramSpend_verify(inputs, outputs, program_outputs,
+        return ZkProgramSpend_verify(inputs, program_outputs, outputs,
                                      self.tx_commitment_root(commitment_root), program_id, paid_value,
-                                     spend_notes_hash, msg, proof)
+                                     program_step_id, msg, proof)
 ```
 
 See [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) and [ZkProgramSpend](#zero-knowledge-program-spend-proof-zkprogramspend) for the proofs.
@@ -2155,6 +2140,7 @@ class NoteSet:
         for note_nullifier in inputs:
             self.nullifiers.add(note_nullifier)
             insert_nullifier(self.nullifier_leaves, note_nullifier)
+        self.tx_changed |= len(inputs) > 0
 ```
 
 ### Creating Output Notes Execution
@@ -2166,6 +2152,7 @@ class NoteSet:
     def execute_adding(self, outputs: list[NoteCommitment]):
         for note_commitment in outputs:
             mmr_append(self.commitments, note_commitment)
+        self.tx_changed |= len(outputs) > 0
 ```
 
 # Appendix
@@ -2176,31 +2163,30 @@ From the [[Analysis\] Gas Cost Determination](analysis-gas-cost-determination.md
 
 | Constants | Value |
 | --- | --- |
-| EXECUTION_TRANSFER_GAS | 12 |
-| EXECUTION_CHANNEL_INSCRIBE_GAS | 21 |
-| EXECUTION_CHANNEL_CONFIG_GAS | 20 |
-| EXECUTION_CHANNEL_DEPOSIT_GAS | 6 |
-| EXECUTION_CHANNEL_WITHDRAW_GAS | 31 |
-| EXECUTION_SDP_DECLARE_GAS | 622 |
-| EXECUTION_SDP_WITHDRAW_GAS | 892 |
-| EXECUTION_SDP_ACTIVE_GAS | 6927 |
-| EXECUTION_CLAIM_POW_REWARD_GAS | 592 |
-| EXECUTION_PROGRAM_REGISTER_GAS | 6839 |
-| EXECUTION_KB_GAS | 27 |
-| EXECUTION_NOTE_SET_GAS | 3461 |
-| EXECUTION_PROOF_GAS | 1770 |
-| EXECUTION_ROOT_GAS | 879 |
-| EXECUTION_BUFFERED_GAS | 23 |
-| EXECUTION_NULLIFIER_GAS | 725 |
-| EXECUTION_COMMITMENT_GAS | 24 |
-| EXECUTION_SIGNATURE_GAS | 161 |
-| EXECUTION_USER_STEP_GAS | 195 |
-| EXECUTION_PAYMENT_GAS | 267 |
-| EXECUTION_PROGRAM_STEP_GAS | 54 |
-| EXECUTION_OPENING_GAS | 151 |
-| EXECUTION_PROGRAM_PROOF_GAS | 6320 |
+| EXECUTION_TRANSFER_GAS | 10 |
+| EXECUTION_CHANNEL_INSCRIBE_GAS | 26 |
+| EXECUTION_CHANNEL_CONFIG_GAS | 24 |
+| EXECUTION_CHANNEL_DEPOSIT_GAS | 26 |
+| EXECUTION_CHANNEL_WITHDRAW_GAS | 33 |
+| EXECUTION_SDP_DECLARE_GAS | 1693 |
+| EXECUTION_SDP_WITHDRAW_GAS | 0 |
+| EXECUTION_SDP_ACTIVE_GAS | 15117 |
+| EXECUTION_CLAIM_POW_REWARD_GAS | 1506 |
+| EXECUTION_PROGRAM_REGISTER_GAS | 15114 |
+| EXECUTION_KB_GAS | 30 |
+| EXECUTION_NOTE_SET_GAS | 8961 |
+| EXECUTION_PROOF_GAS | 4177 |
+| EXECUTION_ROOT_GAS | 2332 |
+| EXECUTION_BUFFERED_GAS | 60 |
+| EXECUTION_NULLIFIER_GAS | 1758 |
+| EXECUTION_COMMITMENT_GAS | 58 |
+| EXECUTION_SIGNATURE_GAS | 557 |
+| EXECUTION_USER_STEP_GAS | 28 |
+| EXECUTION_PROGRAM_DEPOSIT_GAS | 144 |
+| EXECUTION_PROGRAM_STEP_GAS | 13528 |
+| EXECUTION_OPENING_GAS | 470 |
 
-The first ten constants price what each Operation does beyond the components, and the others its components: `EXECUTION_KB_GAS` the bytes of a Mantle Transaction, `EXECUTION_NOTE_SET_GAS` the end of block work of a note set it changes, `EXECUTION_PROOF_GAS` a proof, `EXECUTION_ROOT_GAS` the extension of a root and `EXECUTION_BUFFERED_GAS` each commitment it covers, `EXECUTION_NULLIFIER_GAS` a nullifier, `EXECUTION_COMMITMENT_GAS` a commitment, `EXECUTION_SIGNATURE_GAS` an Ed25519 signature, `EXECUTION_USER_STEP_GAS`, `EXECUTION_PAYMENT_GAS` and `EXECUTION_PROGRAM_STEP_GAS` a user step, a payment and a program step beyond their spends, `EXECUTION_OPENING_GAS` the opening of a program note and `EXECUTION_PROGRAM_PROOF_GAS` a program proof.
+The first ten constants price what each Operation does beyond the components, and the others its components: `EXECUTION_KB_GAS` the bytes of a Mantle Transaction, `EXECUTION_NOTE_SET_GAS` the end of block work of a note set it changes, `EXECUTION_PROOF_GAS` a proof, `EXECUTION_ROOT_GAS` the extension of a root and `EXECUTION_BUFFERED_GAS` each commitment it covers, `EXECUTION_NULLIFIER_GAS` a nullifier, `EXECUTION_COMMITMENT_GAS` a commitment, `EXECUTION_SIGNATURE_GAS` an Ed25519 signature carried by the proof of an Operation, `EXECUTION_USER_STEP_GAS`, `EXECUTION_PROGRAM_DEPOSIT_GAS` and `EXECUTION_PROGRAM_STEP_GAS` a user step, a program deposit and a program step beyond their spends, the program proof of a program step included, and `EXECUTION_OPENING_GAS` the opening of a program note.
 
 A ZkTransfer or a ZkProgramSpend costs, with the notes it consumes and creates:
 
@@ -2211,14 +2197,14 @@ def spend_gas(inputs: list[NoteNullifier], outputs: list[NoteCommitment]) -> int
             + EXECUTION_COMMITMENT_GAS * len(outputs))
 ```
 
-A Mantle Transaction pays the extension of a root by buffered commitments once for each distinct note set, referenced root and number of commitments covered by its proofs ([Validation](#validation)):
+A Mantle Transaction pays the extension of a root by buffered commitments once for each distinct note set, referenced root and number of commitments covered by its proofs, as the `tx_extended_roots` of the note sets record them ([Validation](#validation)):
 
 ```python
 def root_gas(covered: int) -> int:
     return EXECUTION_ROOT_GAS + EXECUTION_BUFFERED_GAS * covered
 ```
 
-The user steps and payments of a mini-block naming one root therefore share one extension, so the price of a step does not grow with its position.
+The user steps and program deposits of a mini-block naming one root therefore share one extension, so the price of a step does not grow with its position.
 
 ## Zero Knowledge Transfer Proof (ZkTransfer)
 
@@ -2232,11 +2218,11 @@ class ZkTransferPublic:
     outputs_active: list[boolean]   # (len = 8) whether each output creates a note
     excess_value: TokenValue        # the value of the inputs left over by the outputs
     tx_commitment_root: MerkleRoot  # the referenced commitment_root extended with the tx_commitment_buffer of the set,
-                                    # or the commitments before its mini-block for a user step or a payment
+                                    # or the commitments before its mini-block for a user step or a program deposit
     msg: zkhash                     # the message the proof is bound to
 ```
 
-`ZkTransfer_verify(inputs, outputs, excess_value, tx_commitment_root, msg, proof)` verifies the proof for these public values. The nullifiers of `inputs` fill the first inputs of the circuit and the commitments of `outputs` its first outputs. These are active, and every other input and output is inactive and holds `0`, so the verifier sets the flags from the lengths of the two lists. A ZkTransfer therefore spends at most 4 notes and creates at most 8: an Operation whose `inputs` or `outputs` list is longer is invalid. An Operation spending notes of a note set, other than `SDP_WITHDRAW`, verifies the proof through the [`verify_transfer`](#input-notes-spendability-validation) method of the set, which appends the commitments created earlier in the Mantle Transaction to the referenced root, all of them, or only those before its mini-block for a user step or a payment.
+`ZkTransfer_verify(inputs, outputs, excess_value, tx_commitment_root, msg, proof)` verifies the proof for these public values. The nullifiers of `inputs` fill the first inputs of the circuit and the commitments of `outputs` its first outputs. These are active, and every other input and output is inactive and holds `0`, so the verifier sets the flags from the lengths of the two lists. A ZkTransfer therefore spends at most 4 notes and creates at most 8: an Operation whose `inputs` or `outputs` list is longer is invalid. An Operation spending notes of a note set, other than `SDP_WITHDRAW`, verifies the proof through the [`verify_transfer`](#input-notes-spendability-validation) method of the set, which appends the commitments created earlier in the Mantle Transaction to the referenced root, all of them, or only those before its mini-block for a user step or a program deposit.
 
 The circuit fixes the order of the public signals of the proof: the outputs `inputs`, `outputs` and `excess_value` first, then `inputs_active`, `outputs_active`, `tx_commitment_root` and `msg`.
 
@@ -2248,8 +2234,8 @@ class ZkTransferWitness:
     inputs_stake_pk: list[ZkPublicKey]     # the staking key of each input note
     inputs_nonce: list[zkhash]             # the nonce of each input note
     inputs_value: list[TokenValue]         # the value of each input note
-    inputs_selectors: list[list[boolean]]  # (len = 4 x 40) the Merkle path direction of each input
-    inputs_path: list[list[zkhash]]        # (len = 4 x 40) the Merkle path of each input
+    inputs_selectors: list[list[boolean]]  # (len = 4 x NOTE_SET_DEPTH) the Merkle path direction of each input
+    inputs_path: list[list[zkhash]]        # (len = 4 x NOTE_SET_DEPTH) the Merkle path of each input
     outputs_pk: list[ZkPublicKey]          # (len = 8) the public key of each output note
     outputs_stake_pk: list[ZkPublicKey]    # the staking key of each output note
     outputs_nonce: list[zkhash]            # the nonce of each output note
@@ -2261,7 +2247,7 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
 - Each nullifier key is derived from the corresponding spending secret key, and each public key from the nullifier key ([Keys](#keys)).
   ```python
   assert all(
-      inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF", byte_order="little", modulus= p), inputs_spending_sk[i])
+      inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), inputs_spending_sk[i])
       and inputs_pk[i] == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), inputs_nf_sk[i])
       for i in range(len(inputs_spending_sk))
   )
@@ -2282,6 +2268,16 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
       inputs[i] == zkhash(FiniteField(b"NOTE_NF_V1", byte_order="little", modulus= p), inputs_commitment[i], inputs_nf_sk[i])
       if inputs_active[i] else inputs_value[i] == 0
       for i in range(len(inputs_spending_sk))
+  )
+  ```
+  
+- The nullifiers of the active inputs are pairwise distinct, so a note is consumed at most once and counted once in the balance.
+  ```python
+  assert all(
+      inputs[i] != inputs[j]
+      for i in range(len(inputs_spending_sk))
+      for j in range(i + 1, len(inputs_spending_sk))
+      if inputs_active[i] and inputs_active[j]
   )
   ```
   
@@ -2339,37 +2335,36 @@ The material used for the benchmarks is the following:
 
 ## Zero Knowledge Program Spend Proof (ZkProgramSpend)
 
-The ZkTransfer adapted to the notes of one program. It is proven by the sequencer publishing the [program step](#programs), which knows the spending secret key of the holder of the program notes it consumes. A proof attesting that for the following public values:
+The ZkTransfer adapted to the notes of one program. It is proven by the sequencer publishing the [program step](#programs). Every note of the program is held by `PK0`, whose nullifier key `NF_SK0` everyone knows ([Keys](#keys)), so any sequencer can prove it and the program proof alone authorizes the step. A proof attesting that for the following public values:
 
 ```python
 class ZkProgramSpendPublic:
     inputs: list[NoteNullifier]        # (len = 4) nullifiers of notes of the program
     inputs_active: list[boolean]       # (len = 4) whether each input consumes a note
-    outputs: list[NoteCommitment]      # (len = 8) notes of the program, or user notes it pays
+    outputs: list[NoteCommitment]      # (len = 8) notes of the program, then user notes it pays
     outputs_active: list[boolean]      # (len = 8) whether each output creates a note
     outputs_of_program: list[boolean]  # (len = 8) whether each output is a note of the program
     tx_commitment_root: MerkleRoot     # the referenced commitment_root extended with the tx_commitment_buffer of the set
     program_id: ProgramId              # the program whose notes the step spends
-    paid_value: TokenValue             # the total value the payments of the step pay to the program
-    spend_notes_hash: zkhash           # the hash of the input and output notes, read by the program proof
+    paid_value: TokenValue             # the total value the program deposits of the step pay to the program
+    program_step_id: zkhash            # the hash of the input and output notes, read by the program proof
     msg: zkhash                        # the message the proof is bound to
 ```
 
-`ZkProgramSpend_verify(inputs, outputs, program_outputs, tx_commitment_root, program_id, paid_value, spend_notes_hash, msg, proof)` verifies the proof for these public values, through the [`verify_program_spend`](#input-notes-spendability-validation) method of the note set. The flags `inputs_active` and `outputs_active` are set from `inputs` and `outputs` as in the ZkTransfer, and `outputs_of_program` is `program_outputs` padded with `False`. A program spend therefore consumes at most 4 notes and creates at most 8: a program step whose `inputs` or `outputs` list is longer is invalid.
+`ZkProgramSpend_verify(inputs, program_outputs, outputs, tx_commitment_root, program_id, paid_value, program_step_id, msg, proof)` verifies the proof for these public values, through the [`verify_program_spend`](#input-notes-spendability-validation) method of the note set. The public `outputs` are the `program_outputs` of the step followed by its `outputs`. The flags `inputs_active` and `outputs_active` are set from the lengths of the lists as in the ZkTransfer, and `outputs_of_program` from the length of `program_outputs`: it holds `1` for each of them and `0` after. A program spend therefore consumes at most 4 notes and creates at most 8: a program step with more than 4 `inputs`, or more than 8 `program_outputs` and `outputs` together, is invalid.
 
-The circuit fixes the order of the public signals of the proof: the outputs `inputs`, `outputs` and `spend_notes_hash` first, then `inputs_active`, `outputs_active`, `outputs_of_program`, `tx_commitment_root`, `program_id`, `paid_value` and `msg`.
+The circuit fixes the order of the public signals of the proof: the outputs `inputs`, `outputs` and `program_step_id` first, then `inputs_active`, `outputs_active`, `outputs_of_program`, `tx_commitment_root`, `program_id`, `paid_value` and `msg`.
 
 The prover knows a witness:
 
 ```python
 class ZkProgramSpendWitness:
-    inputs_spending_sk: list[ZkSecretKey]  # (len = 4) the spending secret key of each input
-    inputs_stake_pk: list[ZkPublicKey]     # the staking key of each input note
+    inputs_stake_pk: list[ZkPublicKey]     # (len = 4) the staking key of each input note
     inputs_nonce: list[zkhash]             # the nonce of each input note
     inputs_value: list[TokenValue]         # the value of each input note
     inputs_data: list[zkhash]              # the data of each input note
-    inputs_selectors: list[list[boolean]]  # (len = 4 x 40) the Merkle path direction of each input
-    inputs_path: list[list[zkhash]]        # (len = 4 x 40) the Merkle path of each input
+    inputs_selectors: list[list[boolean]]  # (len = 4 x NOTE_SET_DEPTH) the Merkle path direction of each input
+    inputs_path: list[list[zkhash]]        # (len = 4 x NOTE_SET_DEPTH) the Merkle path of each input
     outputs_pk: list[ZkPublicKey]          # (len = 8) the public key of each output note
     outputs_stake_pk: list[ZkPublicKey]    # the staking key of each output note
     outputs_nonce: list[zkhash]            # the nonce of each output note
@@ -2378,27 +2373,39 @@ class ZkProgramSpendWitness:
     outputs_data: list[zkhash]             # the data of each output note
 ```
 
-Such that the following constraints hold:
+Such that the following constraints hold, where `inputs_commitment` are the commitments the circuit derives for the inputs:
 
-- Each nullifier key is derived from the corresponding spending secret key, and each public key from the nullifier key, as in the ZkTransfer.
-
-- Each input flag is boolean, and each input commitment is derived with `program` set to `program_id`, so the inputs are notes of the program.
+- Each input flag is boolean, the active inputs come first, and each input commitment is derived with the public key `PK0` and `program` set to `program_id`, so the inputs are notes of the program. The circuit takes no spending secret key: `PK0` and `NF_SK0` are constants.
   ```python
   assert all(
       inputs_active[i] * (1 - inputs_active[i]) == 0
-      and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], inputs_pk[i], inputs_stake_pk[i], program_id, inputs_data[i])
-      for i in range(len(inputs_spending_sk))
+      and (i == 0 or inputs_active[i] * (1 - inputs_active[i - 1]) == 0)
+      and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], PK0, inputs_stake_pk[i], program_id, inputs_data[i])
+      for i in range(len(inputs_value))
   )
   ```
 
-- Each active input nullifier is derived from the nullifier key and the input commitment, each selector is a bit, each active input commitment is in `tx_commitment_root`, its path computed by [`path_root`](#commitment-merkle-mountain-range), and each inactive input has value 0, as in the ZkTransfer.
+- Each active input nullifier is derived from `NF_SK0` and the input commitment, each selector is a bit, each active input commitment is in `tx_commitment_root`, its path computed by [`path_root`](#commitment-merkle-mountain-range), and each inactive input has value 0, and the nullifiers of the active inputs are pairwise distinct, as in the ZkTransfer.
+  ```python
+  assert all(
+      inputs[i] == zkhash(FiniteField(b"NOTE_NF_V1", byte_order="little", modulus= p), inputs_commitment[i], NF_SK0)
+      if inputs_active[i] else inputs_value[i] == 0
+      for i in range(len(inputs_value))
+  )
+  assert all(
+      inputs[i] != inputs[j]
+      for i in range(len(inputs_value))
+      for j in range(i + 1, len(inputs_value))
+      if inputs_active[i] and inputs_active[j]
+  )
+  ```
 
-- Each output flag is boolean, each active output is a note of the program if `outputs_of_program` says so and a user note otherwise, whose commitment is derived from its fields, and each inactive output has value 0 and is not a note of the program.
+- Each output flag is boolean, each active output is a note of the program held by `PK0` if `outputs_of_program` says so and a user note otherwise, whose commitment is derived from its fields, and each inactive output has value 0 and is not a note of the program.
   ```python
   assert all(
       outputs_active[i] * (1 - outputs_active[i]) == 0
       and outputs_of_program[i] * (1 - outputs_of_program[i]) == 0
-      and ((outputs_program[i] == program_id if outputs_of_program[i]
+      and ((outputs_program[i] == program_id and outputs_pk[i] == PK0 if outputs_of_program[i]
             else outputs_program[i] == 0 and outputs_data[i] == 0)
            and outputs[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), outputs_value[i], outputs_nonce[i], outputs_pk[i], outputs_stake_pk[i], outputs_program[i], outputs_data[i])
            if outputs_active[i]
@@ -2406,40 +2413,42 @@ Such that the following constraints hold:
       for i in range(len(outputs_pk))
   )
   ```
-  The flags `outputs_of_program` tell the ledger which outputs are notes of the program, whose openings the step must publish.
+  The flags `outputs_of_program` mark the `program_outputs` of the step, whose openings the step must publish.
 
-- If the step consumes a note of the program, the nonce of each active output is derived from the nullifier of the first input and the index of the output, as the nonce of a note the ledger creates is derived from its `op_id` and its output number. The flags set the inputs of a step first, so `inputs_active[0]` holds exactly when the step consumes a note.
+- If the step consumes a note of the program, the nonce of each active output is derived from the nullifier of the first input and the index of the output, as the nonce of a note the ledger creates is derived from its `op_id` and its output number. `k` counts the `program_outputs` of the step first, so entry `j` of its `outputs` has `k = len(program_outputs) + j`. The active inputs come first, which the circuit enforces, so `inputs_active[0]` holds exactly when the step consumes a note.
   ```python
   assert not inputs_active[0] or all(
       outputs_nonce[k] == zkhash(FiniteField(b"NOTE_NONCE_V1", byte_order="little", modulus= p), inputs[0], FiniteField(k, byte_order="little", modulus= p), outputs_value[k], outputs_pk[k])
       for k in range(len(outputs_pk)) if outputs_active[k]
   )
   ```
-  A nullifier is consumed once in its note set, so such a step re-creates neither a note that it consumes nor the output of another such step: a sequencer cannot burn a note by re-creating it, and, when the program fixes the staking key of a payout, cannot withhold it from a holder who knows its value, since the holder recomputes the nonce from the inscription, the value and the public key of the note. A commitment created ahead of time with a chosen nonce costs its creator the value. The `op_id` cannot serve here, since it covers the output commitments and thus their nonces. A step consuming no note of the program picks the nonces of its outputs, and a program whose rule admits such a step should constrain them through `spend_notes_hash`. A derived nonce is a public function of the value and the public key of the note, so anyone can test a known public key against the commitment of a payout, and a payee should use a one-time public key.
+  A nullifier is consumed once in its note set, so such a step re-creates neither a note that it consumes nor the output of another such step: a sequencer cannot burn a note by re-creating it, and, when the program fixes the staking key of a payout, cannot withhold it from a holder who knows its value, since the holder recomputes the nonce from the inscription, the value and the public key of the note. A commitment created ahead of time with a chosen nonce costs its creator the value. The `op_id` cannot serve here, since it covers the output commitments and thus their nonces. A step consuming no note of the program picks the nonces of its outputs, and a program whose rule admits such a step should constrain them through `program_step_id`. Its outputs are paid from `paid_value` alone, so an output repeating the commitment of an existing note costs the program deposits of the step its value and takes nothing from the existing note. A derived nonce is a public function of the value and the public key of the note, so anyone can test a known public key against the commitment of a payout, and a payee should use a one-time public key.
 
-- `spend_notes_hash` commits to the flag and the note of every input and output, nonce and staking key included, which the program proof opens to check its rule, such as the staking key of the notes the step creates. Their fields are hashed one after the other, input by input, then output by output, each multiplied by the flag of its input or output. The fields of an inactive input or output therefore read as `0`, so a spend has a single `spend_notes_hash`, and a program that does not check a flag cannot be fed a note through an inactive input or output.
+- `program_step_id` commits to the flag and the note of every input and output, nonce and staking key included, which the program proof opens to check its rule, such as the staking key of the notes the step creates. Their fields are hashed one after the other, input by input, then output by output, each multiplied by the flag of its input or output. The fields of an inactive input or output therefore read as `0`, so a spend has a single `program_step_id`, and a program that does not check a flag cannot be fed a note through an inactive input or output.
   ```python
-  assert spend_notes_hash == zkhash(
-      FiniteField(b"PROGRAM_SPEND_NOTES_V1", byte_order="little", modulus= p),
-      *[field for i in range(len(inputs_spending_sk))
-            for field in (inputs_active[i], inputs_value[i], inputs_active[i] * inputs_nonce[i], inputs_active[i] * inputs_pk[i], inputs_active[i] * inputs_stake_pk[i], inputs_active[i] * inputs_data[i])],
+  assert program_step_id == zkhash(
+      FiniteField(b"PROGRAM_STEP_ID_V1", byte_order="little", modulus= p),
+      *[field for i in range(len(inputs_value))
+            for field in (inputs_active[i], inputs_value[i], inputs_active[i] * inputs_nonce[i], inputs_active[i] * PK0, inputs_active[i] * inputs_stake_pk[i], inputs_active[i] * inputs_data[i])],
       *[field for i in range(len(outputs_pk))
             for field in (outputs_active[i], outputs_value[i], outputs_active[i] * outputs_nonce[i], outputs_active[i] * outputs_pk[i], outputs_active[i] * outputs_stake_pk[i], outputs_active[i] * outputs_program[i], outputs_active[i] * outputs_data[i])]
   )
   ```
 
-- The outputs are well-formed, and the inputs and the paid value balance the outputs exactly.
+- The outputs are well-formed, the paid value is below $`2^{64}`$, and the inputs and the paid value balance the outputs exactly. The sum of the input values is below $`2^{74}`$, as the ZkTransfer bounds its sums, so neither side of the balance wraps around $`p`$.
   ```python
   assert all(
-      outputs_value[i] < 2^64
+      outputs_value[i] < 2**64
       for i in range(len(outputs_value))
   )
+  assert paid_value < 2**64
+  assert sum(inputs_value) < 2**74
   assert sum(inputs_value) + paid_value == sum(outputs_value)
   ```
 
 - The proof is bound to `msg`, the `op_id` of the Channel Inscribe Operation reduced modulo $`p`$.
 
-The circuit takes at most 4 inputs and 8 outputs, the unused ones being inactive as in the ZkTransfer. It is the ZkTransfer circuit with the program checks, the flags of the outputs of the program, the derivation of the nonces, the hash of the notes and `paid_value` added.
+The circuit takes at most 4 inputs and 8 outputs, the unused ones being inactive as in the ZkTransfer. It is the ZkTransfer circuit with the keys of its inputs and of the notes of the program fixed to `PK0` and `NF_SK0`, the program checks, the flags of the outputs of the program, the order of the input flags, the derivation of the nonces, the hash of the notes and `paid_value` with its range check added.
 
 ### Benchmark
 
@@ -2500,20 +2509,20 @@ To see what the payloads represent, refer to [Mantle Transaction Encoding](mantl
 | `TRANSFER`                | 0x0201000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000020300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000600000000000000 | 0xb39493d223a2fefae67c6aac3c8f9338e3272137d4ae4ce714607bcbc9d011a4 |
 | `PROGRAM_REGISTER`        | 0x0100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b188 | 0x87e8c6cec157aab8a5f80f9058851063f8f4586992bcb54a256769694cbb0dd1 |
 | `CHANNEL_CONFIG`          | 0x0707070707070707070707070707070707070707070707070707070707070707000000000000000000000000000000000000000000000000000000000000000002001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f6180a0000000b0000000200 | 0xc9f038b929299dd9ef28856916375021b04ce20e284bbfdc4355edab718846c2 |
-| `CHANNEL_INSCRIBE`        | 0x0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c0100020000012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e01340000000000000000000000000000000000000000000000000000000000000001013500000000000000000000000000000000000000000000000000000000000000013600000000000000000000000000000000000000000000000000000000000000370000000000000000000000000000000000000000000000000000000000000038000000000000003900000000000000000000000000000000000000000000000000000000000000130000007061796d656e742d696e736372697074696f6e013a00000000000000000000000000000000000000000000000000000000000000013b00000000000000000000000000000000000000000000000000000000000000013c000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000001800000070726f6772616d2d737465702d696e736372697074696f6e | 0xb8f9719ad3893f7909960208f665a76b29424de7180bdf524741367b2c56bc47 |
-| `CHANNEL_DEPOSIT`         | 0x101010101010101010101010101010101010101010101010101010101010101001110000000000000000000000000000000000000000000000000000000000000026000000000000000000000000000000000000000000000000000000000000000127000000000000000000000000000000000000000000000000000000000000002800000000000000100000006465706f7369742d6d65746164617461 | 0x83eeb0ac0b7e03bb6c93c0c7596512413707b9536b2b3d56a86656f8f527d6f6 |
-| `CHANNEL_WITHDRAW`        | 0x12121212121212121212121212121212121212121212121212121212121212120113000000000000000000000000000000000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000012a00000000000000000000000000000000000000000000000000000000000000 | 0x8d6ae69200aab259bca71e5829d43f0a289ba612383d29ddcd7d217f1ede0996 |
+| `CHANNEL_INSCRIBE`        | 0x0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c0100030000012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e013400000000000000000000000000000000000000000000000000000000000000013500000000000000000000000000000000000000000000000000000000000000013600000000000000000000000000000000000000000000000000000000000000370000000000000000000000000000000000000000000000000000000000000038000000000000003900000000000000000000000000000000000000000000000000000000000000130000006465706f7369742d696e736372697074696f6e023400000000000000000000000000000000000000000000000000000000000000013a00000000000000000000000000000000000000000000000000000000000000013b00000000000000000000000000000000000000000000000000000000000000003c000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000001800000070726f6772616d2d737465702d696e736372697074696f6e | 0x1f5700526b623c843e77095c4dfc855810a36d7f68f9caa147006db47a427654 |
+| `CHANNEL_DEPOSIT`         | 0x1010101010101010101010101010101010101010101010101010101010101010011100000000000000000000000000000000000000000000000000000000000000012700000000000000000000000000000000000000000000000000000000000000260000000000000000000000000000000000000000000000000000000000000028000000000000001b0000006368616e6e656c2d6465706f7369742d696e736372697074696f6e | 0x27586493a0af5c413ec02bbb1cf310f70c74370df5b81c1d729f5e355a1e2937 |
+| `CHANNEL_WITHDRAW`        | 0x1212121212121212121212121212121212121212121212121212121212121212011300000000000000000000000000000000000000000000000000000000000000012a000000000000000000000000000000000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000 | 0x18e88fc3142c430bce8210829302c77689735fd470668a303d26568d17939d09 |
 | `SDP_DECLARE`             | 0x00010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000003e00000000000000000000000000000000000000000000000000000000000000011a000000000000000000000000000000000000000000000000000000000000002c000000000000000000000000000000000000000000000000000000000000002d00000000000000 | 0x3bde3b9b04ed242ca887f6f8139e317acf9fe0d8a6237f92e048bc0447bc9b64 |
-| `SDP_WITHDRAW`            | 0x1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1d000000000000001c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000 | 0xf385d531e2efc2cfca261d1b12643937a3ba2d19a6f7be9b617d59e2d3264f8a |
+| `SDP_WITHDRAW`            | 0x1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000 | 0x22cfc077d947c544eada3e018542be63f726bda60c96f64477518eee62d88009 |
 | `SDP_ACTIVE`              | 0x1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1f00000000000000010a0000008a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020303030303030303030303030303030303030303030303030303030303030303 | 0xc4a2a639034016f52728f34041cf95fc2c7adb8f54cf94b4361b2d0cb72ebb70 |
-| `CLAIM_POW_REWARD`        | 0x3000000000000000000000000000000000000000000000000000000000000000313131313131313131313131313131313131313131313131313131313131313132000000000000000000000000000000000000000000000000000000000000003300000000000000000000000000000000000000000000000000000000000000 | 0xbc5ccb3bf2ceae92f0479fb84cd1e8049d4e7cb33cc72d16a3d5e30780a34c2b |
+| `CLAIM_POW_REWARD`        | 0x313131313131313131313131313131313131313131313131313131313131313132000000000000000000000000000000000000000000000000000000000000003300000000000000000000000000000000000000000000000000000000000000 | 0x271876ff684b7087005dba3153c44e8dcefd09257aa7e0d491399e2a483c975a |
 
 ### Mantle Transaction Hash
 
 | Transaction | Payload | Transaction Hash                                                   |
 | - | - | - |
 | Empty transaction | 0x00 | 0x2eba3f667b80a508f3d44d149a1c27a90ea365a51e4fc8209289088142b364e5 |
-| Transaction with one of each operation | 0x0a000201000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000020300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000600000000000000010100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b188100707070707070707070707070707070707070707070707070707070707070707000000000000000000000000000000000000000000000000000000000000000002001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f6180a0000000b0000000200110e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c0100020000012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e01340000000000000000000000000000000000000000000000000000000000000001013500000000000000000000000000000000000000000000000000000000000000013600000000000000000000000000000000000000000000000000000000000000370000000000000000000000000000000000000000000000000000000000000038000000000000003900000000000000000000000000000000000000000000000000000000000000130000007061796d656e742d696e736372697074696f6e013a00000000000000000000000000000000000000000000000000000000000000013b00000000000000000000000000000000000000000000000000000000000000013c000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000001800000070726f6772616d2d737465702d696e736372697074696f6e12101010101010101010101010101010101010101010101010101010101010101001110000000000000000000000000000000000000000000000000000000000000026000000000000000000000000000000000000000000000000000000000000000127000000000000000000000000000000000000000000000000000000000000002800000000000000100000006465706f7369742d6d657461646174611312121212121212121212121212121212121212121212121212121212121212120113000000000000000000000000000000000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000012a000000000000000000000000000000000000000000000000000000000000002000010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000003e00000000000000000000000000000000000000000000000000000000000000011a000000000000000000000000000000000000000000000000000000000000002c000000000000000000000000000000000000000000000000000000000000002d00000000000000211b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1d000000000000001c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000221e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1f00000000000000010a0000008a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020303030303030303030303030303030303030303030303030303030303030303303000000000000000000000000000000000000000000000000000000000000000313131313131313131313131313131313131313131313131313131313131313132000000000000000000000000000000000000000000000000000000000000003300000000000000000000000000000000000000000000000000000000000000 | 0x08f2d0e9a31c9f214d4038c909aa7ea896852b7c337e446f1fd811f5df147103 |
+| Transaction with one of each operation | 0x0a000201000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000020300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000600000000000000010100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b188100707070707070707070707070707070707070707070707070707070707070707000000000000000000000000000000000000000000000000000000000000000002001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f6180a0000000b0000000200110e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c0100030000012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e013400000000000000000000000000000000000000000000000000000000000000013500000000000000000000000000000000000000000000000000000000000000013600000000000000000000000000000000000000000000000000000000000000370000000000000000000000000000000000000000000000000000000000000038000000000000003900000000000000000000000000000000000000000000000000000000000000130000006465706f7369742d696e736372697074696f6e023400000000000000000000000000000000000000000000000000000000000000013a00000000000000000000000000000000000000000000000000000000000000013b00000000000000000000000000000000000000000000000000000000000000003c000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000001800000070726f6772616d2d737465702d696e736372697074696f6e121010101010101010101010101010101010101010101010101010101010101010011100000000000000000000000000000000000000000000000000000000000000012700000000000000000000000000000000000000000000000000000000000000260000000000000000000000000000000000000000000000000000000000000028000000000000001b0000006368616e6e656c2d6465706f7369742d696e736372697074696f6e131212121212121212121212121212121212121212121212121212121212121212011300000000000000000000000000000000000000000000000000000000000000012a0000000000000000000000000000000000000000000000000000000000000029000000000000000000000000000000000000000000000000000000000000002000010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000003e00000000000000000000000000000000000000000000000000000000000000011a000000000000000000000000000000000000000000000000000000000000002c000000000000000000000000000000000000000000000000000000000000002d00000000000000211b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000221e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1f00000000000000010a0000008a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c02020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202030303030303030303030303030303030303030303030303030303030303030330313131313131313131313131313131313131313131313131313131313131313132000000000000000000000000000000000000000000000000000000000000003300000000000000000000000000000000000000000000000000000000000000 | 0xc0b13bf58cfec98c7396e1a03899771cf4fdada063cb6d3c1fe02c5142edc41e |
 
 ### Declaration Id
 
