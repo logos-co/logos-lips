@@ -35,7 +35,7 @@
 | 1.2.3 | Update the test vectors to reflect the parent added in the `CHANNEL_CONFIG` payload | 2026-08-27 |
 | 1.2.4 | Reordered the `ProofOfLeadership` fields to the wire order defined by the [Canonical Encoding](bedrock-v1.1-block-construction.md#canonical-encoding), and noted that the [Block ID](#block-id) preimage absorbs the same fields in a different order by design. The `Header` layout and the `block_id` preimage are otherwise unchanged. | 2026-08-28 |
 | 1.2.5 | Required the slot of a referenced [uncle](#uncle-references) to exceed the slot of its parent. | 2026-10-06 |
-| 1.3.0 | Counted finality in slots: [Commit](#commit) makes a block immutable once it lies the finality window `K` behind the tip and the finality floor `φ` of occupied slots follows it. `K` replaces `s` and `⌊k/f⌋`. | 2026-11-17 |
+| 1.3.0 | Counted finality in slots: [Commit](#commit) makes a block immutable once it lies the finality window `K` behind the tip and the finality floor `φ` of occupied slots follows it. `K` replaces `s` and `⌊k/f⌋`. | 2026-11-30 |
 
 # Introduction
 
@@ -101,7 +101,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
 | $`k`$ | security parameter | A number of blocks from which other constants are derived, each at its definition. | 2160 blocks |
 | $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. It also sets the [Epoch Schedule](#epoch-schedule). It must exceed $`W\cdot f^{-1}`$ and $`T_\text{offline}`$ ([Constants](cryptarchia-v1-bootstr-sync.md#constants)), and must be at least $`2s_{gen}`$ ([Definitions](fork-choice.md#definitions)). Their definitions state what breaks otherwise. It must also keep the chance that a coalition displaces an immutable block at most $`\varepsilon`$ per block while at most two of three disturbances hold together. The coalition holds a share $`\alpha_\text{max}`$ of the total active stake. The share is counted while all of the honest stake is online. Without a disturbance, every honest block is delivered up to $`\Delta`$ late, all of the honest stake is online, and the inferred total stake $`D`$ ([Epoch State](#epoch-state)) equals the total active stake. In the first disturbance, every honest block is delivered up to $`T_M`$ late, the message traversal time of the [Blend Protocol](blend-protocol.md). In the second, a tenth of the honest stake is offline. In the third, $`D`$ leaves out the coalition's stake and equals only the honest stake that is online. Active stake beyond $`D`$ makes slots occupied faster than $`f`$ and lowers the delay that $`K`$ holds. The targets are $`\alpha_\text{max} = 3/10`$, $`\Delta = 10`$ slots and the $`\varepsilon`$ of [Finality Floor](#finality-floor). Every pair of disturbances takes the [epoch nonce](#epoch-nonce) as unbiased. A coalition can bias it by withholding or forking its own blocks before the Lottery Constants Finalization phase of the [Epoch Schedule](#epoch-schedule) starts. A biased nonce lowers the share that $`K`$ holds. A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of these targets requires the three pairs to be checked again and $`\phi`$ to be derived again. (see [What the finality window holds](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-532-cryptarchia-count-finality-in-slots.md#what-the-finality-window-holds) for the analysis behind the value) | $`\lfloor \frac{k}{f}\rfloor`$ = 64,800 slots (18 hours) |
-| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). A floor above what the chain holds in $`K`$ slots delays finality. | 1,291 occupied slots |
+| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). A floor above what the chain holds in $`K`$ slots delays finality. | 1,238 occupied slots |
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the block body (not including the header) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
@@ -549,7 +549,7 @@ def finality_floor() -> int:
     return n
 ```
 
-With $`K = 64800`$, $`f = 1/30`$ and $`T_M = 15`$, `finality_floor()` returns $`1291`$.
+With $`K = 64800`$, $`f = 1/30`$ and $`T_M = 17`$, `finality_floor()` returns $`1238`$.
 
 ### Fork Pruning
 
