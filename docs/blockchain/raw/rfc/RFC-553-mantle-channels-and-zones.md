@@ -32,7 +32,7 @@ Read [Mantle Zones](../bedrock-mantle-zones.md) first, from `# Overview` to the 
 
 ## Channels and zones in one map
 
-Channels and zones live in one map, `channels_and_zones: dict[L2Id, L2State]`, and one id space, and `L2State` holds the sequencing fields they share next to its `kind`, an `L2Kind`, `CHANNEL` or `ZONE`, fixed at creation, the index of its `note_set`, and `zone`, a `ZoneState` for a zone and `None` for a channel. The round-robin and the parent and signer checks of an inscription are the same for both kinds, and every channel and zone has a note set, so the Operations of both kinds read it the same way.
+Channels and zones live in one map, `channels_and_zones: dict[L2Id, L2State]`, and one id space, and `L2State` holds the sequencing fields they share next to its `kind`, an `L2Kind`, `CHANNEL` or `ZONE`, fixed at creation, the index of its `note_set`, and `zone_state`, a `ZoneState` for a zone and `None` for a channel. The round-robin and the parent and signer checks of an inscription are the same for both kinds, and every channel and zone has a note set, so the Operations of both kinds read it the same way.
 
 Each kind has its own Operations: `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` for channels, and `ZONE_CREATE`, `ZONE_INSCRIBE`, `ZONE_DEPOSIT` and `ZONE_PROVE`, at opcodes `0x40` to `0x43`, for zones. Each Operation asserts the kind it expects, so each payload has one meaning and each validation serves one kind. The range `0x44` to `0x4F` is reserved for later zone Operations.
 
@@ -159,7 +159,7 @@ A node that follows this PR and one that follows its base disagree on every note
 
 Version 1.0.0, a new document, published as `bedrock-mantle-zones.md`. It specifies zones and their four Operations, each with the sections Payload, Proof, Execution Gas, Validation and Execution. Its Overview, between the Introduction and the Operations as in Mantle and Mantle Channels, describes zones and states what the ledger checks, why the sequencers can only delay, what it recommends to a zone that wants any prover to prove it, and what it does not guarantee. The state of a zone, its configuration with its config root, and the verification key of its STF have a section of their own, before the Operations.
 
-The state of a zone is the `zone` field of its `L2State`, whose `kind` is `ZONE`, and its key a `Groth16VerificationKey`, the points of a Groth16 verification key with `ic` of 9 points and `alpha_beta`, their pairing $`e(\alpha, \beta)`$, computed when the key is stored. Its configuration is a `ZoneConfig`, whose config root is a BLAKE2b-256 hash under the DST `ZONE_CONFIG_V1`, reduced modulo $`p`$:
+The state of a zone is the `zone_state` field of its `L2State`, whose `kind` is `ZONE`, and its key a `Groth16VerificationKey`, the points of a Groth16 verification key with `ic` of 9 points and `alpha_beta`, their pairing $`e(\alpha, \beta)`$, computed when the key is stored. Its configuration is a `ZoneConfig`, whose config root is a BLAKE2b-256 hash under the DST `ZONE_CONFIG_V1`, reduced modulo $`p`$:
 
 ```python
 class ZoneState:
@@ -213,7 +213,7 @@ Version 2.1.0.
 
 Version 1.1.0.
 
-- `ChannelState` becomes `L2State`, `ChannelKind` `L2Kind`, `ChannelId` `L2Id`, the map `channels` `channels_and_zones`, and `default_channel` `default_l2_state`. Channels and zones share the map `channels_and_zones: dict[L2Id, L2State]`. `L2State` holds `kind: L2Kind`, `CHANNEL` or `ZONE`, and `zone: ZoneState | None` next to its `note_set`. `default_l2_state` takes the kind, the note set and the zone state. Each channel payload names its channel in its `channel` field, an `L2Id`.
+- `ChannelState` becomes `L2State`, `ChannelKind` `L2Kind`, `ChannelId` `L2Id`, the map `channels` `channels_and_zones`, and `default_channel` `default_l2_state`. Channels and zones share the map `channels_and_zones: dict[L2Id, L2State]`. `L2State` holds `kind: L2Kind`, `CHANNEL` or `ZONE`, and `zone_state: ZoneState | None` next to its `note_set`. `default_l2_state` takes the kind, the note set and the zone state. Each channel payload names its channel in its `channel` field, an `L2Id`.
 - A channel is created only by its first `CHANNEL_CONFIG`, whose `parent` is `ZERO`. `CHANNEL_INSCRIBE` creates no channel. `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` assert `chan.kind == CHANNEL`.
 - The null channel is a channel that exists before Genesis, with the null key, the note set of index `2` and the fields `default_l2_state` gives at slot `0`. Its `L2Id` is `NULL_CHANNEL`, which every channel and zone Operation rejects.
 - `UserStep` becomes `Step`, bound to `step_id`, a BLAKE2b-256 hash under the DST `STEP_V1`.

@@ -57,7 +57,7 @@ Funds leave a zone only through its [steps](#zone_prove): a user exits when a st
 
 ## Zone State
 
-Validators keep the state of a zone, of kind `ZONE`, in the `zone` field of its [`L2State`](bedrock-mantle-channels.md#channel-operations), next to the sequencing fields and the note set that channels and zones share:
+Validators keep the state of a zone, of kind `ZONE`, in the `zone_state` field of its [`L2State`](bedrock-mantle-channels.md#channel-operations), next to the sequencing fields and the note set that channels and zones share:
 
 ```python
 class ZoneState:
@@ -201,19 +201,19 @@ config = create.config
 key = config.verification_key
 key.alpha_beta = pairing(key.alpha, key.beta)
 ledger.sets.append(empty_note_set())
-l2 = default_l2_state(block_slot,
-                      config.keys,
-                      ZONE,
-                      len(ledger.sets) - 1,
-                      ZoneState(key = key,
-                                state_root = create.state_root,
-                                config_root = zone_config_root(config),
-                                deposits = {},
-                                unproven = []))
-l2.tip_hash = create.parent
-l2.posting_timeframe = config.posting_timeframe
-l2.posting_timeout = config.posting_timeout
-channels_and_zones[create.zone] = l2
+zone = default_l2_state(block_slot,
+                        config.keys,
+                        ZONE,
+                        len(ledger.sets) - 1,
+                        ZoneState(key = key,
+                                  state_root = create.state_root,
+                                  config_root = zone_config_root(config),
+                                  deposits = {},
+                                  unproven = []))
+zone.tip_hash = create.parent
+zone.posting_timeframe = config.posting_timeframe
+zone.posting_timeout = config.posting_timeout
+channels_and_zones[create.zone] = zone
 ```
 
 ### ZONE_INSCRIBE
@@ -265,19 +265,19 @@ block_slot: Slot
   2. Ensure the zone exists, is not the null channel and is of kind `ZONE`.
       ```python
       assert msg.zone in channels_and_zones and msg.zone != NULL_CHANNEL
-      l2 = channels_and_zones[msg.zone]
-      assert l2.kind == ZONE
+      zone = channels_and_zones[msg.zone]
+      assert zone.kind == ZONE
       ```
 
   3. Ensure the signer is the sequencer the [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) designates.
       ```python
-      current_sequencer_index = round_robin(block_slot, l2)[0]
-      assert msg.signer == l2.accredited_keys[current_sequencer_index]
+      current_sequencer_index = round_robin(block_slot, zone)[0]
+      assert msg.signer == zone.accredited_keys[current_sequencer_index]
       ```
 
   4. Ensure the inscription continues the zone sequence.
       ```python
-      assert msg.parent == l2.tip_hash
+      assert msg.parent == zone.tip_hash
       ```
 
   5. Verify the signature of the signer.
@@ -300,24 +300,24 @@ block_slot: Slot
 
   1. Update the zone sequencer.
       ```python
-      l2 = channels_and_zones[msg.zone]
-      (new_sequencer_index, new_sequencer_starting_slot) = round_robin(block_slot, l2)
+      zone = channels_and_zones[msg.zone]
+      (new_sequencer_index, new_sequencer_starting_slot) = round_robin(block_slot, zone)
 
-      l2.tip_sequencer_starting_slot = new_sequencer_starting_slot
-      l2.tip_sequencer = new_sequencer_index
+      zone.tip_sequencer_starting_slot = new_sequencer_starting_slot
+      zone.tip_sequencer = new_sequencer_index
       ```
 
   2. Update the zone tip.
       ```python
-      l2 = channels_and_zones[msg.zone]
-      l2.tip_hash = hash(encode(msg))
-      l2.tip_slot = block_slot
+      zone = channels_and_zones[msg.zone]
+      zone.tip_hash = hash(encode(msg))
+      zone.tip_slot = block_slot
       ```
 
   3. Queue the inscription for its step, with the slot of its block.
       ```python
-      zone = channels_and_zones[msg.zone].zone
-      zone.unproven.append((derive_op_id(msg), block_slot))
+      zone = channels_and_zones[msg.zone]
+      zone.zone_state.unproven.append((derive_op_id(msg), block_slot))
       ```
 
 The slot of the block is recorded with the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of the inscription because the STF proof of its step takes it as a public input: it is fixed once the inscription is in a block.
@@ -377,8 +377,8 @@ ledger: Ledger
   2. Ensure the zone exists, is not the null channel and is of kind `ZONE`.
       ```python
       assert deposit.zone in channels_and_zones and deposit.zone != NULL_CHANNEL
-      l2 = channels_and_zones[deposit.zone]
-      assert l2.kind == ZONE
+      zone = channels_and_zones[deposit.zone]
+      assert zone.kind == ZONE
       ```
 
   3. Ensure all inputs are spendable in the [ledger note set](bedrock-mantle.md#ledger), `LEDGER_SET`.
@@ -417,9 +417,9 @@ ledger: Ledger
 
   2. Record the deposit as pending under its `op_id`.
       ```python
-      zone = channels_and_zones[deposit.zone].zone
-      zone.deposits[derive_op_id(deposit)] = PendingDeposit(value=deposit.value,
-                                                            intent=deposit.intent)
+      zone = channels_and_zones[deposit.zone]
+      zone.zone_state.deposits[derive_op_id(deposit)] = PendingDeposit(value=deposit.value,
+                                                                       intent=deposit.intent)
       ```
 
 ### ZONE_PROVE
@@ -488,11 +488,11 @@ block_slot: Slot
   1. Ensure the zone exists, is not the null channel, is of kind `ZONE` and has an unproven inscription, and that the step names the oldest one, `k`, whose `op_id` its proofs take.
       ```python
       assert prove.zone in channels_and_zones and prove.zone != NULL_CHANNEL
-      l2 = channels_and_zones[prove.zone]
-      assert l2.kind == ZONE
-      zone = l2.zone
-      assert len(zone.unproven) > 0
-      (k, slot_k) = zone.unproven[0]
+      zone = channels_and_zones[prove.zone]
+      assert zone.kind == ZONE
+      zone_state = zone.zone_state
+      assert len(zone_state.unproven) > 0
+      (k, slot_k) = zone_state.unproven[0]
       assert prove.inscription_id == k
       msg = FiniteField(k, byte_order="little", modulus= p)
       ```
@@ -502,8 +502,8 @@ block_slot: Slot
       assert len(prove.deposits) == len(set(prove.deposits))
       minted = []
       for deposit_id in prove.deposits:
-          assert deposit_id in zone.deposits
-          minted.append(zone.deposits[deposit_id])
+          assert deposit_id in zone_state.deposits
+          minted.append(zone_state.deposits[deposit_id])
       total = checked_uint64(sum(deposit.value for deposit in minted))
       ```
 
@@ -520,7 +520,7 @@ block_slot: Slot
 
   4. Start from the commitment MMR of the zone note set as it stands, extended with the deposit note.
       ```python
-      note_set = ledger.sets[l2.note_set]
+      note_set = ledger.sets[zone.note_set]
       peaks = list(note_set.commitments)
       for note_commitment in deposit_outputs:
           mmr_append(peaks, note_commitment)
@@ -558,7 +558,7 @@ block_slot: Slot
               assert is_valid_g2(point)
           next_config_root = zone_config_root(config)
       else:
-          next_config_root = zone.config_root
+          next_config_root = zone_state.config_root
       ```
 
   7. Ensure the block of the step is no earlier than its STF slot.
@@ -568,10 +568,10 @@ block_slot: Slot
 
   8. Verify the STF proof under the current key of the zone, from its state root and config root to the next ones, for the inscription `k`, the slot of its block, the STF slot of the step and the transaction that carries the step.
       ```python
-      assert Groth16_verify(zone.key,
-                            [zone.state_root,
+      assert Groth16_verify(zone_state.key,
+                            [zone_state.state_root,
                              prove.state_root,
-                             zone.config_root,
+                             zone_state.config_root,
                              next_config_root,
                              msg,
                              FiniteField(slot_k, byte_order="little", modulus= p),
@@ -602,13 +602,13 @@ block_slot: Slot
 
   1. Mint the deposits: remove them from the pending deposits, and add the deposit note to the zone note set.
       ```python
-      l2 = channels_and_zones[prove.zone]
-      zone = l2.zone
-      note_set = ledger.sets[l2.note_set]
-      (k, _) = zone.unproven[0]
-      total = sum(zone.deposits[deposit_id].value for deposit_id in prove.deposits)
+      zone = channels_and_zones[prove.zone]
+      zone_state = zone.zone_state
+      note_set = ledger.sets[zone.note_set]
+      (k, _) = zone_state.unproven[0]
+      total = sum(zone_state.deposits[deposit_id].value for deposit_id in prove.deposits)
       for deposit_id in prove.deposits:
-          del zone.deposits[deposit_id]
+          del zone_state.deposits[deposit_id]
       if total > 0:
           note_set.execute_adding([derive_note_commitment(Note(value=total,
                                                                nonce=derive_note_nonce(k, 0, total, PK0),
@@ -626,24 +626,24 @@ block_slot: Slot
 
   3. Remove the proven inscription, and set the next state root.
       ```python
-      zone.unproven.pop(0)
-      zone.state_root = prove.state_root
+      zone_state.unproven.pop(0)
+      zone_state.state_root = prove.state_root
       ```
 
   4. If the step carries a next configuration, set its accredited keys, its rotation parameters and its verification key, stored with its `alpha_beta`, and restart the round-robin. Set the config root of the zone to the config root of that configuration, which is the `next_config_root` the STF proof takes.
       ```python
       config = prove.next_config
       if config is not None:
-          l2.accredited_keys = config.keys
-          l2.tip_slot = block_slot
-          l2.tip_sequencer = 0
-          l2.tip_sequencer_starting_slot = block_slot
-          l2.posting_timeframe = config.posting_timeframe
-          l2.posting_timeout = config.posting_timeout
+          zone.accredited_keys = config.keys
+          zone.tip_slot = block_slot
+          zone.tip_sequencer = 0
+          zone.tip_sequencer_starting_slot = block_slot
+          zone.posting_timeframe = config.posting_timeframe
+          zone.posting_timeout = config.posting_timeout
           key = config.verification_key
           key.alpha_beta = pairing(key.alpha, key.beta)
-          zone.key = key
-          zone.config_root = zone_config_root(config)
+          zone_state.key = key
+          zone_state.config_root = zone_config_root(config)
       ```
 
 A step with no next configuration leaves the turn to the rotation of the sequencers, so the steps themselves never pin the turn to one sequencer. A change of configuration applies from the block of its step, not from the block of its inscription: the inscriptions after `k` that come before that step are signed under the current keys, and a sequencer a step removes stays accredited until that step is proven.

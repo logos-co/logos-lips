@@ -86,7 +86,7 @@ class L2State:
     # Kind and Bridging
     kind: L2Kind                 # CHANNEL or ZONE, fixed at creation
     note_set: int                # the index of the note set of the channel or zone in ledger.sets
-    zone: ZoneState | None       # the state of a zone, None for a channel.
+    zone_state: ZoneState | None # the state of a zone, None for a channel.
                                  # ZoneState is specified in Mantle Zones,
                                  # bedrock-mantle-zones.md
 
@@ -98,7 +98,7 @@ def default_l2_state(block_slot: Slot,
                      keys: list[Ed25519PublicKey],
                      kind: L2Kind,
                      note_set: int,
-                     zone: ZoneState | None) -> L2State:
+                     zone_state: ZoneState | None) -> L2State:
     return L2State(
         tip_hash = ZERO,
         config_tip_hash = ZERO,
@@ -111,7 +111,7 @@ def default_l2_state(block_slot: Slot,
         configuration_threshold = 1,
         kind = kind,
         note_set = note_set,
-        zone = zone)
+        zone_state = zone_state)
 
 def create_channel(channel_id: L2Id, block_slot: Slot, keys: list[Ed25519PublicKey]):
     # a new channel appends a new note set, so note sets of channels are ordered by creation
