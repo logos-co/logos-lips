@@ -23,13 +23,13 @@
 
 # Introduction
 
-A zone is an entry of the `channels` map through which a Zone computes its state off chain and settles it on chain with validity proofs of its state transitions. This document specifies the zone Operations; the Mantle Transaction that carries them and the ledger they act on are specified in [Mantle](bedrock-mantle.md), and the sequencing they share with channels in [Mantle Channels](bedrock-mantle-channels.md).
+A zone lets a Zone compute its state off chain and settle it on chain with validity proofs of its state transitions. This document specifies the zone Operations; the Mantle Transaction that carries them and the ledger they act on are specified in [Mantle](bedrock-mantle.md), and the sequencing they share with channels in [Mantle Channels](bedrock-mantle-channels.md).
 
 # Overview
 
 ## Zones
 
-A [zone](#zone-operations) is an entry of the [`channels` map](bedrock-mantle-channels.md#channel-operations), of kind `ZONE`, whose [state](#zone-state) follows a [state transition function (STF)](#stf-verification-key), a [Groth16](common-cryptographic-components.md#groth16-zk-snark) circuit its [creator](#zone_create) chooses. Its [sequencers](bedrock-mantle-channels.md#decentralized-sequencing) take turns, following the same [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) as channels, to post the data of its state transitions with [`ZONE_INSCRIBE`](#zone_inscribe). Anyone then proves these inscriptions with [`ZONE_PROVE`](#zone_prove), one at a time and in the order they were inscribed. Each proof is a step of the zone, the application of one inscription by `ZONE_PROVE`: a proof of its STF takes the zone from its state root and its [config root](#zone-config) to the next ones, and the step mints pending [deposits](#zone_deposit), moves the [notes](bedrock-mantle.md#notes) of the zone and pays some of them out to the [ledger](bedrock-mantle.md#ledger). The steps of the proven prefix of the inscriptions give the state of the zone, and the inscriptions after it wait for their steps. A step reads the [slot](cryptarchia-protocol.md#slot) of the block that included its inscription, which every prover knows as soon as the inscription is in a block, and the [STF slot](#zone_prove) it carries, a slot its own block is no earlier than, so a zone can depend on time. The STF proof of a step is bound to the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step, so a step can be part of an atomic set of Operations of one transaction.
+A [zone](#zone-operations) is an entry of the [`channels` map](bedrock-mantle-channels.md#channel-operations), of kind `ZONE`, whose [state](#zone-state) follows a [state transition function (STF)](#stf-verification-key), a [Groth16](common-cryptographic-components.md#groth16-zk-snark) circuit its [creator](#zone_create) chooses. Its [sequencers](bedrock-mantle-channels.md#decentralized-sequencing) take turns, following the same [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) as channels, to post the data of its state transitions with [`ZONE_INSCRIBE`](#zone_inscribe). Anyone then proves these inscriptions with [`ZONE_PROVE`](#zone_prove), one at a time and in the order they were inscribed. Each proof is a step of the zone, the application of one inscription by `ZONE_PROVE`: a proof of its STF takes the zone from its state root and its [config root](#zone-config) to the next ones, and the step mints pending [deposits](#zone_deposit), moves the [notes](bedrock-mantle.md#notes) of the zone and pays some of them out to the [ledger](bedrock-mantle.md#ledger). The steps of the proven prefix of the inscriptions give the state of the zone, and the inscriptions after it wait for their steps. A step reads the [slot](cryptarchia-protocol.md#slot) of the block that included its inscription, which every prover knows as soon as the inscription is in a block, and the [STF slot](#zone_prove) it carries, a slot its own block is no earlier than, so a zone can depend on time. The STF proof of a step is bound to the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step, so a step applies only together with the other Operations of its transaction.
 
 ## What the Ledger Checks
 
@@ -44,7 +44,7 @@ A [step](#zone_prove) can carry the next [configuration](#zone-config) of its [z
 The [ledger](bedrock-mantle.md#ledger) leaves the following choices to the zone, and they are recommended to a zone that wants any prover to be able to prove it:
 
 - Hold the [notes](bedrock-mantle.md#notes) of the zone by `PK0` ([Keys](bedrock-mantle.md#keys)), the public key whose secret key everyone knows, so that no [step](#zone_prove) depends on a key one party holds.
-- Make a step depend only on its [inscription](#zone_inscribe), which the STF circuit reads through its [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) ([STF Verification Key](#stf-verification-key)), and on the [state](#zone-state) before it, so that every prover computes the same step from public data.
+- Make a step depend only on its [inscription](#zone_inscribe), which the STF circuit reads through its [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) ([STF Verification Key](#stf-verification-key)), the [state](#zone-state) before it, the slot of the block of its inscription and its [STF slot](#zone_prove), and on the rest of its [Mantle Transaction](bedrock-mantle.md#mantle-transaction) only as far as the inscription names it, so that every prover that chooses the same STF slot computes the same step.
 - Credit every minted [deposit](#zone_deposit) in the state of the zone as its intent asks, since the ledger merges the deposits a step mints into one note and leaves their accounting to the STF.
 - Pay the provers inside the zone, since the ledger pays nothing for a step and its prover pays the [fees](bedrock-mantle.md#mantle-transaction-fee) of its [Mantle Transaction](bedrock-mantle.md#mantle-transaction).
 - Publish what lets a prover recompute the notes of the zone, such as their openings or the data they derive from, since a [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) consuming a note takes its opening.
@@ -426,7 +426,7 @@ ledger: Ledger
 
 Apply the oldest unproven inscription of a zone with a step of the zone. Anyone posts it: the step mints the pending deposits it lists into one note of the zone note set, applies its transfers to the notes of the zone and pays their payouts to the ledger note set, and sets the next state root of the zone and, when the step carries one, its next configuration, all of which its STF proof covers.
 
-A step proves only the oldest entry of `unproven`, so a node never holds a proof it has not applied. Provers compute the steps of consecutive inscriptions in parallel, each from the state the step before it leaves, and the mempool orders the steps by their inscriptions. The transfers of a step are verified against the live commitment MMR root of the zone note set, which a prover knows in advance since only this Operation appends to that set, so consecutive steps of a zone can share a block, and even a Mantle Transaction.
+A step proves only the oldest entry of `unproven`, so a node never holds a proof it has not applied. Provers compute the steps of consecutive inscriptions in parallel, each from the state the step before it leaves, once the STF slot of each earlier step is fixed, and the mempool orders the steps by their inscriptions. The transfers of a step are verified against the live commitment MMR root of the zone note set, which a prover knows in advance since only this Operation appends to that set, so consecutive steps of a zone can share a block, and even a Mantle Transaction.
 
 #### Payload
 
@@ -438,6 +438,7 @@ class ZoneTransfer:
 
 class ZoneProve:
     channel: ChannelId                  # 32 bytes, the zone
+    inscription_id: Hash                # the op_id of the inscription the step proves
     deposits: list[Hash]                # the op_id of each pending deposit the step mints
     transfers: list[ZoneTransfer]       # the transfers of the step, in the order they apply
     state_root: zkhash                  # the next state root of the zone
@@ -447,13 +448,13 @@ class ZoneProve:
 
 A step that carries a next configuration carries all of it, its verification key included, so the configuration of its payload is exactly the one its [config root](#zone-config) hashes.
 
-The `stf_slot` of a step gives its STF a slot that the block of the step is no earlier than, for rules that depend on when the step lands, such as timeouts and expiries. The ledger checks only that the slot of the block of the step is at least `stf_slot`, so the bound costs the STF circuit nothing.
+The `stf_slot` of a step is a lower bound on the slot of its block, which its prover chooses. It serves rules that take effect once a slot has passed, such as timeouts and expiries: such a rule takes effect in a step whose prover sets `stf_slot` at or after that slot. The ledger checks only that the slot of the block of the step is at least `stf_slot`, so the bound costs the STF circuit nothing, and nothing bounds the slot of that block from above.
 
 The deposits a step mints become one note of the zone note set, the deposit note, which holds their total value. It is held by `PK0`, so that any prover can spend it in a transfer of the step or of a later step, and its staking key is `0`, so that no one leads with it ([Keys](bedrock-mantle.md#keys)). Its nonce derives from the `op_id` of the inscription the step proves, and a step proves an inscription once, so no two deposit notes share a commitment.
 
 Each `ZoneTransfer` is a [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) whose outputs are its `outputs` followed by its `payouts`, and it balances exactly, with an `excess_value` of `0`. A step therefore pays no fee: its prover pays the fees of its Mantle Transaction with another Operation of it, such as a Transfer.
 
-The STF proof covers the step through `mantle_txhash_fr`, its eighth public input, the hash of the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step. That hash binds the whole payload of the step, its minted deposit ids, its transfers, its next state root, its STF slot and its next configuration, together with the rest of the transaction. The STF proof is therefore valid only in the transaction it was made for, as Operation proofs are by default, so a step can be part of an atomic set of Operations of one transaction. An STF reads what its step applies by opening the transaction, and reads the value and intent of each deposit the step mints from the payload of its [`ZONE_DEPOSIT`](#zone_deposit), whose `op_id` the step lists in `deposits`.
+The STF proof covers the step through `mantle_txhash_fr`, its eighth public input, the hash of the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step. That hash binds the whole payload of the step, its inscription id, its minted deposit ids, its transfers, its next state root, its STF slot and its next configuration, together with the rest of the transaction. The STF proof is therefore valid only in the transaction it was made for, as [Mantle](bedrock-mantle.md#mantle-transaction-hash) requires of Operation proofs, so a step applies only together with the other Operations of its transaction. An STF reads what its step applies by opening the transaction, in which it finds its step as the `ZONE_PROVE` whose `inscription_id` is its fifth public input, so the deposits, transfers, payouts and configuration the ledger applies are those the proof covers, even when several steps share a transaction. It reads the value and intent of each deposit the step mints from the payload of its [`ZONE_DEPOSIT`](#zone_deposit), whose `op_id` the step lists in `deposits`.
 
 #### Proof
 
@@ -463,7 +464,7 @@ class ZoneProveOpProof:
     stf_proof: Groth16Proof            # the proof of the STF, under the current key of the zone
 ```
 
-The ZkTransfers of a step are bound to the inscription it proves, whose `op_id` is the `msg` of every ZkTransfer and the fifth public input of the STF proof, and the STF proof is bound to the transaction that carries the step, whose `mantle_txhash_fr` is its eighth public input. The STF proof covers the whole step, so a step is valid only in the transaction its STF proof was made for.
+The ZkTransfers of a step are bound to the inscription it proves, whose `op_id` is the `msg` of every ZkTransfer and the fifth public input of the STF proof, and the STF proof is bound to the transaction that carries the step, whose `mantle_txhash_fr` is its eighth public input.
 
 #### Execution Gas
 
@@ -486,7 +487,7 @@ block_slot: Slot
 
   *Validate*
 
-  1. Ensure the `channel` exists, is not the null channel, is of kind `ZONE` and has an unproven inscription. The step proves the oldest one, `k`, whose `op_id` its proofs take.
+  1. Ensure the `channel` exists, is not the null channel, is of kind `ZONE` and has an unproven inscription, and that the step names the oldest one, `k`, whose `op_id` its proofs take.
       ```python
       assert prove.channel in channels and prove.channel != NULL_CHANNEL
       chan = channels[prove.channel]
@@ -494,6 +495,7 @@ block_slot: Slot
       zone = chan.zone
       assert len(zone.unproven) > 0
       (k, slot_k) = zone.unproven[0]
+      assert prove.inscription_id == k
       msg = FiniteField(k, byte_order="little", modulus= p)
       ```
 
