@@ -412,7 +412,7 @@ Given block $`B=(header, uncle\_headers, transactions)`$ and the block tree $`T`
 We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constraints hold, otherwise it returns False.
 
 1. $`header.\text{bedrock\_version} = 1`$, and $`U.\text{bedrock\_version} = 1`$ for every $`U \in uncle\_headers`$
-  Ensure the bedrock version of the header and of every carried uncle header. The value is a rule of the [Canonical Encoding](bedrock-block-construction.md#canonical-encoding), so a block holding a header of another version does not decode and this rule holds of every decoded block. A node discards such a copy without recording a verdict against its block ID: the block ID covers the version of the header and, through $`body\_root`$, those of the uncle headers, so no copy of the block it names decodes ([Header](bedrock-block-construction.md#header)).
+  Ensure the bedrock version of the header and of every carried uncle header. The value is a rule of the [Canonical Encoding](bedrock-block-construction.md#canonical-encoding), so a block holding a header of another version does not decode and this rule holds of every decoded block, and a copy holding another version is discarded without a verdict ([Header](bedrock-block-construction.md#header)).
 
 2. $`\textbf{bytes}(transactions) \le \text{MAX\_BLOCK\_SIZE}`$
   Ensure the block body, i.e. the serialized sequence of transactions, does not exceed the maximum allowed size. The header is not part of the body and does not count towards this limit.
