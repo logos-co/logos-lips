@@ -30,6 +30,7 @@
 | 1.2.0 | Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by `msg`, its block ID, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40 | 2026-11-06 |
 | 1.2.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key | 2026-11-25 |
+| 1.3.1 | The corner case of a note value exceeding the inferred total stake states that past the zero crossing of the threshold the win probability of a note is a pseudo-random function of its value, and that the floor `MIN_TOTAL_STAKE_ESTIMATE` of the [Total Stake Inference](cryptarchia-total-stake-inference.md) keeps every note below that crossing | 2026-12-01 |
 
 # Introduction
 
@@ -343,28 +344,28 @@ However, a pathological regime exists where this assumption breaks down.
 Suppose the chain halts and only a small fraction of the original stakers come back online to restart it. 
 The `inferred_total_stake` parameter, which is derived from recent epoch snapshots, may lag far behind the actual participating stake. 
 A note with value $v$ could then satisfy $`v≫\text{inferred\_total\_stake}`$, placing it well outside the valid domain of the approximation.
-
-#### What happens
-The threshold $`t:=v(t0+t1⋅v)t := v(t_0 + t_1 \cdot v)`$ is a downward-opening parabola in the reals.
-It peaks near $`v \approx 29 \cdot \text{inferred\_total\_stake}`$ and crosses zero again near 
-$`v \approx 59 \cdot \text{inferred\_total\_stake}`$.
-Past the second zero crossing, the real-valued threshold becomes negative.
-In $`\mathbb{F}_p`$ this wraps to a large value close to $`p`$, meaning the lottery ticket is almost certain to be below the threshold.
-The note wins nearly every slot.
-Further out, the threshold keeps wrapping around $`p`$ and the behavior becomes an oscillation between near-certain win and near-certain loss depending on the exact ratio $`v/\text{inferred\_total\_stake}`$
-
-#### Severity
-
-This cannot be triggered by a rational adversary under normal conditions, since it requires `inferred_total_stake` to be severely underestimated relative to individual note values. 
 Several scenarios can produce this regime:
-- Chain halt and partial restart: only a fraction of original stakers come back online, so `inferred_total_stake` lags the actual participating stake by a large factor.
+- Chain halt and partial restart: only a fraction of original stakers come back online, so `inferred_total_stake` lags the actual participating stake by a large factor. An observation period with no occupied slot brings it down to its floor in one epoch.
 - Mass unstaking: a large coordinated withdrawal in a short period (confidence crisis, protocol migration) deflates `inferred_total_stake` while large notes remain in circulation.
-- Early bootstrap: at genesis or in the first epochs, total stake has not built up yet but individual notes may already carry significant value.
+- Early bootstrap: in the first epochs, total stake has not built up yet but individual notes may already carry significant value.
 - Estimation failure: a bug or manipulation in the `inferred_total_stake` derivation mechanism produces a value far below reality.
 
-In all these cases the effect on liveness is arguably beneficial: large-stake notes winning aggressively helps the chain find leaders and recover from the depressed-stake regime.
-Once epochs progress and `inferred_total_stake` converges back toward reality, the lottery returns to its normal operating range.
-No circuit-level mitigation is strictly necessary given the above.
+#### What happens
+
+With $`c = -\ln(1-f)`$ and $`\alpha = v/\text{inferred\_total\_stake}`$, the threshold $`t := v(t_0 + t_1 \cdot v)`$ is $`p \cdot \alpha(c - \frac{c^2}{2}\alpha)`$ in the reals, a downward-opening parabola.
+It peaks at $`p/2`$ for $`\alpha = 1/c \approx 29.5`$ and crosses zero again at $`\alpha = 2/c \approx 59`$.
+Past the second zero crossing, the real-valued threshold becomes negative and $`\mathbb{F}_p`$ wraps it modulo $`p`$.
+Just past the crossing it lands close to $`p`$ and the note wins nearly every slot.
+Further out it wraps again each time $`\alpha(\frac{c^2}{2}\alpha - c)`$ passes an integer, so the win probability of a note is a pseudo-random function of its exact value, unrelated to its stake.
+Since $`t_0`$ and $`t_1`$ are public for the epoch, a holder could choose note values whose threshold is close to $`p`$ and win nearly every slot with little stake.
+
+#### Bound
+
+The [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) never sets `inferred_total_stake` below `MIN_TOTAL_STAKE_ESTIMATE`, a fiftieth of the maximum token supply $`S_{cap}`$, and no note holds more than $`S_{cap}`$, so $`\alpha \le 50`$ for every note and the threshold never crosses zero.
+The integer divisions that give $`t_0`$ and $`t_1`$ move the threshold by less than $`3v^2`$, far below its value at every $`\alpha \le 50`$, so the field computation never wraps.
+Below the crossing, the threshold of a note never exceeds its first order term $`p \cdot c\alpha`$, so the notes of a holder win together with a probability at most $`c`$ times its relative stake, whatever their values: leadership stays bounded by stake.
+Past the peak, a larger note wins less often than a smaller one, so a large note leads less than its stake while `inferred_total_stake` is depressed.
+This lasts until the estimate recovers, which it does by up to a factor $`1/f`$ per epoch, since the measured density is at most one occupied slot per slot.
 
 ## Benchmarks
 
