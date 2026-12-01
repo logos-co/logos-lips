@@ -548,7 +548,7 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
     $`\kappa^{n,l}_l = K^{n}_l \cdot p^l`$.
 
-2. Decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
+2. If fewer than $`|\mathbf h|`$ bytes follow the public header, discard the message. Otherwise decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
 
     $`\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}`$.
 
