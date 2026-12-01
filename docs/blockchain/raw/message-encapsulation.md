@@ -427,10 +427,7 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
 5. Fill the blending header $`\mathbf b_1`$, where $`1`$ refers to the top position:
     1. If $`i=1`$ then:
-        1. Fill the proof of quota with random data:
-        
-            $`\pi^{K^{n}_0}_{Q}= \text {CSPRBG}(H_\mathbf{I}(k^{n}_0))_{|\pi_{Q}|}`$
-        
+        1. Fill the proof of quota with $`|\pi_{Q}|`$ random bytes. No party reads this field: the last flag is set, so the proof is not verified ([Message Decapsulation](#message-decapsulation)).
         2. Set the last flag to 1:
         
             $`\Omega=1`$
@@ -460,10 +457,10 @@ def encapsulate(
     # Step 1 ~ 6: Encapsulate private header and payload
     payload = payload.bytes()
     # Step 5.1: the innermost blending header carries a fresh key and, in place of a
-    # proof of quota, the draw that step 5.1.1 states.
+    # proof of quota, random bytes.
     prev_keypair = KeyPair.random()
     prev_keypair.proof_of_quota = pseudo_random(
-        b"BlendInitialization", prev_keypair.signing_private_key, PROOF_OF_QUOTA_SIZE
+        b"BlendRandom", entropy(), PROOF_OF_QUOTA_SIZE
     )
     is_first_selected = True
     for shared_key, keypair, proof_of_selection in zip(shared_keys, key_collection, list_of_pos):
