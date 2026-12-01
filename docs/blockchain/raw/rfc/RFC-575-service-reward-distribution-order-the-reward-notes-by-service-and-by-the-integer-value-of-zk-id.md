@@ -1,4 +1,4 @@
-# [RFC] Service-Reward-Distribution: Order the reward notes by the integer value of zk_id
+# [RFC] Service-Reward-Distribution: Order the reward notes by service and by the integer value of zk_id
 
 **Motivation and proposal:** [PR #575](https://github.com/logos-co/logos-lips/pull/575)
 
@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | The notes of the services are appended in ascending order of their `ServiceType` discriminant, with its node task; the open question on the order across services removed; revision 1.6.0 in place of 1.5.1; the test uses `zk_id`s whose integer and byte orders differ, and the task saying no implementation is required removed | 2026-12-01 |
+| v3 | Retitled "Order the reward notes by service and by the integer value of zk_id", the document renamed to match; the PR Motivation gives the reason for the order of the services | 2026-12-01 |
 
 ## Reviewer Orientation
 
