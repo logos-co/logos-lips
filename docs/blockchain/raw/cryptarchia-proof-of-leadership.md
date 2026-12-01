@@ -341,7 +341,6 @@ However, a pathological regime exists where this assumption breaks down.
 
 #### Scenario
 
-Suppose the chain halts and only a small fraction of the original stakers come back online to restart it. 
 The `inferred_total_stake` parameter, which is derived from recent epoch snapshots, may lag far behind the actual participating stake. 
 A note with value $v$ could then satisfy $`v≫\text{inferred\_total\_stake}`$, placing it well outside the valid domain of the approximation.
 Several scenarios can produce this regime:
@@ -364,7 +363,7 @@ Since $`t_0`$ and $`t_1`$ are public for the epoch, a holder could choose note v
 The [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) never sets `inferred_total_stake` below `MIN_TOTAL_STAKE_ESTIMATE`, a fiftieth of the maximum token supply $`S_{cap}`$, and no note holds more than $`S_{cap}`$, so $`\alpha \le 50`$ for every note and the threshold never crosses zero.
 The integer divisions that give $`t_0`$ and $`t_1`$ move the threshold by less than $`3v^2`$, far below its value at every $`\alpha \le 50`$, so the field computation never wraps.
 Below the crossing, the threshold of a note never exceeds its first order term $`p \cdot c\alpha`$, so the notes of a holder win together with a probability at most $`c`$ times its relative stake, whatever their values: leadership stays bounded by stake.
-Past the peak, a larger note wins less often than a smaller one, so a large note leads less than its stake while `inferred_total_stake` is depressed.
+The threshold falls further below $`\phi_f`$ as $`\alpha`$ grows (by 9% at $`\alpha = 20`$), and past the peak a larger note wins less often than a smaller one, so a note holding tens of percent of the supply leads less than its stake while `inferred_total_stake` is depressed.
 This lasts until the estimate recovers, which it does by up to a factor $`1/f`$ per epoch, since the measured density is at most one occupied slot per slot.
 
 ## Benchmarks

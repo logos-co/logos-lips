@@ -90,7 +90,7 @@ fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -> u64 {
 }
 ```
 
-The estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, so the value of a note, at most $`S_{cap}`$, is at most $`50`$ times the estimate. The lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) crosses zero near $`59`$ times the estimate, and past that crossing the win probability of a note no longer follows its value. An observation period with no occupied slot, after a halt of the chain, sets the estimate to this floor.
+The estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, so the value of a note, at most $`S_{cap}`$, is at most $`50`$ times the estimate. The lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) crosses zero near $`59`$ times the estimate, and past that crossing the win probability of a note is unrelated to its value. An observation period with no occupied slot, after a halt of the chain, sets the estimate to this floor. While the stake taking part in the lottery is below `MIN_TOTAL_STAKE_ESTIMATE`, slots fill below `f` in proportion to it.
 
 # Annex
 

@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
+| v2 | Costs state that the low-participation cost lasts while participation is below the floor, its rates and times to depth `k`, and that below a third of the floor fewer than `k` blocks are expected in `s` slots; the Total Stake Inference says slots fill below `f` under the floor. Implementation sets the floor as a share of `max_supply` in the era ruleset and lists the node tests it breaks. Large notes fall below their stake from `α = 20` on, in the Proof of Leadership and in Costs. Scenario drops its sentence that repeated the first cause | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -35,12 +36,22 @@ The floor needs no circuit change. The Proof of Leadership circuit (`mantle/pol_
 
 The floor holds only while `50 < 2/c`, that is while `f < 1 - e^{-1/25} ≈ 0.0392`. With `f = 1/30` this holds. A larger `f` needs a higher floor.
 
-> **TODO (author):** confirm `S_cap / 50` as the level, given the liveness cost below.
+> **TODO (author):** confirm `S_cap / 50` as the level. The floor trades the margin under the crossing against the low-participation cost in [Costs](#costs): a higher floor slows the chain over a wider range of participation, with fewer than `k` blocks in `s` slots below a third of it; a lower floor narrows the margin, and below `S_cap · c / 2 ≈ S_cap / 59` it gives up the bound.
 
 ## Costs
 
-- **Low participation.** When the stake that takes part in the lottery is below 2% of the supply, the estimate cannot follow it down. Slots then fill below the target rate `f`, by about the ratio of that stake to the floor. At 1% of the supply, about half the target rate: a block every 60 slots on average, against 30 at the target. The chain keeps growing.
-- **Large notes past the peak.** While `D` is depressed, a note with `α > 1/c ≈ 29.5` wins less often than a smaller one, so it leads less than its stake. This lasts until the estimate recovers. With `beta = 1`, the estimate grows by up to a factor `1/f = 30` per epoch, since the measured density is at most one occupied slot per slot. From the floor that takes one or two epochs to reach a stake of a few tens of percent of the supply.
+- **Low participation.** When the stake that takes part in the lottery is below 2% of the supply, the estimate cannot follow it down: every inference clamps it back to the floor, so the cost lasts as long as participation stays below the floor. A slot is occupied with probability about `1 - exp(-c·x/0.02)` for a participating share `x` of the supply, so the block rate falls in proportion to `x`, and the time to reach depth `k` grows in inverse proportion. With `k = 2160` and 1 s slots:
+
+  | Participating share | Slots per block | Blocks in `s = 3⌊k/f⌋` slots | Time to depth `k` |
+  | --- | --- | --- | --- |
+  | 2% | 30 | 3k | 18 h |
+  | 1% | 59.5 | 1.51k | 36 h |
+  | 0.67% | 88.6 | 1.02k | 53 h |
+  | 0.5% | 118 | 0.76k | 71 h |
+  | 0.1% | 590 | 0.15k | about 15 days |
+
+  Below about a third of the floor, `S_cap / 150`, fewer than `k` blocks are expected in the `s` slots that the [epoch schedule](../cryptarchia-protocol.md#epoch-schedule) relies on to make the stake snapshot and the epoch nonce immutable before use. That weakens safety, not only liveness, and it applies in the halt-and-partial-restart case.
+- **Large notes.** One note of relative stake `α` wins a slot with probability `α(c - c²α/2)`, while the same stake spread over small notes wins with `1 - (1-f)^α`. The ratio is 0.98 at `α = 10`, 0.91 at `α = 20`, 0.79 at the peak `α = 1/c ≈ 29.5` and 0.32 at `α = 50`. With `D` at the floor, `α = 20` is one note holding 40% of the supply. So while `D` is depressed, a note holding tens of percent of the supply leads less than its stake, and past the peak a larger note wins less often than a smaller one. This lasts until the estimate recovers. With `beta = 1`, the estimate grows by up to a factor `1/f = 30` per epoch, since the measured density is at most one occupied slot per slot. From the floor that takes one or two epochs to reach a stake of a few tens of percent of the supply.
 
 ## Effects on other specifications
 
@@ -67,7 +78,7 @@ The [algorithm](../cryptarchia-total-stake-inference.md#algorithm) returns at le
  }
 ```
 
-A sentence after the algorithm gives the reason: no note value reaches the zero crossing of the lottery threshold. An observation period with no occupied slot sets the estimate to this floor.
+A paragraph after the algorithm gives the reason: no note value reaches the zero crossing of the lottery threshold. It also states that an observation period with no occupied slot sets the estimate to this floor, and that slots fill below `f` while the participating stake is below it.
 
 The Total Stake Inference revision is 1.2.0, a minor bump, since the node changes.
 
@@ -76,8 +87,8 @@ The Total Stake Inference revision is 1.2.0, a minor bump, since the node change
 [Corner Case: Note Value Exceeding Inferred Total Stake](../cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) in the Proof of Leadership:
 
 - **What happens** gives the threshold as `p·α(c - (c²/2)α)`, its peak (`p/2` at `α = 1/c`) and its zero crossing (`α = 2/c`). Past the crossing, the win probability of a note is a pseudo-random function of its exact value, unrelated to its stake. A holder could choose values whose threshold is close to `p`.
-- **Bound** (in place of Severity) states that the floor of the Total Stake Inference keeps `α ≤ 50` for every note, that integer rounding cannot make the field computation wrap, and that the notes of a holder then win with a probability at most `c` times its relative stake. It also states the cost past the peak and how fast the estimate recovers.
-- The list of causes of a depressed estimate moves under **Scenario**. The halt case adds that an observation period with no occupied slot brings the estimate to its floor in one epoch.
+- **Bound** (in place of Severity) states that the floor of the Total Stake Inference keeps `α ≤ 50` for every note, that integer rounding cannot make the field computation wrap, and that the notes of a holder then win with a probability at most `c` times its relative stake. It also states how far large notes fall below their stake (9% at `α = 20`, less than a smaller note past the peak) and how fast the estimate recovers.
+- **Scenario** leads into the list of causes of a depressed estimate, which moves there from Severity. The halt case adds that an observation period with no occupied slot brings the estimate to its floor in one epoch.
 
 The Proof of Leadership revision is 1.3.1, a patch bump, since its circuit does not change.
 
@@ -88,8 +99,9 @@ The Proof of Leadership revision is 1.3.1, a patch bump, since its circuit does 
 
 # Implementation
 
-- [ ] Add `MIN_TOTAL_STAKE_ESTIMATE` to the consensus configuration, `2·10^17` LEPTA on mainnet, settable per network, since test networks run with far smaller stakes.
-- [ ] Replace `.max(1)` with `.max(MIN_TOTAL_STAKE_ESTIMATE)` in `StakeInference::total_stake_inference` (`ledger/src/cryptarchia/stake.rs`).
+- [ ] Add the floor to the `cryptarchia` section of the era ruleset (`nodes/node/binary/src/config/deployment/era/ruleset/v1/cryptarchia/mod.rs`, the deployment templates and `era/schedule/*.yaml`) as a share of the genesis `max_supply` (`GenesisParameters::max_supply`), like `stake_target`: 1/50 in the mainnet deployment. Read it for the era of the inferred epoch, like the learning rate in `StakeInference::after_epoch`. A test network whose stake is far below the floor sets a smaller share, and gives up the bound for notes above `2/c` times its floor.
+- [ ] Replace `.max(1)` with `.max` of that floor in `StakeInference::total_stake_inference` (`ledger/src/cryptarchia/stake.rs`).
+- [ ] Give the node's unit-test configurations a share that fits their stakes. `test_total_stake_inference_high_block_density` and its neighbours in `stake.rs` start from an estimate of 1000, and a test in `ledger/src/cryptarchia/mod.rs` checks that the stake stays at its minimum; all of them break under a mainnet floor.
 - [ ] Update `test_total_stake_inference_zero_block_density` to expect the floor after an observation period with no occupied slot.
 - [ ] Verify the implementation matches this specification.
 
