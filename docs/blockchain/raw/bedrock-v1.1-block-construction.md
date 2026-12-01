@@ -33,7 +33,7 @@
 | 1.2.0 | Added the `uncle_headers` field — the signed headers of the referenced uncles — to the [Proposal](#block-proposal) and to the newly defined [Block](#block), and replaced `block_root` with `body_root` in the [Header](#header), which commits to them, signatures included, as well as to the transactions. Due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-08-06 |
 | 1.2.1 | Precise the state each transaction of a block is validated against: the transactions are validated and executed one after the other in the order they appear, each against the state the preceding ones left, which makes block validity order-dependent. Precise that a block whose validation fails at any point is not executed at all. | 2026-08-24 |
 | 1.3.0 | Compressed Block Proposal: 16-byte transaction reference prefixes and a variable-length `references` list, reducing the proposal from 34,574 bytes to at most 18,192. Added the [Canonical Encoding](#canonical-encoding) section. | 2026-08-18 |
-| 1.4.0 | Replaced the 16-byte unkeyed reference prefixes with 8-byte keyed short transaction IDs, resolved against the mempool by a bounded combination search. The maximum proposal falls from 18,192 to 10,000 bytes. | 2026-09-02 |
+| 1.4.0 | Replaced the 16-byte unkeyed reference prefixes with 8-byte keyed references, resolved against the mempool by a bounded combination search. The maximum proposal falls from 18,192 to 10,000 bytes. | 2026-09-02 |
 
 # Introduction
 
@@ -73,7 +73,7 @@ We are using two hashing algorithms that have the same output length of 256 bits
 
 ## Block Proposal
 
-A block proposal, instead of containing complete Mantle Transactions of an unlimited size, contains short fixed-size references to the transactions. It also carries the full signed headers of the uncles it references, so that every node holding the block holds those headers as well. Its size therefore varies with both the number of referenced transactions and the number of referenced uncles: from 364 bytes, up to the maximum of 10,000 bytes at `MAX_BLOCK_TXS` references and `MAX_UNCLES` uncles. The indistinguishability of proposals required by the [Blend Protocol](blend-protocol.md) is provided at the message layer: every dispersed proposal is padded up to the maximum payload size `Max_Body_Length = 10000` bytes — set from the maximum proposal size — by [Payload Formatting](payload-formatting.md).
+A block proposal, instead of containing complete Mantle Transactions of an unlimited size, contains short fixed-size references to the transactions. It also carries the full signed headers of the uncles it references, so that every node holding the block holds those headers as well. Its size therefore varies with both the number of referenced transactions and the number of referenced uncles: from 364 bytes, up to the maximum of 10,000 bytes at `MAX_BLOCK_TXS` references and `MAX_UNCLES` uncles. The indistinguishability of proposals required by the [Blend Protocol](blend-protocol.md) is provided at the message layer: every dispersed proposal is padded up to the maximum payload size `Max_Body_Length = 10000` bytes, set from the maximum proposal size, by [Payload Formatting](payload-formatting.md).
 
 We define the following message structure:
 
@@ -93,7 +93,7 @@ Where:
 
 - `header` is the header of the proposal; defined below: [Header](#header).
 - `uncle_headers` is a variable-size list carrying the full signed headers of the referenced uncles, with at most `MAX_UNCLES` entries. Each entry holds an uncle block header together with the signature of that header under its `leader_key` — the header and signature as originally received with the uncle's own proposal. This list *is* the reference: the block ID ([Cryptarchia Protocol](cryptarchia-v1-protocol.md#block-id)) of an uncle is derived from its carried header and is not recorded separately. Like every list, it is serialized as a 1-byte little-endian element count followed by that many entries, and a decoder must reject a count exceeding `MAX_UNCLES`. The `uncles` field having been removed from the [Header](#header), each entry is a fixed 361 bytes — a 297-byte header plus a 64-byte signature — so the list of carried headers parses unambiguously from its element count alone. The whole list, signatures included, is committed by `header.body_root` and therefore by the block ID, so no two blocks sharing an ID can differ in a carried signature. The proposal length reveals how many uncles are referenced — proposal indistinguishability is provided by the message-layer padding of [Payload Formatting](payload-formatting.md), not by the encoding. The proposer chooses which uncles to reference according to [Uncle Selection](cryptarchia-v1-protocol.md#uncle-selection), and every entry must satisfy the validity rules of [Uncle References](cryptarchia-v1-protocol.md#uncle-references) or the block is rejected. The same list is carried over into the reconstructed [Block](#block), which is what makes every referenced uncle structurally available: those rules can be evaluated by any node holding the chain, including nodes bootstrapping from genesis that never receive the proposal.
-- `references` is a variable-length list of up to `MAX_BLOCK_TXS` short transaction IDs of the selected transactions; defined below: [References](#references).
+- `references` is a variable-length list of up to `MAX_BLOCK_TXS` references to the selected transactions; defined below: [References](#references).
 - `signature` is the signature of the complete `header` using the `leader_key` from the `ProofOfLeadership`; the size of the `Ed25519Signature` type is 64 bytes.
 
 The proposal carries no padding of its own. Proposal indistinguishability is provided at the message layer: [Payload Formatting](payload-formatting.md#body) already mandates a fixed body length (`Max_Body_Length`) for every dispersed payload, with shorter messages padded with **random** data and the true length carried in `body_length`. An in-proposal zero-padded layout would duplicate that guarantee while charging every proposal the full `MAX_BLOCK_TXS` cost even when it references few transactions. The padding lies outside the signed proposal and is discarded via `body_length` on decapsulation, so no consensus meaning ever attaches to it.
@@ -116,40 +116,40 @@ Where:
 - `bedrock_version` is the version of the proposal message structure that supports other protocols defined in linked reference; its size is 1 byte and is fixed to `0x01`.
 - `parent_block` is the block ID ([Cryptarchia Protocol](cryptarchia-v1-protocol.md)) of the parent block, validated and accepted by the block builder. It is used for the derivation of the `AgedLedger` and `LatestLedger` values necessary for validating the PoL; the size of the `hash` is 32 bytes.
 - `slot` is the consensus slot number; the size of the `SlotNumber` type is 8 bytes.
-- `body_root` is the commitment to the block body — both the carried `uncle_headers` and the transactions. It is computed as defined in step 4 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation), which combines the serialized `uncle_headers` list with the root of the Merkle tree constructed from the **full** transaction hashes (defined in [Mantle Transaction](bedrock-v1.1-mantle-specification.md#mantle-transaction)) — the same hashes from which the `mempool_transactions` short IDs are derived; the size of the `hash` is 32 bytes. It binds the reference entries and their number, which nothing else does; see [Binding of the reference list](#binding-of-the-reference-list). Since the block ID is taken over the header, committing the uncle headers here is what makes two blocks with the same ID identical byte for byte.
+- `body_root` is the commitment to the block body: both the carried `uncle_headers` and the transactions. It is computed as defined in step 4 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation), which combines the serialized `uncle_headers` list with the root of the Merkle tree constructed from the **full** transaction hashes (defined in [Mantle Transaction](bedrock-v1.1-mantle-specification.md#mantle-transaction)), the same hashes from which the `mempool_transactions` references are derived; the size of the `hash` is 32 bytes. It binds the reference entries and their number, which nothing else does; see [Binding of the reference list](#binding-of-the-reference-list). Since the block ID is taken over the header, committing the uncle headers here is what makes two blocks with the same ID identical byte for byte.
 - `proof_of_leadership` is the proof confirming that the sender is the leader; defined below: [Proof of Leadership](#proof-of-leadership).
 
 ### References
 
-Each reference is a keyed **short transaction ID**: the leading `SHORT_ID_LENGTH` bytes of a keyed hash of the transaction hash defined in [Mantle Transaction](bedrock-v1.1-mantle-specification.md#mantle-transaction), under a key derived from the proposal's header:
+Each reference is the leading `REFERENCE_LENGTH` bytes of a keyed hash of the transaction hash defined in [Mantle Transaction](bedrock-v1.1-mantle-specification.md#mantle-transaction), under a key derived from the proposal's header:
 
 ```python
-SHORT_ID_LENGTH = 8                   # bytes retained from the digest
+REFERENCE_LENGTH = 8                  # bytes retained from the digest
 REFERENCE_KEY_LENGTH = 16             # bytes retained for the key
 
 def reference_key(header) -> bytes:                       # REFERENCE_KEY_LENGTH bytes
     pol = header.proof_of_leadership
-    return prefix(hash(b"REFKEY_V1",
-                       encode(header.parent_block),       # 32 bytes
-                       encode(header.slot),               # UINT64, little-endian
-                       encode(pol.leader_key),            # 32 bytes
-                       encode(pol.entropy_contribution)), # 32 bytes
-                  REFERENCE_KEY_LENGTH)
+    return hash(b"REFKEY_V1",
+                encode(header.parent_block),              # 32 bytes
+                encode(header.slot),                      # UINT64, little-endian
+                encode(pol.leader_key),                   # 32 bytes
+                encode(pol.entropy_contribution)          # 32 bytes
+                )[:REFERENCE_KEY_LENGTH]
 
-def short_id(key: bytes, tx) -> bytes:                    # key is REFERENCE_KEY_LENGTH bytes
-    return prefix(hash(b"SHORTID_V1", key, mantle_txhash(tx)), SHORT_ID_LENGTH)
+def reference(key: bytes, tx) -> bytes:                   # key is REFERENCE_KEY_LENGTH bytes
+    return hash(b"REFERENCE_V1", key, mantle_txhash(tx))[:REFERENCE_LENGTH]
 ```
 
-Where `hash` is the Blake2b of [Hash](#hash), `encode` is the canonical encoding of [Canonical Encoding](#canonical-encoding), and `prefix` takes the leading bytes of its argument. The digest is computed at the 256-bit output length of `hash` and then truncated. The tag and the key are prefixed to the hash input; Blake2b's native keyed mode must not be used.
+Where `encode` is the canonical encoding of [Canonical Encoding](#canonical-encoding). The tag and the key are prefixed to the hash input; Blake2b's native keyed mode must not be used.
 
-The key is **derived, not carried**: every field of its preimage is part of the signed header, so the key is authenticated by `signature` and by `block_id` exactly as the header is, and adds no bytes to the wire. [Why the short ID is 8 bytes](#why-the-short-id-is-8-bytes) derives `SHORT_ID_LENGTH`.
+The key is not carried in the proposal. Every node computes it from the header, and `signature` and `block_id` cover every field of its preimage. [Why the reference is 8 bytes](#why-the-reference-is-8-bytes) derives `REFERENCE_LENGTH`.
 
 ```python
 class References:                            # 2..8194 bytes
-    mempool_transactions: list[bytes]        # UINT16 count + len * SHORT_ID_LENGTH
+    mempool_transactions: list[bytes]        # UINT16 count + len * REFERENCE_LENGTH
 ```
 
-Where `mempool_transactions` is a variable-length list of up to `MAX_BLOCK_TXS` entries, `short_id(key, tx)` for each selected transaction `tx` in order. Its serialization and sizes are given in [Canonical Encoding](#canonical-encoding).
+Where `mempool_transactions` is a variable-length list of up to `MAX_BLOCK_TXS` entries, `reference(key, tx)` for each selected transaction `tx` in order. Its serialization and sizes are given in [Canonical Encoding](#canonical-encoding).
 
 A decoder must reject a count greater than `MAX_BLOCK_TXS` **before** allocating for it or performing any mempool lookup, on every ingress path. A decoder must equally reject a list containing the same entry twice.
 
@@ -203,7 +203,7 @@ LeaderVoucher     = FieldElement
 
 References        = ReferenceCount *Reference
 ReferenceCount    = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
-Reference         = 8BYTE           ; short transaction ID: SHORT_ID_LENGTH digest bytes
+Reference         = 8BYTE           ; REFERENCE_LENGTH digest bytes
 ```
 
 The terminals `Byte`, `UINT16`, `UINT64`, `Hash32`, `FieldElement`, `Groth16`, `Ed25519PublicKey` and `Ed25519Signature` are those defined in [Mantle Transaction Encoding](mantle-transaction-encoding.md#common-structures). Note in particular that `FieldElement` is a little-endian BN254 field element, which fixes the byte order of `entropy_contribution` and `leader_voucher`.
@@ -281,13 +281,13 @@ Only after the PoL is generated can the block proposal be constructed (see [Proo
     - Choose up to `MAX_BLOCK_TXS` valid `SignedMantleTx` from the local mempool.
     - Ensure the selected transactions, in the order they are placed in, form a sequence that is valid under [Block Proposal Validation](#block-proposal-validation).
 
-3. Derive the reference key and the short IDs, and remove colliding transactions from the selection:
+3. Derive the reference key and the references, and remove colliding transactions from the selection:
 ```python
 key = reference_key(header)      # its preimage fields are all set by step 1
-references: list[bytes] = [short_id(key, tx) for tx in mempool_transactions]
+references: list[bytes] = [reference(key, tx) for tx in mempool_transactions]
 ```
 
-  The selection **must not** contain two transactions with the same short ID: on a duplicate, drop or replace one of the pair, restore the sequence validity required by step 2, and recompute the `references` list. The builder **should** also avoid selecting a transaction whose short ID collides with that of any other transaction in its own mempool. [Reference Resolution](#reference-resolution) resolves the collisions that remain.
+  The selection **must not** contain two transactions with the same reference: on a duplicate, drop or replace one of the pair, restore the sequence validity required by step 2, and recompute the `references` list. The builder **should** also avoid selecting a transaction whose reference collides with that of any other transaction in its own mempool. [Reference Resolution](#reference-resolution) resolves the collisions that remain.
 
 4. Compute the `header.body_root` over both parts of the body, as defined in step 4 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation): the serialized `uncle_headers` list from step 1, combined with the root of the Merkle tree constructed over the full transaction hashes of the selected transactions used to build `references`. The `references` list is left exactly as long as the selection; it is not padded. This step therefore comes after both uncle selection and transaction selection.
 5. Sign the block proposal header, where `header` is its canonical encoding as defined in [Canonical Encoding](#canonical-encoding) — the 297 bytes of the header alone, without `uncle_headers`, without `references` and without the signature itself.
@@ -326,24 +326,24 @@ The process works as follows:
 5. Block builder constructs a block proposal with references to selected transactions.
 6. Block proposal is sent through the Blend Network, which requires multiple rounds of gossiping. This introduces a delay that ensures the transaction has reached most of the network participants' mempools.
 7. Block proposal is received by validators.
-8. After validating the signed header, validators derive the proposal's reference key from it, compute the short IDs of the transactions in their local mempool under that key, and match each reference in `references` against them.
-9. If every reference resolves to a mempool transaction — uniquely, or through the bounded combination search — and the resolved sequence reproduces `header.body_root`, the block proposal is reconstructed and proceeds to further validation steps; otherwise the validator rejects it, without that being a finding of invalidity — see [Reference Resolution](#reference-resolution).
+8. After validating the signed header, validators derive the proposal's reference key from it, compute the references of the transactions in their local mempool under that key, and match each entry of `references` against them.
+9. If every reference resolves to a mempool transaction, uniquely or through the bounded combination search, and the resolved sequence reproduces `header.body_root`, the block proposal is reconstructed and proceeds to further validation steps; otherwise the validator rejects it, without that being a finding of invalidity (see [Reference Resolution](#reference-resolution)).
 
 ### Reference Resolution
 
-A reference is the short ID of a transaction under the proposal's reference key ([References](#references)). Resolution begins with the **rehash**: computing the short ID of every local mempool transaction under that key, and indexing the mempool by the result:
+Resolution begins with the **rehash**: computing the reference ([References](#references)) of every local mempool transaction under the proposal's reference key, and indexing the mempool by the result:
 
 ```python
 MAX_RECONSTRUCTION_COMBINATIONS = 8192
 
-def short_id_index(key, mempool):                # cached per key; see Binding of the reference list
-    index = {}                                   # short ID -> local transactions
+def reference_index(key, mempool):               # cached per key; see Binding of the reference list
+    index = {}                                   # reference -> local transactions
     for tx in mempool:
-        index.setdefault(short_id(key, tx), []).append(tx)
+        index.setdefault(reference(key, tx), []).append(tx)
     return index
 
 def resolve_candidates(proposal, mempool):
-    index = short_id_index(reference_key(proposal.header), mempool)
+    index = reference_index(reference_key(proposal.header), mempool)
     return [index.get(r, []) for r in proposal.references]
 ```
 
@@ -351,11 +351,11 @@ A mempool must hold at most one transaction per `mantle_txhash`; which received 
 
 Each reference then has a set of local candidates:
 
-- **Exactly one candidate** — the reference resolves to that transaction.
-- **No candidate** — the referenced transaction is absent locally, and the proposal cannot be reconstructed here.
-- **Two or more candidates** — a short-ID collision between a referenced transaction and another local transaction; the search below resolves it.
+- **Exactly one candidate**: the reference resolves to that transaction.
+- **No candidate**: the referenced transaction is absent locally, and the proposal cannot be reconstructed here.
+- **Two or more candidates**: a referenced transaction and another local transaction have the same reference under the key; the search below resolves it.
 
-Distinct references are distinct short IDs ([References](#references)), and a transaction has exactly one short ID under the key. The candidate sets of different references are therefore disjoint, and the search below is an independent choice per reference:
+The entries of `references` are pairwise distinct ([References](#references)), and a transaction has exactly one reference under the key. The candidate sets of different references are therefore disjoint, and the search below is an independent choice per reference:
 
 ```python
 def reconstruct(proposal, candidates):
@@ -373,7 +373,7 @@ The product runs over up to `MAX_BLOCK_TXS` factors and must be evaluated so tha
 
 At most one assignment can reproduce `header.body_root`: two assignments differ in at least one full transaction hash, and the body root binds them all ([Why `body_root` alone binds the reference list](#why-body_root-alone-binds-the-reference-list)). The order in which assignments are tried therefore does not matter.
 
-A reference resolving to no local transaction, a combination count above the bound, and a rehash bound already spent ([Binding of the reference list](#binding-of-the-reference-list)) are properties of the validator's mempool and rehash history rather than of the block. The validator rejects the proposal and does not build on it, and **must not** record that outcome as a verdict on `block_id`: the block may be received again — another copy of the proposal, or the full block through chain synchronisation — and is then validated on its merits. [Block Proposal Validation](#block-proposal-validation) classifies every rejection.
+A reference resolving to no local transaction, a combination count above the bound, and a rehash bound already spent ([Binding of the reference list](#binding-of-the-reference-list)) are properties of the validator's mempool and rehash history rather than of the block. The validator rejects the proposal and does not build on it, and **must not** record that outcome as a verdict on `block_id`: the block may be received again, as another copy of the proposal or as the full block through chain synchronisation, and is then validated on its merits. [Block Proposal Validation](#block-proposal-validation) classifies every rejection.
 
 ### Binding of the reference list
 
@@ -383,7 +383,7 @@ The following rules apply:
 
 - Duplicate suppression on `block_id` must be keyed on acceptance, never on receipt. Once a copy has been **accepted**, every later copy carrying that `block_id` may be dropped unexamined. A *rejected* copy must not suppress later ones: that would let the first tampered variant to arrive censor the genuine proposal behind it.
 - Reconstruction must not be the first expensive step. It begins with a full mempool rehash under the proposal's key, so it must follow signature and proof-of-leadership verification, and an unauthenticated proposal must be discarded before any rehashing takes place.
-- A validator **must** cache the short-ID index against the reference key and reuse it for every copy carrying that key, and **must not** rehash its mempool more than once per (`slot`, `entropy_contribution`) pair. A proposal whose key differs from the one already indexed for its pair is treated as a failure to reconstruct. A transaction admitted to the mempool while an index is held is added to that index, at one `short_id` evaluation. An index may be discarded once a copy carrying its key has been accepted; a validator that discards it earlier treats later copies under that key as arriving with the rehash bound spent.
+- A validator **must** cache the reference index against the reference key and reuse it for every copy carrying that key, and **must not** rehash its mempool more than once per (`slot`, `entropy_contribution`) pair. A proposal whose key differs from the one already indexed for its pair is treated as a failure to reconstruct. A transaction admitted to the mempool while an index is held is added to that index, at one `reference` evaluation. An index may be discarded once a copy carrying its key has been accepted; a validator that discards it earlier treats later copies under that key as arriving with the rehash bound spent.
 
 Reconstruction assembles the [Block](#block) from the proposal's `header` and `signature`, its `uncle_headers` copied over verbatim, and the transactions resolved from `references` in the order the references appear. The `uncle_headers` list is retained rather than discarded: it is not recoverable from the mempool, it is committed by `header.body_root` and so cannot be dropped without invalidating the block, and once the proposal has been consumed the block is the only carrier of the signed uncle headers that [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) and the [Total Stake Inference](cryptarchia-v1-protocol.md#total-stake-inference) need.
 
@@ -405,7 +405,7 @@ The order is constrained as well as economical. [Block Header Validation](crypta
   Every entry of `uncle_headers` must be a valid uncle of the block, which is rule 10 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) (see [Uncle References](cryptarchia-v1-protocol.md#uncle-references)). Like the previous step this reads only the chain being extended and the carried entry, so it needs no mempool access and precedes reconstruction. The carried entries are not authenticated until `header.body_root` is checked in the next step. A finding that the *block* carries an invalid uncle therefore requires entries whose binding has been confirmed: a full block obtained through chain synchronisation, whose `body_root` is checkable immediately, is judged by rule 10 on its merits.
 
 4. **Block Proposal Reconstruction**
-  Every reference must resolve to a local mempool transaction under the proposal's reference key — uniquely, or through the bounded combination search of [Reference Resolution](#reference-resolution) — and the body root computed over the carried `uncle_headers` and the resolved transactions must equal `header.body_root`. This step produces `transactions` and discharges rule 4 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation). Corruption of the header itself cannot reach this step, having failed the signature check in step 2, so a mismatching copy has a genuine header over a tampered or damaged body and may be re-requested from the proposer or from any node that accepted it.
+  Every reference must resolve to a local mempool transaction under the proposal's reference key, uniquely or through the bounded combination search of [Reference Resolution](#reference-resolution), and the body root computed over the carried `uncle_headers` and the resolved transactions must equal `header.body_root`. This step produces `transactions` and discharges rule 4 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation). Corruption of the header itself cannot reach this step, having failed the signature check in step 2, so a mismatching copy has a genuine header over a tampered or damaged body and may be re-requested from the proposer or from any node that accepted it.
 
 5. **Block Body Validation**
   With `transactions` now available, the remaining rule of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) applies: rule 2, `bytes(transactions) <= MAX_BLOCK_SIZE`.
@@ -417,7 +417,7 @@ The order is constrained as well as economical. [Block Header Validation](crypta
 
   In order to verify ZK proofs, they are batched for verification as explained in [Batch verification of ZK proofs](#batch-verification-of-zk-proofs) to get better performance. Batching covers the proof checks alone and does not change the state a transaction is validated in: the public inputs of every proof are taken from the state its transaction is reached in, and the state-dependent assertions still run in sequence.
 
-If any of the above checks fail, the block proposal must be rejected. What the rejection establishes depends on which bytes the failed check read. `block_id` is computed from the 297-byte header alone, so every byte outside the header — `uncle_headers`, `references`, `signature`, trailing bytes — can be altered in a copy without changing the `block_id` it names, and none of those bytes are authenticated until `header.body_root` is confirmed in step 4. A failure detected in them is a property of the received copy, not of the block: a frame that does not decode (step 1), a bad `signature` (step 2), an invalid uncle entry (step 3) and a failure to reconstruct (step 4) each discard the copy **without** recording a verdict against `block_id`. Only a failure implied by the header bytes themselves — a wrong version, an invalid proof of leadership — condemns the block the header names, identically at every node. Steps 5 and 6 run only after `header.body_root` has confirmed their operands, and their failures are judged as for a block received in full through chain synchronisation. Independently of what a rejection establishes about the block, **nothing of the proposal is executed**. The state progression the pass builds is a working one, adopted as the new chain state only once the last transaction of the block has validated: a single failed check anywhere in the block, in any transaction, in any Operation of any transaction, invalidates the whole block, so a node rejecting it holds exactly the state it held before it started processing it.
+If any of the above checks fail, the block proposal must be rejected. What the rejection establishes depends on which bytes the failed check read. `block_id` is computed from the 297-byte header alone, so every byte outside the header (`uncle_headers`, `references`, `signature`, trailing bytes) can be altered in a copy without changing the `block_id` it names, and none of those bytes are authenticated until `header.body_root` is confirmed in step 4. A failure detected in them is a property of the received copy, not of the block: a frame that does not decode (step 1), a bad `signature` (step 2), an invalid uncle entry (step 3) and a failure to reconstruct (step 4) each discard the copy **without** recording a verdict against `block_id`. Only a failure implied by the header bytes themselves (a wrong version, an invalid proof of leadership) condemns the block the header names, identically at every node. Steps 5 and 6 run only after `header.body_root` has confirmed their operands, and their failures are judged as for a block received in full through chain synchronisation. Independently of what a rejection establishes about the block, **nothing of the proposal is executed**. The state progression the pass builds is a working one, adopted as the new chain state only once the last transaction of the block has validated: a single failed check anywhere in the block, in any transaction, in any Operation of any transaction, invalidates the whole block, so a node rejecting it holds exactly the state it held before it started processing it.
 
 This ordering is specific to the proposal path. A block received in full through chain synchronisation carries its transactions from the start, so [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) applies to it as written, with no ordering constraint.
 
@@ -439,13 +439,13 @@ The carried `uncle_headers` are not executed. A referenced uncle is not part of 
 
 # Annex
 
-## Why the short ID is 8 bytes
+## Why the reference is 8 bytes
 
-This annex derives `SHORT_ID_LENGTH` of [References](#references).
+This annex derives `REFERENCE_LENGTH` of [References](#references).
 
-A short ID is a keyed function of the transaction, under a key that no party other than the still-secret leader can evaluate until the proposal is broadcast. Collisions can therefore be neither found nor planted in advance: under the eventual key, the short IDs of transactions already sitting in mempools are uniformly random 64-bit values. An unkeyed 8-byte prefix admits the opposite — a birthday search before the proposal exists, finding a colliding pair in $`2^{32}`$ hashes.
+A reference is a keyed function of the transaction, under a key that no party other than the still-secret leader can evaluate until the proposal is broadcast. Collisions can therefore be neither found nor planted in advance: under the eventual key, the references of transactions already sitting in mempools are uniformly random 64-bit values. An unkeyed 8-byte prefix admits the opposite: a birthday search before the proposal exists, finding a colliding pair in $`2^{32}`$ hashes.
 
-After broadcast the birthday shortcut still does not apply, because only collisions against the $`N`$ *referenced* short IDs matter: resolution looks up exactly the values the proposal carries. Hitting a fixed set of $`N`$ targets is a targeted search costing $`2^{64}/N`$ attempts, each at least one `mantle_txhash` evaluation over a distinct `MantleTx` — $`2^{54}`$ transaction hashes at $`N`$ = `MAX_BLOCK_TXS`. The search is useful only until validators reconstruct, seconds after broadcast, and no attainable hardware completes $`2^{54}`$ transaction hashes within seconds. Each byte removed divides the cost by 256: at six bytes it falls to $`2^{38}`$, within reach of rentable hardware and repeatable against every proposal, because each carries a fresh key. Eight bytes is therefore the shortest reference this construction can carry.
+After broadcast the birthday shortcut still does not apply, because only collisions against the $`N`$ references the proposal carries matter: resolution looks up exactly those values. Hitting a fixed set of $`N`$ targets is a targeted search costing $`2^{64}/N`$ attempts, each at least one `mantle_txhash` evaluation over a distinct `MantleTx`, which is $`2^{54}`$ transaction hashes at $`N`$ = `MAX_BLOCK_TXS`. The search is useful only until validators reconstruct, seconds after broadcast, and no attainable hardware completes $`2^{54}`$ transaction hashes within seconds. Each byte removed divides the cost by 256: at six bytes it falls to $`2^{38}`$, within reach of rentable hardware and repeatable against every proposal, because each carries a fresh key. Eight bytes is therefore the shortest reference this construction can carry.
 
 The leader knows its own keys in advance and can grind collisions under them at birthday cost. A key is used only by its own proposal, so the grind can only sabotage that proposal, and the search it imposes on each validator is capped at `MAX_RECONSTRUCTION_COMBINATIONS`.
 
