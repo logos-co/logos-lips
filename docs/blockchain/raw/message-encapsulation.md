@@ -70,6 +70,9 @@ This document outlines the cryptographic notation, data structures, and algorith
   class ProofOfQuota:
       key_nullifier: zkhash # 32 bytes
       proof: bytes # 128 bytes
+
+  # p, the prime field of BN254, as Common Cryptographic Components defines it.
+  FIELD_MODULUS: int
   ```
 
   For more information about key generation mechanism please refer to [Key Types and Generation](key-types-and-generation.md).
@@ -427,7 +430,7 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
 5. Fill the blending header $`\mathbf b_1`$, where $`1`$ refers to the top position:
     1. If $`i=1`$ then:
-        1. Fill the proof of quota with zeros. The node decodes the whole blending header before it reads $`\Omega`$, and the key nullifier of a proof of quota decodes only when it is below $`p`$ ([Common Cryptographic Components](common-cryptographic-components.md#poseidon2)), which random bytes are with probability $`p/2^{256}`$. The field is never verified, because $`\Omega`$ is $`1`$.
+        1. Fill the proof of quota with a key nullifier drawn at random from $`\mathbb{F}_p`$, and with random bytes in place of the proof. A node decodes the whole blending header before it reads $`\Omega`$, and a key nullifier decodes only when it is below $`p`$ ([Common Cryptographic Components](common-cryptographic-components.md)), so any other value loses the message at its last hop.
         2. Set the last flag to 1:
         
             $`\Omega=1`$
@@ -457,10 +460,12 @@ def encapsulate(
     # Step 1 ~ 6: Encapsulate private header and payload
     payload = payload.bytes()
     # Step 5.1: the innermost blending header carries a fresh key and, in place of a
-    # proof of quota, zeros, which decode as a field element where random bytes mostly
-    # do not.
+    # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
-    prev_keypair.proof_of_quota = bytes(PROOF_OF_QUOTA_SIZE)
+    nullifier = int.from_bytes(entropy(), "little") % FIELD_MODULUS
+    prev_keypair.proof_of_quota = nullifier.to_bytes(32, "little") + pseudo_random(
+        b"BlendRandom", entropy(), 128
+    )
     is_first_selected = True
     for shared_key, keypair, proof_of_selection in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
