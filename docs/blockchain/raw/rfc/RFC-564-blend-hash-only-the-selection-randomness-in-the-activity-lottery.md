@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | The digest hashes the selection randomness, which relays never see, in place of the PoQ nullifier; the proof of work cost is stated for the base reward, from the fixing of $`R_{e+1}`$ inside epoch $`e`$; the two claims of the Blend Protocol that the node cannot bias the lottery are scoped; Compatibility removed; Details quotes the spec text in one item; the encoding of $`R_{e+1}`$ is left to the Epoch Randomness | 2026-12-01 |
+| v3 | The Discussion names both other hashes of $`\rho`$, the PoQ nullifier and the selection hash, each with its own tag | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -36,7 +37,7 @@ The hash and the comparison are the ones the node implements in `blend/message/s
 - $`\Delta_{\mathcal H}`$ is `HammingDistance::new`: the number of bits set in the bytewise XOR of the two digests. The count needs no bit order, since bit $`i`$ of a byte is compared only with bit $`i`$ of the byte at the same position.
 - `H(R_{e+1})` hashes the bytes `EpochRandomness::as_bytes` gives. The spec takes the value and encoding of $`R_{e+1}`$ from the [Epoch Randomness](../blend-protocol.md#epoch-randomness), where PR #560 defines it as the epoch nonce of epoch $`e+1`$, an $`\mathbb{F}_p`$ element; the two PRs should merge so that encoding has one home.
 
-`H` carries no domain-separation tag, as in the node. The lottery needs no separation of its own: its digests serve only as uniform samples of $`\epsilon`$ bits, compared with each other under the same function. The only other hash of $`\rho`$, the selection hash $`H_{\mathbf N}`$ of the [Proof of Selection](../blend-protocol.md#proof-of-selection), carries its tag, so the lottery digest of a token is independent of the index it selects. A node cannot choose the input of the digest of a given token: $`\rho`$ is fixed by the quota and checked by the ledger through the proof of selection, and $`R_{e+1}`$ is set by consensus.
+`H` carries no domain-separation tag, as in the node. The lottery needs no separation of its own: its digests serve only as uniform samples of $`\epsilon`$ bits, compared with each other under the same function. The other hashes of $`\rho`$, the PoQ nullifier under `KEY_NULLIFIER_V1` and the selection hash $`H_{\mathbf N}`$ of the [Proof of Selection](../blend-protocol.md#proof-of-selection), each carry their own tag, so the lottery digest of a token is independent of its nullifier and of the index it selects. A node cannot choose the input of the digest of a given token: $`\rho`$ is fixed by the quota and checked by the ledger through the proof of selection, and $`R_{e+1}`$ is set by consensus.
 
 ## What bounds the tokens a node presents
 
