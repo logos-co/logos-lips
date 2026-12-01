@@ -41,6 +41,7 @@
 | 1.8.0 | Refused a neighbor closed as not live for $`W`$ rounds, restarting its liveness count, in place of shutting it out for the rest of the epoch. | 2026-10-30 |
 | 1.8.1 | Updated the encapsulation-overhead calculation to the `Max_Payload_Length` of 17755 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers. The leader reward is referenced in [Block Execution](bedrock-block-construction.md#block-execution). The base reward is rounded down, and none is calculated without an activity proof | 2026-10-14 |
 | 1.8.2 | Links to Block Construction point to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
+| 1.8.3 | The activity proof verifies its proof of selection against the index, in the SDP list of core nodes of the epoch, of the declaration its active message names | 2026-12-01 |
 
 # Introduction
 
@@ -998,7 +999,7 @@ In other words, the activity proof is $`\text{true}`$ when:
 
 - A node $`l`$ has a [blending token](blend-protocol.md#activity-proof) $`t \in \mathcal{T}^{l,s}`$ collected during epoch $`e`$, and that:
   - [Proof of Quota](#proof-of-quota) $`\pi^{K^{n}_l}_{Q} \in t`$ is true assuming epoch $`e`$.
-  - [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$ is true assuming epoch $`e`$.
+  - [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$ is true assuming epoch $`e`$, with $`m_l`$ the index of the node $`l`$ in the SDP list of core nodes of epoch $`e`$ and $`N`$ the length of that list. The node $`l`$ is the node of the declaration that the `declaration_id` of the [Active Message](#active-message) carrying the proof names; a declaration absent from that list has no index, and its activity proof is false. The sender of a message chooses the selection randomness $`\rho`$ of every layer it builds, so it holds a valid proof of quota and proof of selection for each of them; the index ties the token to the one node the selection points to, the node that processed the message.
   - $`K^{n}_l`$, a public key from the set $`\mathbf K^n_h`$, that is used to verify the above proofs.
 
 - The Hamming distance ($`\Delta_{\mathcal H}(a,b)`$ — returns the number of different bits between $`a`$ and $`b`$ binary strings) between the blending token $`t`$ and the next epoch randomness $`R_{e+1}`$ is not greater than the node activity threshold $`\mathcal A _{\epsilon}`$. That is:
