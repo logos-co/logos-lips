@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
+| v2 | Replaced the author question on the fork digest with a statement of how the node's 32-byte fork digest relates to rule 2 and to PR #439; removed the Compatibility section | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -35,11 +36,7 @@ The node counts the same bytes on every path:
 
 So the change is a specification-only clarification, and the two specifications take a patch revision.
 
-> **TODO (author):** The node encodes a signed transaction with a 32-byte fork digest before its Operations (`OpRefs` in `core/src/mantle/transactions/tx_list/op_refs.rs`), and Mantle Transaction Encoding does not define that field. Rule 2 measures the `SignedMantleTx` encoding of that specification, so the two agree once the encoding carries the field. Decide whether the fork digest is added to Mantle Transaction Encoding in a separate change.
-
-## Compatibility
-
-Bedrock has no deployed network and the reference node already measures the sum, so the change needs no migration.
+The node's `SignedMantleTx` encoding begins with a 32-byte fork digest (`OpRefs` in `core/src/mantle/transactions/tx_list/op_refs.rs`), which the Mantle Transaction Encoding of this base does not carry and the era-based versioning RFC ([PR #439](https://github.com/logos-co/logos-lips/pull/439)) adds as the first field of `MantleTx`. Rule 2 measures the `SignedMantleTx` encoding whatever fields it holds, so the node and the specification count the same bytes once that field is specified, with no change to rule 2.
 
 # Details
 
