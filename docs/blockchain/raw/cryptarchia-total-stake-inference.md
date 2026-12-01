@@ -29,6 +29,7 @@
 | 1.1.1 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-10-27 |
 | 1.1.2 | A carried uncle header has no signature: its Proof of Leadership is bound to it | 2026-10-14 |
 | 1.1.3 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.1.4 | Stated the integer arithmetic of the [Algorithm](#algorithm): every division rounds toward zero on `i128`, and `beta_p` and `f_p` are truncated toward zero. | 2026-12-01 |
 
 # Introduction
 
@@ -67,26 +68,29 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 For a current epoch’s estimate `total_stake_estimate` and the epoch’s first slot `epoch_slot`, the next epoch’s estimate is calculated as shown below:
 
 ```rust
-const PRECISION: u64 = 1e3
+const PRECISION: u64 = 1000;
 fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -> u64 {
+    // beta: f64
     // f: f64
     // PERIOD: u64
     // density_over_slots(u64, u64) -> u64
 
-    let beta_p: u64 = truncate(beta * PRECISION)
-    let f_p: u64 = truncate(f * PRECISION)
-    let tse_p: i128 = (total_stake_estimate as i128) * (PRECISION as i128)
+    let beta_p: u64 = f64::trunc(beta * PRECISION as f64) as u64;
+    let f_p: u64 = f64::trunc(f * PRECISION as f64) as u64;
+    let tse_p: i128 = (total_stake_estimate as i128) * (PRECISION as i128);
 
-    let measured_density_p: u64 = density_over_slots(epoch_slot, PERIOD) * PRECISION
-    let expected_density_p: u64 = PERIOD * f_p
-    let density_diff_p: i128 = (expected_density_p as i128) - (measured_density_p as i128)
-        let slot_activation_error_p: i128 = (tse_p * density_diff_p) / (expected_density_p as i128)
-        let correction_p: i128 = (beta_p * slot_activation_error_p) / PRECISION;
-        let new_total_stake_estimate = (tse_p - correction_p) / PRECISION;
+    let measured_density_p: u64 = density_over_slots(epoch_slot, PERIOD) * PRECISION;
+    let expected_density_p: u64 = PERIOD * f_p;
+    let density_diff_p: i128 = (expected_density_p as i128) - (measured_density_p as i128);
+    let slot_activation_error_p: i128 = (tse_p * density_diff_p) / (expected_density_p as i128);
+    let correction_p: i128 = ((beta_p as i128) * slot_activation_error_p) / (PRECISION as i128);
+    let new_total_stake_estimate: i128 = (tse_p - correction_p) / (PRECISION as i128);
 
-        max(new_total_stake_estimate, 1) as u64
+    max(new_total_stake_estimate, 1) as u64
 }
 ```
+
+`beta_p` and `f_p` are `beta * PRECISION` and `f * PRECISION` truncated toward zero: `1000` and `33` for the values of `beta` and `f` above. The rest is integer arithmetic on the types shown, in the order shown, so that every node infers the same estimate, which sets the [lottery thresholds](cryptarchia-proof-of-leadership.md#lottery-approximation) of the next epoch. Every division is the integer division of Rust on `i128`, which rounds the quotient toward zero. `slot_activation_error_p` and `correction_p` are negative whenever the measured density exceeds the expected one, and the division rounds their magnitude down whatever their sign, so deviations of equal size above and below the expected density give corrections of equal size. In a language whose integer division rounds toward negative infinity, such as `//` in Python, a negative quotient is the negated quotient of the magnitudes. With the parameters above, every intermediate value fits in `i128`: the largest, `tse_p * density_diff_p`, is below `2^103`.
 
 # Annex
 
