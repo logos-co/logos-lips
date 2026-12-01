@@ -11,7 +11,7 @@
 
 ## Abstract
 
-This specification defines a generic/pluggable component for selecting a Mix path and lists two ways for an initiator to select a path through the [Mix protocol](mix.md). The default random selector samples fresh relays for each packet. The session selector draws some relay positions from candidate (possibly trusted) sets retained across related packets, such as the requests and replies in an anonymous download/upload. Retaining those sets limits how many different peers a session uses at those positions. Both selectors produce ordered Mix path.
+This specification defines a generic/pluggable component for selecting a Mix path and lists two ways for an initiator to select a path through the [Mix protocol](mix.md). The default random selector samples fresh relays for each packet. The session selector draws relays for some positions from candidate sets (possibly trusted) retained across related packets, such as the requests and replies in an anonymous download/upload. Retaining those sets limits how many different peers a session uses at those positions. Both selectors produce an ordered Mix path.
 
 ## Definitions
 
@@ -43,7 +43,7 @@ type PathSelector* = ref object of RootObj
 
 Selectors own their configuration, cryptographic random generator, and any strategy state. They read current metadata from the shared pool when selecting a path; they do not copy or prune the pool.
 
-Each selector implements a read-only `pathLength` getter and a `samplePath` method. The selector owns its length, which is fixed at construction and must be between `MinPathLength = 3` and `MaxPathLength = 5`. `DefaultPathLength` is 3. 
+Each selector implements a read-only `pathLength` getter and a `samplePath` method. The selector owns its length, which is fixed at construction and must be between `MinPathLength = 3` and `MaxPathLength = 5`. `DefaultPathLength` is 3.
 
 The interface can be represented as follows:
 
@@ -60,14 +60,14 @@ PathRequest {
     constraints: PathConstraints
 }
 
-MixPath = seq[MixPubInfo] 
+MixPath = seq[MixPubInfo]
 
 selectPath(selector: PathSelector, request: PathRequest) -> Result<MixPath, string>
 ```
 
-`PathRequest` does not contain a separate path length, since path length is set at the path selector. Fixed hops carry complete node routing information, not only identities to ensure they are valid. All indices are zero-based and refer to packet traversal order.
+The selector owns the path length. Each fixed hop in a `PathRequest` supplies the peer’s identity and routing information so the validator can check both. All indices are zero-based and refer to packet traversal order.
 
-Callers use `selectPath` which is the main entry point. It validates the selector, pool, and request, calls the selector's strategy (`samplePath`), then validates the returned path.
+Callers use `selectPath` as the main entry point. It validates the selector, pool, and request, calls the selector's strategy (`samplePath`), then validates the returned path.
 
 
 ### Mix API integration
@@ -82,7 +82,7 @@ createSurb(destination, selector = nil)
 createSurb(destination, pathLength)
 ```
 
-Both send and createSurb accept either a path selector or a path length. A supplied selector determines both strategy and length. An omitted or `nil` selector uses Mix's stored `defaultPathSelector`, initialized as a three-hop random selector. When you pass a path length, mix validates it, creates a random selector of that length, and delegates to the selector overload. A call does not supply both a selector and a separate length.
+Both `send` and `createSurb` accept either a path selector or a path length. A supplied selector determines both strategy and length. An omitted or `nil` selector uses Mix's stored `defaultPathSelector`, initialized as a three-hop random selector. When you pass a path length, Mix validates it, creates a random selector of that length, and delegates to the selector overload. A call does not supply both a selector and a separate length.
 
 ### Forward packets (`FORWARD`)
 
@@ -95,7 +95,7 @@ purpose = Forward
 fixedHops[L - 1] = destinationInfo
 ```
 
-The selector then fills `L - 1` positions, excluding the initiator and destination from those sampled positions. 
+The selector then fills `L - 1` positions, excluding the initiator and destination from those sampled positions.
 
 ### SURB return path (`SURB`)
 
@@ -117,9 +117,9 @@ purpose = Cover
 fixedHops[L - 1] = initiatorInfo
 ```
 
-The selector fills `L - 1` positions, excluding the initiator from the sampled positions. The resulting path loops back to the initiator as specified in the [mix cover traffic specification](mix-cover-traffic.html).
+The selector fills `L - 1` positions, excluding the initiator from the sampled positions. The resulting path loops back to the initiator as specified in the [mix cover traffic specification](mix-cover-traffic.md).
 
-Mix initializes a separate random `coverPathSelector`, whose length comes from the cover configuration and defaults to three. It is independent of `defaultPathSelector` and session selectors. A future cover selector could apply [path health monitoring](mix-cover-traffic.html#112-path-health-monitoring).
+Mix initializes a separate random `coverPathSelector`, whose length comes from the cover configuration and defaults to three. It is independent of `defaultPathSelector` and session selectors. A future cover selector could apply [path health monitoring](mix-cover-traffic.md#112-path-health-monitoring).
 
 ### Path validity
 
@@ -137,20 +137,20 @@ Note that usable pool information does not establish that a node is online or tr
 
 ### Path constraints
 
-```nim=
+```text
 PathConstraints {
     excludedNodeIds: Map<HopIndex, Set<NodeId>>
     fixedHops: Map<HopIndex, MixPubInfo>
 }
 ```
 
-`excludedNodeIds` is a map of positions to excluded identities. This allows a path selection request to specify which nodes must be excluded at specific positions. This can serve many cases which require exclusion, such as peers which failed attempted connections. 
+`excludedNodeIds` maps each hop position to the peer IDs excluded there. For example, Mix excludes peers the initiator recently failed to dial from the first hop of forward and cover paths while dial backoff is active.
 
 `fixedHops` allows an initiator or destination to be fixed at a hop position while excluded from all other hop positions.
 
 Path constraints need to be handled carefully so as not to help the adversary with confirmation attacks, i.e., confirming certain mix nodes are used within the fixed paths. Therefore, the path selector must not behave predictably based on the constraints. For example, the path selector failing to produce a path for some destinations/exits would confirm that these destinations/exits are likely used in the path selector state since requests involving that node repeatedly fail.
 
-As can be seen above, both forward and SURB path creation require excluding the destination and exit addresses. For path selection strategies with fixed nodes or paths, this could lead to failure to create a path where all `L` hops being unique thus confirming to an adversary that it is used by the user/service. Path selector must be able to handle such cases by having alterantive paths/nodes to choose from.
+As can be seen above, both forward and SURB path creation require excluding the destination and exit addresses. For path selection strategies with fixed nodes or paths, these exclusions can prevent the selector from constructing a path with `L` distinct hops. Repeated failures may reveal that a peer belongs to a retained set. The selector must be able to choose from alternative paths or nodes in such cases.
 
 ### Selector lifetime
 
@@ -165,8 +165,8 @@ As can be seen above, both forward and SURB path creation require excluding the 
 The random selector follows the current Mix Protocol path-selection behavior. For every path-selection request:
 
 1. Place all caller-fixed hops and reserve their identities.
-2. If any position remains open, sample from the remaining IDs in the mix pool while considering that position’s constraints. Keep each selected peer out of subsequent sampling.
-4. Return the completed path, or an error if a path position cannot be filled.
+2. For each open position, draw uniformly from the remaining usable peers allowed at that position. Reserve the selected peer for the rest of the path.
+3. Return the completed path, or an error if a path position cannot be filled.
 
 No state is maintained between requests. Every packet therefore receives an independently selected path.
 
@@ -216,9 +216,9 @@ The session selector must support forward and SURB paths. For each validated pat
 
 1. Places all $`F`$ caller-fixed hops specified by `PathConstraints` at their required positions and reserves their identities before sampling.
 2. Lists the unfilled positions in packet traversal order. For a SURB, reverses that list so candidate sets remain ordered from the initiator outward. Returns an error if fewer than $`L_f`$ unfilled positions remain.
-3. Assigns each candidate set to the corresponding position in that list. sample uniformly without replacement within that set for this request, skipping reserved identities, positional exclusions, and identities without usable routing records. Reserves the selected identity for the rest of the path (so we don't select them again).
+3. Assigns each candidate set to the corresponding position in that list. Samples uniformly without replacement within that set for this request, skipping reserved identities, positional exclusions, and identities without usable routing records. Reserves the selected identity for the rest of the path.
 4. Fills the remaining $`L-F-L_f`$ positions, in the same ordered list, by sampling uniformly from currently usable pool nodes under the same positional exclusions and uniqueness rules.
-5. Returns the constructed path or error message.
+5. Returns the constructed path or an error.
 
 For example, with two candidate sets and a three-hop path whose destination is the exit:
 
@@ -295,7 +295,7 @@ Profile | $`L`$ | $`L_f`$ | $`K`$ |
 
 All three profiles use the same session path selection policy.
 
-Assuming $`\beta_f=0.1`$ and $`N = \infty`$, the resulting probability of de-anonymization for each profile are:
+Assuming $`\beta_f=0.1`$ and $`N = \infty`$, the table below gives the estimated de-anonymization probabilities for the three profiles.
 
 
 | Profile | $`\texttt{S-DLM}`$ |
@@ -307,14 +307,14 @@ Assuming $`\beta_f=0.1`$ and $`N = \infty`$, the resulting probability of de-ano
 ## Security considerations
 
 - The strategies proposed in this document do not define how a user/service establishes that a candidate is trustworthy. Constructing a pool of trusted nodes depends on each user/service and can be specified in a separate specification document.
-- The session-based selection strategy reduce cumulative exposure within a bounded session. However, running multiple sessions would increase the probability of deanonymization. For users expecting multiple sessions within some bounded time, it might make sense to use the same selection strategy as it would reduce the cumulative exposure at the cost of possibly linking these sessions.
+- Session-based selection reduces cumulative exposure within a bounded session. However, running multiple sessions would increase the probability of deanonymization. For users expecting multiple sessions within some bounded time, it might make sense to use the same selection strategy as it would reduce the cumulative exposure at the cost of possibly linking these sessions.
 - Repeated use of fixed paths may allow nodes on these paths to infer that they belong to some fixed path. The degree of certainty depends on multiple factors, including traffic volume, path reuse, mixing delays, and the cover-traffic strategy. Further research is required to determine whether this creates a practical side channel.
 - Concentrating traffic on a small set of fixed nodes may increase load and create congestion. Nodes selected for fixed paths should provide sufficient bandwidth and are expected to tolerate rate-limit/RLN restrictions. The selector can then choose the appropriate nodes for the mix pool passed to the selector.
 - Restricting traffic to a smaller set of paths may also give a global passive adversary (GPA) more opportunities to link observations over time. Mixing and cover traffic may reduce this advantage, but their effectiveness under persistent path reuse requires further research and analysis.
 
 ## Future work
 
-A long-lived service that spans multiple sessions may need time-based path selection. One design under study uses a fixed layered topology. Its degree is the number of next-layer peers each node can reach. Separate lifetimes for nodes or active paths. The choice of degree, lifetime distributions, and rotation rules is left to a future specification. See  [Time-based path selection research](https://forum.research.logos.co/t/hidden-service-time-based-path-selection/730) for more information.
+A long-lived service that spans multiple sessions may need time-based path selection. One design under study uses a fixed layered topology. Its degree is the number of next-layer peers each node can reach. Nodes and active paths could have independent lifetimes. The choice of degree, lifetime distributions, and rotation rules is left to a future specification. See [Time-based path selection research](https://forum.research.logos.co/t/hidden-service-time-based-path-selection/730) for more information.
 
 ## References
 
