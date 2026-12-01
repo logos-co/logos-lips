@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | Split the rationale of check 1 into two sentences, gave check 1 in full in Details, and added a task confirming the ledger tests cover each check | 2026-12-01 |
+| v3 | Stated as the design that every Blend declaration leaves the active set together after an epoch whose messages check 1 rejects, and removed the author question on it | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -23,9 +24,7 @@ Checks 4 to 6 make the activity proof of every accepted message true. A message 
 
 Check 1 rejects every message attesting an epoch `e` that the chain holds no block of, or whose `SDP(e)` is below the [Minimal Network Size](../blend-protocol.md#minimal-network-size). The ledger fixes `SDP(e)` and the public inputs of the proofs of quota of epoch `e` when it moves from a block of epoch `e` to one of epoch `e+1`, so it has nothing to verify against when no block of epoch `e` exists. Below the minimal network size, no reward is calculated for the epoch, and the Blend network does not run. The node applies both in `CurrentEpochTracker::finalize` (`ledger/src/mantle/sdp/rewards/blend/current_epoch.rs`), which leaves the rewards without a target epoch, and `Rewards::update_active` (`ledger/src/mantle/sdp/rewards/blend/mod.rs`) then rejects every message.
 
-The cost is that no Blend declaration refreshes its `active` field for such an epoch. The Blend `inactivity_period` of 2 tolerates no missed report ([Default Service Parameters](../bedrock-service-declaration-protocol.md#blend-network)), so every Blend declaration that misses this report leaves the active set together.
-
-> **TODO (author):** Should a Blend network that falls below the Minimal Network Size, or an epoch with no block, cost every Blend declaration its place in the active set, or should a message attesting such an epoch still refresh `active` without a reward?
+By design, no Blend declaration refreshes its `active` field for such an epoch, and since the Blend `inactivity_period` of 2 tolerates no missed report ([Default Service Parameters](../bedrock-service-declaration-protocol.md#blend-network)), the Blend declarations leave the active set together.
 
 ## A second message is detected per `provider_id`
 
