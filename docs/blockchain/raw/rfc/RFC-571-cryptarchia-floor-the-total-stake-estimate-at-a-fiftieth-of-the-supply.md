@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | Costs state that the low-participation cost lasts while participation is below the floor, its rates and times to depth `k`, and that below a third of the floor fewer than `k` blocks are expected in `s` slots; the Total Stake Inference says slots fill below `f` under the floor. Implementation sets the floor as a share of `max_supply` in the era ruleset and lists the node tests it breaks. Large notes fall below their stake from `α = 20` on, in the Proof of Leadership and in Costs. Scenario drops its sentence that repeated the first cause | 2026-12-01 |
+| v3 | `S_cap / 50` is the chosen level: the author question on it is removed, and Level of the floor states that a floor below `S_cap / 59` gives up the bound | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -36,7 +37,7 @@ The floor needs no circuit change. The Proof of Leadership circuit (`mantle/pol_
 
 The floor holds only while `50 < 2/c`, that is while `f < 1 - e^{-1/25} ≈ 0.0392`. With `f = 1/30` this holds. A larger `f` needs a higher floor.
 
-> **TODO (author):** confirm `S_cap / 50` as the level. The floor trades the margin under the crossing against the low-participation cost in [Costs](#costs): a higher floor slows the chain over a wider range of participation, with fewer than `k` blocks in `s` slots below a third of it; a lower floor narrows the margin, and below `S_cap · c / 2 ≈ S_cap / 59` it gives up the bound.
+A floor below `S_cap · c / 2 ≈ S_cap / 59` gives up the bound. A higher floor slows the chain over a wider range of low participation ([Costs](#costs)).
 
 ## Costs
 
