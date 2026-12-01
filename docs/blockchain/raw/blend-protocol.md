@@ -920,18 +920,17 @@ When a message $`\mathbf M`$ has passed the [Relaying](#relaying) checks, it is 
 
 1. Decapsulate the message as defined in the decapsulation section of the [Message Encapsulation Mechanism](message-encapsulation.md).
 2. If the decapsulation is successful, then:
-    1. If the proof of selection ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1`$) is invalid, then the message is discarded ([Proof of Selection](#proof-of-selection)).
-    2. Store the blending token which is the collection of the proof of quota from the public header of the message as it was received ($`\pi^{K^{n}_l}_{Q} \in \mathbf H`$), and the proof of selection from the private header ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h`$):
+    1. Store the blending token which is the collection of the proof of quota from the public header of the message as it was received ($`\pi^{K^{n}_l}_{Q} \in \mathbf H`$), and the proof of selection from the private header ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h`$):
        $$
        t = ( \pi^{K^{n}_l}_{Q} \in \mathbf H, \pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h).
        $$
 
-    3. If the last flag is set ($`\Omega == 1`$) then examine the header type of the payload as defined in the [Payload Formatting](payload-formatting.md), then:
+    2. If the last flag is set ($`\Omega == 1`$) then examine the header type of the payload as defined in the [Payload Formatting](payload-formatting.md), then:
         1. If the payload is a block proposal, then the payload structure is verified and broadcast, as defined in the [Broadcasting](#broadcasting) section.
         2. If the payload is a transaction, then the payload structure is verified and the transaction is submitted to the node's mempool, which disseminates it as its own rules specify. As with a block proposal, only the structure is checked here; whether the transaction is valid against the ledger is decided by Mantle and is out of scope for this protocol. A transaction must fit within the fixed payload body defined in [Payload Formatting](payload-formatting.md), so one that does not is not sendable over this protocol at all.
         3. If the payload is a cover message, then the payload is discarded.
 
-    4. Else:
+    3. Else:
         1. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the decapsulated public header was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by [Relaying](#relaying).
         2. Format the message according to the [Message Formatting](message-formatting.md).
         3. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.

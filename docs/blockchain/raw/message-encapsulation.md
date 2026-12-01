@@ -537,7 +537,7 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
     $`\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}`$.
 
 3. Verify the header:
-    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. The proof of selection is verified in full ([Proof of Selection](blend-protocol.md#proof-of-selection)): the nullifier derived from its selection randomness must equal the nullifier of the proof of quota in the public header.
+    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. Every condition of the [Proof of Selection](blend-protocol.md#proof-of-selection) is verified, including the one that ties it to the proof of quota of the public header.
     2. If the key $`K^{n}_{l-1} \in \mathbf b_1`$ was already seen, discard the message. A key enters the set of seen keys once the message is accepted, not when it is looked up.
     3. If $`\Omega \in \mathbf b_1`$ is neither $`0`$ nor $`1`$, discard the message.
     4. If $`\Omega \in \mathbf b_1`$ equals $`0`$ and the proof of quota the blending header carries, for the key $`K^{n}_{l-1}`$ it also carries, is incorrect, discard the message. This is $`\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1`$, not the proof of quota of the public header.
@@ -597,15 +597,16 @@ def decapsulate(
     # Step 2: Decrypt the private header with one key stream.
     private_header_bytes = private_part[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
     stream = header_keystream(shared_key)
+    decrypted = decrypt(private_header_bytes, stream[: len(private_header_bytes)])
     private_header = [
-        decrypt(
-            private_header_bytes[i * BlendingHeader.SIZE : (i + 1) * BlendingHeader.SIZE],
-            keystream_at(stream, i + 1),
-        )
+        decrypted[i * BlendingHeader.SIZE : (i + 1) * BlendingHeader.SIZE]
         for i in range(ENCAPSULATION_COUNT)
     ]
 
-    # Step 3: Verify the first blending header
+    # Step 3: Verify the first blending header. This covers the check on the flag
+    # only. The proof of selection, the seen key and the proof of quota are verified
+    # by the caller, which holds the node set, the seen keys and the chain that this
+    # function is not given.
     first_blending_header = BlendingHeader.from_bytes(private_header[0])
     first_blending_header.validate()
 
