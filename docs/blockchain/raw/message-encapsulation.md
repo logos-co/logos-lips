@@ -68,10 +68,13 @@ This document outlines the cryptographic notation, data structures, and algorith
       proof_of_quota: ProofOfQuota
 
   class ProofOfQuota:
-      key_nullifier: zkhash # 32 bytes
-      proof: bytes # 128 bytes
+      key_nullifier: zkhash
+      proof: bytes
 
-  # p, the prime field of BN254, as Common Cryptographic Components defines it.
+  KEY_NULLIFIER_SIZE = 32
+  PROOF_SIZE = 128
+
+  # p, the modulus of the BN254 scalar field that Poseidon2 uses.
   FIELD_MODULUS: int
   ```
 
@@ -430,7 +433,7 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
 5. Fill the blending header $`\mathbf b_1`$, where $`1`$ refers to the top position:
     1. If $`i=1`$ then:
-        1. Fill the proof of quota with a key nullifier, which is $`32`$ random bytes reduced modulo $`p`$, and with random bytes in place of the proof. A node decodes the whole blending header before it reads $`\Omega`$, and a key nullifier decodes only when it is below $`p`$ ([Common Cryptographic Components](common-cryptographic-components.md)), so any other value loses the message at its last hop.
+        1. Fill the proof of quota with a key nullifier, which is $`32`$ random bytes reduced modulo $`p`$, and with random bytes in place of the proof. A node decodes the whole blending header before it reads $`\Omega`$, and a key nullifier decodes only when it is below $`p`$, the modulus of the scalar field [Poseidon2](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function) uses, so any other value loses the message at its last hop.
         2. Set the last flag to 1:
         
             $`\Omega=1`$
@@ -463,9 +466,9 @@ def encapsulate(
     # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
     nullifier = int.from_bytes(entropy(), "little") % FIELD_MODULUS
-    prev_keypair.proof_of_quota = nullifier.to_bytes(32, "little") + pseudo_random(
-        b"BlendRandom", entropy(), 128
-    )
+    prev_keypair.proof_of_quota = nullifier.to_bytes(
+        KEY_NULLIFIER_SIZE, "little"
+    ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
     is_first_selected = True
     for shared_key, keypair, proof_of_selection in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
