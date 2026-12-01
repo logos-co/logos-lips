@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | Discussion states that the node starts the Genesis price at the `storage_gas_price` of its Genesis inscription, and Implementation gains the task starting it at $`P_{\text{storage}}(0)`$. The usage bound says that the storage gas of a transaction is its encoded size. The Genesis value column of the State Variables table is replaced with one sentence. The revision numbers stay only in Affected Specifications, and the Chores section is removed | 2026-12-01 |
+| v3 | Discussion states that the Genesis inscription of the node carries $`P_{\text{storage}}(0)`$, and the implementation task starting the Genesis at that price is removed | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -46,9 +47,9 @@ The reference code computes on unsigned 128-bit integers, as `update_storage_mar
 
 Genesis sets the price to $`P_{\text{storage}}(0)`$ and the usage EMA to $`T_{\text{RA}}(-1) = 0`$, the values of the Protocol Constants, and the usage of epoch 0 to `0`. The Genesis Mantle Transaction is accounted as costing no gas, so it adds nothing to that usage. The node initializes `storage_gas_ema` and `storage_gas_consumed_in_epoch` to `0` when it builds the Genesis ledger state (`CryptarchiaLedger::from_commitments` in `ledger/src/cryptarchia/mod.rs`), and applies no `add_storage_gas_consumed` for the Genesis transaction (`LedgerState::from_genesis_tx` in `ledger/src/lib.rs`).
 
-The node takes the initial price from the `storage_gas_price` of the Genesis parameters it inscribes (`GenesisParameters` in `core/src/mantle/transactions/genesis_tx.rs`), which its deployment inscriptions (`deployment/ceremony/genesis/*/inscribe.yaml`) set to $`10^9`$ LEPTA. The specification fixes the initial price as the Protocol Constant $`P_{\text{storage}}(0) = 8 \cdot 10^{5}`$ LEPTA per Permanent Storage Gas, so the Genesis of the node must carry that value; see [Implementation](#implementation).
+The node takes the initial price from the `storage_gas_price` of the Genesis parameters it inscribes (`GenesisParameters` in `core/src/mantle/transactions/genesis_tx.rs`), and its deployment inscriptions (`deployment/ceremony/genesis/*/inscribe.yaml`) carry $`P_{\text{storage}}(0) = 8 \cdot 10^{5}`$ LEPTA per Permanent Storage Gas, the Protocol Constant the specification fixes.
 
-The node follows the update, the usage and the types as the three specifications read with this change, so each takes a patch bump. The Genesis value of the price is the one remaining difference, and it comes from the initial price Storage Markets already sets, not from this change.
+The node already behaves as the three specifications read with this change, the Genesis value of the price included, so each takes a patch bump.
 
 # Details
 
@@ -88,7 +89,7 @@ The price row names it the `permanent_storage_gas_price` that [Mantle Validation
 
 # Implementation
 
-- [ ] Start the Genesis ledger state at `storage_gas_price` = $`P_{\text{storage}}(0)`$ = $`8 \cdot 10^{5}`$ LEPTA: the deployment inscriptions (`deployment/ceremony/genesis/*/inscribe.yaml`) set `10^9`.
+- [ ] No implementation required (specification-only change): the node keeps `storage_gas_price`, `storage_gas_ema` and `storage_gas_consumed_in_epoch` in its ledger state, updates them as specified (`ledger/src/cryptarchia/mod.rs`, `ledger/src/lib.rs`) and starts the price at the $`P_{\text{storage}}(0)`$ its Genesis inscription carries.
 - [ ] Add a test applying a block whose parent lies two epochs earlier, checking that the price and the usage EMA equal two runs of `update_storage_market`, the second with a usage of `0`, and that the usage restarts at `0`.
 - [ ] Verify the implementation matches this specification.
 
