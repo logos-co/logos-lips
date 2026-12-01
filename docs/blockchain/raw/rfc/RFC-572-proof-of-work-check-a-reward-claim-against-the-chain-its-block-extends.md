@@ -7,10 +7,16 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
+| v2 | The `block_slots` comment names the chain the validated block extends; the `BlockHash` comment of the Mantle Encoding and the claim lookup of the Gas Cost Determination follow the rule, each with a revision row | 2026-12-01 |
 
 ## Reviewer Orientation
 
-Single-document change. Read the PR's Motivation first, then [the claim check](#1-the-referenced-block-is-on-the-chain-the-including-block-extends) in [Proof of Work](#affected-specifications). Check that every place naming the referenced block ties it to the chain of the block including the claim, and that nothing else in the check reads the chain the validating node follows.
+Read the PR's Motivation first.
+
+| # | Priority | Document / Change | What to look for |
+| --- | --- | --- | --- |
+| 1 | Critical | **Start here**: [the claim check](#1-the-referenced-block-is-on-the-chain-the-including-block-extends) in [Proof of Work](#affected-specifications) | every place naming the referenced block ties it to the chain of the block including the claim; nothing in the check reads the chain the validating node follows |
+| 2 | Low | [Mantle Encoding and Gas Cost Determination](#chores) | skim: the two other mentions of the referenced block |
 
 # Discussion
 
@@ -44,9 +50,14 @@ In [Proof of Work](../proof-of-work.md), the referenced block of a `CLAIM_POW_RE
 
 The same rule replaces "canonical" in the list of claim checks of the Protocol section and in [Acceptance Window](../proof-of-work.md#acceptance-window), which also gains its rationale: the check reads only the block and the chain it extends, so every node reaches the same verdict on the block whichever fork it follows, and a claim is valid only in the blocks that descend from the block it references.
 
-The validator state `block_slots` holds the slots of the recent blocks of the chain, and the payload comment of `block_hash` names the recent block the solution is anchored to.
+The validator state `block_slots` holds the slots of the recent blocks of the chain the validated block extends, and the payload comment of `block_hash` names the recent block the solution is anchored to.
 
 The Proof of Work revision is 1.3.1.
+
+## Chores
+
+- [Mantle Transaction Encoding](../bedrock-mantle-encoding.md#proof-of-work-operations): the comment of `BlockHash` in `ClaimPowReward` reads "Block ID of the recent block the solution is anchored to", as the payload comment of Proof of Work. Revision 2.1.1.
+- [Gas Cost Determination](../analysis-gas-cost-determination.md#claim-pow-reward): the Execution Gas of `CLAIM_POW_REWARD` covers "the lookup confirming the referenced block is on the chain the including block extends and within the acceptance window". The gas value does not move. Revision 1.8.3.
 
 # Implementation
 
@@ -58,3 +69,5 @@ The Proof of Work revision is 1.3.1.
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Proof of Work](../proof-of-work.md) | Modified | Revision 1.3.1 |
+| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.1.1 |
+| [Gas Cost Determination](../analysis-gas-cost-determination.md) | Modified | Revision 1.8.3 |
