@@ -30,6 +30,7 @@
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
 | 1.2.1 | Retrieve the aged eligible root of the Proof of Leadership for the Proof of Quota | 2026-10-07 |
 | 1.3.0 | Fill the epoch's first and last slots in the Proof of Quota public values, and `pol_sl` with a slot of the epoch in the core and proof of work cases | 2026-11-10 |
+| 1.3.1 | The nodes a node index selects are in the order of the list of core nodes of the Blend Protocol | 2026-12-01 |
 
 # Introduction
 
@@ -79,9 +80,9 @@ This document outlines the cryptographic notation, data structures, and algorith
 - $`P^n`$ is a public key of the node $`n`$, which is globally accessible using the Service Declaration Protocol (SDP). We are using this notation to distinguish the origin of the key, hence the following simplified notation.
   For more information about Service Declaration Protocol please refer to [Service Declaration Protocol](bedrock-service-declaration-protocol.md).
 
-- $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP.
+- $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP, indexed in the order of the [list of core nodes](blend-protocol.md#notation).
   ```python
-  Nodes = set[Ed25519PublicKey]  # set of signing public keys
+  Nodes = list[Ed25519PublicKey]  # signing public keys, in the order of the list of core nodes
   ```
 
 - $`N =|\mathcal{N}|`$ is the number of nodes globally accessible using the SDP.
