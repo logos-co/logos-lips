@@ -9,6 +9,7 @@
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | The digest hashes the selection randomness, which relays never see, in place of the PoQ nullifier; the proof of work cost is stated for the base reward, from the fixing of $`R_{e+1}`$ inside epoch $`e`$; the two claims of the Blend Protocol that the node cannot bias the lottery are scoped; Compatibility removed; Details quotes the spec text in one item; the encoding of $`R_{e+1}`$ is left to the Epoch Randomness | 2026-12-01 |
 | v3 | The Discussion names both other hashes of $`\rho`$, the PoQ nullifier and the selection hash, each with its own tag | 2026-12-01 |
+| v4 | Removed the author question on the proof of work cost; the Discussion states that cost | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -48,8 +49,6 @@ The digest fixes the lottery value of each token, so a node can improve its dist
 - A proof of work token needs a puzzle solution below the Blend difficulty of epoch $`e`$, and each solution gives $`Q_W = \beta_{max} = 3`$ tokens. The activity proof checks no trace of the token on the network, so a node can mine solutions from the start of the Lottery Constants Finalization phase of epoch $`e`$, once $`R_{e+1}`$ is fixed, until its active message is included in epoch $`e+1`$, and keep a token whose proof of selection points at its own index and whose digest passes.
 
 The exposure is the base reward. About one token in $`N`$ selects a given node, so each candidate costs about $`N / Q_W`$ solutions, and its $`\epsilon`$-bit digest is uniform. At $`\epsilon = 24`$ and $`{\mathcal A}_{\epsilon} = 10`$ ($`N = 1000`$), a candidate passes the activity threshold with probability $`\sum_{k \le 10} \binom{24}{k} / 2^{24} \approx 0.27`$, so a node with no activity buys the base reward for about $`N / (Q_W \cdot 0.27) \approx 1{,}200`$ solutions, fewer than the $`Q_C = 1944`$ messages of an honest node's core quota. The premium needs a distance below the minimum of about $`2^{21}`$ honest tokens, on the order of $`2^{\epsilon} \cdot N / Q_W`$ solutions. Neither cost can be lowered from the ledger: the branch of a proof of quota is a private witness, so the ledger cannot tell a proof of work token from another, and a proof of quota binds the epoch nonce and the Blend difficulty but no time, so the ledger cannot tell when a token was minted. Either exclusion needs a change of the proof of quota circuit or of the protocol. The Activity Proof states this cost where it says what a node that knows the randomness can do.
-
-> **TODO (author):** Decide whether the Blend difficulty prices the base reward high enough at about 1,200 solutions per epoch at $`N = 1000`$, or whether a circuit or protocol change should bind activity tokens to the network, for example by excluding proof of work tokens from the activity proof.
 
 # Details
 
