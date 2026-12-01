@@ -167,6 +167,8 @@ We start with a definition of the message structure that must be used to provide
 
 A node $`n`$ constructs a message $`\mathbf M = (\mathbf H, \mathbf h, \mathbf P)`$ according to the format presented below.
 
+The structures in this document declare their fields and their order. An implementation supplies the encoding: `bytes()` writes a structure, `from_bytes()` reads one of known length, `take_from()` reads one from the front of a buffer and returns it with the bytes that follow, and `validate()` checks the fields of a decoded structure.
+
 ![Diagram](message-encapsulation/assets/215261aa-09df-818e-9ffd-ed2d35b9d288.jpg)
 
 ```python
@@ -191,9 +193,6 @@ class Message:
         signing_public_key: Ed25519PublicKey
         proof_of_quota: ProofOfQuota
         signature: Signature
-
-    # take_from(buffer) reads a structure from the front of a buffer and returns it
-    # with the bytes that follow it.
     ```
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private blending header $`\mathbf b_l`$:
