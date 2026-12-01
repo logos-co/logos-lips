@@ -341,7 +341,7 @@ The second step is to create an empty message $`\mathbf M`$ and fill the private
 3. Fill the last $`h`$ blend headers with reconstructable payloads. For $`i = \{ 1,...,h \}`$, with $`q=\beta_{max}-i+1`$ the position of the blend header $`\mathbf b_q`$:
     1. $`r_{i,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|1))_{|K|}`$
     2. $`r_{i,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|2))_{|\pi^{K}_{Q}|}`$
-    3. $`r_{i,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|3))_{|\sigma_{K}(\mathbf P)|}`$
+    3. $`r_{i,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|3))_{|\sigma|}`$
     4. $`r_{i,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|4))_{|\pi^{K,k}_{S}|}`$
     5. $`\Omega=0`$
     6. $`\mathbf{b}_q = \{ r_{i,1}, r_{i,2}, r_{i,3}, r_{i,4}, \Omega\}`$.
@@ -558,7 +558,7 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 6. Reconstruct the blend header:
     1. $`r_{l,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|1))_{|K|}`$
     2. $`r_{l,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|2))_{|\pi^{K}_{Q}|}`$
-    3. $`r_{l,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|3))_{|\sigma_{K}(\mathbf P)|}`$
+    3. $`r_{l,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|3))_{|\sigma|}`$
     4. $`r_{l,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|4))_{|\pi^{K,k}_{S}|}`$
     5. $`\Omega=0`$
     6. $`b = \{ r_{l,1}, r_{l,2}, r_{l,3}, r_{l,4}, \Omega \}`$.

@@ -221,6 +221,7 @@ The example is rewritten as one table per header state, each row giving a blendi
 - `select_nodes` never bound `selection_randomness` and took the node count from an undefined `NUM_NODES`; `derive_shared_keys` named a variable the loop does not bind and used the node's signing key directly as a Diffie-Hellman key instead of its converted key; `encapsulate` called `.bytes()` on the payload inside the loop, where it is already bytes after the first layer, so it did not run for $`h \ge 2`$.
 - `Header.SIZE` was used in four offsets and defined nowhere, and the message has no header before the public header. The offsets now start at the public header.
 - `decapsulate` returned only the reconstructed message, so a caller could not tell a message to release from a payload to process, and releasing the result at the last hop would have sent the payload in clear beside a header identifying the message the node received. It now returns the flag with the message.
+- The two sizings of the reconstructable blending header's signature field read $`|\sigma_{K}(\mathbf P)|`$, the last places in the document naming the signature over the payload alone, and so the first a reader checking the scope would find. They now read $`|\sigma|`$: the length is a property of the signature scheme, not of the key or of what is covered.
 - The note claiming that domain separation preserves "the uniqueness of the key stream" is removed. It stated a consequence rather than a rule, and what keeps a layer's blending headers apart is the position slicing.
 
 # Implementation
