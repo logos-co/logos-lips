@@ -113,7 +113,7 @@ This document outlines the cryptographic notation, data structures, and algorith
 
 - $`H_\mathbf{R}()`$ is $`\text{hashds}`$ under the domain `b"BlendRandom"`, dedicated to the randomization of a private header.
 
-- $`\beta_{max}`$ is the maximal number of blending headers in the private header.
+- $`\beta_{max}`$ is the maximal number of blending headers in the private header ([Global Parameters](blend-protocol.md#global-parameters)).
   ```python
   ENCAPSULATION_COUNT: int
   ```
