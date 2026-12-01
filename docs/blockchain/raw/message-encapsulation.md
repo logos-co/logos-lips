@@ -592,7 +592,7 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 def decapsulate(
     message: bytes,
     signing_private_key: Ed25519PrivateKey
-) -> tuple[bool, bytes]:
+) -> tuple[BlendingHeader, bytes]:
     # Step 1: Derive the shared key.
     encryption_private_key = signing_private_key.derive_x25519()
     public_header = PublicHeader.from_bytes(message[:PUBLIC_HEADER_SIZE])
@@ -614,7 +614,7 @@ def decapsulate(
     # Step 3: Verify the first blending header. This covers the check on the flag
     # only. The proof of selection, the seen key and the proof of quota are verified
     # by the caller, which holds the node set, the seen keys and the chain that this
-    # function is not given.
+    # function is not given; the blending header is returned so the caller has them.
     first_blending_header = BlendingHeader.from_bytes(private_header[0])
     first_blending_header.validate()
 
@@ -657,7 +657,7 @@ def decapsulate(
     )
 
     return (
-        first_blending_header.is_last,
+        first_blending_header,
         public_header.bytes() + b"".join(private_header) + payload,
     )
 ```
