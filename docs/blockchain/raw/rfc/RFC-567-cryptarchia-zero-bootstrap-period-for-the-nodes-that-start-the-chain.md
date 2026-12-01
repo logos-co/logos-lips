@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | The zero period is an operator recommendation; a node starts the chain when no running node extends it, which covers a restart before the chain has `k` blocks; the 24-hour rule, the constant and the flowchart are scoped to the other nodes; the nodes that start the chain should hold most of the stake; Discussion states the eclipse and split costs; Implementation gains a test task | 2026-12-01 |
+| v3 | The nodes that start the chain are tied to the outage: the nodes that restart the network together after an outage in which no running node extended the chain, so a late restarter belongs to the starting set; the Discussion states the condition without a contrast | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -19,7 +20,7 @@ Single-document change. Read the PR's Motivation first, then [the zero period of
 
 The Prolonged Bootstrap Period lets a node compare the chain it synced with the chains a broader set of peers extend, so it can switch to a better chain before it commits under the Online rule. A node that starts the chain has no such chain to compare with: at the launch of the network only Genesis exists, and after an outage of the whole network no running node extends the chain until some node proposes again. For these nodes the period protects nothing, and its only effect is that no block is proposed for `T_boot` = 24 hours, 86400 slots.
 
-A node starts the chain when no running node extends the chain. The definition rests on that condition, not on the offline time, because of the first `k` blocks: until the chain has `k` blocks, `B_imm` is the Genesis block, so a node that restarts takes the Bootstrap rule whatever its offline time. A short restart of all launch nodes in that window, for an upgrade or a crash fix, is then a restart of the whole network, and the zero period covers it. The node orders its startup checks the same way: `choose_engine_state` tests whether the latest immutable block is Genesis before it reads the offline time.
+The nodes that start the chain are the genesis nodes at launch, and the nodes that restart the network together after an outage in which no running node extended the chain. The condition is tied to the outage, so a node that comes back a few minutes after the first restarted nodes belongs to the same starting set and adds its stake to it. The definition rests on that condition because of the first `k` blocks: until the chain has `k` blocks, `B_imm` is the Genesis block, so a node that restarts takes the Bootstrap rule whatever its offline time. A short restart of all launch nodes in that window, for an upgrade or a crash fix, is then a restart of the whole network, and the zero period covers it. The node orders its startup checks the same way: `choose_engine_state` tests whether the latest immutable block is Genesis before it reads the offline time.
 
 Whether a node starts the chain is a fact about the network that the node cannot learn locally: a node starting from Genesis looks the same whether the network is launching or running, and a node offline for a while looks the same whether the rest of the network is running or halted. Its operator knows it, as for the `--bootstrap` override of [Setting the Fork Choice Rule](../cryptarchia-bootstr-sync.md#setting-the-fork-choice-rule). No check enforces the setting, so the spec recommends it: the operator should set the period to zero for that start, through the node configuration. The node keeps the Bootstrap rule during Initial Block Download, so nodes that restart the network with configured IBD peers pick their common chain under the Bootstrap rule before they commit to it under the Online rule.
 
@@ -44,7 +45,7 @@ A node that chose the Online rule at startup never has a Prolonged Bootstrap Per
 [Prolonged Bootstrap Period](../cryptarchia-bootstr-sync.md#prolonged-bootstrap-period) gains a paragraph after the 24-hour setting:
 
 - The operator of a node that starts the chain should set its Prolonged Bootstrap Period to zero for that start (e.g., by a configuration value).
-- A node starts the chain when no running node extends the chain: it is one of the genesis nodes at the launch of the network from the Genesis block, or one of the nodes that restart the network after an outage of the whole network.
+- The nodes that start the chain are the genesis nodes at the launch of the network from the Genesis block, and the nodes that restart the network together after an outage in which no running node extended the chain.
 - The rationale: when such a node starts with the Bootstrap rule, there is no chain to compare its own with, and a period of `T_boot` would leave every slot of that period without a block.
 - With a period of zero the node switches to the Online rule as soon as Initial Block Download is completed or skipped, and starts proposing. The other nodes keep `T_boot` and follow the chain these nodes build.
 - The nodes that start the chain should together hold most of the stake: until the other nodes reach the Online rule, only their stake extends the chain the other nodes compare.
