@@ -41,6 +41,7 @@
 | 1.8.0 | Refused a neighbor closed as not live for $`W`$ rounds, restarting its liveness count, in place of shutting it out for the rest of the epoch. | 2026-10-30 |
 | 1.8.1 | Updated the encapsulation-overhead calculation to the `Max_Payload_Length` of 17755 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers. The leader reward is referenced in [Block Execution](bedrock-block-construction.md#block-execution). The base reward is rounded down, and none is calculated without an activity proof | 2026-10-14 |
 | 1.8.2 | Links to Block Construction point to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
+| 1.9.0 | The activity lottery hashes the PoQ nullifier of the blending token with BLAKE2b of $`\epsilon / 8`$ bytes over the field-element encoding, so a holder cannot grind the digest by re-randomizing the proof of quota | 2026-12-01 |
 
 # Introduction
 
@@ -1008,7 +1009,7 @@ $$
 
   Where:
 
-  - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
+  - $`H()`$ is BLAKE2b with a digest length of $`\epsilon / 8`$ bytes, unkeyed, without salt or personalization, over the 32-byte little-endian [field-element encoding](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function) of its argument. $`H(t)`$ hashes the PoQ nullifier of the proof of quota $`\pi^{K^{n}_l}_{Q} \in t`$ (its `key_nullifier`, see [Proof Serialization](proof-of-quota.md#proof-serialization)), and $`H(R_{e+1})`$ hashes $`R_{e+1}`$. $`H(\cdot)_{\epsilon}`$ is the whole $`\epsilon`$-bit digest, and $`\Delta_{\mathcal H}`$ counts the bits set in the bytewise XOR of the two digests. The PoQ nullifier is the part of the token its holder cannot vary: anyone holding a valid Groth16 proof of quota can re-randomize it into other valid proofs of the same statement, and the node that generated the proof can prove the same quota for another signing key, while the PoQ nullifier is fixed by the secret, the index and the period nonce of the quota ([Constraints](proof-of-quota.md#constraints)). It also determines the proof of selection, whose secret selection randomness must hash to it. Each blending token thus has a single digest.
   - $`\epsilon`$ is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the `blake2b` hash algorithm:
 
 $$
