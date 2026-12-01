@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | Decoding: `x = 0` when the only square root is `0`, and accepting non-canonical encodings stated as harmless rather than deterministic (specification and Details); Discussion: the cost for implementations on other libraries, `A` decoded when the node reads the key, the small-order `R` sentence, and the decoding-time key checks completed with the Blend `signing_key` and the three cases whose outcome diverges | 2026-12-01 |
+| v3 | Removed the Discussion section on the keys the node checks when it decodes a transaction, and its author question: those checks are out of scope of this RFC | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -43,24 +44,6 @@ Accepting the non-canonical encodings is harmless. A public key is hashed as its
 A point of small order is rejected as `A` because anyone can sign under it without a secret key. `verify_strict` rejects a small-order `R` as well, and the rule follows it. A point of mixed order, a point of order `ℓ` plus a point of small order other than the neutral element, passes. With `k` reduced modulo `ℓ` and `R` compared by its canonical encoding, every node computes the same point from the same bytes, so such a key verifies the same everywhere; it signs only for whoever knows the discrete logarithm of its order-`ℓ` part. Verification therefore needs no prime-order check.
 
 The equation is cofactorless, as in the node. Its cost: a batch of signatures cannot be checked with one combined equation that always agrees with checking each signature alone, so each signature is verified on its own. The node does so, and [Gas Cost Determination](../analysis-gas-cost-determination.md) prices one strict verification per signature.
-
-## Keys checked when a transaction is decoded
-
-The node also checks keys before any signature is verified. Every `Ed25519PublicKey` field is decoded with `VerifyingKey::from_bytes`, so 32 bytes that are no point make the transaction fail to decode. Three fields use the checked `PublicKey`, which also rejects small order at decoding:
-
-- `ProviderId` (`core/src/sdp/mod.rs`), the `provider_id` of `SDP_DECLARE`;
-- the accredited keys of a `CHANNEL_CONFIG` (`VerifiedChannelKeys` in `core/src/mantle/ops/channel/mod.rs`);
-- the `signing_key` of the Blend activity proof (`ActivityProof` in `core/src/sdp/blend.rs`), decoded inside the metadata of `SDP_ACTIVE` (`ActivityMetadata::decode` in `core/src/sdp/mod.rs`), the `signing_key` of `BlendActivityProof` in the [encoding](../bedrock-mantle-encoding.md) and of the [Active Message](../blend-protocol.md#active-message).
-
-The inscription `signer` keeps the unchecked type, since the null key of the Genesis inscription is of small order. The [encoding](../bedrock-mantle-encoding.md) specifies `Ed25519PublicKey = 32BYTE` with no such rule.
-
-The decoding check changes the outcome only for a key under which no signature is verified. Where a signature is verified under the key, check 2 of the verification rule rejects the same keys, so the Operation is invalid either way: this covers the inscription `signer`, the accredited keys that sign a `CHANNEL_CONFIG`, and the `provider_id` of `SDP_DECLARE` outside Genesis, which `DeclarationMessage::preverify` verifies a signature under. Three cases diverge, each malformed for the node and valid for the specification when it carries a small-order key or 32 bytes that are no point:
-
-- a `CHANNEL_CONFIG` that accredits such a key without a signature under it;
-- an `SDP_ACTIVE` whose Blend `signing_key` is such a key, since no ledger Ed25519 signature is verified under it;
-- a declaration of the Genesis block with such a `provider_id`, since Genesis verifies no signature.
-
-> **TODO (author):** these decoding checks belong to the encoding, to `CHANNEL_CONFIG`, to the Blend activity proof and to the Genesis declarations rather than to the verification rule. Specify them in this change, or in a follow-up?
 
 # Details
 
