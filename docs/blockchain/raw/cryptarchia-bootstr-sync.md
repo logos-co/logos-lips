@@ -29,6 +29,7 @@
 | 1.0.2 | Spread block download requests across connected and discovered peers instead of downloading only from the configured IBD peers, which now only provide the chain tips to catch up with. Added [Selecting Peers for Downloading](#selecting-peers-for-downloading) and the `GetTipRequest` message. | 2026-10-20 |
 | 1.0.3 | A carried uncle header has no signature: its Proof of Leadership is bound to it | 2026-10-14 |
 | 1.0.4 | The document is published as `cryptarchia-bootstr-sync.md`, with its images under `cryptarchia-bootstr-sync/`. Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` and links to Block Construction to `bedrock-block-construction.md` | 2026-11-25 |
+| 1.0.5 | A node that starts the chain, at the launch of the network from Genesis or when the whole network restarts after an outage, has a [Prolonged Bootstrap Period](#prolonged-bootstrap-period) of zero, so it proposes from its start; a node proposes once it uses the Online rule, from startup when it chose that rule. | 2026-12-01 |
 
 # Introduction
 
@@ -99,7 +100,7 @@ Using the fork choice rule chosen, the node **downloads blocks** to catch up wit
 
 After downloading is done, the node starts **listening for new blocks.** Upon receiving a new block, the node validates and adds it to its local block tree. If the ancestors of the block are missing from the local block tree, the node downloads missing ancestors using the same mechanism as above.
 
-The node can **propose blocks** after switching to the Online fork choice rule.
+The node can **propose blocks** once it uses the Online fork choice rule. A node that starts the chain, at the launch of the network or when the whole network restarts after an outage, has a [Prolonged Bootstrap Period](#prolonged-bootstrap-period) of zero, so it proposes from its start.
 
 # Protocol
 
@@ -194,6 +195,8 @@ The purpose of the Prolonged Bootstrap Period is giving a syncing node additiona
 Theoretically, the Bootstrap rule should be prolonged until the node has seen a sufficient number of blocks beyond the $`s_\text{gen}`$ slot window, which is required for the density check of the Bootstrap rule to be meaningful. However, if the node has seen a fork longer than $`k`$ blocks from its divergence block during [Initial Block Download](#initial-block-download), it means that the node has already seen more slots than $`s_\text{gen}`$ with very high probability, considering the small size of $`s_\text{gen}={k}/{(4f}`$). If the node has never seen any fork longer than $`k`$ blocks, it means that all forks could have been handled by the longest chain rule, which is part of the Bootstrap rule. Therefore, this protocol does not explicitly wait $`s_\text{gen}`$ slots after [Initial Block Download](#initial-block-download). In other words, the protocol does not use $`s_\text{gen}`$ to configure the Prolonged Bootstrap Period.
 
 This protocol configures the Bootstrap Period to 24 hours.
+
+A node that starts the chain has a Prolonged Bootstrap Period of zero, set by its operator for that start (e.g., by a configuration value). Such a node is one of the genesis nodes at the launch of the network from the Genesis block, or one of the nodes that restart the network after every node has been offline longer than $`T_\text{offline}`$. All of these nodes start with the Bootstrap rule, as defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule). No other node extends the chain, so there is no chain to compare theirs with, and a period of $`T_\text{boot}`$ would leave every slot of that period without a block. With a period of zero, the node switches to the Online rule as soon as [Initial Block Download](#initial-block-download) is completed or skipped, and starts [proposing blocks](#proposing-new-blocks). The other nodes keep the period of $`T_\text{boot}`$ and follow the chain these nodes build.
 
 A timer must be started when [Listening for New Blocks](#listening-for-new-blocks) is started after [Initial Block Download](#initial-block-download) is completed. Once the time is completed, the fork choice rule is switched to the Online rule.
 
@@ -367,7 +370,7 @@ Sending one request to many peers costs some duplicate traffic, because peers th
 
 ## Proposing New Blocks
 
-Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start proposing blocks after [Prolonged Bootstrap Period](#prolonged-bootstrap-period) is complete. In other words, the node should not propose blocks before switching to the Online fork choice rule.
+Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start proposing blocks only once it uses the Online fork choice rule: from startup if it chose the Online rule at [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), or once its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) is complete if it chose the Bootstrap rule. In other words, the node should not propose blocks while it uses the Bootstrap fork choice rule.
 
 ## Bootstrapping from Checkpoint
 
