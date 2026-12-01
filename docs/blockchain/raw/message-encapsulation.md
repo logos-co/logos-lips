@@ -59,7 +59,9 @@ This document outlines the cryptographic notation, data structures, and algorith
   # of prime order is refused, the signature scalar must be canonical, and the
   # equation is checked without the cofactor.
   KEY_SIZE = 32
-  PROOF_OF_QUOTA_SIZE = 160
+  KEY_NULLIFIER_SIZE = 32
+  PROOF_SIZE = 128
+  PROOF_OF_QUOTA_SIZE = KEY_NULLIFIER_SIZE + PROOF_SIZE
 
 
   class KeyPair:
@@ -71,10 +73,7 @@ This document outlines the cryptographic notation, data structures, and algorith
       key_nullifier: zkhash
       proof: bytes
 
-  KEY_NULLIFIER_SIZE = 32
-  PROOF_SIZE = 128
-
-  # p, the modulus of the BN254 scalar field that Poseidon2 uses.
+  # The modulus of the BN254 scalar field that Poseidon2 uses.
   FIELD_MODULUS: int
   ```
 
@@ -433,7 +432,7 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
 5. Fill the blending header $`\mathbf b_1`$, where $`1`$ refers to the top position:
     1. If $`i=1`$ then:
-        1. Fill the proof of quota with a key nullifier, which is $`32`$ random bytes reduced modulo $`p`$, and with random bytes in place of the proof. A node decodes the whole blending header before it reads $`\Omega`$, and a key nullifier decodes only when it is below $`p`$, the modulus of the scalar field [Poseidon2](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function) uses, so any other value loses the message at its last hop.
+        1. Fill the proof of quota with a key nullifier, which is $`32`$ random bytes reduced into the field of [$`\text{zkhash}`$](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function), and with random bytes in place of the proof.
         2. Set the last flag to 1:
         
             $`\Omega=1`$
@@ -465,7 +464,7 @@ def encapsulate(
     # Step 5.1: the innermost blending header carries a fresh key and, in place of a
     # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
-    nullifier = int.from_bytes(entropy(), "little") % FIELD_MODULUS
+    nullifier = modular_bytes(entropy(), FIELD_MODULUS)
     prev_keypair.proof_of_quota = nullifier.to_bytes(
         KEY_NULLIFIER_SIZE, "little"
     ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
@@ -679,7 +678,7 @@ def decapsulate(
 
 This example follows one message with $`\beta_{max}=4`$ and $`h=3`$, so $`\beta_{max}+1=5`$ and $`\mathbf s_{5}`$ is the key stream of a reconstructed blending header. Three abbreviations keep the tables narrow:
 
-- $`\mathbf s_p(\kappa_x)`$ is $`\mathbf s_p(H_{\mathbf b}(\kappa^{n,l_x}_x))`$, the key stream of position $`p`$ under the shared key of node $`l_x`$.
+- $`\mathbf s_j(\kappa_x)`$ is $`\mathbf s_j(H_{\mathbf b}(\kappa^{n,l_x}_x))`$, the key stream of position $`j`$ under the shared key of node $`l_x`$.
 - $`\mathbf B_i = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}`$ is the blending header layer $`i`$ inserts.
 - $`\mathbf R_i = \{ r_{i,1}, r_{i,2} ,r_{i,3}, r_{i,4}, \Omega \}`$ is the reconstructable blending header built from $`\kappa^{n,l_i}_i`$.
 
