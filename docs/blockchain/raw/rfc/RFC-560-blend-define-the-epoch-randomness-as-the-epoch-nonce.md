@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
+| v2 | Stated the early-knowledge window as the cost of the epoch nonce and narrowed the author question to where to state it, removed the Compatibility section, and replaced the no-implementation task with a test task and a verification task | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -26,11 +27,9 @@ The epoch nonce `η` is the one value of Cryptarchia that every node derives fro
 
 `η^{e+1}` is the nonce after the last block before the Lottery Constants Finalization phase of epoch `e`, at slot `6⌊k/f⌋` of a `10⌊k/f⌋`-slot epoch ([Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode); `nonce_snapshot` in `ledger/src/config.rs`). That phase lasts `4⌊k/f⌋` slots, more than the `3⌊k/f⌋`-slot finality period, so the value is final by the end of epoch `e`. The Active Message section states this: the message is built after the epoch, once its tokens are collected and the randomness is final.
 
-> **TODO (author):** a node can compute `R_{e+1}` during the last 40% of epoch `e`, while it still collects tokens. The Activity Proof section argues that knowing the randomness in advance gives a node no advantage; confirm whether that argument needs revisiting in a separate change.
+The cost is an early-knowledge window. From slot `6⌊k/f⌋` of epoch `e`, the last `4⌊k/f⌋` slots or 40% of the epoch, a core node can evaluate the tokens it holds against `H(R_{e+1})`. A node that already holds a token within the activity threshold keeps its base reward if it stops processing, so for the rest of the epoch its incentive to process is the premium reward alone.
 
-## Compatibility
-
-The node already uses this value and this encoding, so its behavior does not change. Bedrock has no deployed network, so the change needs no migration.
+> **TODO (author):** the Activity Proof paragraph on advance knowledge covers a node's inability to shape a token, not this window. State the window there in this change, or in a follow-up?
 
 # Details
 
@@ -57,7 +56,8 @@ The Blend Protocol revision is 1.8.3.
 
 # Implementation
 
-- [ ] No implementation required (specification-only change): the node already takes `R_{e+1}` from the epoch nonce of epoch `e+1` and hashes its 32-byte little-endian encoding.
+- [ ] Add a test that pins the Blend reward randomness of epoch `e` to the epoch nonce of epoch `e+1` and hashes its 32-byte little-endian encoding (`blend/message/src/reward/token.rs`, `ledger/src/mantle/sdp/rewards/blend`).
+- [ ] Verify the implementation matches this specification.
 
 # Affected Specifications
 
