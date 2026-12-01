@@ -430,7 +430,7 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
 5. Fill the blending header $`\mathbf b_1`$, where $`1`$ refers to the top position:
     1. If $`i=1`$ then:
-        1. Fill the proof of quota with a key nullifier drawn at random from $`\mathbb{F}_p`$, and with random bytes in place of the proof. A node decodes the whole blending header before it reads $`\Omega`$, and a key nullifier decodes only when it is below $`p`$ ([Common Cryptographic Components](common-cryptographic-components.md)), so any other value loses the message at its last hop.
+        1. Fill the proof of quota with a key nullifier, which is $`32`$ random bytes reduced modulo $`p`$, and with random bytes in place of the proof. A node decodes the whole blending header before it reads $`\Omega`$, and a key nullifier decodes only when it is below $`p`$ ([Common Cryptographic Components](common-cryptographic-components.md)), so any other value loses the message at its last hop.
         2. Set the last flag to 1:
         
             $`\Omega=1`$
