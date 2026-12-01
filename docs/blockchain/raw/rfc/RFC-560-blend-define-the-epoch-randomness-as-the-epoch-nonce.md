@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | Stated the early-knowledge window as the cost of the epoch nonce and narrowed the author question to where to state it, removed the Compatibility section, and replaced the no-implementation task with a test task and a verification task | 2026-12-01 |
+| v3 | Removed the author question on where to state the early-knowledge window | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -28,8 +29,6 @@ The epoch nonce `η` is the one value of Cryptarchia that every node derives fro
 `η^{e+1}` is the nonce after the last block before the Lottery Constants Finalization phase of epoch `e`, at slot `6⌊k/f⌋` of a `10⌊k/f⌋`-slot epoch ([Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode); `nonce_snapshot` in `ledger/src/config.rs`). That phase lasts `4⌊k/f⌋` slots, more than the `3⌊k/f⌋`-slot finality period, so the value is final by the end of epoch `e`. The Active Message section states this: the message is built after the epoch, once its tokens are collected and the randomness is final.
 
 The cost is an early-knowledge window. From slot `6⌊k/f⌋` of epoch `e`, the last `4⌊k/f⌋` slots or 40% of the epoch, a core node can evaluate the tokens it holds against `H(R_{e+1})`. A node that already holds a token within the activity threshold keeps its base reward if it stops processing, so for the rest of the epoch its incentive to process is the premium reward alone.
-
-> **TODO (author):** the Activity Proof paragraph on advance knowledge covers a node's inability to shape a token, not this window. State the window there in this change, or in a follow-up?
 
 # Details
 
