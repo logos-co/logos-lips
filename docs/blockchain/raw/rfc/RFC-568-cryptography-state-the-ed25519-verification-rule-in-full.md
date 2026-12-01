@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
+| v2 | Decoding: `x = 0` when the only square root is `0`, and accepting non-canonical encodings stated as harmless rather than deterministic (specification and Details); Discussion: the cost for implementations on other libraries, `A` decoded when the node reads the key, the small-order `R` sentence, and the decoding-time key checks completed with the Blend `signing_key` and the three cases whose outcome diverges | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -25,7 +26,7 @@ Each check of the specification is one step of `verify_strict` in `ed25519-dalek
 | Check | `verify_strict` |
 | --- | --- |
 | `S < ℓ` | `InternalSignature::try_from` takes `S` through `Scalar::from_canonical_bytes`, which fails for `S ≥ ℓ` |
-| `A` and `R` decode, neither of small order | `VerifyingKey::from_bytes` and `signature.R.decompress()` fail on bytes that are no point; `is_small_order` (`[8]P` is the identity) rejects `A` or `R` |
+| `A` and `R` decode, neither of small order | `A` is decoded by `VerifyingKey::from_bytes` when the node reads the key (`UnverifiedPublicKey` in `kms/keys/src/keys/ed25519/public.rs`), so a key that is no point never reaches `verify_strict`; `verify_strict` decompresses `R` with `signature.R.decompress()`; `is_small_order` (`[8]P` is the identity) rejects `A` or `R` |
 | `k` | `Scalar::from_hash` over `R ‖ A ‖ M`, that is `from_bytes_mod_order_wide`: the 64-byte digest, little-endian, reduced modulo `ℓ`. `A` is the 32 bytes of the key as given, since `VerifyingKey` keeps them |
 | comparison | `RCompute::finish` computes `[S]B - [k]A` with `vartime_double_scalar_mul_basepoint`, compresses it, and the result must equal the 32 bytes of `R` |
 
@@ -33,19 +34,33 @@ Each check of the specification is one step of `verify_strict` in `ed25519-dalek
 
 `CompressedEdwardsY::decompress` in `curve25519-dalek` 4 reads `y` through `FieldElement::from_bytes`, which masks bit 255 and reduces the remaining 255 bits modulo `p` without rejecting `y ≥ p`. It recovers `x` with `sqrt_ratio_i`, which returns the even root, and negates it when bit 255 is set, so `x = 0` with the bit set decodes to `x = 0`. This decoding accepts two cases that RFC 8032 §5.1.3 rejects, `y ≥ p` and `x = 0` with the bit set, and the specification lists them so that every node decodes a key the same way.
 
-The permissive decoding keeps verification deterministic. A public key is hashed as its 32 bytes, so two encodings of one point are two keys with distinct signatures, and `R` must equal the canonical encoding of the computed point, so a non-canonical `R` never verifies. Requiring `S < ℓ` and the canonical `R` leaves each valid signature a single valid encoding, so no third party can re-encode a signature into another valid one.
+Its cost falls on implementations built on other libraries. They must reproduce this decoding and the three checks exactly, and these differ both from the decoding of RFC 8032 §5.1.3 and from the ZIP-215 rule many libraries follow, so the default verification function of most Ed25519 libraries does not implement the rule unchanged.
+
+Accepting the non-canonical encodings is harmless. A public key is hashed as its 32 bytes, so two encodings of one point are two keys with distinct signatures, and `R` must equal the canonical encoding of the computed point, so a non-canonical `R` never verifies. Requiring `S < ℓ` and the canonical `R` leaves each valid signature a single valid encoding, so no third party can re-encode a signature into another valid one.
 
 ## Small and mixed order
 
-A point of small order is rejected as `A` because anyone can sign under it without a secret key, and as `R` with it. A point of mixed order, a point of order `ℓ` plus a point of small order other than the neutral element, passes. With `k` reduced modulo `ℓ` and `R` compared by its canonical encoding, every node computes the same point from the same bytes, so such a key verifies the same everywhere; it signs only for whoever knows the discrete logarithm of its order-`ℓ` part. Verification therefore needs no prime-order check.
+A point of small order is rejected as `A` because anyone can sign under it without a secret key. `verify_strict` rejects a small-order `R` as well, and the rule follows it. A point of mixed order, a point of order `ℓ` plus a point of small order other than the neutral element, passes. With `k` reduced modulo `ℓ` and `R` compared by its canonical encoding, every node computes the same point from the same bytes, so such a key verifies the same everywhere; it signs only for whoever knows the discrete logarithm of its order-`ℓ` part. Verification therefore needs no prime-order check.
 
 The equation is cofactorless, as in the node. Its cost: a batch of signatures cannot be checked with one combined equation that always agrees with checking each signature alone, so each signature is verified on its own. The node does so, and [Gas Cost Determination](../analysis-gas-cost-determination.md) prices one strict verification per signature.
 
 ## Keys checked when a transaction is decoded
 
-The node also checks keys before any signature is verified. Every `Ed25519PublicKey` field is decoded with `VerifyingKey::from_bytes`, so 32 bytes that are no point make the transaction fail to decode. `ProviderId` (`core/src/sdp/mod.rs`) and the accredited keys of a `CHANNEL_CONFIG` (`VerifiedChannelKeys` in `core/src/mantle/ops/channel/mod.rs`) use the checked `PublicKey`, which rejects small order at decoding; the inscription `signer` keeps the unchecked type, since the null key of the Genesis inscription is of small order. The [encoding](../bedrock-mantle-encoding.md) specifies `Ed25519PublicKey = 32BYTE` with no such rule, so a `CHANNEL_CONFIG` that accredits a small-order key, or bytes that are no point, is malformed for the node and valid for the specification.
+The node also checks keys before any signature is verified. Every `Ed25519PublicKey` field is decoded with `VerifyingKey::from_bytes`, so 32 bytes that are no point make the transaction fail to decode. Three fields use the checked `PublicKey`, which also rejects small order at decoding:
 
-> **TODO (author):** this decoding check belongs to the encoding and to `CHANNEL_CONFIG` and `SDP_DECLARE` rather than to the verification rule. Specify it in this change, or in a follow-up?
+- `ProviderId` (`core/src/sdp/mod.rs`), the `provider_id` of `SDP_DECLARE`;
+- the accredited keys of a `CHANNEL_CONFIG` (`VerifiedChannelKeys` in `core/src/mantle/ops/channel/mod.rs`);
+- the `signing_key` of the Blend activity proof (`ActivityProof` in `core/src/sdp/blend.rs`), decoded inside the metadata of `SDP_ACTIVE` (`ActivityMetadata::decode` in `core/src/sdp/mod.rs`), the `signing_key` of `BlendActivityProof` in the [encoding](../bedrock-mantle-encoding.md) and of the [Active Message](../blend-protocol.md#active-message).
+
+The inscription `signer` keeps the unchecked type, since the null key of the Genesis inscription is of small order. The [encoding](../bedrock-mantle-encoding.md) specifies `Ed25519PublicKey = 32BYTE` with no such rule.
+
+The decoding check changes the outcome only for a key under which no signature is verified. Where a signature is verified under the key, check 2 of the verification rule rejects the same keys, so the Operation is invalid either way: this covers the inscription `signer`, the accredited keys that sign a `CHANNEL_CONFIG`, and the `provider_id` of `SDP_DECLARE` outside Genesis, which `DeclarationMessage::preverify` verifies a signature under. Three cases diverge, each malformed for the node and valid for the specification when it carries a small-order key or 32 bytes that are no point:
+
+- a `CHANNEL_CONFIG` that accredits such a key without a signature under it;
+- an `SDP_ACTIVE` whose Blend `signing_key` is such a key, since no ledger Ed25519 signature is verified under it;
+- a declaration of the Genesis block with such a `provider_id`, since Genesis verifies no signature.
+
+> **TODO (author):** these decoding checks belong to the encoding, to `CHANNEL_CONFIG`, to the Blend activity proof and to the Genesis declarations rather than to the verification rule. Specify them in this change, or in a follow-up?
 
 # Details
 
@@ -55,7 +70,7 @@ The node also checks keys before any signature is verified. Every `Ed25519Public
 
 - A signature is 64 bytes, the 32-byte encoding `R̲` of a point `R` and the 32-byte little-endian encoding `S̲` of an integer `S`; a public key is the 32-byte encoding `A̲` of a point `A`.
 - The canonical encoding of `(x, y)`, with `x, y` in `[0, p)` and `p = 2^255 - 19`, is `y` in 32 little-endian bytes with bit 255 set to the least significant bit of `x`.
-- Decoding takes bit 255 as `x_0` and the other 255 bits, reduced modulo `p`, as `y`; it fails when `(y^2 - 1)/(d y^2 + 1)` is not a square modulo `p`, and otherwise takes the square root whose least significant bit is `x_0`, or `0` when that root is `0`.
+- Decoding takes bit 255 as `x_0` and the other 255 bits, reduced modulo `p`, as `y`; it fails when `(y^2 - 1)/(d y^2 + 1)` is not a square modulo `p`, and otherwise takes the square root whose least significant bit is `x_0` when one exists, and `0` when the only square root is `0`.
 
 ## 2. Verification
 
