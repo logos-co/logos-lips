@@ -231,7 +231,7 @@ $`\text{define } \textbf{compute\_epoch\_state}(ep, tip \in T)\to(\mathit{eligib
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`\eta^{ep} \coloneqq \textbf{epoch\_nonce\_at\_slot}(sl_{ep-1} + \lfloor6\frac{k}{f}\rfloor, tip)`$
 
-> $`\textbf{epoch\_nonce\_at\_slot}(sl, tip)`$ is the nonce $`\eta_B`$ of the last block $`B`$ of the chain of $`tip`$ with a slot below $`sl`$, the Genesis block included, whose nonce is $`\eta_\text{GENESIS}`$ ([Epoch Nonce](#epoch-nonce)).
+> $`\textbf{epoch\_nonce\_at\_slot}(sl, tip)`$ is the nonce $`\eta_B`$ of the last block $`B`$ of the chain of $`tip`$ with a slot below $`sl`$, the Genesis block included ([Epoch Nonce](#epoch-nonce)).
 
 > Total active stake is inferred from the number of blocks produced in the previous epoch during the stake freezing phase. It is also derived from the previous estimate of total stake, thus we recurse here to retrieve the previous epochs estimate $`D^{ep-1}`$
 

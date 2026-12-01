@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
+| v2 | Removed the Compatibility subsection and the repeated Genesis nonce from the `epoch_nonce_at_slot` definition; stated the notation positively; Implementation holds a test pinning the Genesis root of the nonce chain and a verification task | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -30,15 +31,11 @@ The Genesis block takes `genesis_epoch_nonce` as its nonce, and the derivation $
 
 The Genesis block carries the value: it is the `genesis_epoch_nonce` of the Cryptarchia inscription, a field element encoded on 32 bytes, little-endian and below $`p`$ ([Cryptarchia Parameters](../bedrock-genesis-block.md#cryptarchia-parameters)). The node decodes it into `GenesisParameters::epoch_nonce` (`core/src/mantle/transactions/genesis_tx.rs`). The genesis tooling computes it by hashing the entropy sources of the [Epoch Nonce Ceremony](../bedrock-genesis-block.md#epoch-nonce-ceremony) with the zk hasher (`tools/blockchain-tools/src/genesis/inscription.rs`).
 
-The notation stays as it is: $`\eta_B`$ is the nonce of a block and $`\eta^{ep}`$ the epoch nonce of an epoch, and $`\eta_\text{GENESIS}`$ is the value of both at Genesis.
+$`\eta_B`$ is the nonce of a block and $`\eta^{ep}`$ the epoch nonce of an epoch; $`\eta_\text{GENESIS}`$ is the value of both at Genesis.
 
 ## The Genesis block can be the snapshot block
 
 If no block falls in the first $`6\lfloor k/f \rfloor`$ slots of epoch 0, the last block before the snapshot slot is the Genesis block, and epoch 1 takes $`\eta_\text{GENESIS}`$ as its nonce. The node behaves this way: `next_epoch_state` starts with the Genesis nonce, and `EpochState::update_from_ledger` copies the running nonce of the parent state while the slot of that state is below `nonce_snapshot`. The Genesis state has slot `0`, so it is always below the snapshot slot.
-
-## Compatibility
-
-The change states what the reference node already does. No implementation changes, so both specifications take a patch revision. Bedrock has no deployed network.
 
 # Details
 
@@ -74,8 +71,7 @@ The [Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode) 
  η^ep := epoch_nonce_at_slot(sl_{ep-1} + floor(6 k/f), tip)
 +
 +> epoch_nonce_at_slot(sl, tip) is the nonce η_B of the last block B of the chain
-+> of tip with a slot below sl, the Genesis block included, whose nonce is
-+> η_GENESIS (Epoch Nonce).
++> of tip with a slot below sl, the Genesis block included (Epoch Nonce).
 ```
 
 The Cryptarchia Protocol revision is 1.3.3.
@@ -86,7 +82,8 @@ The Cryptarchia Protocol revision is 1.3.3.
 
 # Implementation
 
-- [ ] No implementation required (specification-only change): the node already sets the nonce of the Genesis state to `GenesisParameters::epoch_nonce` and first evolves it on the block after Genesis (`ledger/src/cryptarchia/mod.rs`).
+- [ ] Add a ledger test: the nonce of the first block after Genesis is `zkHASH(EPOCH_NONCE_V1 || genesis_epoch_nonce || entropy || Fr(slot))`, and with no block in the first `6 floor(k/f)` slots of epoch 0 the nonce of epoch 1 is `genesis_epoch_nonce` (`ledger/src/cryptarchia/mod.rs`).
+- [ ] Verify the implementation matches this specification.
 
 # Affected Specifications
 
