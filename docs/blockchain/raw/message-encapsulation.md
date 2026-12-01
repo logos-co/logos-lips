@@ -427,7 +427,7 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
 5. Fill the blending header $`\mathbf b_1`$, where $`1`$ refers to the top position:
     1. If $`i=1`$ then:
-        1. Fill the proof of quota with $`|\pi_{Q}|`$ random bytes. No party reads this field: the last flag is set, so the proof is not verified ([Message Decapsulation](#message-decapsulation)).
+        1. Fill the proof of quota with zeros. The node decodes the whole blending header before it reads $`\Omega`$, and the key nullifier of a proof of quota decodes only when it is below $`p`$ ([Common Cryptographic Components](common-cryptographic-components.md#poseidon2)), which random bytes are with probability $`p/2^{256}`$. The field is never verified, because $`\Omega`$ is $`1`$.
         2. Set the last flag to 1:
         
             $`\Omega=1`$
@@ -457,11 +457,10 @@ def encapsulate(
     # Step 1 ~ 6: Encapsulate private header and payload
     payload = payload.bytes()
     # Step 5.1: the innermost blending header carries a fresh key and, in place of a
-    # proof of quota, random bytes.
+    # proof of quota, zeros, which decode as a field element where random bytes mostly
+    # do not.
     prev_keypair = KeyPair.random()
-    prev_keypair.proof_of_quota = pseudo_random(
-        b"BlendRandom", entropy(), PROOF_OF_QUOTA_SIZE
-    )
+    prev_keypair.proof_of_quota = bytes(PROOF_OF_QUOTA_SIZE)
     is_first_selected = True
     for shared_key, keypair, proof_of_selection in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
