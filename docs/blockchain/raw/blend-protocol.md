@@ -386,19 +386,16 @@ Every message that passes Relaying verification is processed as follows:
 
 1. The message is decapsulated as defined in the decapsulation section of the [Message Encapsulation Mechanism](message-encapsulation.md). This means the node successfully decrypted the *blending header* and can now read and process it.
 2. If decapsulation succeeds, the decrypted *blending header* is processed:
-    1. If the proof of selection is invalid, discard the message.
-    2. Information is extracted from the message and saved as proof of processing a blending token and is used to claim rewards.
-    3. If the *last flag* of the decrypted *blending header* is turned on, **the message is completely decapsulated.** The *payload* can then be processed according to the [Payload Formatting](payload-formatting.md):
+    1. Information is extracted from the message and saved as proof of processing a blending token and is used to claim rewards.
+    2. If the *last flag* of the decrypted *blending header* is turned on, **the message is completely decapsulated.** The *payload* can then be processed according to the [Payload Formatting](payload-formatting.md):
         1. If the type is a block proposal, add the payload to the broadcasting queue.
         2. If the type is a transaction, submit the payload to the mempool; a payload that does not parse as a transaction is discarded.
         3. If the type is a cover message, discard the payload.
-    4. Otherwise, examine the decapsulated header:
-        1. Verify the proof of quota is valid; if not, discard the message.
-        2. Verify the signature is valid; if not, discard the message.
-        3. Verify the public key is unique; if not, discard the message.
-        4. Format the message according to the [Message Formatting](message-formatting.md).
-        5. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
-        6. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.
+    3. Otherwise, examine the decapsulated header:
+        1. Verify the PoQ nullifier of the decapsulated public header was not already seen; if it was, discard the message.
+        2. Format the message according to the [Message Formatting](message-formatting.md).
+        3. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
+        4. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.
 3. If decapsulation fails, return the appropriate decapsulation failure message.
 
 For a complete description of the processing logic, refer to [Processing](#processing).

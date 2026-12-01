@@ -194,7 +194,7 @@ class Message:
         proof_of_quota: ProofOfQuota
         signature: Signature
 
-    PUBLIC_HEADER_SIZE = 1 + KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
+        SIZE = 1 + KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
     ```
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private blending header $`\mathbf b_l`$:
@@ -521,8 +521,13 @@ def encapsulate_private_part(
     private_header.insert(0, blending_header.bytes())
     # Step 6: Encrypt the private header with one key stream.
     stream = header_keystream(shared_key)
-    for i, _ in enumerate(private_header):
-        private_header[i] = encrypt(private_header[i], keystream_at(stream, i + 1))
+    encrypted = encrypt(
+        b"".join(private_header), stream[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
+    )
+    private_header = [
+        encrypted[i * BlendingHeader.SIZE : (i + 1) * BlendingHeader.SIZE]
+        for i in range(ENCAPSULATION_COUNT)
+    ]
 
     return private_header, payload
 
@@ -595,8 +600,8 @@ def decapsulate(
 ) -> tuple[BlendingHeader, bytes]:
     # Step 1: Derive the shared key.
     encryption_private_key = signing_private_key.derive_x25519()
-    public_header = PublicHeader.from_bytes(message[:PUBLIC_HEADER_SIZE])
-    private_part = message[PUBLIC_HEADER_SIZE:]
+    public_header = PublicHeader.from_bytes(message[: PublicHeader.SIZE])
+    private_part = message[PublicHeader.SIZE :]
     shared_key = diffie_hellman(
         encryption_private_key,
         public_header.signing_public_key.derive_x25519()
@@ -605,7 +610,9 @@ def decapsulate(
     # Step 2: Decrypt the private header with one key stream.
     private_header_bytes = private_part[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
     stream = header_keystream(shared_key)
-    decrypted = decrypt(private_header_bytes, stream[: len(private_header_bytes)])
+    decrypted = decrypt(
+        private_header_bytes, stream[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
+    )
     private_header = [
         decrypted[i * BlendingHeader.SIZE : (i + 1) * BlendingHeader.SIZE]
         for i in range(ENCAPSULATION_COUNT)
