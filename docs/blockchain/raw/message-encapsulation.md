@@ -167,7 +167,7 @@ We start with a definition of the message structure that must be used to provide
 
 A node $`n`$ constructs a message $`\mathbf M = (\mathbf H, \mathbf h, \mathbf P)`$ according to the format presented below.
 
-The structures in this document declare their fields and their order. An implementation supplies the encoding: `bytes()` writes a structure, `from_bytes()` reads one of known length, `take_from()` reads one from the front of a buffer and returns it with the bytes that follow, and `validate()` checks the fields of a decoded structure.
+A structure is encoded as its fields in the order declared below, each at its stated size. `bytes()` writes a structure, `from_bytes()` reads one, and `validate()` checks the fields of a decoded structure.
 
 ![Diagram](message-encapsulation/assets/215261aa-09df-818e-9ffd-ed2d35b9d288.jpg)
 
@@ -193,6 +193,8 @@ class Message:
         signing_public_key: Ed25519PublicKey
         proof_of_quota: ProofOfQuota
         signature: Signature
+
+    PUBLIC_HEADER_SIZE = 1 + KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
     ```
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private blending header $`\mathbf b_l`$:
@@ -493,7 +495,7 @@ def encapsulate_private_part(
     proof_of_quota: ProofOfQuota,
     proof_of_selection: ProofOfSelection,
     is_last: bool
-) -> bytes:
+) -> tuple[PrivateHeader, EncryptedPayload]:
     # Step 2: Calculate a signature on `private_header + payload`.
     signature = sign(
         signing_body(private_header, payload),
@@ -588,7 +590,8 @@ def decapsulate(
 ) -> tuple[bool, bytes]:
     # Step 1: Derive the shared key.
     encryption_private_key = signing_private_key.derive_x25519()
-    public_header, private_part = PublicHeader.take_from(message)
+    public_header = PublicHeader.from_bytes(message[:PUBLIC_HEADER_SIZE])
+    private_part = message[PUBLIC_HEADER_SIZE:]
     shared_key = diffie_hellman(
         encryption_private_key,
         public_header.signing_public_key.derive_x25519()
@@ -670,16 +673,16 @@ Step 2 randomizes the private header:
 
 | Position | Blending header |
 | --- | --- |
-| $`1`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|}`$ |
-| $`2`$ | $`\text {CSPRBG}( \rho_{2})_{|\mathbf b|}`$ |
-| $`3`$ | $`\text {CSPRBG}( \rho_{3})_{|\mathbf b|}`$ |
-| $`4`$ | $`\text {CSPRBG}( \rho_{4})_{|\mathbf b|}`$ |
+| $`1`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|}`$ |
+| $`2`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{2}))_{|\mathbf b|}`$ |
+| $`3`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{3}))_{|\mathbf b|}`$ |
+| $`4`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{4}))_{|\mathbf b|}`$ |
 
 Step 3 fills the last $`h`$ blending headers, position $`\beta_{max}-i+1`$ taking $`\mathbf R_i`$:
 
 | Position | Blending header |
 | --- | --- |
-| $`1`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|}`$ |
+| $`1`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|}`$ |
 | $`2`$ | $`\mathbf R_{3}`$ |
 | $`3`$ | $`\mathbf R_{2}`$ |
 | $`4`$ | $`\mathbf R_{1}`$ |
@@ -688,7 +691,7 @@ Step 4 pre-encrypts them. Each one carries the key stream of the position it hol
 
 | Position | Blending header |
 | --- | --- |
-| $`1`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|}`$ |
+| $`1`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|}`$ |
 | $`2`$ | $`\mathbf R_{3} \oplus \mathbf s_{3}(\kappa_{1}) \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})`$ |
 | $`3`$ | $`\mathbf R_{2} \oplus \mathbf s_{4}(\kappa_{1}) \oplus \mathbf s_{5}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})`$ |
@@ -700,7 +703,7 @@ Layer $`i=1`$ signs $`\mathbf h_{E_{0}}|\mathbf P_{0}`$, encrypts the payload to
 | Position | Blending header |
 | --- | --- |
 | $`1`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1})`$ |
-| $`2`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1})`$ |
+| $`2`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1})`$ |
 | $`3`$ | $`\mathbf R_{3} \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})`$ |
 | $`4`$ | $`\mathbf R_{2} \oplus \mathbf s_{5}(\kappa_{2})`$ |
 
@@ -710,7 +713,7 @@ Layer $`i=2`$ signs $`\mathbf h_{E_{1}}|\mathbf P_{1}`$, encrypts the payload to
 | --- | --- |
 | $`1`$ | $`\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2})`$ |
 | $`2`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2})`$ |
-| $`3`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2})`$ |
+| $`3`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{3} \oplus \mathbf s_{5}(\kappa_{3})`$ |
 
 Layer $`i=3`$ signs $`\mathbf h_{E_{2}}|\mathbf P_{2}`$, encrypts the payload to $`\mathbf P_{3}`$, removes the blending header at position $`\beta_{max}`$, inserts $`\mathbf B_{3}`$ at position $`1`$, and encrypts every position under $`\kappa^{n,l_{3}}_{3}`$. This gives $`\mathbf h_{E_{3}}`$:
@@ -720,7 +723,7 @@ Layer $`i=3`$ signs $`\mathbf h_{E_{2}}|\mathbf P_{2}`$, encrypts the payload to
 | $`1`$ | $`\mathbf B_{3} \oplus \mathbf s_{1}(\kappa_{3})`$ |
 | $`2`$ | $`\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2}) \oplus \mathbf s_{2}(\kappa_{3})`$ |
 | $`3`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2}) \oplus \mathbf s_{3}(\kappa_{3})`$ |
-| $`4`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2}) \oplus \mathbf s_{4}(\kappa_{3})`$ |
+| $`4`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2}) \oplus \mathbf s_{4}(\kappa_{3})`$ |
 
 The message leaves the sender as $`\mathbf M = (\mathbf H, \mathbf h_{E_{3}}, \mathbf P_{3})`$, with $`\mathbf H = (K^{n}_{3},~ \pi^{K^{n}_{3}}_Q,~ \sigma_{K^{n}_{3}}(\mathbf h_{E_{3}}|\mathbf P_{3}))`$.
 
@@ -734,7 +737,7 @@ Node $`l_{3}`$ reveals $`\mathbf B_{3}`$ at position $`1`$ and reconstructs $`\m
 | --- | --- |
 | $`1`$ | $`\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2})`$ |
 | $`2`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2})`$ |
-| $`3`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2})`$ |
+| $`3`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{3} \oplus \mathbf s_{5}(\kappa_{3})`$ |
 
 Node $`l_{2}`$ reveals $`\mathbf B_{2}`$ at position $`1`$ and reconstructs $`\mathbf h_{E_{1}}`$:
@@ -742,7 +745,7 @@ Node $`l_{2}`$ reveals $`\mathbf B_{2}`$ at position $`1`$ and reconstructs $`\m
 | Position | Blending header |
 | --- | --- |
 | $`1`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1})`$ |
-| $`2`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1})`$ |
+| $`2`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1})`$ |
 | $`3`$ | $`\mathbf R_{3} \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})`$ |
 | $`4`$ | $`\mathbf R_{2} \oplus \mathbf s_{5}(\kappa_{2})`$ |
 
@@ -750,7 +753,7 @@ Node $`l_{1}`$ reveals $`\mathbf B_{1}`$ at position $`1`$ and reconstructs $`\m
 
 | Position | Blending header |
 | --- | --- |
-| $`1`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|}`$ |
+| $`1`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|}`$ |
 | $`2`$ | $`\mathbf R_{3} \oplus \mathbf s_{3}(\kappa_{1}) \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})`$ |
 | $`3`$ | $`\mathbf R_{2} \oplus \mathbf s_{4}(\kappa_{1}) \oplus \mathbf s_{5}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})`$ |
