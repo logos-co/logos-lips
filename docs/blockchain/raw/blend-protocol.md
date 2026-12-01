@@ -1097,7 +1097,7 @@ $$
 
 The ledger accepts an active message included in a block of epoch $`e+1`$ only when all of the following checks hold. A message failing any of them is rejected, which makes its `SDP_ACTIVE` Operation invalid ([SDP_ACTIVE](bedrock-service-declaration-protocol.md#sdp_active)).
 
-1. The chain holds a block of epoch $`e`$, and $`N = |\mathcal N|`$, with $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)), is at least the [Minimal Network Size](#minimal-network-size). The ledger takes $`\mathcal N`$ and the inputs that verify the proofs of epoch $`e`$ from its state in that epoch, which it holds only when the chain holds a block of epoch $`e`$, and no reward is calculated for an epoch below the minimal network size ([Reward Calculation](#reward-calculation)).
+1. The chain holds a block of epoch $`e`$, and $`N = |\mathcal N|`$, with $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)), is at least the [Minimal Network Size](#minimal-network-size). The proofs of epoch $`e`$ are verified against the ledger state of that epoch, which exists only when the chain holds a block of epoch $`e`$. Below the minimal network size, no reward is calculated for the epoch ([Reward Calculation](#reward-calculation)).
 2. `epoch_number` is $`e`$: the active message for epoch $`e`$ is included in a block of epoch $`e+1`$.
 3. The `provider_id` of the declaration named by `declaration_id` identifies a node $`l \in \mathcal N`$.
 4. `proof_of_quota` is a true [Proof of Quota](#proof-of-quota) $`\pi^{K^{n}_l}_{Q}`$ assuming epoch $`e`$, with `signing_key` as $`K^{n}_l`$.

@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
+| v2 | Split the rationale of check 1 into two sentences, gave check 1 in full in Details, and added a task confirming the ledger tests cover each check | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -52,7 +53,7 @@ The [Active Message](../blend-protocol.md#active-message) section of the Blend P
 -The ledger must only accept a single active message per node per attested epoch. Any duplicate must be rejected.
 +The ledger accepts an active message included in a block of epoch $`e+1`$ only when all of the following checks hold. A message failing any of them is rejected, which makes its `SDP_ACTIVE` Operation invalid ([SDP_ACTIVE](bedrock-service-declaration-protocol.md#sdp_active)).
 +
-+1. The chain holds a block of epoch $`e`$, and $`N = |\mathcal N|`$, with $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)), is at least the [Minimal Network Size](#minimal-network-size). ...
++1. The chain holds a block of epoch $`e`$, and $`N = |\mathcal N|`$, with $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)), is at least the [Minimal Network Size](#minimal-network-size). The proofs of epoch $`e`$ are verified against the ledger state of that epoch, which exists only when the chain holds a block of epoch $`e`$. Below the minimal network size, no reward is calculated for the epoch ([Reward Calculation](#reward-calculation)).
 +2. `epoch_number` is $`e`$: the active message for epoch $`e`$ is included in a block of epoch $`e+1`$.
 +3. The `provider_id` of the declaration named by `declaration_id` identifies a node $`l \in \mathcal N`$.
 +4. `proof_of_quota` is a true [Proof of Quota](#proof-of-quota) $`\pi^{K^{n}_l}_{Q}`$ assuming epoch $`e`$, with `signing_key` as $`K^{n}_l`$.
@@ -63,13 +64,14 @@ The [Active Message](../blend-protocol.md#active-message) section of the Blend P
 +Checks 4 to 6 make the activity proof $`\pi_{A}^{l,t,e}`$ of the message true, so a message that attests no service neither sets the `active` field of its declaration ([Active](bedrock-service-declaration-protocol.md#active)) nor enters the reward. For epoch $`e`$, the ledger keeps the `provider_id` of every accepted active message, which check 7 reads, and the Hamming distance of its blending token, which the [Reward Calculation](#reward-calculation) reads.
 ```
 
-- Check 1 carries one sentence of rationale, given in [Discussion](#the-ledger-accepts-messages-only-for-an-epoch-it-holds).
+- Check 1 carries two sentences of rationale, given in [Discussion](#the-ledger-accepts-messages-only-for-an-epoch-it-holds).
 - Each check refers to an existing definition; the change adds no identifier, parameter or encoding.
 - The Blend Protocol revision is 1.8.3, a patch: the reference node already applies every check.
 
 # Implementation
 
 - [ ] No implementation change: the node applies the seven checks in `Rewards::update_active`, `TargetEpochState::verify_proof` and `TargetEpochTracker::insert` (`ledger/src/mantle/sdp/rewards/blend/`), and `ActivityProof::verify_and_build` (`blend/message/src/reward/activity.rs`).
+- [ ] Confirm the ledger tests cover each check: `test_blend_network_too_small`, `test_blend_multi_epoch_jump`, `test_blend_invalid_epoch`, `test_blend_active_message_from_unknown_provider`, `test_blend_invalid_proofs`, `test_blend_proof_distance_larger_than_activity_threshold`, `test_blend_duplicate_active_messages` (`ledger/src/mantle/sdp/rewards/blend/mod.rs`).
 - [ ] Verify the implementation matches this specification.
 
 # Affected Specifications
