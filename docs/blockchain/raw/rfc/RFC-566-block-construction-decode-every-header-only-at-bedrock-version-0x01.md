@@ -7,8 +7,8 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
-| v2 | The version check of Decoding discharges rule 1, and Header Validation applies rules 5 through 9. Reference Resolution states the version case in its own sentence. The `bedrock_version` bullet gives why the value is checked at decoding, and Cryptarchia rule 1 points to it for the no-verdict reasoning. The schema comment reads `MUST be 0x01`. Fixed a comma splice in the classification paragraph. In this document: removed the Compatibility subsection, added the costs of the design, kept the upgrade question as a TODO only, replaced the rule 1 diff with the spec's text, and reworded the first Implementation task | 2026-12-01 |
-| v3 | Removed the TODO on uncle headers across a version change | 2026-12-01 |
+| v2 | The version check of Decoding discharges rule 1, and Header Validation applies rules 5 through 9. Reference Resolution states the version case in its own sentence. The `bedrock_version` bullet gives why the value is checked at decoding, and Cryptarchia rule 1 points to it for the no-verdict reasoning. The schema comment reads `MUST be 0x01`. Fixed a comma splice in the classification paragraph. In this document: removed the Compatibility subsection, added the costs of the design, reduced the Upgrades subsection to an open question, replaced the rule 1 diff with the spec's text, and reworded the first Implementation task | 2026-12-01 |
+| v3 | Dropped the question on uncle headers across a version change | 2026-12-01 |
 
 ## Reviewer Orientation
 
