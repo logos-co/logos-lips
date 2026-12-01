@@ -80,8 +80,6 @@ This document outlines the cryptographic notation, data structures, and algorith
   For more information about Service Declaration Protocol please refer to [Service Declaration Protocol](bedrock-service-declaration-protocol.md).
 
 - $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP.
-  ```python
-  ```
 
 - $`N =|\mathcal{N}|`$ is the number of nodes globally accessible using the SDP.
 - $`\kappa^{n,m}_{i} = k^{n}_{i} \cdot P^{m} = p^{m} \cdot K^{n}_{i}`$, is a shared key calculated between node $`n`$ and node $`m`$ using the $`i`$-th key of the node $`n`$, $`P^{m}`$ is the public key of the node $`m`$ retrieved from the SDP protocol and $`p^m`$ is its corresponding private key.
@@ -194,7 +192,8 @@ class Message:
         proof_of_quota: ProofOfQuota
         signature: Signature
 
-        SIZE: int  # the encoded length, which Message Formatting fixes
+    # take_from(buffer) reads a structure from the front of a buffer and returns it
+    # with the bytes that follow it.
     ```
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private blending header $`\mathbf b_l`$:
@@ -329,7 +328,7 @@ For more information about proof of selection please refer to [Proof of Selectio
 The second step is to create an empty message $`\mathbf M`$ and fill the private header with random values.
 
 1. Create an empty message $`\mathbf M`$ (filled with zeros).
-2. Randomize the private header: For $`\mathbf b_i \in \mathbf h = (\mathbf b_{1},...,\mathbf b_{\beta_{max}})`$, set $`\mathbf b_{i} = \text {CSPRBG}( \rho_{i})_{|\mathbf b|}`$, where $`\rho_i`$ is some random value.
+2. Randomize the private header: For $`\mathbf b_i \in \mathbf h = (\mathbf b_{1},...,\mathbf b_{\beta_{max}})`$, set $`\mathbf b_{i} = \text {CSPRBG}(H_\mathbf{R}(\rho_{i}))_{|\mathbf b|}`$, where $`\rho_i`$ is some random value.
     ```python
     def randomize_private_header() -> PrivateHeader:
         blending_headers = []
@@ -340,9 +339,9 @@ The second step is to create an empty message $`\mathbf M`$ and fill the private
     ```
 3. Fill the last $`h`$ blend headers with reconstructable payloads. For $`i = \{ 1,...,h \}`$, with $`q=\beta_{max}-i+1`$ the position of the blend header $`\mathbf b_q`$:
     1. $`r_{i,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|1))_{|K|}`$
-    2. $`r_{i,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|2))_{|\pi^{K}_{Q}|}`$
+    2. $`r_{i,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|2))_{|\pi_{Q}|}`$
     3. $`r_{i,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|3))_{|\sigma|}`$
-    4. $`r_{i,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|4))_{|\pi^{K,k}_{S}|}`$
+    4. $`r_{i,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|4))_{|\pi_{S}|}`$
     5. $`\Omega=0`$
     6. $`\mathbf{b}_q = \{ r_{i,1}, r_{i,2}, r_{i,3}, r_{i,4}, \Omega\}`$.
 
@@ -429,7 +428,7 @@ For $`i \in \{ 1,…,h \}`$ do the following:
     1. If $`i=1`$ then:
         1. Fill the proof of quota with random data:
         
-            $`\pi^{K^{n}_0}_{Q}= \text {CSPRBG}(H_\mathbf{I}(k^{n}_0))_{|\pi^{K}_{Q}|}`$
+            $`\pi^{K^{n}_0}_{Q}= \text {CSPRBG}(H_\mathbf{I}(k^{n}_0))_{|\pi_{Q}|}`$
         
         2. Set the last flag to 1:
         
@@ -539,12 +538,12 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
     $`\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}`$.
 
 3. Verify the header:
-    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. The proof of selection is verified in full ([Proof of Selection](blend-protocol.md#proof-of-selection)): the nullifier derived from its selection randomness must equal the nullifier of the proof of quota in the public header. That equality is what binds the proof of quota to this message, and no other check does.
-    2. If the key $`K^{n}_{l-1} \in \mathbf b_1`$ was already seen, discard the message. A key enters the set of seen keys once the message is accepted, not when it is looked up, so a message that fails a later step does not suppress a message that would have passed.
+    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. The proof of selection is verified in full ([Proof of Selection](blend-protocol.md#proof-of-selection)): the nullifier derived from its selection randomness must equal the nullifier of the proof of quota in the public header.
+    2. If the key $`K^{n}_{l-1} \in \mathbf b_1`$ was already seen, discard the message. A key enters the set of seen keys once the message is accepted, not when it is looked up.
     3. If $`\Omega \in \mathbf b_1`$ is neither $`0`$ nor $`1`$, discard the message.
-    4. If $`\Omega \in \mathbf b_1`$ equals $`0`$ and the proof of quota the blending header carries, for the key $`K^{n}_{l-1}`$ it also carries, is incorrect, discard the message. This is $`\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1`$, not the proof of quota of the public header, which [Relaying](blend-protocol.md#relaying) has already verified.
+    4. If $`\Omega \in \mathbf b_1`$ equals $`0`$ and the proof of quota the blending header carries, for the key $`K^{n}_{l-1}`$ it also carries, is incorrect, discard the message. This is $`\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1`$, not the proof of quota of the public header.
 
-    A message that fails any of these is discarded and is not released. A node that released it would be blacklisted by every neighbor it released to.
+    A message that fails any of these is discarded, and the decapsulated message is not released.
 
 
 4. Using the blending header $`\mathbf b_1`$, set the public header:
@@ -557,9 +556,9 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
 6. Reconstruct the blend header:
     1. $`r_{l,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|1))_{|K|}`$
-    2. $`r_{l,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|2))_{|\pi^{K}_{Q}|}`$
+    2. $`r_{l,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|2))_{|\pi_{Q}|}`$
     3. $`r_{l,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|3))_{|\sigma|}`$
-    4. $`r_{l,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|4))_{|\pi^{K,k}_{S}|}`$
+    4. $`r_{l,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|4))_{|\pi_{S}|}`$
     5. $`\Omega=0`$
     6. $`b = \{ r_{l,1}, r_{l,2}, r_{l,3}, r_{l,4}, \Omega \}`$.
 
@@ -590,17 +589,14 @@ def decapsulate(
 ) -> tuple[bool, bytes]:
     # Step 1: Derive the shared key.
     encryption_private_key = signing_private_key.derive_x25519()
-    public_header = PublicHeader.from_bytes(message[: PublicHeader.SIZE])
+    public_header, private_part = PublicHeader.take_from(message)
     shared_key = diffie_hellman(
         encryption_private_key,
         public_header.signing_public_key.derive_x25519()
     )
 
     # Step 2: Decrypt the private header with one key stream.
-    private_header_bytes = message[
-        PublicHeader.SIZE:
-        PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
-    ]
+    private_header_bytes = private_part[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
     stream = header_keystream(shared_key)
     private_header = [
         decrypt(
@@ -623,8 +619,7 @@ def decapsulate(
     )
 
     # Step 5: Decrypt the payload
-    payload_offset = PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
-    payload = message[payload_offset:]
+    payload = private_part[BlendingHeader.SIZE * ENCAPSULATION_COUNT :]
     payload = decrypt(payload, pseudo_random(b"BlendPayload", shared_key, len(payload)))
 
     # Step 6: Reconstruct the new blending header
