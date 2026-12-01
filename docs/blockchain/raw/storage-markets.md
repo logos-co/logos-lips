@@ -138,19 +138,19 @@ To ensure on-chain efficiency, the protocol shall use an Exponential Moving Aver
 
 The protocol maintains the following state variables as consensus state. Every node derives them from the chain and keeps them in the ledger state each block leaves, as it does the block reward stocks of [Block Rewards](block-rewards.md#deterministic-implementation):
 
-| Symbol | Name | Type | Description | Value at Genesis |
-| --- | --- | --- | --- | --- |
-| $`P_{\text{storage}}(s)`$ | Price Per Logos Blockchain Storage Gas | `TokenValue` | The price per Gas of storage for the current timeframe $s$, the `permanent_storage_gas_price` that [Mantle Validation](bedrock-mantle.md#validation) charges. | $`P_{\text{storage}}(0)`$ |
-| $`T_{\text{RA}}(s)`$ | Usage EMA | `uint64` | The Exponential Moving Average of storage usage, updated with the usage from timeframe $s$. | $`T_{\text{RA}}(-1) = 0`$ |
-| $`C_{\text{usage}}(s)`$ | Timeframe Usage | `uint64` | The Logos Blockchain Storage Gas consumed so far in the current timeframe $s$. | $`0`$ |
+| Symbol | Name | Type | Description |
+| --- | --- | --- | --- |
+| $`P_{\text{storage}}(s)`$ | Price Per Logos Blockchain Storage Gas | `TokenValue` | The price per Gas of storage for the current timeframe $s$, the `permanent_storage_gas_price` that [Mantle Validation](bedrock-mantle.md#validation) charges. |
+| $`T_{\text{RA}}(s)`$ | Usage EMA | `uint64` | The Exponential Moving Average of storage usage, updated with the usage from timeframe $s$. |
+| $`C_{\text{usage}}(s)`$ | Timeframe Usage | `uint64` | The Logos Blockchain Storage Gas consumed so far in the current timeframe $s$. |
 
-[Genesis](bedrock-genesis-block.md#mantle-ledger-initialization) sets them to the values of the table, from the [Protocol Constants](#protocol-constants). The Genesis Mantle Transaction is accounted as costing no gas ([Genesis Validation Exemptions](bedrock-genesis-block.md#genesis-validation-exemptions)), so it adds nothing to $`C_{\text{usage}}(0)`$.
+[Genesis](bedrock-genesis-block.md#mantle-ledger-initialization) sets the price to $`P_{\text{storage}}(0)`$ and the usage EMA to $`T_{\text{RA}}(-1)`$, both [Protocol Constants](#protocol-constants), and the usage to $`0`$. The Genesis Mantle Transaction is accounted as costing no gas ([Genesis Validation Exemptions](bedrock-genesis-block.md#genesis-validation-exemptions)), so it adds nothing to $`C_{\text{usage}}(0)`$.
 
 Each block adds the Logos Blockchain Storage Gas of its transactions to $`C_{\text{usage}}`$ once they have run (step 4 of [Block Execution](bedrock-block-construction.md#block-execution)). The [Price Update Algorithm](#price-update-algorithm) runs at the first block of an epoch, before its transactions (step 1 of [Block Execution](bedrock-block-construction.md#block-execution)). For a block of epoch $e$ whose parent belongs to epoch $s < e$, it runs once for each timeframe from $s$ to $e-1$, in that order, each run starting from the result of the previous one: the run for $s$ takes the usage $`C_{\text{usage}}(s)`$ the chain of the block accumulated in epoch $s$, and each run for a later timeframe, in which the chain holds no block, takes a usage of $`0`$. $`C_{\text{usage}}`$ then restarts at $`0`$ for epoch $e$. A node recognizes the first block of an epoch from its slot and the slot of its parent alone, so every node runs the update at the same block, and every transaction of a timeframe pays the same price. An epoch without a block counts as a timeframe without usage, so the price after an idle period depends only on the number of epochs it lasted.
 
 A `uint64` holds each of these values:
 
-- $`C_{\text{usage}}(s)`$ is below $`2^{41}`$: an epoch has $`10\lfloor k/f \rfloor = 648{,}000`$ slots ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)), a chain holds at most one block per slot, and the transactions of a block are at most `MAX_BLOCK_SIZE` $`= 2^{21}`$ bytes ([Constants](cryptarchia-protocol.md#constants)).
+- $`C_{\text{usage}}(s)`$ is below $`2^{41}`$: an epoch has $`10\lfloor k/f \rfloor = 648{,}000`$ slots ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)), a chain holds at most one block per slot, the Logos Blockchain Storage Gas of a transaction is the size of its encoding ([Mantle Transaction Fee](bedrock-mantle.md#mantle-transaction-fee)), and the encoded transactions of a block are at most `MAX_BLOCK_SIZE` $`= 2^{21}`$ bytes ([Constants](cryptarchia-protocol.md#constants)).
 - $`T_{\text{RA}}(s)`$ is at most the larger of $`C_{\text{usage}}(s)`$ and $`T_{\text{RA}}(s-1)`$.
 - $`P_{\text{storage}}(s+1)`$ is at most $`P_{\text{storage}}(s)`$ when $`C_{\text{usage}}(s) = 0`$, since the usage EMA is then either $`0`$, which holds the price, or positive, which takes the downward clamp. Otherwise a transaction of timeframe $s$ paid at least $`P_{\text{storage}}(s)`$ for its storage out of its balance, which is at most the maximum supply of $`10^{19}`$ LEPTA ([Arithmetic](bedrock-mantle.md#arithmetic)), and an update multiplies the price by at most $`9/8`$, rounded up. The price therefore never exceeds $`\lceil 9 \cdot 10^{19} / 8 \rceil = 1.125 \cdot 10^{19} < 2^{64}`$.
 

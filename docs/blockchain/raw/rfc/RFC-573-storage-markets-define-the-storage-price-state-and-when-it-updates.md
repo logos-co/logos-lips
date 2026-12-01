@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
+| v2 | Discussion states that the node starts the Genesis price at the `storage_gas_price` of its Genesis inscription, and Implementation gains the task starting it at $`P_{\text{storage}}(0)`$. The usage bound says that the storage gas of a transaction is its encoded size. The Genesis value column of the State Variables table is replaced with one sentence. The revision numbers stay only in Affected Specifications, and the Chores section is removed | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -35,7 +36,7 @@ When a block follows its parent by more than one epoch, the update runs once per
 
 The price is a `TokenValue`, the type Mantle charges it as, and the usage and the usage EMA are `uint64` counts of storage gas, as in the node (`GasPrice` and `Gas`, both wrapping a `u64`, in `core/src/mantle/gas.rs`). Each value is bounded within its type from rules that already hold, so no cap is needed:
 
-- the usage of an epoch is below $`2^{41}`$ from the epoch length and `MAX_BLOCK_SIZE`;
+- the usage of an epoch is below $`2^{41}`$ from the epoch length and `MAX_BLOCK_SIZE`, the storage gas of a transaction being the size of its encoding ([Mantle Transaction Fee](../bedrock-mantle.md#mantle-transaction-fee));
 - the usage EMA is at most the larger of the usage and its previous value;
 - the price rises only after a timeframe in which some transaction paid at least the price for its storage, out of a balance of at most the $`10^{19}`$ LEPTA supply, and an update multiplies it by at most $`9/8`$, so the price stays at or below $`1.125 \cdot 10^{19} < 2^{64}`$.
 
@@ -43,11 +44,11 @@ The reference code computes on unsigned 128-bit integers, as `update_storage_mar
 
 ## Genesis values
 
-Genesis sets the price to $`P_{\text{storage}}(0)`$ and the usage EMA to $`T_{\text{RA}}(-1) = 0`$, the values of the Protocol Constants, and the usage of epoch 0 to `0`. The Genesis Mantle Transaction is accounted as costing no gas, so it adds nothing to that usage. The node initializes `storage_gas_ema` and `storage_gas_consumed_in_epoch` to `0` and `storage_gas_price` to the initial price when it builds the Genesis ledger state (`ledger/src/cryptarchia/mod.rs`), and applies no `add_storage_gas_consumed` for the Genesis transaction (`LedgerState::from_genesis_tx` in `ledger/src/lib.rs`).
+Genesis sets the price to $`P_{\text{storage}}(0)`$ and the usage EMA to $`T_{\text{RA}}(-1) = 0`$, the values of the Protocol Constants, and the usage of epoch 0 to `0`. The Genesis Mantle Transaction is accounted as costing no gas, so it adds nothing to that usage. The node initializes `storage_gas_ema` and `storage_gas_consumed_in_epoch` to `0` when it builds the Genesis ledger state (`CryptarchiaLedger::from_commitments` in `ledger/src/cryptarchia/mod.rs`), and applies no `add_storage_gas_consumed` for the Genesis transaction (`LedgerState::from_genesis_tx` in `ledger/src/lib.rs`).
 
-## Revision numbers
+The node takes the initial price from the `storage_gas_price` of the Genesis parameters it inscribes (`GenesisParameters` in `core/src/mantle/transactions/genesis_tx.rs`), which its deployment inscriptions (`deployment/ceremony/genesis/*/inscribe.yaml`) set to $`10^9`$ LEPTA. The specification fixes the initial price as the Protocol Constant $`P_{\text{storage}}(0) = 8 \cdot 10^{5}`$ LEPTA per Permanent Storage Gas, so the Genesis of the node must carry that value; see [Implementation](#implementation).
 
-The node already behaves as the three specifications read with this change, so each takes a patch bump: Storage Markets 1.3.1, Block Construction, Validation and Execution 1.5.1, Bedrock Genesis Block 1.4.1.
+The node follows the update, the usage and the types as the three specifications read with this change, so each takes a patch bump. The Genesis value of the price is the one remaining difference, and it comes from the initial price Storage Markets already sets, not from this change.
 
 # Details
 
@@ -71,27 +72,23 @@ In [Block Execution](../bedrock-block-construction.md#block-execution):
 
 ## 3. Types and bounds
 
-The State Variables table gains a type column and a Genesis value column, and a third row:
+The State Variables table gains a type column and a third row:
 
-| Symbol | Name | Type | Value at Genesis |
-| --- | --- | --- | --- |
-| $`P_{\text{storage}}(s)`$ | Price Per Logos Blockchain Storage Gas | `TokenValue` | $`P_{\text{storage}}(0)`$ |
-| $`T_{\text{RA}}(s)`$ | Usage EMA | `uint64` | $`T_{\text{RA}}(-1) = 0`$ |
-| $`C_{\text{usage}}(s)`$ | Timeframe Usage | `uint64` | $`0`$ |
+| Symbol | Name | Type |
+| --- | --- | --- |
+| $`P_{\text{storage}}(s)`$ | Price Per Logos Blockchain Storage Gas | `TokenValue` |
+| $`T_{\text{RA}}(s)`$ | Usage EMA | `uint64` |
+| $`C_{\text{usage}}(s)`$ | Timeframe Usage | `uint64` |
 
-The price row names it the `permanent_storage_gas_price` that [Mantle Validation](../bedrock-mantle.md#validation) charges. A list under the table gives the bound of each value, as in [the Discussion](#types-and-bounds). After the reference code of [Implementation](../storage-markets.md#implementation), one paragraph states that it computes on unsigned 128-bit integers and that every intermediate value fits.
+The price row names it the `permanent_storage_gas_price` that [Mantle Validation](../bedrock-mantle.md#validation) charges. A list under the table gives the bound of each value, as in [the Discussion](#types-and-bounds); the bound of the usage states that the Logos Blockchain Storage Gas of a transaction is the size of its encoding ([Mantle Transaction Fee](../bedrock-mantle.md#mantle-transaction-fee)). After the reference code of [Implementation](../storage-markets.md#implementation), one paragraph states that it computes on unsigned 128-bit integers and that every intermediate value fits.
 
 ## 4. Genesis values
 
-[Mantle Ledger Initialization](../bedrock-genesis-block.md#mantle-ledger-initialization) initializes the state of the Permanent Storage market: the price to $`P_{\text{storage}}(0)`$, the usage EMA to $`T_{\text{RA}}(-1) = 0`$ and the usage of epoch 0 to `0`, linking [State Variables](../storage-markets.md#state-variables). State Variables states that the Genesis Mantle Transaction, accounted as costing no gas, adds nothing to $`C_{\text{usage}}(0)`$.
-
-## Chores
-
-- Storage Markets revision 1.3.1; Block Construction, Validation and Execution revision 1.5.1; Bedrock Genesis Block revision 1.4.1.
+[Mantle Ledger Initialization](../bedrock-genesis-block.md#mantle-ledger-initialization) initializes the state of the Permanent Storage market: the price to $`P_{\text{storage}}(0)`$, the usage EMA to $`T_{\text{RA}}(-1) = 0`$ and the usage of epoch 0 to `0`, linking [State Variables](../storage-markets.md#state-variables). State Variables states in one sentence that Genesis sets the price to $`P_{\text{storage}}(0)`$ and the usage EMA to $`T_{\text{RA}}(-1)`$, both Protocol Constants, and the usage to `0`, and that the Genesis Mantle Transaction, accounted as costing no gas, adds nothing to $`C_{\text{usage}}(0)`$.
 
 # Implementation
 
-- [ ] No implementation required (specification-only change): the node keeps `storage_gas_price`, `storage_gas_ema` and `storage_gas_consumed_in_epoch` in `LedgerState` and updates them as specified (`ledger/src/cryptarchia/mod.rs`, `ledger/src/lib.rs`).
+- [ ] Start the Genesis ledger state at `storage_gas_price` = $`P_{\text{storage}}(0)`$ = $`8 \cdot 10^{5}`$ LEPTA: the deployment inscriptions (`deployment/ceremony/genesis/*/inscribe.yaml`) set `10^9`.
 - [ ] Add a test applying a block whose parent lies two epochs earlier, checking that the price and the usage EMA equal two runs of `update_storage_market`, the second with a usage of `0`, and that the usage restarts at `0`.
 - [ ] Verify the implementation matches this specification.
 
