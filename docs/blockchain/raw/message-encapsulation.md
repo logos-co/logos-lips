@@ -459,7 +459,12 @@ def encapsulate(
 ) -> bytes:
     # Step 1 ~ 6: Encapsulate private header and payload
     payload = payload.bytes()
+    # Step 5.1: the innermost blending header carries a fresh key and, in place of a
+    # proof of quota, the draw that step 5.1.1 states.
     prev_keypair = KeyPair.random()
+    prev_keypair.proof_of_quota = pseudo_random(
+        b"BlendInitialization", prev_keypair.signing_private_key, PROOF_OF_QUOTA_SIZE
+    )
     is_first_selected = True
     for shared_key, keypair, proof_of_selection in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
