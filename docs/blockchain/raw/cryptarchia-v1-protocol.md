@@ -37,6 +37,7 @@
 | 1.2.5 | Required the slot of a referenced [uncle](#uncle-references) to exceed the slot of its parent. | 2026-10-06 |
 | 1.3.0 | Versioning and upgrade activation moved to eras, with uncles, epoch boundaries, the observation period, fork choice and the latest immutable block following the era that governs them ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
 | 1.4.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes and a signed header 360. | 2026-11-18 |
+| 1.5.0 | Added the `scheduled_fork` header field after `slot` ([Bedrock Eras](bedrock-eras.md#scheduled-fork)): the [Block ID](#block-id) preimage absorbs it after `slot`, no step of [Block Header Validation](#block-header-validation) reads it, and the header is 298 bytes and a signed header 362. Listed what the field reveals of a leader among the limitations, and recomputed the test vectors that hash a header. | 2026-12-01 |
 
 # Introduction
 
@@ -81,6 +82,7 @@ Working to give leaders confidence in this statement has had ripple effects thro
 Despite our best efforts, we cannot provide perfect privacy and censorship resistance to all parties. In particular:
 
 - We are unable to protect leaders from leaking information about themselves based on the contents of blocks they propose. The tagging attack is an example of this, where an adversary may distribute a transaction to only a small subset of the network. If the block proposal includes this transaction, the adversary learns that the leader was one of those nodes in that subset.
+- A block reveals which era schedule its leader runs, through the `scheduled_fork` of its header ([Scheduled Fork](bedrock-eras.md#scheduled-fork)). While a release that schedules a new era rolls out, this places the leader among the nodes that have installed the release, or among those that have not, both smaller sets than all leaders. A node whose schedule no other node runs makes its blocks linkable, and their frequency reveals its stake.
 - The leader is a single point of failure (SPOF). Despite all the efforts we go through to protect the leader, the network can be easily censored by the leader. The leader may choose to exclude certain types of transactions from blocks, leading to a worse UX for targeted parties.
 
 As far as we can tell, these limitations are not insurmountable and we have sketches towards solutions that we will develop in following iterations of the protocol.
@@ -281,6 +283,7 @@ def block_id(header: Header) -> hash
         b"BLOCK_ID_V1",
         header.parent_block,
         header.slot.to_bytes(8, byteorder='little'),
+        header.scheduled_fork,  # 2 bytes, as carried
         header.body_root,
         # PoL fields
         header.proof_of_leadership.leader_voucher,
@@ -293,8 +296,9 @@ def block_id(header: Header) -> hash
 ### Block Header
 
 ```python
-class Header:                                # 296 bytes
+class Header:                                # 298 bytes
     slot: int                                # 8 bytes
+    scheduled_fork: bytes                    # 2 bytes
     parent_block: hash                       # 32 bytes
     body_root: hash                          # 32 bytes
     proof_of_leadership: ProofOfLeadership   # 224 bytes
@@ -307,6 +311,8 @@ class ProofOfLeadership:                     # 224 bytes
 ```
 
 The field order above is the wire order defined in [Canonical Encoding](bedrock-v1.1-block-construction.md#canonical-encoding). The [Block ID](#block-id) preimage above absorbs the same `ProofOfLeadership` fields in a different order; that is deliberate, since the preimage is a domain-separated enumeration of header fields rather than a re-serialization of the header.
+
+`scheduled_fork` holds the first two bytes of the proposer's scheduled fork digest ([Scheduled Fork](bedrock-eras.md#scheduled-fork)). The preimage absorbs both bytes as carried, after `slot`, so the Block ID commits to every header field.
 
 ### Block
 
@@ -418,12 +424,12 @@ We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constr
   def body_root(uncle_headers: list[SignedHeader], transactions: list[SignedMantleTx]) -> hash:
       return hash(
           b"BODY_ROOT_V1",
-          serialize(uncle_headers),  # 1-byte count, then the fixed 360-byte entries
+          serialize(uncle_headers),  # 1-byte count, then the fixed 362-byte entries
           merkle_root(transactions),
       )
   ```
 
-  where $`\textbf{merkle\_root}`$ is the root of the Merkle tree built from transaction hashes (see Mantle - Mantle Transaction Hash) as leaves, using `0` to represent the hash of an empty transaction and padding the leaves to the closest power of two, and $`\textbf{serialize}`$ is the list encoding of [Block Proposal](bedrock-v1.1-block-construction.md#block-proposal) — a 1-byte little-endian element count followed by that many entries, so an empty list encodes as a single zero byte. The serialized list is committed directly, with no inner hash: the element count and the fixed 360-byte entries keep the flat preimage unambiguous, and the single `BODY_ROOT_V1` tag versions the whole construction. Because the signatures of the carried uncle headers are inside $`\textbf{serialize}(uncle\_headers)`$, they are committed here and hence in the [Block ID](#block-id); a copy of a block that differs in any of those bytes has a different ID and is a different block.
+  where $`\textbf{merkle\_root}`$ is the root of the Merkle tree built from transaction hashes (see Mantle - Mantle Transaction Hash) as leaves, using `0` to represent the hash of an empty transaction and padding the leaves to the closest power of two, and $`\textbf{serialize}`$ is the list encoding of [Block Proposal](bedrock-v1.1-block-construction.md#block-proposal) — a 1-byte little-endian element count followed by that many entries, so an empty list encodes as a single zero byte. The serialized list is committed directly, with no inner hash: the element count and the fixed 362-byte entries keep the flat preimage unambiguous, and the single `BODY_ROOT_V1` tag versions the whole construction. Because the signatures of the carried uncle headers are inside $`\textbf{serialize}(uncle\_headers)`$, they are committed here and hence in the [Block ID](#block-id); a copy of a block that differs in any of those bytes has a different ID and is a different block.
 
 4. $`header.\text{slot} \gt \textbf{fetch\_header}(header.\text{parent\_block}).\text{slot}`$
   Ensure the block’s slot comes after the parent block’s slot.
@@ -456,6 +462,8 @@ We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constr
   The list bound `len(uncle_headers) <= MAX_UNCLES` is a constraint of the serialization schema, rejected at decode time (a block that does not parse is no block), and so is not restated here. Duplicate entries are permitted: each is validated independently and a repeat passes exactly as the first occurrence does.
 
   Every input to these checks comes from the chain of $`B`$ or from the carried entry itself, both of which any node validating $`B`$ necessarily has — the entries travel inside $`B`$ and are committed by its $`body\_root`$. Validity is therefore a function of the block and the chain it extends alone, so all nodes agree on it and an adversary influencing what nodes know of forks cannot influence block inclusion.
+
+No step reads the `scheduled_fork` of $`header`$ or of a carried uncle header ([Scheduled Fork](bedrock-eras.md#scheduled-fork)). The signature of step 8 and the [Block ID](#block-id) cover it, and a block is valid whatever value it carries.
 
 ### Chain Maintenance
 
@@ -545,7 +553,7 @@ $`\text{define } \textbf{prune\_blocks}(B_\text{new}, B_\text{old}, T)\to T':`$
 
 ### Versioning and Protocol Upgrades
 
-Protocol versioning and upgrade activation are defined by eras ([Bedrock Eras](bedrock-eras.md)).
+Protocol versioning and upgrade activation are defined by eras ([Bedrock Eras](bedrock-eras.md)). Each block header carries the first two bytes of its proposer's scheduled fork digest, which shows how much of the stake runs a release that schedules an era before the era begins ([Readiness](bedrock-eras.md#readiness)).
 
 # Annexes
 
@@ -571,5 +579,5 @@ The vectors below give `merkle_root(transactions)` and `body_root` as defined in
 | empty block (no transaction) | `merkle_root(transactions)`: 0x0000000000000000000000000000000000000000000000000000000000000000 |
 | one transaction per operation kind, each carrying the `fork_digest` and that kind's operation from the transaction with one of each operation in Mantle's [Test Vectors](bedrock-v1.1-mantle-specification.md#test-vectors), with a `configuration_threshold` of 2 in ChannelConfig: <br />- `leaf[0]`: 0xdcd51bc455151d8c9928556f2c91892ba5485124b72f88130c0cab3c39c922f9 (Transfer)<br />- `leaf[1]`: 0xe50b96ba82e6a4aec03d3a7856fb17522e341a90d86ebc2968a0ab437360041f (ChannelConfig) <br />- `leaf[2]`: 0x0f3a666589ac2e6d77b18e261e47659dac7048b045c4d2e1cf1cf799ebc811c1 (ChannelInscribe)<br />- `leaf[3]`: 0xc6beafed536029b3275db03731c3a4bad91a3b717b692a2ff6d1a33e1e1d129e (ChannelDeposit)<br />- `leaf[4]`: 0xf187a0ea956243e8fde25f36551afef7a06f74b8a37b8ee30fdba9e6b03b71b3 (ChannelWithdraw)<br />- `leaf[5]`: 0xa265377e0251954fbeb0174cfd62826989eaa4838aa2c0be1020a27daab442e2 (ChannelTransfer)<br />- `leaf[6]`: 0x5105d0d1f429bbf97c75f5d7d67626a5ed419f27a4d1838f88ef032e45d98d3d (SDPDeclare)<br />- `leaf[7]`: 0x60f7cbe6d8e009b1eef795e00414fd2c6fe6daef4ecd2d05b8baed34474c1589 (SDPWithdraw)<br />- `leaf[8]`: 0x6c92ea8b434c2be4c6d4de85f1d846207600c2ee067c4e07a769902e61e37e88 (SDPActive)<br />- `leaf[9]`: 0x840433dae7248668c9903c300103c65881f2bd2c0406f1634ede6c58d281ec20 (LeaderClaim)<br />- `leaf[10]`: 0x011abe156f617eb11327c80ed40e0818255f6b77637538b7778b923d6b0ca734 (ClaimPowReward) | `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d |
 | `uncle_headers`: empty list (encoded as the single byte 0x00)<br />- `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d | `body_root`: 0x12028e5779abd01f61a2dd76fbae0e9d10cee1019a7d145bdf958b9475ed451f |
-| `uncle_headers`: 2 entries (encoded as the count byte 0x02 followed by the two 360-byte entries below, each a 296-byte header and its 64-byte signature)<br />- `uncle_headers[0]`: header 0x6600000000000000666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666660000000000000000000000000000000000000000000000000000000000000034b4d9043156cb6dcf0beb0a2949b7559c940d2bcb6dbe8c53a9b30278e3a7466600000000000000000000000000000000000000000000000000000000000000, signature 0x810216baf4c2149463b457f0f776ab1f71a9f996915345e4f8709ffe181a2373341baa0b1080b8d07345f3cb67e446c7fa0dd4348f521523eaa37c1387520b0d<br />- `uncle_headers[1]`: header 0x77000000000000007777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777700000000000000000000000000000000000000000000000000000000000000c853ad0f0cd2b619aea92ceec4fd56a24d6499d584ce79257e45cfd8139b60a77700000000000000000000000000000000000000000000000000000000000000, signature 0x96ca0d9f04bb9d19129c8c348dd5fbb03ddf08025cc82096079b38916fa5cc8b8368ac9aa26c618b691a402e1c06812b6c7e010651ed1b9656a26afea88ba705<br />- `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d | `body_root`: 0x0891a4be157a671a9ae4e7473e4251987dbd3d13b8422059d66fa3be08cc27dd |
-| `Header`:<br />- `slot`: 42 (0x2a; encoded little-endian)<br />- `parent_block`: 0x1111111111111111111111111111111111111111111111111111111111111111<br />- `body_root`: 0x12028e5779abd01f61a2dd76fbae0e9d10cee1019a7d145bdf958b9475ed451f (the empty-`uncle_headers` value above)<br />- `leader_voucher`: 0x4444000000000000000000000000000000000000000000000000000000000000<br />- `entropy_contribution`: 0x5555000000000000000000000000000000000000000000000000000000000000<br />- `proof`: 0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222<br />- `leader_key`: 0x17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce | `block_id`: 0x85006439fe9cf0f48527680bd04df7c163345defd6f14833d2422a3995d63e2a |
+| `uncle_headers`: 2 entries (encoded as the count byte 0x02 followed by the two 362-byte entries below, each a 298-byte header and its 64-byte signature; each uncle's `scheduled_fork`, its two bytes after the slot, is 0x6768 and 0x7879)<br />- `uncle_headers[0]`: header 0x66000000000000006768666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666660000000000000000000000000000000000000000000000000000000000000034b4d9043156cb6dcf0beb0a2949b7559c940d2bcb6dbe8c53a9b30278e3a7466600000000000000000000000000000000000000000000000000000000000000, signature 0xca465df53a37bd177c37bdafe9fa18d8c3a8a9985a9bc5deb47e310c7e3ca222e07f8ed8fb505583958554074419216ff66a8cf4bf1956cc2a93eeb55772f808<br />- `uncle_headers[1]`: header 0x770000000000000078797777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777700000000000000000000000000000000000000000000000000000000000000c853ad0f0cd2b619aea92ceec4fd56a24d6499d584ce79257e45cfd8139b60a77700000000000000000000000000000000000000000000000000000000000000, signature 0x2520dc6a23dea2607b5a86125aca4040346179af845f0367a095dd8703c7062ab99ee4f0d09036b621ead628b2d3e26196907e670490be3a59899b1aae89b00c<br />- `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d | `body_root`: 0xa3376fb31bba4d4155a7d40fd02eaa1de850677ff3928233dfd7c5d8bd3187e0 |
+| `Header`:<br />- `slot`: 42 (0x2a; encoded little-endian)<br />- `scheduled_fork`: 0x8899 (absorbed as carried)<br />- `parent_block`: 0x1111111111111111111111111111111111111111111111111111111111111111<br />- `body_root`: 0x12028e5779abd01f61a2dd76fbae0e9d10cee1019a7d145bdf958b9475ed451f (the empty-`uncle_headers` value above)<br />- `leader_voucher`: 0x4444000000000000000000000000000000000000000000000000000000000000<br />- `entropy_contribution`: 0x5555000000000000000000000000000000000000000000000000000000000000<br />- `proof`: 0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222<br />- `leader_key`: 0x17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce | `block_id`: 0xc830434ff4fe48665d3edf8e62981f12f50ad659977967ec267ecd9f6e9d7292 |
