@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-06 |
 
+| v2 | Master merged: the Mempool row becomes 1.3.0 and the Block Construction row 1.7.0, under master's validation steps and 296-byte header. | 2026-12-02 |
+
 ## Reviewer Orientation
 
 Read the PR's Motivation first.
