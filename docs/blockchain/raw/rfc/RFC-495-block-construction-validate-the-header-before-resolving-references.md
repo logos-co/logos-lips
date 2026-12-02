@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-10-21 |
 | v2 | Reconstruction checks the size of the resolved transactions after the body root, and a block over `MAX_BLOCK_SIZE` is condemned, as the implementation does. An invalid uncle in a full block from chain synchronisation also discards it without a verdict. | 2026-11-17 |
+|  | The step order and the size check are ticked, as [logos-blockchain#4018](https://github.com/logos-blockchain/logos-blockchain/pull/4018) implements them. | 2026-12-02 |
 
 ## Reviewer Orientation
 
@@ -95,8 +96,8 @@ The paragraph after the steps names the failures of step 4 that discard only the
 
 # Implementation
 
-- [ ]  Run steps 2 and 3 of Block Proposal Validation, the parent's presence and the proof of leadership included, before reference resolution, so a proposal whose parent is missing reaches the orphan path
-- [ ]  Check the size of the resolved transactions after the body root, and record a block that fails it as rejected
+- [x]  Run steps 2 and 3 of Block Proposal Validation, the parent's presence and the proof of leadership included, before reference resolution, so a proposal whose parent is missing reaches the orphan path ([logos-blockchain#4018](https://github.com/logos-blockchain/logos-blockchain/pull/4018))
+- [x]  Check the size of the resolved transactions after the body root, and record a block that fails it as rejected ([logos-blockchain#4018](https://github.com/logos-blockchain/logos-blockchain/pull/4018))
 - [ ]  Add or extend tests: a proposal with a missing parent and unresolvable references reaches the orphan path, and a proposal with an invalid proof of leadership is rejected before any mempool lookup
 - [ ]  Verify the implementation matches this specification
 
