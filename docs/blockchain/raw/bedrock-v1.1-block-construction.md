@@ -36,7 +36,7 @@
 | 1.4.0 | Reference resolution is specified in [Mempool](mempool.md#reference-resolution), which this document now links to instead of restating the procedure. Before reconstruction a proposal is checked only against the latest immutable block, the genesis slot, the block tree and its signature, as implemented, and Block Header Validation applies to the reconstructed block. Reconstruction checks the size of the resolved transactions before the body root. | 2026-10-21 |
 | 1.5.0 | Block Proposal Validation checks every rule of Block Header Validation that reads no transactions before reconstruction, the parent's presence and the proof of leadership included. Reconstruction checks the size of the resolved transactions after the body root, and a block over `MAX_BLOCK_SIZE` is condemned. | 2026-11-17 |
 | 1.6.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes, a signed header 360, and the maximum proposal 18,187 bytes, which follows the `MAX_UNCLES` and `MAX_BLOCK_TXS` of the era of the block's slot. A block's total Execution Gas is a validation rule. | 2026-12-02 |
-| 1.7.0 | Added the `fork_fingerprint` header field after `slot`, the proposer's fork fingerprint ([Bedrock Eras](bedrock-eras.md#fork-fingerprint)): the header is 298 bytes, a signed header 362, and the maximum proposal 18,197 bytes. | 2026-12-01 |
+| 1.7.0 | Added the `schedule_fingerprint` header field after `slot`, the proposer's schedule fingerprint ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)): the header is 298 bytes, a signed header 362, and the maximum proposal 18,197 bytes. | 2026-12-02 |
 
 # Introduction
 
@@ -106,18 +106,18 @@ Note that this makes the random-padding requirement of [Payload Formatting](payl
 ### Header
 
 ```python
-class Header:                                # 298 bytes
-    slot: SlotNumber                         # 8 bytes
-    fork_fingerprint: ForkFingerprint        # 2 bytes
-    parent_block: hash                       # 32 bytes
-    body_root: hash                          # 32 bytes
-    proof_of_leadership: ProofOfLeadership   # 224 bytes
+class Header:                                   # 298 bytes
+    slot: SlotNumber                            # 8 bytes
+    schedule_fingerprint: ScheduleFingerprint   # 2 bytes
+    parent_block: hash                          # 32 bytes
+    body_root: hash                             # 32 bytes
+    proof_of_leadership: ProofOfLeadership      # 224 bytes
 ```
 
 Where:
 
 - `slot` is the consensus slot number; the size of the `SlotNumber` type is 8 bytes.
-- `fork_fingerprint` is the proposer's fork fingerprint: the first two bytes of the fork digest of the last era in the proposer's era schedule ([Fork Fingerprint](bedrock-eras.md#fork-fingerprint)). It shows which era schedule the proposer runs.
+- `schedule_fingerprint` is the proposer's schedule fingerprint: the first two bytes of the fork digest of the last era in the proposer's era schedule ([Schedule Fingerprint](bedrock-eras.md#schedule-fingerprint)). It shows which era schedule the proposer runs.
 - `parent_block` is the block ID ([Cryptarchia Protocol](cryptarchia-v1-protocol.md)) of the parent block, validated and accepted by the block builder. It is used for the derivation of the `AgedLedger` and `LatestLedger` values necessary for validating the PoL; the size of the `hash` is 32 bytes.
 - `body_root` is the commitment to the block body — both the carried `uncle_headers` and the transactions. It is computed as defined in step 3 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation), which combines the serialized `uncle_headers` list with the root of the Merkle tree constructed from the **full** transaction hashes (defined in [Mantle Transaction](bedrock-v1.1-mantle-specification.md#mantle-transaction)) — the same hashes used for constructing the `mempool_transactions` references list; the size of the `hash` is 32 bytes. Because that Merkle root is taken over the full hashes, `body_root` uniquely binds the proposal to a specific ordered transaction selection even when two transactions share the same `references` prefix, and it also binds the *number* of references; see [Binding of the reference list](#binding-of-the-reference-list). Since the block ID is taken over the header, committing the uncle headers here is what makes two blocks with the same ID identical byte for byte.
 - `proof_of_leadership` is the proof confirming that the sender is the leader; defined below: [Proof of Leadership](#proof-of-leadership).
@@ -177,9 +177,9 @@ The encoding is canonical: every valid proposal has exactly one byte representat
 ```schema
 Proposal          = Header UncleHeaders References Ed25519Signature
 
-Header            = Slot ForkFingerprint ParentBlock BodyRoot ProofOfLeadership
+Header            = Slot ScheduleFingerprint ParentBlock BodyRoot ProofOfLeadership
 Slot              = UINT64
-ForkFingerprint   = 2BYTE           ; first two bytes of the fork digest of the last scheduled era, in hash output order
+ScheduleFingerprint = 2BYTE         ; first two bytes of the fork digest of the last scheduled era, in hash output order
 ParentBlock       = Hash32
 BodyRoot          = Hash32
 
@@ -257,7 +257,7 @@ Only after the PoL is generated can the block proposal be constructed (see [Proo
 1. Initialize proposal metadata with the last known state of the blockchain. Set the:
   - `header`:
     - `slot`
-    - `fork_fingerprint` — `fork_fingerprint()` of [Fork Fingerprint](bedrock-eras.md#fork-fingerprint): the first two bytes of the fork digest of the last era in the builder's era schedule, whatever the era in force
+    - `schedule_fingerprint` — `schedule_fingerprint()` of [Schedule Fingerprint](bedrock-eras.md#schedule-fingerprint): the first two bytes of the fork digest of the last era in the builder's era schedule, whatever the era in force
     - `parent_block`
     - `body_root` — left unset here; it is computed in step 4, once both parts of the body are known
     - `proof_of_leadership`:

@@ -29,7 +29,7 @@
 | 1.1.1 | Updated `Max_Body_Length` to 18192 bytes, following the compression of transaction references to 16-byte prefixes and their encoding as a variable-length list (see [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md)). | 2026-08-18 |
 | 1.2.0 | Add the transaction `body_type`, bound a carried transaction to `Max_Body_Length`, and state the fixed-length padding cost it inherits | 2026-09-08 |
 | 1.2.1 | Updated `Max_Body_Length` to 18187 bytes, following the removal of the `bedrock_version` header field, and took it from the maximum proposal of the era the message is sent under ([Bedrock Eras](bedrock-eras.md)). | 2026-11-02 |
-| 1.2.2 | Updated `Max_Body_Length` to 18197 bytes, following the addition of the `fork_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md)). | 2026-12-01 |
+| 1.2.2 | Updated `Max_Body_Length` to 18197 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md)). | 2026-12-01 |
 
 # Introduction
 
