@@ -29,6 +29,7 @@
 | 1.1.0 | Add the Proof of Work Nonce | 2026-08-31 |
 | 1.1.1 | The Non-ephemeral Quota Key is a `ZkSecretKey` whose public key is derived as in Mantle | 2026-10-07 |
 | 1.1.2 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
+| 1.1.3 | State the conversion of an Ed25519 key to an X25519 key, and name the recipient's key of the shared secret as the NEK | 2026-12-02 |
 
 # Introduction
 
@@ -75,14 +76,21 @@ The Proof of Work Nonce (PWN) is a scalar field element found by search: the nod
 
 A node generates a Non-ephemeral Encryption Key (NEK). It is an X25519 curve key derived from the NSK (Ed25519) public key retrieved from the `provider_id`, which is stored on the ledger when the node executes the SDP protocol.
 
+An Ed25519 key converts to an X25519 key as follows, with $`q = 2^{255} - 19`$:
+
+- The X25519 public key of an Ed25519 public key, a point of coordinate $y$, is the Montgomery coordinate $`u = (1 + y) / (1 - y) \bmod q`$, encoded in 32 bytes little-endian.
+- The X25519 private key of an Ed25519 private key is the first 32 bytes of the SHA-512 hash of its 32-byte seed, clamped as [RFC 7748 §5](https://datatracker.ietf.org/doc/html/rfc7748#section-5) specifies for X25519.
+
+These are `VerifyingKey::to_montgomery` and `SigningKey::to_scalar_bytes` of `ed25519-dalek` 2.
+
 The NEK key is used for deriving a shared secret (alongside EEK defined below) for the Blend message encapsulation purposes.
 
 ## Ephemeral Encryption Key
 
-A node derives an Ephemeral Encryption Key (EEK) pair using the X25519 curve from the ESK.
+A node derives an Ephemeral Encryption Key (EEK) pair using the X25519 curve from the ESK, with the conversion of the [Non-ephemeral Encryption Key](#non-ephemeral-encryption-key).
 
 A unique encryption key must be generated for every encapsulation as required by the [Message Encapsulation Mechanism](message-encapsulation.md).
 
-The derivation of a shared secret for the encryption of an encapsulated message requires using the EEK of the sender and the derived X25519 key from the NEK of the recipient.
+The derivation of a shared secret for the encryption of an encapsulated message requires using the EEK of the sender and the NEK of the recipient.
 
 The key must not be reused. Otherwise, the messages that reuse the same key can be linked together. The node is responsible for not reusing the key.
