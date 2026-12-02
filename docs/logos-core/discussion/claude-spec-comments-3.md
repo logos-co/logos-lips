@@ -2790,6 +2790,18 @@ that holds keys. A and B stand for other modules and are local to one item.
   only from a satisfying installed package" (l.1355). An empty list would state that the catalog holds
   no entry. `package-unavailable` "means the requested package or source could not be located or
   materialized" (l.1495), and a list request names neither.
+- CONFIGURATION l.255 against l.431, l.145, l.259, l.174 and COMMITMENT l.196: "An upgrade that changes
+  or removes the configuration-schema binding or changes the live-reconfiguration declaration MUST
+  establish a new module instance under the replacement declaration" (l.255). The binding carries the
+  schema's text, "`document` contains the accepted CDDL text" (l.431), beside its root and commitment,
+  and "Comments, whitespace, source formatting, source file layout, and source declaration order are not
+  identity inputs" (COMMITMENT l.196). So a replacement declaration can differ from the retained one in
+  that text alone, with an equal commitment, as when an author corrects a comment. It is not said
+  whether such an edit changes the binding. If it does, the correction costs every installed instance
+  its retained configuration, because "Runtime MUST NOT reinterpret or automatically transfer those
+  records to the replacement instance" (l.259). If it does not, the records stay eligible, since
+  eligibility goes by the commitment (l.145), and it is not said which text `get_configuration_schema`
+  then returns as the "accepted CDDL document" (l.174): the retained one or the replacement's.
 
 ---
 
