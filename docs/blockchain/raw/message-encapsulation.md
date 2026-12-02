@@ -28,7 +28,7 @@
 | 1.0.1 | [RFC] Remove Concept of a Session | 2026-06-22 |
 | 1.1.0 | [RFC] Replace the BLAKE2b-Based PRNG with ChaCha20 (ChaCha20Rng) | 2026-08-28 |
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
-| 1.3.0 | Encrypt the private header with one key stream, sliced by blending header position, cover the private header in the public header signature and state its byte order, and run every decapsulation step at the last hop | 2026-12-01 |
+| 1.3.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-02 |
 
 # Introduction
 
@@ -55,14 +55,11 @@ This document outlines the cryptographic notation, data structures, and algorith
   ```python
   Ed25519PublicKey = bytes
   Ed25519PrivateKey = bytes
-  # Every signature in this document is verified strictly: a public key that is not
-  # of prime order is refused, the signature scalar must be canonical, and the
-  # equation is checked without the cofactor.
   KEY_SIZE = 32
-  KEY_NULLIFIER_SIZE = 32
-  PROOF_SIZE = 128
-  PROOF_OF_QUOTA_SIZE = KEY_NULLIFIER_SIZE + PROOF_SIZE
+  ProofOfQuota = bytes
+  PROOF_OF_QUOTA_SIZE = 160
 
+  KeyCollection = List[KeyPair]
 
   class KeyPair:
       signing_public_key: Ed25519PublicKey
@@ -70,11 +67,8 @@ This document outlines the cryptographic notation, data structures, and algorith
       proof_of_quota: ProofOfQuota
 
   class ProofOfQuota:
-      key_nullifier: zkhash
-      proof: bytes
-
-  # The modulus of the BN254 scalar field that Poseidon2 uses.
-  FIELD_MODULUS: int
+      key_nullifier: zkhash # 32 bytes
+      proof: bytes # 128 bytes
   ```
 
   For more information about key generation mechanism please refer to [Key Types and Generation](key-types-and-generation.md).
@@ -85,6 +79,9 @@ This document outlines the cryptographic notation, data structures, and algorith
   For more information about Service Declaration Protocol please refer to [Service Declaration Protocol](bedrock-service-declaration-protocol.md).
 
 - $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP.
+  ```python
+  Nodes = set[Ed25519PublicKey]  # set of signing public keys
+  ```
 
 - $`N =|\mathcal{N}|`$ is the number of nodes globally accessible using the SDP.
 - $`\kappa^{n,m}_{i} = k^{n}_{i} \cdot P^{m} = p^{m} \cdot K^{n}_{i}`$, is a shared key calculated between node $`n`$ and node $`m`$ using the $`i`$-th key of the node $`n`$, $`P^{m}`$ is the public key of the node $`m`$ retrieved from the SDP protocol and $`p^m`$ is its corresponding private key.
@@ -100,23 +97,31 @@ This document outlines the cryptographic notation, data structures, and algorith
 
   For more information about the proof of selection, please refer to [Proof of Selection](blend-protocol.md#proof-of-selection).
 
-- $`\text{hashds}()`$ is a domain-separated hash function, implemented as `blake2b`. Each domain below gives one independent function.
+- $`H_{\mathbf N}()`$ is a domain-separated hash function dedicated to the node index selection (the implementation of the hash function is `blake2b`).
   ```python
-  def hashds(domain: bytes, data: bytes) -> bytes:
+  def hashds(domain=b"BlendNode", data: bytes) -> bytes:
+      return Blake2B.hash256(domain + data)
+  ```
+
+- $`H_\mathbf{I}()`$ is a domain-separated hash function dedicated to the initialization of the blend header (the implementation of the hash function is `blake2b`).
+  ```python
+  def hashds(domain=b"BlendInitialization", data: bytes) -> bytes:
       return Blake2b.hash256(domain + data)
   ```
 
-- $`H_{\mathbf N}()`$ is $`\text{hashds}`$ under the domain `b"BlendNode"`, dedicated to the node index selection.
+- $`H_\mathbf{b}()`$ is a domain-separated hash function dedicated to the blend header encryption operations (the implementation of the hash function is `blake2b`).
+  ```python
+  def hashds(domain=b"BlendHeader", data: bytes) -> bytes:
+      return Blake2b.hash256(domain + data)
+  ```
 
-- $`H_\mathbf{I}()`$ is $`\text{hashds}`$ under the domain `b"BlendInitialization"`, dedicated to the initialization of the blend header.
+- $`H_\mathbf{P}()`$ is a domain-separated hash function dedicated to the payload encryption operations (the implementation of the hash function is `blake2b`).
+  ```python
+  def hashds(domain=b"BlendPayload", data: bytes) -> bytes:
+      return Blake2b.hash256(domain + data)
+  ```
 
-- $`H_\mathbf{b}()`$ is $`\text{hashds}`$ under the domain `b"BlendHeader"`, dedicated to the blend header encryption operations.
-
-- $`H_\mathbf{P}()`$ is $`\text{hashds}`$ under the domain `b"BlendPayload"`, dedicated to the payload encryption operations.
-
-- $`H_\mathbf{R}()`$ is $`\text{hashds}`$ under the domain `b"BlendRandom"`, dedicated to the randomization of a private header.
-
-- $`\beta_{max}`$ is the maximal number of blending headers in the private header ([Global Parameters](blend-protocol.md#global-parameters)).
+- $`\beta_{max}`$ is the maximal number of blending headers in the private header.
   ```python
   ENCAPSULATION_COUNT: int
   ```
@@ -155,13 +160,18 @@ This document outlines the cryptographic notation, data structures, and algorith
       return stream[(position - 1) * BlendingHeader.SIZE : position * BlendingHeader.SIZE]
   ```
 
-- $`E_{k}(x)=D_{k}(x)=\text{CSPRBG}(k) \oplus x`$ encrypts and decrypts the payload $`x`$ under the key stream of the secret $`k`$. One operation serves both, because the exclusive-or is its own inverse.
+- $`E_{k}(x)=\text{CSPRBG}(k) \oplus x`$ is an encryption that uses a cryptographically secure pseudo-random bytes generator with a secret $`k`$ and payload $`x`$.
   ```python
   def encrypt(data: bytes, keystream: bytes) -> bytes:
       assert len(keystream) == len(data)
       return xor(data, keystream)
+  ```
 
-  decrypt = encrypt
+- $`D_{k}(x)=\text{CSPRBG}(k) \oplus x`$ is a decryption that uses using cryptographically secure pseudo-random bytes generator with a secret $`k`$ and payload $`x`$.
+  ```python
+  def decrypt(data: bytes, keystream: bytes) -> bytes:
+      assert len(keystream) == len(data)
+      return xor(data, keystream)
   ```
 
 # Construction
@@ -171,8 +181,6 @@ This document outlines the cryptographic notation, data structures, and algorith
 We start with a definition of the message structure that must be used to provide the protocol with the envisioned capabilities.
 
 A node $`n`$ constructs a message $`\mathbf M = (\mathbf H, \mathbf h, \mathbf P)`$ according to the format presented below.
-
-A structure is encoded as its fields in the order declared below, each at its stated size. `bytes()` writes a structure, `from_bytes()` reads one, and `validate()` checks the fields of a decoded structure.
 
 ![Diagram](message-encapsulation/assets/215261aa-09df-818e-9ffd-ed2d35b9d288.jpg)
 
@@ -187,31 +195,29 @@ class Message:
     1. $`V`$, version of the header, it is set to $`1`$.
     2. $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$.
     3. $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the set $`\mathbf K^n_h`$ and contains its proof nullifier.
-    4. $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature over the $`|\mathbf h|`$ bytes of the private header followed by the bytes of the $`i`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by the public key $`K^{n}_{i}`$.
+    4. $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature of the concatenation of the $`i`$-th encapsulation of the payload $`\mathbf P`$ and the private header $`\mathbf h`$, that can be verified by the public key $`K^{n}_{i}`$.
 
     ```python
     Signature = bytes
     SIGNATURE_SIZE = 64
 
     class PublicHeader:
-        version: int  # u8
+        version: int = 1  # u8
         signing_public_key: Ed25519PublicKey
         proof_of_quota: ProofOfQuota
         signature: Signature
-
-        SIZE = 1 + KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
     ```
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private blending header $`\mathbf b_l`$:
     1. $`K^{n}_{l}`$, a public key from the set $`\mathbf K^n_h`$.
     2. $`\pi^{K^{n}_{l}}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_l`$ from the $`\mathbf K^n_h`$ and contains its proof nullifier.
-    3. $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature over the $`|\mathbf h|`$ bytes of the private header followed by the bytes of the $`l`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by public key $`K^{n}_{l}`$.
+    3. $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature of the concatenation of the $`l`$-th encapsulation of the payload $`\mathbf P`$ and the private header $`\mathbf h`$, that can be verified by public key $`K^{n}_{l}`$.
     4. $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming public key $`K^{n}_{l+1}`$.
-    5. $`\Omega`$, a flag that indicates that this is the last blending header. It is $`0`$ or $`1`$.
+    5. $`\Omega`$, a flag that indicates that this is the last blending header.
 
     ```python
-    EncryptedBlendingHeader = bytes
     PrivateHeader = List[EncryptedBlendingHeader]  # length: ENCAPSULATION_COUNT
+    EncryptedBlendingHeader = bytes
 
     class BlendingHeader:
         signing_public_key: Ed25519PublicKey
@@ -286,11 +292,15 @@ The first step is to generate a set of keys alongside all necessary proofs that 
 
 2. Select $`h`$ nodes from the set of nodes $`\mathcal{N}`$ in a random and verifiable manner. For $`i \in \{1,…,h\}`$, select $`l_i = \text{CSPRBG}(H_{\mathbf N}(\rho))_{8} \mod N`$, where $`\rho`$ is a [selection randomness](proof-of-quota.md) (using little-endian encoding), a shared secret derived during Proof of Quota generation, the output of the $`\text{CSPRBG}()_8`$ is returns 8 bytes (little-endian).
     ```python
-    def select_nodes(selection_randomness: List[bytes], nodes: List[Node]) -> List[Node]:
+    def select_nodes(key_collection: List[KeyPair], nodes: List[Node]) -> List[Node]:
         selected_nodes = []
-        for randomness in selection_randomness:
-            rand = pseudo_random(b"BlendNode", randomness, 8)
-            index = modular_bytes(rand, len(nodes))
+        for keypair in key_collection:
+            rand = pseudo_random(
+                b"BlendNode",
+                selection_randomness,
+                8
+            )
+            index = modular_bytes(rand, NUM_NODES)
             selected_nodes.append(nodes[index])
         return selected_nodes
 
@@ -314,8 +324,8 @@ The first step is to generate a set of keys alongside all necessary proofs that 
 
         shared_keys = []
         for (keypair, blend_node_signing_public_key) in zip(key_collection, blend_node_signing_public_keys):
-            encryption_private_key = keypair.signing_private_key.derive_x25519()
-            blend_node_encryption_public_key = blend_node_signing_public_key.derive_x25519()
+            encryption_private_key = signing_private_key.derive_x25519()
+            blend_node_encryption_public_key = blend_node_signing_public_key
             shared_key = diffie_hellman(encryption_private_key, blend_node_encryption_public_key)
             shared_keys.append(shared_key)
         return shared_keys
@@ -334,7 +344,7 @@ For more information about proof of selection please refer to [Proof of Selectio
 The second step is to create an empty message $`\mathbf M`$ and fill the private header with random values.
 
 1. Create an empty message $`\mathbf M`$ (filled with zeros).
-2. Randomize the private header: For $`\mathbf b_i \in \mathbf h = (\mathbf b_{1},...,\mathbf b_{\beta_{max}})`$, set $`\mathbf b_{i} = \text {CSPRBG}(H_\mathbf{R}(\rho_{i}))_{|\mathbf b|}`$, where $`\rho_i`$ is some random value.
+2. Randomize the private header: For $`\mathbf b_i \in \mathbf h = (\mathbf b_{1},...,\mathbf b_{\beta_{max}})`$, set $`\mathbf b_{i} = \text {CSPRBG}( \rho_{i})_{|\mathbf b|}`$, where $`\rho_i`$ is some random value.
     ```python
     def randomize_private_header() -> PrivateHeader:
         blending_headers = []
@@ -343,16 +353,17 @@ The second step is to create an empty message $`\mathbf M`$ and fill the private
             blending_headers.append(blending_header)
         return blending_headers
     ```
-3. Fill the last $`h`$ blend headers with reconstructable payloads. For $`i = \{ 1,...,h \}`$, with $`q=\beta_{max}-i+1`$ the position of the blend header $`\mathbf b_q`$:
-    1. $`r_{i,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|1))_{|K|}`$
-    2. $`r_{i,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|2))_{|\pi_{Q}|}`$
-    3. $`r_{i,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|3))_{|\sigma|}`$
-    4. $`r_{i,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|4))_{|\pi_{S}|}`$
-    5. $`\Omega=0`$
-    6. $`\mathbf{b}_q = \{ r_{i,1}, r_{i,2}, r_{i,3}, r_{i,4}, \Omega\}`$.
+3. Fill the last $`h`$ blend headers with reconstructable payloads: For $`i = \{ 1+\beta_{max}-h,...,\beta_{max})`$, do the following:
+    1. $`t=\beta_{max} - i + 1`$
+    2. $`r_{t,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,t}_t|1))_{|K|}`$
+    3. $`r_{t,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,t}_t|2))_{|\pi^{K}_{Q}|}`$
+    4. $`r_{t,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,t}_t|3))_{|\sigma_{K}(\mathbf P)|}`$
+    5. $`r_{t,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,t}_t|4))_{|\pi^{K,k}_{S}|}`$
+    6. $`\Omega=0`$
+    7. $`\mathbf{b}_i = \{ r_{t,1}, r_{t,2}, r_{t,3}, r_{t,4}, \Omega\}`$.
 
     ```python
-    def fill_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKey]) -> PrivateHeader:
+    def fill_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKeys]) -> PrivateHeader:
         assert len(private_header) == ENCAPSULATION_COUNT
         assert len(shared_keys) <= ENCAPSULATION_COUNT
 
@@ -363,7 +374,7 @@ The second step is to create an empty message $`\mathbf M`$ and fill the private
             r3 = pseudo_random(b"BlendInitialization", shared_key + b"\x03", SIGNATURE_SIZE)
             r4 = pseudo_random(b"BlendInitialization", shared_key + b"\x04", PROOF_OF_SELECTION_SIZE)
             is_last = False
-            pseudo_random_blending_headers.append(r1 + r2 + r3 + r4 + bytes([is_last]))
+            pseudo_random_blending_headers.append(r1 + r2 + r3 + r4 + is_last)
 
         # Replace the last `len(shared_keys)` blending headers. Position
         # `ENCAPSULATION_COUNT - i + 1` holds the one built from the i-th shared key,
@@ -382,7 +393,7 @@ The second step is to create an empty message $`\mathbf M`$ and fill the private
     2. For $`j=\{1, ..., i-1 \}`$, $`\mathbf{b}_q=\mathbf{b}_q \oplus \mathbf s_{q+j}(H_{\mathbf{b}}(\kappa^{n,l_j}_{j}))`$.
 
     ```python
-    def encrypt_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKey]) -> PrivateHeader:
+    def encrypt_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKeys]) -> PrivateHeader:
         assert len(private_header) == ENCAPSULATION_COUNT
         assert len(shared_keys) <= ENCAPSULATION_COUNT
 
@@ -405,6 +416,8 @@ The second step is to create an empty message $`\mathbf M`$ and fill the private
         return private_header
     ```
 
+    This prevents leakage of the encryption sequence when a message is encapsulated less than $`\beta_{max}`$ times, and enables us to encode the header in a way that it can be reconstructed during the decapsulation.
+
 ## **Message Encapsulation**
 
 The final part of the algorithm is the true encapsulation of the payload. That is, given the payload $`\mathbf P_0`$ and number of encapsulations $`h \le \beta_{max}`$ we do the following.
@@ -415,14 +428,15 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
     $`(K^n_0, k^n_0) \notin \mathbf K^n_h`$.
 
-2. Calculate the signature of the concatenation of the header and payload as the previous layer left them:
+2. Calculate the signature of the concatenation of the *current* header and payload:
 
-    $`\sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}| \mathbf P_{i-1})`$.
+    $`\sigma_{K^{n}_{i-1}}(\mathbf h_{i-1}| \mathbf P_{i-1})`$.
 
 3. Using the shared key $`\kappa^{n,l_i}_i`$, encrypt the payload:
 
     $`\mathbf{P}_i = E_{H_\mathbf{P}( \kappa^{n,l_i}_i)}(\mathbf P_{i-1})=\mathbf{P}_{i-1} \oplus \text {CSPRBG}(H_\mathbf{P}(\kappa^{n,l_i}_i))`$
     
+    Note that the uniqueness of the key stream is preserved as the encryption is done on a domain separated checksum of the shared key, which renders a different key stream than the encryption of the header.
 
 4. Shift blending headers by one downward:
 
@@ -432,7 +446,10 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
 5. Fill the blending header $`\mathbf b_1`$, where $`1`$ refers to the top position:
     1. If $`i=1`$ then:
-        1. Fill the proof of quota with a key nullifier, which is $`32`$ random bytes reduced into the field of [$`\text{zkhash}`$](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function), and with random bytes in place of the proof.
+        1. Fill the proof of quota with random data:
+        
+            $`\pi^{K^{n}_0}_{Q}= \text {CSPRBG}(H_\mathbf{I}(k^{n}_0))_{|\pi^{K}_{Q}|}`$
+        
         2. Set the last flag to 1:
         
             $`\Omega=1`$
@@ -441,13 +458,13 @@ For $`i \in \{ 1,…,h \}`$ do the following:
     
         $`\Omega = 0`$
     
-    3. $`\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}`$.
+    3. $`\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{i-1}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}`$.
 
 6. Using shared key $`\kappa^{n,l_i}_i`$, encrypt the private header with one key stream:
 
     $`\mathbf{h}_{E_{i}} = E_{H_{\mathbf b}(\kappa^{n,l_i}_i)}(\mathbf{h}_i) = \mathbf{h}_i \oplus \text {CSPRBG}(H_{\mathbf b}(\kappa^{n,l_i}_i))_{[0,~ |\mathbf h|)}`$.
 
-Fill in the public header: $`\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf h_{E_h}|\mathbf P_h) \}`$.
+Fill in the public header: $`\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf P_h) \}`$.
 
 The message is encapsulated.
 
@@ -455,24 +472,17 @@ The message is encapsulated.
 def encapsulate(
         private_header: PrivateHeader,
         payload: Payload,
-        shared_keys: List[SharedKey],
+        shared_keys: List[SharedKeys],
         key_collection: List[KeyPair],
         list_of_pos: List[ProofOfSelection]
 ) -> bytes:
     # Step 1 ~ 6: Encapsulate private header and payload
-    payload = payload.bytes()
-    # Step 5.1: the innermost blending header carries a fresh key and, in place of a
-    # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
-    nullifier = modular_bytes(entropy(), FIELD_MODULUS)
-    prev_keypair.proof_of_quota = nullifier.to_bytes(
-        KEY_NULLIFIER_SIZE, "little"
-    ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
     is_first_selected = True
-    for shared_key, keypair, proof_of_selection in zip(shared_keys, key_collection, list_of_pos):
+    for shared_key, keypair, proof_of_selection) in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
             private_header,
-            payload,
+            payload.bytes(),
             shared_key,
             prev_keypair.signing_private_key,
             prev_keypair.proof_of_quota,
@@ -481,19 +491,17 @@ def encapsulate(
             is_last=is_first_selected,
         )
         prev_keypair = keypair
-        is_first_selected = False
+        is_first = False
 
     # Fill in the public header
     public_header = PublicHeader(
+        prev_keypair.signing_public_key,
+        prev_keypair.proof_of_quota,
+        signature=sign(private_part, prev_keypair.signing_private_key),
         version=1,
-        signing_public_key=prev_keypair.signing_public_key,
-        proof_of_quota=prev_keypair.proof_of_quota,
-        signature=sign(
-            signing_body(private_header, payload), prev_keypair.signing_private_key
-        ),
     )
 
-    return public_header.bytes() + b"".join(private_header) + payload
+    return public_header.bytes() + b"".join(private_headers) + payload
 
 def encapsulate_private_part(
     private_header: PrivateHeader,
@@ -503,7 +511,7 @@ def encapsulate_private_part(
     proof_of_quota: ProofOfQuota,
     proof_of_selection: ProofOfSelection,
     is_last: bool
-) -> tuple[PrivateHeader, EncryptedPayload]:
+) -> bytes:
     # Step 2: Calculate a signature on `private_header + payload`.
     signature = sign(
         signing_body(private_header, payload),
@@ -511,7 +519,7 @@ def encapsulate_private_part(
     )
     # Step 3: Encrypt the payload
     payload = encrypt(payload, pseudo_random(b"BlendPayload", shared_key, len(payload)))
-    # Step 4: Shift blending headers by one downward.
+    # Step 4: Shift blending headers by one rightward.
     private_header.pop()  # Remove the last blending header
     # Step 5: Add the new blending header to the front.
     blending_header = BlendingHeader(
@@ -536,7 +544,7 @@ def encapsulate_private_part(
 
 
 def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -> bytes:
-    return b"".join(private_header) + payload
+    return b"".join(private_headers) + payload
 ```
 
 ## Message Decapsulation
@@ -547,22 +555,19 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
     $`\kappa^{n,l}_l = K^{n}_l \cdot p^l`$.
 
-2. If fewer than $`|\mathbf h|`$ bytes follow the public header, discard the message. Otherwise decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
+2. Decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
 
     $`\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}`$.
 
 3. Verify the header:
-    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. Every condition of the [Proof of Selection](blend-protocol.md#proof-of-selection) is verified, including the one that ties it to the proof of quota of the public header.
-    2. If the key $`K^{n}_{l-1} \in \mathbf b_1`$ was already seen, discard the message. A key enters the set of seen keys once the message is accepted, not when it is looked up.
-    3. If $`\Omega \in \mathbf b_1`$ is neither $`0`$ nor $`1`$, discard the message.
-    4. If $`\Omega \in \mathbf b_1`$ equals $`0`$ and the proof of quota the blending header carries, for the key $`K^{n}_{l-1}`$ it also carries, is incorrect, discard the message. This is $`\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1`$, not the proof of quota of the public header.
-
-    A message that fails any of these is discarded, and the decapsulated message is not released.
-
+    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. That is, if the node index $`l`$ does not correspond to the $`K^{n}_l\in \mathbf H`$, then the message must be rejected.
+    2. If the key $`K^{n}_l \in \mathbf b_1`$ was already seen, discard the message.
+    3. If the proof $`\pi^{K^{n}_l,l}_{Q} \in \mathbf b_1`$ is incorrect, discard the message.
+    4. If $`\Omega \in \mathbf b_1`$ equals $`1`$, then stop processing the message and process the payload.
 
 4. Using the blending header $`\mathbf b_1`$, set the public header:
 
-    $`\mathbf H_l = \{K^{n}_{l-1} \in \mathbf b_1, \pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1, \sigma_{K^{n}_{l-1}}(\mathbf h_{E_{l-1}}|\mathbf P_{l-1}) \in \mathbf b_1\}`$.
+    $`\mathbf H_l = \{K^{n}_l \in \mathbf b_1,\pi^{K^{n}_l,l}_{Q} \in \mathbf b_1 ,\sigma_{K^{n}_l}(\mathbf {h|P}) \in \mathbf b_1\}`$.
 
 5. Decrypt the payload, using the shared key $`\kappa^{n,l}_l`$:
 
@@ -570,9 +575,9 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
 6. Reconstruct the blend header:
     1. $`r_{l,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|1))_{|K|}`$
-    2. $`r_{l,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|2))_{|\pi_{Q}|}`$
-    3. $`r_{l,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|3))_{|\sigma|}`$
-    4. $`r_{l,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|4))_{|\pi_{S}|}`$
+    2. $`r_{l,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|2))_{|\pi^{K}_{Q}|}`$
+    3. $`r_{l,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|3))_{|\sigma_{K}(\mathbf P)|}`$
+    4. $`r_{l,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|4))_{|\pi^{K,k}_{S}|}`$
     5. $`\Omega=0`$
     6. $`b = \{ r_{l,1}, r_{l,2}, r_{l,3}, r_{l,4}, \Omega \}`$.
 
@@ -584,34 +589,38 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
     $`\mathbf b_z \rightarrow \mathbf b_{z-1}`$ for $`z \in \{ 1,…,\beta_{max} \}`$. The first blending header is truncated, and the last blending header is empty.
 
-9. Reconstruct the private header. This is the header as layer $`l-1`$ left it:
+9. Reconstruct the private header:
 
-    $`\mathbf h_{E_{l-1}} = \{`$ $`…`$ $`\mathbf{b}_{\beta_{max}} = \hat b`$, $`\}`$.
+    $`\mathbf h_{E_{l}} = \{`$ $`…`$ $`\mathbf{b}_{\beta_{max}} = \hat b`$, $`\}`$.
 
-10. If the signature carried by the blending header $`\mathbf b_1`$ does not match the reconstructed header and the decrypted payload, discard the message:
+10. If the signature from the public header does not match the signature of the reconstructed header and the decrypted payload, discard the message:
 
-    $`\text{verify\_sig}(\sigma_{K^{n}_{l-1}}(\mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}) \in \mathbf b_1, \mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}, K^{n}_{l-1} \in \mathbf b_1)`$.
+    $`\text{verify\_sig}(\sigma_{K^n_l}(\mathbf{h}_{E_l}| \mathbf{P}_l), \mathbf{h}| \mathbf{P},{K^n_l})`$.
 
 11. The message is decapsulated.
 
-12. Follow the message processing logic: [Processing](blend-protocol.md#processing). A node that read $`\Omega = 1`$ is the last node there.
+12. Follow the message processing logic: [Processing](blend-protocol.md#processing).
 
 ```python
 def decapsulate(
     message: bytes,
     signing_private_key: Ed25519PrivateKey
-) -> tuple[BlendingHeader, bytes]:
+) -> bytes:
     # Step 1: Derive the shared key.
     encryption_private_key = signing_private_key.derive_x25519()
-    public_header = PublicHeader.from_bytes(message[: PublicHeader.SIZE])
-    private_part = message[PublicHeader.SIZE :]
+    public_header = PublicHeader.from_bytes(
+        message[Header.SIZE : Header.SIZE + PublicHeader.SIZE]
+    )
     shared_key = diffie_hellman(
         encryption_private_key,
         public_header.signing_public_key.derive_x25519()
     )
 
     # Step 2: Decrypt the private header with one key stream.
-    private_header_bytes = private_part[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
+    private_header_bytes = message[
+        Header.SIZE + PublicHeader.SIZE:
+        Header.SIZE + PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
+    ]
     stream = header_keystream(shared_key)
     decrypted = decrypt(
         private_header_bytes, stream[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
@@ -621,23 +630,23 @@ def decapsulate(
         for i in range(ENCAPSULATION_COUNT)
     ]
 
-    # Step 3: Verify the first blending header. This covers the check on the flag
-    # only. The proof of selection, the seen key and the proof of quota are verified
-    # by the caller, which holds the node set, the seen keys and the chain that this
-    # function is not given; the blending header is returned so the caller has them.
+    # Step 3: Verify the first blending header
     first_blending_header = BlendingHeader.from_bytes(private_header[0])
     first_blending_header.validate()
 
     # Step 4: Construct the new public header
     public_header = PublicHeader(
-        version=1,
-        signing_public_key=first_blending_header.signing_public_key,
-        proof_of_quota=first_blending_header.proof_of_quota,
-        signature=first_blending_header.signature,
+        first_blending_header.signing_public_key,
+        first_blending_header.proof_of_quota,
+        first_blending_header.signature,
+        version= 1,
     )
 
     # Step 5: Decrypt the payload
-    payload = private_part[BlendingHeader.SIZE * ENCAPSULATION_COUNT :]
+    payload_offset = (
+        Header.SIZE + PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
+    )
+    payload = message[payload_offset:]
     payload = decrypt(payload, pseudo_random(b"BlendPayload", shared_key, len(payload)))
 
     # Step 6: Reconstruct the new blending header
@@ -653,7 +662,7 @@ def decapsulate(
         keystream_at(stream, ENCAPSULATION_COUNT + 1),
     )
 
-    # Step 8: Shift blending headers by one upward.
+    # Step 8: Shift blending headers by one leftward.
     private_header.pop(0)  # Remove the first blending header.
 
     # Step 9: Add the new blending header to the end.
@@ -662,14 +671,12 @@ def decapsulate(
     # Step 10: Verify the signature
     verify_signature(
         first_blending_header.signature,
-        signing_body(private_header, payload),
+        signing_body(private_header, payload)
         first_blending_header.signing_public_key,
     )
 
-    return (
-        first_blending_header,
-        public_header.bytes() + b"".join(private_header) + payload,
-    )
+    header = message[0:Header.SIZE]
+    return header + public_header.bytes() + b"".join(private_header) + payload
 ```
 
 # Appendix
@@ -688,16 +695,16 @@ Step 2 randomizes the private header:
 
 | Position | Blending header |
 | --- | --- |
-| $`1`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|}`$ |
-| $`2`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{2}))_{|\mathbf b|}`$ |
-| $`3`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{3}))_{|\mathbf b|}`$ |
-| $`4`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{4}))_{|\mathbf b|}`$ |
+| $`1`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|}`$ |
+| $`2`$ | $`\text {CSPRBG}( \rho_{2})_{|\mathbf b|}`$ |
+| $`3`$ | $`\text {CSPRBG}( \rho_{3})_{|\mathbf b|}`$ |
+| $`4`$ | $`\text {CSPRBG}( \rho_{4})_{|\mathbf b|}`$ |
 
 Step 3 fills the last $`h`$ blending headers, position $`\beta_{max}-i+1`$ taking $`\mathbf R_i`$:
 
 | Position | Blending header |
 | --- | --- |
-| $`1`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|}`$ |
+| $`1`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|}`$ |
 | $`2`$ | $`\mathbf R_{3}`$ |
 | $`3`$ | $`\mathbf R_{2}`$ |
 | $`4`$ | $`\mathbf R_{1}`$ |
@@ -706,7 +713,7 @@ Step 4 pre-encrypts them. Each one carries the key stream of the position it hol
 
 | Position | Blending header |
 | --- | --- |
-| $`1`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|}`$ |
+| $`1`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|}`$ |
 | $`2`$ | $`\mathbf R_{3} \oplus \mathbf s_{3}(\kappa_{1}) \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})`$ |
 | $`3`$ | $`\mathbf R_{2} \oplus \mathbf s_{4}(\kappa_{1}) \oplus \mathbf s_{5}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})`$ |
@@ -718,7 +725,7 @@ Layer $`i=1`$ signs $`\mathbf h_{E_{0}}|\mathbf P_{0}`$, encrypts the payload to
 | Position | Blending header |
 | --- | --- |
 | $`1`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1})`$ |
-| $`2`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1})`$ |
+| $`2`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1})`$ |
 | $`3`$ | $`\mathbf R_{3} \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})`$ |
 | $`4`$ | $`\mathbf R_{2} \oplus \mathbf s_{5}(\kappa_{2})`$ |
 
@@ -728,7 +735,7 @@ Layer $`i=2`$ signs $`\mathbf h_{E_{1}}|\mathbf P_{1}`$, encrypts the payload to
 | --- | --- |
 | $`1`$ | $`\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2})`$ |
 | $`2`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2})`$ |
-| $`3`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2})`$ |
+| $`3`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{3} \oplus \mathbf s_{5}(\kappa_{3})`$ |
 
 Layer $`i=3`$ signs $`\mathbf h_{E_{2}}|\mathbf P_{2}`$, encrypts the payload to $`\mathbf P_{3}`$, removes the blending header at position $`\beta_{max}`$, inserts $`\mathbf B_{3}`$ at position $`1`$, and encrypts every position under $`\kappa^{n,l_{3}}_{3}`$. This gives $`\mathbf h_{E_{3}}`$:
@@ -738,7 +745,7 @@ Layer $`i=3`$ signs $`\mathbf h_{E_{2}}|\mathbf P_{2}`$, encrypts the payload to
 | $`1`$ | $`\mathbf B_{3} \oplus \mathbf s_{1}(\kappa_{3})`$ |
 | $`2`$ | $`\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2}) \oplus \mathbf s_{2}(\kappa_{3})`$ |
 | $`3`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2}) \oplus \mathbf s_{3}(\kappa_{3})`$ |
-| $`4`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2}) \oplus \mathbf s_{4}(\kappa_{3})`$ |
+| $`4`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2}) \oplus \mathbf s_{4}(\kappa_{3})`$ |
 
 The message leaves the sender as $`\mathbf M = (\mathbf H, \mathbf h_{E_{3}}, \mathbf P_{3})`$, with $`\mathbf H = (K^{n}_{3},~ \pi^{K^{n}_{3}}_Q,~ \sigma_{K^{n}_{3}}(\mathbf h_{E_{3}}|\mathbf P_{3}))`$.
 
@@ -752,7 +759,7 @@ Node $`l_{3}`$ reveals $`\mathbf B_{3}`$ at position $`1`$ and reconstructs $`\m
 | --- | --- |
 | $`1`$ | $`\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2})`$ |
 | $`2`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2})`$ |
-| $`3`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2})`$ |
+| $`3`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1}) \oplus \mathbf s_{3}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{3} \oplus \mathbf s_{5}(\kappa_{3})`$ |
 
 Node $`l_{2}`$ reveals $`\mathbf B_{2}`$ at position $`1`$ and reconstructs $`\mathbf h_{E_{1}}`$:
@@ -760,7 +767,7 @@ Node $`l_{2}`$ reveals $`\mathbf B_{2}`$ at position $`1`$ and reconstructs $`\m
 | Position | Blending header |
 | --- | --- |
 | $`1`$ | $`\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1})`$ |
-| $`2`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1})`$ |
+| $`2`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|} \oplus \mathbf s_{2}(\kappa_{1})`$ |
 | $`3`$ | $`\mathbf R_{3} \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})`$ |
 | $`4`$ | $`\mathbf R_{2} \oplus \mathbf s_{5}(\kappa_{2})`$ |
 
@@ -768,9 +775,9 @@ Node $`l_{1}`$ reveals $`\mathbf B_{1}`$ at position $`1`$ and reconstructs $`\m
 
 | Position | Blending header |
 | --- | --- |
-| $`1`$ | $`\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{|\mathbf b|}`$ |
+| $`1`$ | $`\text {CSPRBG}( \rho_{1})_{|\mathbf b|}`$ |
 | $`2`$ | $`\mathbf R_{3} \oplus \mathbf s_{3}(\kappa_{1}) \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})`$ |
 | $`3`$ | $`\mathbf R_{2} \oplus \mathbf s_{4}(\kappa_{1}) \oplus \mathbf s_{5}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})`$ |
 
-The last table is the state of step 4, which is $`\mathbf h_{E_0}`$. Each hop's reconstruction is the state the sender signed for that layer, which step 10 verifies.
+The last table is the state of step 4, which is $`\mathbf h_{E_0}`$. Each decapsulation table is the encapsulation table of the layer below it.
