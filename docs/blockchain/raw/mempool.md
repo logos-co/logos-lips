@@ -27,6 +27,7 @@
 | 1.0.0 | Initial revision. | 2026-11-03 |
 | 1.1.0 | The claim clock is the highest slot in the block tree, rebuilt on recovery, so a recovered claim expires at its deadline. | 2026-12-02 |
 | 1.2.0 | A transaction is decoded under the era its fork digest names, admitted only when the era in force accepts that digest, applied under the era of the block's slot, and retired when the era in force stops accepting its digest or a block of the block's era cannot carry it ([Bedrock Eras](bedrock-eras.md)). | 2026-12-02 |
+| 1.3.0 | When a block enters the canonical chain, its copy of a transaction replaces the node's. | 2026-12-02 |
 
 # Introduction
 
@@ -132,7 +133,7 @@ The leader passes over the pending transactions in admission order and applies e
 
 A block proposal carries a short reference to each of its transactions instead of the transaction itself. Every validator rebuilds the proposal from its own mempool.
 
-A **reference** is a prefix of the transaction's hash. It resolves only when exactly one transaction the mempool holds carries that prefix. [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md) specifies what an unresolved reference means for the proposal, and [Reference Resolution](#reference-resolution) specifies the procedure.
+A **reference** is a prefix of the transaction's hash. It resolves only when exactly one transaction the mempool holds carries that prefix. The hash covers no proofs, so a reference resolves to the node's own copy, which can differ from the proposer's. [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md) specifies what an unresolved reference or a failed copy means for the proposal, and [Reference Resolution](#reference-resolution) specifies the procedure.
 
 ## Retirement Reasons
 
@@ -188,7 +189,7 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 
 - `pending`, the pending hashes in admission order, which changes on [Transaction Admission](#transaction-admission) and on [Retirement](#retirement);
 - `retired`, the retirement time of each retired transaction the node still holds, which changes on [Retirement](#retirement), on [Transaction Admission](#transaction-admission) and as [Effects of Retirement](#effects-of-retirement) specifies;
-- `bodies`, the body of each pending or retired transaction, which changes on [Transaction Admission](#transaction-admission) and as [Effects of Retirement](#effects-of-retirement) specifies;
+- `bodies`, the body of each pending or retired transaction, which changes on [Transaction Admission](#transaction-admission), on [Inclusion in a Canonical Block](#inclusion-in-a-canonical-block) and as [Effects of Retirement](#effects-of-retirement) specifies;
 - `admitted_at`, the admission time of each pending transaction, which changes with `pending`;
 - `by_prefix`, the pending and retired hashes keyed by their reference prefix, which changes with `bodies`;
 - `highest_slot`, the highest slot in the block tree, which rises when Chain Maintenance adds a block of a higher slot.
@@ -417,7 +418,7 @@ A transaction leaves `pending` for one of five reasons.
 
 ### Inclusion in a Canonical Block
 
-When a block enters the node's canonical chain, each pending transaction it carries is retired.
+When a block enters the node's canonical chain, each pending transaction it carries is retired. The block's copy of each transaction it carries replaces the copy in `bodies`, if the mempool holds one.
 
 ### Inapplicability
 
