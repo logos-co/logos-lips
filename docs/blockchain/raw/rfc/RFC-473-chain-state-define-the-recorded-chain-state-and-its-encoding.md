@@ -11,6 +11,7 @@
 |  | Collection counts are `UINT32`, as the implementation's canonical codec writes them for a collection bounded at `u32::MAX`, and every collection holds fewer than 2<sup>32</sup> entries. | 2026-10-14 |
 | v3 | `declarations` and the two snapshots hold one map per service type, and a declaration's fields take the implementation's order. A snapshot holds the registry as the SDP specification defines it, so §Snapshots is no longer changed. | 2026-10-14 |
 | v4 | Consistency check. The key of each declaration entry is the `declaration_id` it derives, and every entry under a service type has that `service`. A collection must hold fewer than 2<sup>32</sup> entries, where this was stated as a fact that `channels`, with no bound, did not support. `SDP_DECLARE` builds `DeclarationInfo` in the recorded field order. Proof of Work counts `block_slots` among the values a node keeps, and removes each entry of `block_slots` and `pow_nullifiers` with the `WINDOW` of the era of the slot it holds. | 2026-10-20 |
+| v5 | Master merged: the Block Construction row becomes 1.7.0. | 2026-12-02 |
 
 ## Reviewer Orientation
 
