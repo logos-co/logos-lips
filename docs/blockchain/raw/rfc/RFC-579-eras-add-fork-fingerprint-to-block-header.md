@@ -1,6 +1,6 @@
-# [RFC] Eras: Signal the scheduled fork digest in the block header
+# [RFC] Eras: Add fork fingerprint to block header
 
-**Motivation and proposal:** [PR #NNN](https://github.com/logos-co/logos-lips/pull/NNN)
+**Motivation and proposal:** [PR #579](https://github.com/logos-co/logos-lips/pull/579)
 
 ## Change log
 
@@ -10,12 +10,12 @@
 
 ## Reviewer Orientation
 
-Read the PR's Motivation first. This RFC builds on [Bedrock Eras](../bedrock-eras.md) and its RFC ([RFC-439](RFC-439-eras-introduce-era-based-protocol-versioning.md)), which define the era schedule and the fork digest. Every block header gains `scheduled_fork`, two bytes right after `slot`: the first two bytes of the fork digest of the last era in the proposer's schedule. No rule reads it.
+Read the PR's Motivation first. This RFC builds on [Bedrock Eras](../bedrock-eras.md) and its RFC ([RFC-439](RFC-439-eras-introduce-era-based-protocol-versioning.md)), which define the era schedule and the fork digest. Every block header gains `fork_fingerprint`, two bytes right after `slot`: the proposer's **fork fingerprint**, the first two bytes of the fork digest of the last era in its schedule, which need not be the era in force. A node updated to a release that schedules a new era reports the new fingerprint from the next block it proposes. No rule reads it.
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
-| 1 | Critical | **Start here**: [Bedrock Eras](../bedrock-eras.md), [details](#1-the-scheduled-fork) | `scheduled_fork()` takes the first two bytes of `fork_digest(len(SCHEDULE) - 1)`, a function of the schedule alone; no rule reads the value; what the share of blocks that carry a value estimates |
-| 2 | Critical | [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md), [details](#2-the-header-field) | `scheduled_fork` second in the header and `2BYTE` in the grammar, a byte string rather than an integer; sizes 298, 362 and 18,197; the construction step that sets it |
+| 1 | Critical | **Start here**: [Bedrock Eras](../bedrock-eras.md), [details](#1-the-fork-fingerprint) | `fork_fingerprint()` takes the first two bytes of `fork_digest(len(SCHEDULE) - 1)`, a function of the schedule alone and not of the era in force; no rule reads the value; what the share of blocks that carry a fingerprint estimates |
+| 2 | Critical | [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md), [details](#2-the-header-field) | `fork_fingerprint` second in the header and `2BYTE` in the grammar, a byte string rather than an integer; sizes 298, 362 and 18,197; the construction step that sets it |
 | 3 | Critical | [Cryptarchia Protocol](../cryptarchia-v1-protocol.md), [details](#3-block-id-and-validation) | the `BLOCK_ID_V1` preimage absorbs the two bytes after `slot`; no step of Block Header Validation reads them; the new limitation on leader privacy |
 | 4 | High | [Bedrock Genesis Block](../bedrock-genesis-block.md), [details](#4-genesis-block) | two zero bytes |
 | 5 | Medium | [Payload Formatting](../payload-formatting.md), [Message Formatting](../message-formatting.md), [Message Encapsulation Mechanism](../message-encapsulation.md), [Blend Protocol](../blend-protocol.md), [details](#5-size-cascade) | `Max_Body_Length` 18197, `Max_Payload_Length` 18200, an encapsulated message 19,323 bytes |
@@ -27,16 +27,16 @@ Read the PR's Motivation first. This RFC builds on [Bedrock Eras](../bedrock-era
 
 An era begins at the epoch its schedule names, whether or not the stake has installed a release that knows it. Nothing shows beforehand how much has. Protocol identifiers carry the fork digest of the era in force, so a node that lacks an era shows only once the era has begun, through the warning of [Outdated Releases](../bedrock-eras.md#outdated-releases), and by then it has split off. The leaders that have not upgraded go on extending a chain of their own. The new era's chain is produced only by the upgraded stake, so it is slower, and an adversary needs a smaller share of all the stake to hold a majority of its leaders.
 
-The scheduled fork digest depends on a release's schedule alone. Every node of a release that schedules era `n`, and of every later release with the same schedule, signals the same two bytes from the moment it starts, long before era `n` begins. A leader wins its slot in proportion to the stake it holds, so the share of the blocks of a window that carry a value estimates the share of the stake that runs a schedule with that digest. From a day of blocks at the reference parameters, about 2,880, a share near one half is known to within about one percentage point, one standard error. From an epoch, about 21,600 blocks, it is known to within about a third of a point. The carried uncle headers hold their own proposers' values, so a reader can count the referenced uncles with the canonical blocks, as [Total Stake Inference](../cryptarchia-total-stake-inference.md) counts occupied slots.
+The fork fingerprint depends on a release's schedule alone, not on the era in force. Every node updated to a release that schedules era `n`, or to any later release with the same schedule, reports the same two bytes from the next block it proposes, long before era `n` begins. A leader wins its slot in proportion to the stake it holds, so the share of the blocks of a window that carry a fingerprint estimates the share of the stake that runs a schedule with that fingerprint. From a day of blocks at the reference parameters, about 2,880, a share near one half is known to within about one percentage point, one standard error. From an epoch, about 21,600 blocks, it is known to within about a third of a point. The carried uncle headers hold their own proposers' fingerprints, so a reader can count the referenced uncles with the canonical blocks, as [Total Stake Inference](../cryptarchia-total-stake-inference.md) counts occupied slots.
 
 The signal counts stake, not nodes. A node with no stake, or with too little to lead in the window, proposes no block and does not show. Stake is what an era change depends on, and a share of blocks cannot be inflated by running more nodes, because leading takes stake. A count of nodes would be open to anyone who runs many of them.
 
-## Why the scheduled fork digest
+## Why the fork digest of the last era
 
-- The fork digest of the last era commits to the genesis block and to the first epoch and parameter record of every era in the schedule ([Fork Digest](../bedrock-eras.md#fork-digest)). Two releases signal the same value only if their schedules are equal. A release that adds an era, postpones one or corrects a pending era's record signals a new value from the moment it is installed, and so does a rival schedule. A version number or a count of eras could not tell a postponed or corrected era from the one it replaces.
-- The value names a schedule, not a build. Releases that change no era share it, which is the distinction an era change depends on.
+- The fork digest of the last era commits to the genesis block and to the first epoch and parameter record of every era in the schedule ([Fork Digest](../bedrock-eras.md#fork-digest)). Two releases share it only if their schedules are equal. A node updated to a release that adds an era, postpones one or corrects a pending era's record reports a new fingerprint from the next block it proposes, and so does a node that runs a rival schedule. A version number or a count of eras could not tell a postponed or corrected era from the one it replaces.
+- The fingerprint names a schedule, not a build. Releases that change no era share it, which is the distinction an era change depends on.
 - Fork digests are already the names the network gives eras, in its protocol identifiers, and a node computes the fork digest of every era of its schedule. A reader matches the two bytes against the schedules it knows, with no registry of signal values.
-- When two eras are pending, the last one's digest covers both, so one value describes the whole schedule. Once the chain reaches the last scheduled era, the value is the first two bytes of the fork digest in force.
+- When two eras are pending, the last one's digest covers both, so one fingerprint describes the whole schedule. Once the chain reaches the last scheduled era, the fingerprint is the first two bytes of the fork digest in force.
 
 ## Why two bytes
 
@@ -46,7 +46,7 @@ The field only has to tell apart the schedules in circulation at one time, which
 
 ## Why right after the slot
 
-`slot` is the first header field and the only one no era may change ([Era of Chain Data](../bedrock-eras.md#era-of-chain-data)). `scheduled_fork` follows it, so it sits at bytes 8 and 9 of every header of this layout. A reader takes it, with the slot, without decoding the rest. The [Block ID](../cryptarchia-v1-protocol.md#block-id) preimage absorbs it right after `slot` too.
+`slot` is the first header field and the only one no era may change ([Era of Chain Data](../bedrock-eras.md#era-of-chain-data)). `fork_fingerprint` follows it, so it sits at bytes 8 and 9 of every header of this layout. A reader takes it, with the slot, without decoding the rest. The [Block ID](../cryptarchia-v1-protocol.md#block-id) preimage absorbs it right after `slot` too.
 
 The field is not frozen like `slot`: a later era may move or remove it with a new version, as it may any field after `slot`. Readiness for an era is measured on the blocks of the era before it, which an up-to-date reader parses under that era's layout, so freezing the field would constrain every later era without serving the measurement. Whether to freeze it anyway is an [open question](#open-questions).
 
@@ -83,25 +83,26 @@ A network that already holds blocks in the 296-byte layout, such as the testnet 
 
 ## Open questions
 
-- Should `scheduled_fork` join `slot` as a header component that no era changes, so that a reader finds it at bytes 8 and 9 of every header of every era?
-- May an operator set `scheduled_fork` to the first two bytes of the fork digest in force instead, so that its blocks do not stand out during a rollout? Readiness would then look lower than it is.
+- Should `fork_fingerprint` join `slot` as a header component that no era changes, so that a reader finds it at bytes 8 and 9 of every header of every era?
+- May an operator hold back the fingerprint of a new era, reporting the first two bytes of the fork digest in force until that era begins, so that its blocks do not stand out during a rollout? Readiness would then look lower than it is.
 - Should a node warn its operator when a share of recent blocks above a threshold carries a value that matches none of its own schedule's fork digests? A node of an outdated release would then learn before the boundary that much of the stake runs an era it lacks, where the warning of [Outdated Releases](../bedrock-eras.md#outdated-releases) comes only after it.
 
 # Details
 
-## 1. The scheduled fork
+## 1. The fork fingerprint
 
-[Bedrock Eras](../bedrock-eras.md) defines the value in a new Details section, [Scheduled Fork](../bedrock-eras.md#scheduled-fork):
+[Bedrock Eras](../bedrock-eras.md) defines the fingerprint in a new Details section, [Fork Fingerprint](../bedrock-eras.md#fork-fingerprint):
 
 ```python
-def scheduled_fork() -> bytes:
-    # The first two bytes of the fork digest of the last era of the schedule.
+def fork_fingerprint() -> bytes:
+    # The first two bytes of the fork digest of the last era of the schedule,
+    # which need not be the era in force.
     return fork_digest(len(SCHEDULE) - 1)[:2]
 ```
 
-- A node sets the `scheduled_fork` of every header it proposes to `scheduled_fork()`. The bytes are the first two that `hash` outputs, in that order, so the value reads as the first four hexadecimal digits of the fork digest. It depends neither on the era in force nor on the block's slot.
-- No rule reads the `scheduled_fork` of a block, a proposal or a carried uncle header, and a node must not reject a block for it.
-- Notation lists the scheduled fork. The Overview extends its example of two releases with what their nodes signal before slot 50. A new Protocol section, [Readiness](../bedrock-eras.md#readiness), states what the share of blocks that carry a value estimates.
+- A node sets the `fork_fingerprint` of every header it proposes to `fork_fingerprint()`. The bytes are the first two that `hash` outputs, in that order, so the fingerprint reads as the first four hexadecimal digits of the fork digest. It depends neither on the era in force nor on the block's slot: a node updated to a release that schedules a new era reports the new fingerprint from the next block it proposes.
+- No rule reads the `fork_fingerprint` of a block, a proposal or a carried uncle header, and a node must not reject a block for it.
+- Notation lists the fork fingerprint. The Overview extends its example of two releases with the fingerprints their nodes report before slot 50. A new Protocol section, [Readiness](../bedrock-eras.md#readiness), defines the fork fingerprint and states what the share of blocks that carry one estimates.
 
 ## 2. The header field
 
@@ -111,7 +112,7 @@ def scheduled_fork() -> bytes:
 -class Header:                                # 296 bytes
 +class Header:                                # 298 bytes
      slot: SlotNumber                         # 8 bytes
-+    scheduled_fork: bytes                    # 2 bytes
++    fork_fingerprint: bytes                  # 2 bytes
      parent_block: hash                       # 32 bytes
      body_root: hash                          # 32 bytes
      proof_of_leadership: ProofOfLeadership   # 224 bytes
@@ -119,14 +120,14 @@ def scheduled_fork() -> bytes:
 
 ```diff
 -Header            = Slot ParentBlock BodyRoot ProofOfLeadership
-+Header            = Slot ScheduledFork ParentBlock BodyRoot ProofOfLeadership
++Header            = Slot ForkFingerprint ParentBlock BodyRoot ProofOfLeadership
  Slot              = UINT64
-+ScheduledFork     = 2BYTE           ; first two bytes of the scheduled fork digest, in hash output order
++ForkFingerprint   = 2BYTE           ; first two bytes of the fork digest of the last scheduled era, in hash output order
  ParentBlock       = Hash32
 ```
 
-- `ScheduledFork` is a byte string, not a `UINT16`, so the field carries the digest's bytes as they are and no byte order applies.
-- Step 1 of the Construction Procedure sets `scheduled_fork` to `scheduled_fork()`, and step 5 signs the 298-byte header.
+- `ForkFingerprint` is a byte string, not a `UINT16`, so the field carries the digest's bytes as they are and no byte order applies.
+- Step 1 of the Construction Procedure sets `fork_fingerprint` to `fork_fingerprint()`, and step 5 signs the 298-byte header.
 - The field description states that no validation rule reads it and that a block is valid whatever value it carries.
 
 ## 3. Block ID and validation
@@ -139,17 +140,17 @@ def scheduled_fork() -> bytes:
          b"BLOCK_ID_V1",
          header.parent_block,
          header.slot.to_bytes(8, byteorder='little'),
-+        header.scheduled_fork,  # 2 bytes, as carried
++        header.fork_fingerprint,  # 2 bytes, as carried
          header.body_root,
 ```
 
 - The preimage keeps its own field order and absorbs the two bytes after `slot`, as the wire order places them. Every preimage field has a fixed size, so the concatenation stays unambiguous, and the tag stays `BLOCK_ID_V1`, as it did when [RFC-439](RFC-439-eras-introduce-era-based-protocol-versioning.md) removed `bedrock_version`.
-- The Block Header gains the field, and a note after the steps of [Block Header Validation](../cryptarchia-v1-protocol.md#block-header-validation) states that no step reads the `scheduled_fork` of the header or of a carried uncle header, which the signature of step 8 and the Block ID cover.
+- The Block Header gains the field, and a note after the steps of [Block Header Validation](../cryptarchia-v1-protocol.md#block-header-validation) states that no step reads the `fork_fingerprint` of the header or of a carried uncle header, which the signature of step 8 and the Block ID cover.
 - [Limitations of Cryptarchia V1](../cryptarchia-v1-protocol.md#limitations-of-cryptarchia-v1) gains the leak of [Leader privacy](#leader-privacy), and §Versioning and Protocol Upgrades points to [Readiness](../bedrock-eras.md#readiness).
 
 ## 4. Genesis block
 
-[Bedrock Genesis Block](../bedrock-genesis-block.md): the Genesis block header carries a `scheduled_fork` of two zero bytes, and both header examples set `scheduled_fork=bytes(2)`. Every fork digest hashes the Genesis block ID, so the Genesis block cannot carry one, as its Mantle Transaction carries the zero `fork_digest`.
+[Bedrock Genesis Block](../bedrock-genesis-block.md): the Genesis block header carries a `fork_fingerprint` of two zero bytes, and both header examples set `fork_fingerprint=bytes(2)`. Every fork digest hashes the Genesis block ID, so the Genesis block cannot carry the fingerprint of one, as its Mantle Transaction carries the zero `fork_digest`.
 
 ## 5. Size cascade
 
@@ -170,8 +171,8 @@ The maxima are at the reference limits, `MAX_UNCLES = 4` and `MAX_BLOCK_TXS = 10
 
 In [Test Vectors](../cryptarchia-v1-protocol.md#test-vectors), the rows that hash a header are recomputed. The leaf hashes, the transaction Merkle root and the `body_root` without uncles do not read a header and are unchanged.
 
-- **`body_root` with 2 uncles.** Each uncle header is built from one byte, as before, and its `scheduled_fork` is the two bytes that follow that byte: 0x6768 for 0x66 and 0x7879 for 0x77. Neither value is a palindrome, and neither matches the runs around it, so a field written at the wrong offset or in the wrong byte order changes the vector. The entries are 362 bytes, and each header is signed again: the `body_root` is 0xa3376fb31bba4d4155a7d40fd02eaa1de850677ff3928233dfd7c5d8bd3187e0.
-- **Header `block_id`.** The header takes a `scheduled_fork` of 0x8899, a value no other field of the vector contains: the `block_id` is 0xc830434ff4fe48665d3edf8e62981f12f50ad659977967ec267ecd9f6e9d7292.
+- **`body_root` with 2 uncles.** Each uncle header is built from one byte, as before, and its `fork_fingerprint` is the two bytes that follow that byte: 0x6768 for 0x66 and 0x7879 for 0x77. Neither value is a palindrome, and neither matches the runs around it, so a field written at the wrong offset or in the wrong byte order changes the vector. The entries are 362 bytes, and each header is signed again: the `body_root` is 0xa3376fb31bba4d4155a7d40fd02eaa1de850677ff3928233dfd7c5d8bd3187e0.
+- **Header `block_id`.** The header takes a `fork_fingerprint` of 0x8899, a value no other field of the vector contains: the `block_id` is 0xc830434ff4fe48665d3edf8e62981f12f50ad659977967ec267ecd9f6e9d7292.
 
 The values were computed with BLAKE2b-256 and Ed25519 (RFC 8032) from the inputs in the Cryptarchia table, by a script that first reproduces the base's vectors, both signatures included. The implementation's generator is to reproduce them ([Implementation](#implementation)).
 
@@ -181,20 +182,20 @@ The values were computed with BLAKE2b-256 and Ed25519 (RFC 8032) from the inputs
 
 # Implementation
 
-- [ ] Add `scheduled_fork`, two bytes, to `Header` after `slot` (`core/src/header/mod.rs`): in its canonical encoding, in `CANONICAL_ENCODED_SIZE` and `HEADER_BINCODE_SIZE`, and in the `BLOCK_ID_V1` preimage of `update_hasher`, after the slot. `Header::genesis` sets two zero bytes. `Proposal::max_encoded_size`, and with it Blend's payload body size, follow from `Header::CANONICAL_ENCODED_SIZE`.
-- [ ] Take the node's scheduled fork, once at startup, from the first two bytes of the fork digest of the last entry of its era schedule, and pass it through `Block::create` (`core/src/block/mod.rs`) from the leader (`services/chain/chain-leader/src/lib.rs`).
+- [ ] Add `fork_fingerprint`, two bytes, to `Header` after `slot` (`core/src/header/mod.rs`): in its canonical encoding, in `CANONICAL_ENCODED_SIZE` and `HEADER_BINCODE_SIZE`, and in the `BLOCK_ID_V1` preimage of `update_hasher`, after the slot. `Header::genesis` sets two zero bytes. `Proposal::max_encoded_size`, and with it Blend's payload body size, follow from `Header::CANONICAL_ENCODED_SIZE`.
+- [ ] Take the node's fork fingerprint, once at startup, from the first two bytes of the fork digest of the last entry of its era schedule, whatever the era in force, and pass it through `Block::create` (`core/src/block/mod.rs`) from the leader (`services/chain/chain-leader/src/lib.rs`), so that the first block a node proposes after an update reports the new fingerprint.
 - [ ] Read the field nowhere in validation, fork choice or uncle selection, and reject or deprioritize no block, proposal or uncle for its value.
-- [ ] Return `scheduled_fork` with every header the node's API serves, and serve the node's own scheduled fork digest in full, so that explorers can count the signal and releases can publish the value they signal.
+- [ ] Return `fork_fingerprint` with every header the node's API serves, and serve in full the fork digest the node's fingerprint is taken from, so that explorers can count the signal and releases can publish the fingerprint they report.
 - [ ] On the testnet, whose blocks already use the 296-byte layout, bring the field in with an era of a new ruleset, and keep that layout for the blocks of the earlier eras, each header parsed under the era of its slot.
-- [ ] Regenerate the vectors with `generate_body_root_test_vectors` (`core/src/header/mod.rs`), with each uncle's `scheduled_fork` set to `[byte + 1, byte + 2]` and vector 5's to `0x8899`, and check that they match the Cryptarchia vectors.
-- [ ] Add tests: the field sits at bytes 8 and 9 of the encoded header and round-trips; a block whose `scheduled_fork` matches no known schedule, or is zero, is valid; changing the field changes the Block ID and invalidates the signature.
+- [ ] Regenerate the vectors with `generate_body_root_test_vectors` (`core/src/header/mod.rs`), with each uncle's `fork_fingerprint` set to `[byte + 1, byte + 2]` and vector 5's to `0x8899`, and check that they match the Cryptarchia vectors.
+- [ ] Add tests: the field sits at bytes 8 and 9 of the encoded header and round-trips; a leader whose schedule holds an era that has not begun reports that era's fingerprint; a block whose `fork_fingerprint` matches no known schedule, or is zero, is valid; changing the field changes the Block ID and invalidates the signature.
 - [ ] Verify the implementation matches this specification.
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.1.0: the scheduled fork and Readiness |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.1.0: the fork fingerprint and Readiness |
 | [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md) | Modified | Revision 1.7.0: header field, encoding grammar, sizes, construction step |
 | [Cryptarchia Protocol](../cryptarchia-v1-protocol.md) | Modified | Revision 1.5.0: header, Block ID preimage, validation note, limitation, test vectors |
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.4.0: two zero bytes |

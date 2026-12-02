@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
-| 1.2.0 | Added the scheduled fork: a block header carries the first two bytes of the fork digest of the last era of its proposer's schedule, which no rule reads ([Readiness](#readiness), [Scheduled Fork](#scheduled-fork)). | 2026-12-01 |
+| 1.2.0 | Added fork fingerprints: a block header carries the first two bytes of the fork digest of the last era of its proposer's schedule, which no rule reads ([Readiness](#readiness), [Fork Fingerprint](#fork-fingerprint)). | 2026-12-01 |
 
 # Introduction
 
@@ -160,7 +160,7 @@ gantt
 
 In this example, release A knows eras 0 and 1. Release B adds era 2 from epoch 4. At slot 50, the nodes of release B enter era 2 and advertise its fork digest. A node of release A does not know that digest and warns its operator. It keeps applying the rules of era 1.
 
-Before slot 50, no protocol identifier carries the fork digest of era 2, so nothing on the network shows which nodes run release B. Every block header therefore carries the first two bytes of its proposer's **scheduled fork digest**, the fork digest of the last era in the proposer's schedule. A node of release A signals the fork digest of era 1, and a node of release B signals that of era 2 from the moment it runs release B. Leaders win slots in proportion to the stake they hold, so the share of the blocks that signal era 2 estimates the share of the stake that is ready for it.
+Before slot 50, no protocol identifier carries the fork digest of era 2, so nothing on the network shows which nodes run release B. Every block header therefore carries its proposer's **fork fingerprint**: the first two bytes of the fork digest of the last era in the proposer's schedule, which need not be the era in force. A node of release A reports the fingerprint of era 1. A node updated to release B reports that of era 2 from the next block it proposes, although era 1 is still in force. Leaders win slots in proportion to the stake they hold, so the share of the blocks that carry the fingerprint of era 2 estimates the share of the stake that is ready for it.
 
 A node whose release lacks the rules of an era it must apply halts when it starts or imports a checkpoint.
 
@@ -282,13 +282,11 @@ The node still meets upgraded peers, because peer discovery does not depend on t
 
 Before an era begins, the chain must show how much of the stake runs a release that schedules it.
 
-A node's **scheduled fork digest** is the fork digest of the last era in its schedule, which may be an era that has not begun. Every block header carries the first two bytes of its proposer's scheduled fork digest, in its `scheduled_fork` field ([Header](bedrock-v1.1-block-construction.md#header)):
+A node's **fork fingerprint** is the first two bytes of the fork digest of the last era in its schedule. That era need not be the era in force: it may be one that has not begun. Every block header carries its proposer's fork fingerprint, in its `fork_fingerprint` field ([Header](bedrock-v1.1-block-construction.md#header)):
 
-- the value depends on the proposer's schedule alone, so a node signals the same value in every block it proposes until it runs a release with a different schedule;
-- leaders win slots in proportion to the stake they hold, so the share of the blocks of a period that carry a value estimates the share of the stake whose nodes run a schedule with that scheduled fork digest; a node that proposes no block does not show;
-- the value is reported, not proven: no rule reads it, and a block is valid whatever value it carries ([Scheduled Fork](#scheduled-fork)).
-
-Protocol identifiers carry the fork digest of the era in force, so they show which nodes lack an era only once it has begun ([Outdated Releases](#outdated-releases)).
+- the fingerprint depends on the proposer's schedule alone, not on the era in force: a node updated to a release that schedules a new era reports the new fingerprint from the next block it proposes, whatever era is in force, and keeps reporting it until its schedule changes again;
+- leaders win slots in proportion to the stake they hold, so the share of the blocks of a period that carry a fingerprint estimates the share of the stake whose nodes run a schedule with that fingerprint; a node that proposes no block does not show;
+- at the moment, the fingerprint is just reported, not proven: no rule reads it, and a block is valid whatever fingerprint it carries ([Fork Fingerprint](#fork-fingerprint)).
 
 ## An Era Boundary Step by Step
 
@@ -355,7 +353,6 @@ A node keeps three values that depend on the era in force:
 | $`\textbf{slot}(t)`$ | slot of a time | `slot_of_time(t)` of [Era Boundaries](#era-boundaries). |
 | *none* | era in force | `era_in_force()` of [Era Boundaries](#era-boundaries). |
 | $`F_n`$ | fork digest of era $`n`$ | `fork_digest(n)` of [Fork Digest](#fork-digest). |
-| *none* | scheduled fork | `scheduled_fork()` of [Scheduled Fork](#scheduled-fork). |
 
 ## Parameters
 
@@ -586,17 +583,16 @@ def fork_digest(n: int) -> hash:
 
 `hash` is the hash function of [Block ID](cryptarchia-v1-protocol.md#block-id), applied to the concatenation of its arguments. `encode` is the encoding of the [parameter record](#era-parameters). `GENESIS_BLOCK_ID` is the Block ID of the [Genesis Block](bedrock-genesis-block.md).
 
-## Scheduled Fork
+## Fork Fingerprint
 
 ```python
-def scheduled_fork() -> bytes:
-    # The first two bytes of the fork digest of the last era of the schedule.
+def fork_fingerprint() -> bytes:
+    # The first two bytes of the fork digest of the last era of the schedule,
+    # which need not be the era in force.
     return fork_digest(len(SCHEDULE) - 1)[:2]
 ```
 
-A node sets the `scheduled_fork` of every header it proposes ([Proposal Construction](bedrock-v1.1-block-construction.md#proposal-construction)) to `scheduled_fork()`. The two bytes are the first two that `hash` outputs, in that order, so the value reads as the first four hexadecimal digits of the fork digest. It does not depend on the era in force or on the block's slot. The Genesis block carries two zero bytes ([Block Header Fields](bedrock-genesis-block.md#block-header-fields)), because every fork digest hashes the Genesis block ID.
-
-No rule reads the `scheduled_fork` of a header, whether it heads a block, a proposal or a carried uncle. A node must not reject a block for its `scheduled_fork`. Otherwise the nodes of a release that schedules an era reject the blocks of the nodes that do not run it, and the chain splits before the era begins.
+A node sets the `fork_fingerprint` of every header it proposes ([Proposal Construction](bedrock-v1.1-block-construction.md#proposal-construction)) to `fork_fingerprint()`, computed from the schedule it runs when it builds the header. The two bytes are the first two that `hash` outputs, in that order, so the fingerprint reads as the first four hexadecimal digits of the fork digest. It does not depend on the era in force or on the block's slot: a node updated to a release that schedules a new era reports the new fingerprint from the next block it proposes, whatever era is in force. The Genesis block carries two zero bytes ([Block Header Fields](bedrock-genesis-block.md#block-header-fields)), because every fork digest hashes the Genesis block ID.
 
 ## Era of Chain Data
 
