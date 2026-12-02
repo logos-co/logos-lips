@@ -29,6 +29,7 @@
 | 1.1.0 | [RFC] Replace the BLAKE2b-Based PRNG with ChaCha20 (ChaCha20Rng) | 2026-08-28 |
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
 | 1.3.0 | Removed the `version` field from the public header ([Bedrock Eras](bedrock-eras.md)), and set `PAYLOAD_BODY_SIZE` to `Max_Body_Length`. | 2026-10-20 |
+| 1.3.1 | `PAYLOAD_BODY_SIZE` is 18197 bytes at the reference limits, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md)). | 2026-12-01 |
 
 # Introduction
 
@@ -214,7 +215,7 @@ class Message:
     ```python
     EncryptedPayload = bytes
 
-    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 18187 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
+    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 18197 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
 
     class Payload:
         header: PayloadHeader
