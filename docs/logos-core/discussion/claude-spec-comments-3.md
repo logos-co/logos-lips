@@ -2843,6 +2843,14 @@ that holds keys. A and B stand for other modules and are local to one item.
   operations relying on current trust can succeed" (l.405), so an operation called after such a loss
   fails. l.1510 forbids a package error for it, and the invocation-error channels "report inability to
   obtain a valid Package Manager response" (l.1516), with no status named for this cause.
+- INTERFACE l.1395 against l.1400, l.1478 and l.3367: "On success, it MUST write an identifier scoped to
+  that route into `*out_subscription_id` before activation" (l.1395). It is not said whether zero is a
+  valid identifier. Where a value must not be zero the text says so, as for the "nonzero reason" of an
+  ended subscription (l.1478), and `logos_subscription_id_t` only "identifies one subscription within
+  one route handle" (l.3367). A failed `subscribe` "MUST NOT modify `*out_subscription_id`" (l.1400), so
+  a caller may set the output to zero first and read zero afterwards as no subscription. Such a caller
+  treats a successful `subscribe` that issued zero as a fault of the binding, and keeps a subscription
+  it believes it does not have, while both sides conform to the text.
 
 ---
 
