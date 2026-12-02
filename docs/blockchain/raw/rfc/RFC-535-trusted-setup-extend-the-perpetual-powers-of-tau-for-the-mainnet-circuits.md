@@ -7,10 +7,11 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-12 |
+| v2 | Proof of knowledge as snarkjs encodes it, with the hash it binds to; group membership checks of a contribution; a rejected contribution | 2026-12-02 |
 
 ## Reviewer Orientation
 
-Single-document change. Read the PR's Motivation first, then the [Trusted Setup Ceremony](#affected-specifications) top to bottom. Focus on the [split of the secrets between the phases](#1-the-phases-as-bgm17-defines-them), the [source of Phase 1](#4-phase-1-extends-the-perpetual-powers-of-tau) and its fallback, and the [freeze rule](#8-a-circuit-is-frozen-before-its-phase-2). The constraint counts come from the circuits under review in logos-blockchain-circuits PR #73, not from master.
+Single-document change. Read the PR's Motivation first, then the [Trusted Setup Ceremony](#affected-specifications) top to bottom. Focus on the [split of the secrets between the phases](#1-the-phases-as-bgm17-defines-them), the [source of Phase 1](#4-phase-1-extends-the-perpetual-powers-of-tau) and its fallback, and the [freeze rule](#9-a-circuit-is-frozen-before-its-phase-2). The constraint counts come from the circuits under review in logos-blockchain-circuits PR #73, not from master.
 
 # Discussion
 
@@ -77,17 +78,23 @@ Each phase closes with a random beacon applied after the last participant, a pub
 
 ## 6. Proof of knowledge bound to the transcript
 
-A contribution proves each secret $s$ with $`([s]_1, s \cdot H)`$, $H$ being the hash of the transcript and of $`[s]_1`$ mapped to $`\mathbb{G}_2`$, checked by $`e([s]_1, H) = e(G_1, s \cdot H)`$ and $`e([\tau']_1, H) = e([\tau]_1, r_\tau \cdot H)`$. This is the form of proof snarkjs uses. It replaces the Schnorr proof of 1.0.1, which bound the secret to nothing but the two $`\mathbb{G}_1`$ elements.
+A contribution proves each secret $s$ with $`(P, s \cdot P, s \cdot H)`$, $P$ a random point of $`\mathbb{G}_1`$ and $H$ the BLAKE2b-512 hash of a byte naming the secret, the challenge hash of the received accumulator, $P$ and $`s \cdot P`$, mapped to $`\mathbb{G}_2`$, checked by $`e(s \cdot P, H) = e(P, s \cdot H)`$ and $`e([\tau']_1, H) = e([\tau]_1, r_\tau \cdot H)`$. This is the proof snarkjs writes (`src/keypair.js`, `src/powersoftau_verify.js`), three elements with a random base rather than the pair $`([s]_1, s \cdot H)`$ of [BGM17]. The specification states the hash, its inputs and the map to $`\mathbb{G}_2`$, so that a verifier does not depend on reading the tool. It replaces the Schnorr proof of 1.0.1, which bound the secret to nothing but the two $`\mathbb{G}_1`$ elements.
 
 ## 7. Participant software and transcript
 
 Reproducible builds of the ceremony software, a signed publication of the hashes and proofs of each contribution by the participant and by the coordinator, every intermediate file kept, full verification by the project before any hash is pinned, secrets from the system generator mixed with the participant's own entropy and never written to disk, and a coordinator with no secret and no authority over the output.
 
-## 8. A circuit is frozen before its Phase 2
+## 8. Group membership and rejected contributions
+
+Verification gains a fourth check: every point of an accumulator, of a proving key and of a proof is on the curve and in its subgroup of order $r$, none is the identity, and the first powers of $\tau$ are the generators. $`\mathbb{G}_2`$ of BN254 has a cofactor, so a point on the curve is not always in the subgroup, and the pairing checks are only meaningful for points of the right groups. `snarkjs powersoftau verify` refuses the identity and a first power other than the generator; the curve and subgroup checks are required of the ceremony software, which reads every file.
+
+A contribution that fails a check is rejected, the current file stays the last valid one, and the rejection is recorded in the transcript. 1.0.1 aborted the whole run on the first invalid contribution.
+
+## 9. A circuit is frozen before its Phase 2
 
 A circuit is frozen after its audit, the hash of its R1CS is published with its initial key, and any later change to the circuit takes a new Phase 2 for that circuit alone, Phase 1 and the other circuits standing. The dates are a `TODO (author)`, to be agreed with the Zerokit team.
 
-## 9. Post-quantum note
+## 10. Post-quantum note
 
 The CRS gives Groth16 no post-quantum soundness, the secrecy of the ceremony protects soundness and not confidentiality, so it is not a harvest now, decrypt later exposure, and Groth16 leaves the Logos Blockchain in the third phase of its post-quantum migration.
 
@@ -102,7 +109,7 @@ The CRS gives Groth16 no post-quantum soundness, the secrecy of the ceremony pro
 
 - [ ] Have the Zerokit team fill in the RLN row of the Scope table (frozen circuit and version, constraint count, specification, Phase 2 verifier) and agree the dates
 - [ ] Obtain the PPoT responses, import and verify the chain at degree $`2^{28}`$, truncate to $`2^{18}`$, publish the first challenge with its hash
-- [ ] Ship the ceremony software as a Logos module with reproducible builds, contributing to Phase 1 and to the Phase 2 of the five circuits in one session
+- [ ] Ship the ceremony software as a Logos module with reproducible builds, contributing to Phase 1 and to the Phase 2 of the five circuits in one session, checking the curve and the subgroup of every point it reads and naming the version of snarkjs it wraps
 - [ ] Run Phase 1, apply the beacon, prepare for Phase 2, publish the final `.ptau` and pin its hash in the specification
 - [ ] Freeze the four circuits after the audit and publish the hash of each R1CS
 - [ ] Run Phase 2 for each circuit, apply the beacon, export the verification keys and pin their hashes in the node

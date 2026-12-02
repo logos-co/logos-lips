@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2025-09-04 |
 | 1.0.1 | Renamed Nomos to Logos Blockchain. Removed mentions of DA. | 2026-04-23 |
-| 1.1.0 | Described the two phases as snarkjs runs them: $\alpha$ and $\beta$ belong to Phase 1, Phase 2 contributes to $\delta$ alone and $\gamma = 1$. Gave the Phase 1 accumulator its full shape. Fixed the scope to the four mainnet circuits and the RLN circuit, with a Phase 1 of degree $2^{18}$ extended from the Perpetual Powers of Tau. Added the random beacon, the freeze rule, the participant software and transcript requirements, the post-quantum note. Replaced the Annex pseudocode with the command flow. Separated the base field from the scalar field. | 2026-11-12 |
+| 1.1.0 | Described the two phases as snarkjs runs them: $\alpha$ and $\beta$ belong to Phase 1, Phase 2 contributes to $\delta$ alone and $\gamma = 1$. Gave the Phase 1 accumulator its full shape. Fixed the scope to the four mainnet circuits and the RLN circuit, with a Phase 1 of degree $2^{18}$ extended from the Perpetual Powers of Tau. Added the random beacon, the freeze rule, the participant software and transcript requirements, the post-quantum note. Replaced the Annex pseudocode with the command flow. Separated the base field from the scalar field. Stated the proof of knowledge as snarkjs encodes it, the group membership checks of a contribution and the handling of a rejected contribution. | 2026-11-12 |
 
 # Introduction
 
@@ -100,7 +100,11 @@ Participant $i$ receives the current accumulator and:
 
 1. Samples three secrets $`r_\tau, r_\alpha, r_\beta`$ uniformly from $`\mathbb{F}_r^*`$.
 2. Multiplies each element by the matching power of its secrets: $`[\tau^j]_1 \mapsto r_\tau^j \cdot [\tau^j]_1`$, likewise in $`\mathbb{G}_2`$, $`[\alpha\tau^j]_1 \mapsto r_\alpha r_\tau^j \cdot [\alpha\tau^j]_1`$, $`[\beta\tau^j]_1 \mapsto r_\beta r_\tau^j \cdot [\beta\tau^j]_1`$ and $`[\beta]_2 \mapsto r_\beta \cdot [\beta]_2`$.
-3. Publishes, for each secret $s$, a proof of knowledge $`([s]_1,\ [s]_2^{H})`$, where $`[s]_2^{H} = s \cdot H`$ and $H$ is the hash of the transcript so far and of $`[s]_1`$ mapped to $`\mathbb{G}_2`$. Binding the proof to the transcript stops a participant from replaying or deriving another participant's proof.
+3. Publishes, for each secret $s$, a proof of knowledge $`(P,\ s \cdot P,\ [s]_2^{H})`$, where $P$ is a random point of $`\mathbb{G}_1`$ other than the identity, $`[s]_2^{H} = s \cdot H`$ and $`H \in \mathbb{G}_2`$ is derived from the transcript:
+   - The challenge hash of an accumulator is the BLAKE2b-512 hash of the response hash of the contribution that produced it, followed by the uncompressed encodings of its elements in the order of [The accumulator](#the-accumulator). The first accumulator of a ceremony takes the BLAKE2b-512 hash of the empty string in place of the response hash.
+   - $H$ is the BLAKE2b-512 hash of one byte naming the secret ($0$ for $`r_\tau`$, $1$ for $`r_\alpha`$, $2$ for $`r_\beta`$), the challenge hash of the accumulator the participant received, and the uncompressed encodings of $P$ and $`s \cdot P`$, mapped to $`\mathbb{G}_2`$ by the `hashToG2` function of snarkjs: the first 32 bytes of the digest seed a ChaCha generator, a point of the curve is drawn from it and multiplied by the cofactor.
+
+   Binding the proof to the transcript stops a participant from replaying or deriving another participant's proof.
 4. Publishes the new accumulator and the hash of the file it received, then erases its secrets and the memory that held them.
 
 Each secret is non-zero, so a contribution never erases the earlier ones.
@@ -109,12 +113,13 @@ Each secret is non-zero, so a contribution never erases the earlier ones.
 
 A verifier holds the previous accumulator, the new one and the proofs, and checks:
 
-1. **Knowledge of each secret.** $`e([s]_1, H) = e(G_1, [s]_2^{H})`$ for each of $`r_\tau, r_\alpha, r_\beta`$, with $H$ recomputed from the transcript.
+1. **Knowledge of each secret.** $`e(s \cdot P, H) = e(P, [s]_2^{H})`$ for each of $`r_\tau, r_\alpha, r_\beta`$, with $H$ recomputed from the transcript.
 2. **The secret was applied.** $`e([\tau']_1, H) = e([\tau]_1, [r_\tau]_2^{H})`$ for the first power, and likewise $`[\alpha']_1`$ against $`[\alpha]_1`$ and $`[\beta']_1`$ against $`[\beta]_1`$, where the primed elements are the new accumulator's. The first element of each sequence is non-zero.
 3. **The new accumulator is well formed.** For a random $`\rho \in \mathbb{F}_r^*`$ drawn by the verifier, with sums over the new accumulator,
    $`e\left(\sum_{i=0}^{2n-3} \rho^i [\tau^i]_1,\ [\tau]_2\right) = e\left(\sum_{i=0}^{2n-3} \rho^i [\tau^{i+1}]_1,\ G_2\right)`$ ties every $`\mathbb{G}_1`$ power to the next, the same check with the roles of the groups exchanged ties the $`\mathbb{G}_2`$ powers, $`e\left(\sum_i \rho^i [\alpha\tau^i]_1,\ [\tau]_2\right) = e\left(\sum_i \rho^i [\alpha\tau^{i+1}]_1,\ G_2\right)`$ and the same for $\beta$ tie the $\alpha$ and $\beta$ sequences to the powers, and $`e([\beta]_1, G_2) = e(G_1, [\beta]_2)`$ ties the two encodings of $\beta$.
+4. **Every element is a group element.** Every point of the new accumulator and of the proofs is on the curve and in its subgroup of order $r$, none is the identity, and the first elements of the two sequences of powers of $\tau$ are $`G_1`$ and $`G_2`$.
 
-A single random $\rho$ checks a whole sequence with two pairings: a sequence that is not a geometric progression passes with probability about $`2n/r`$. `snarkjs powersoftau verify` runs these checks over the whole chain of a `.ptau` file, from its initialization to its last contribution.
+A single random $\rho$ checks a whole sequence with two pairings: a sequence that is not a geometric progression passes with probability about $`2n/r`$. `snarkjs powersoftau verify` runs checks 1 to 3 over the whole chain of a `.ptau` file, from its initialization to its last contribution, and refuses the identity and a first power other than the generator. The ceremony software checks the curve and the subgroup of every point when it reads a file.
 
 ### Beacon and preparation
 
@@ -134,16 +139,17 @@ where $`u_i, v_i, w_i`$ are the polynomials of the constraint system, $t$ the va
 
 ### Contribution
 
-A participant samples $`r_\delta`$ uniformly from $`\mathbb{F}_r^*`$, multiplies $`[\delta]_1`$ and $`[\delta]_2`$ by $`r_\delta`$ and every $`L_i`$ and every quotient element by $`r_\delta^{-1}`$, publishes the proof of knowledge $`([r_\delta]_1, [r_\delta]_2^{H})`$ as in Phase 1, and erases $`r_\delta`$. The other elements of the key do not change. A participant of the Logos ceremony contributes to the five circuits in one session of the ceremony software, one contribution each.
+A participant samples $`r_\delta`$ uniformly from $`\mathbb{F}_r^*`$, multiplies $`[\delta]_1`$ and $`[\delta]_2`$ by $`r_\delta`$ and every $`L_i`$ and every quotient element by $`r_\delta^{-1}`$, publishes the proof of knowledge $`(P,\ r_\delta \cdot P,\ [r_\delta]_2^{H})`$ built as in Phase 1, and erases $`r_\delta`$. Here $H$ is the map to $`\mathbb{G}_2`$ of the BLAKE2b-512 hash of the circuit hash of the key, the public part of each earlier contribution, $P$ and $`r_\delta \cdot P`$. The other elements of the key do not change. A participant of the Logos ceremony contributes to the five circuits in one session of the ceremony software, one contribution each.
 
 ### Verification
 
-`snarkjs zkey verify` takes the R1CS, the final Phase 1 file and a proving key, and checks that the key's Phase 1 elements and public input elements are those the R1CS and the Phase 1 file give, that each contribution's proof of knowledge holds and was applied to $`[\delta]_1`$ and $`[\delta]_2`$ consistently, and that the private input and quotient elements are the initial ones divided by the product of the contributions, through pairing checks of the form $`e(L_i, [\delta]_2) = e(L_i^{(0)}, G_2)`$ over random combinations. The phase closes with the beacon as Phase 1 does, and the coordinator exports the verification key of each circuit. The node pins the hash of each verification key, and a key that does not match the published transcript is rejected before any proof is checked.
+`snarkjs zkey verify` takes the R1CS, the final Phase 1 file and a proving key, and checks that the key's Phase 1 elements and public input elements are those the R1CS and the Phase 1 file give, that each contribution's proof of knowledge holds and was applied to $`[\delta]_1`$ and $`[\delta]_2`$ consistently, and that the private input and quotient elements are the initial ones divided by the product of the contributions, through pairing checks of the form $`e(L_i, [\delta]_2) = e(L_i^{(0)}, G_2)`$ over random combinations. The group element check of Phase 1 applies to every point of a proving key. The phase closes with the beacon as Phase 1 does, and the coordinator exports the verification key of each circuit. The node pins the hash of each verification key, and a key that does not match the published transcript is rejected before any proof is checked.
 
 ## Participant software and transcript
 
-- The ceremony runs on software the Logos project publishes, with reproducible builds, so that a participant checks the hash of the binary it runs against the hash of the source release. The participant software contributes to Phase 1 and, in one session, to the Phase 2 of every circuit.
+- The ceremony runs on software the Logos project publishes, with reproducible builds, so that a participant checks the hash of the binary it runs against the hash of the source release. The release names the version of snarkjs it wraps, which fixes the file formats and the hash to $`\mathbb{G}_2`$ of the transcript. The participant software contributes to Phase 1 and, in one session, to the Phase 2 of every circuit.
 - A participant publishes, for each contribution, the hash of the file it received, the hash of the file it produced and its proofs of knowledge, signed with a key it is known by. The coordinator publishes the same, with the order of the participants, and keeps every intermediate file: the transcript is the chain of these files, and a chain with a missing file cannot be verified.
+- A contribution of either phase that fails a check is rejected: the current file stays the last valid one, the coordinator records the hash of the rejected file and the failed check in the transcript, and the next participant contributes to the last valid file.
 - Anyone verifies a contribution or the whole chain with the published software, and the project runs the full verification itself before pinning any hash. The coordinator orders the participants and relays the files; it holds no secret and no authority over the output.
 - A participant samples its secrets from the operating system's random generator, mixed with entropy it provides itself, on a machine it trusts, and erases them before it publishes. The software never writes a secret to disk.
 
