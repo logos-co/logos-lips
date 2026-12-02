@@ -2802,6 +2802,24 @@ that holds keys. A and B stand for other modules and are local to one item.
   records to the replacement instance" (l.259). If it does not, the records stay eligible, since
   eligibility goes by the commitment (l.145), and it is not said which text `get_configuration_schema`
   then returns as the "accepted CDDL document" (l.174): the retained one or the replacement's.
+- RUNTIME l.3058 against l.3063, l.3615, l.2436 and l.3609: "Resolution of a selected provider MUST fail
+  on a cycle or exhaustion of implementation-defined bounds" (l.3058). The text names neither the status
+  the caller receives nor the classification that the facade which began the resolution then reports.
+  `NOT_READY` is for an establishment that fails "because no matching provider is available or ready"
+  (l.3063), which a cycle is not said to be. Of the facade classifications (l.3615), `remote-unreachable`
+  means "The target Runtime cannot be reached through the required remote path" (l.2436), yet every
+  Runtime on a cyclic path was reached, and `remote-state-unknown` is for "A timeout or lost remote
+  observation" (l.3609). A producer bound by "A known cause MUST use its defined classification"
+  (l.3604) has no classification for this cause, so two Runtimes can report it differently.
+- RUNTIME l.589 against l.3112, l.3349, l.586 and l.3074: "During a stop other than an unexpected
+  realization failure, Runtime MUST close every route whose consumer is that module instance" (l.589).
+  A route to a provider of another Runtime is held there: "The target Runtime remains the enforcement
+  point for providers it owns" (l.3112), and it is that Runtime which "MUST set the route state to
+  `closed`" on `close_route` (l.3349). It is not said whether the stopping consumer's Runtime must ask
+  for that closure, nor in whose name and over which connection, when the stop "prevents new outbound
+  method calls and new Runtime Control contract calls by that module instance" (l.586). If it need not,
+  the route stays `ready` at the Runtime that holds it until it expires, and a restarted consumer that
+  repeats its request key is given that route again (l.3074), although its own Runtime closed it.
 
 ---
 
