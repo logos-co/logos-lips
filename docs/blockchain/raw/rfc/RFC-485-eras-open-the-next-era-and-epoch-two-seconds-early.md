@@ -15,6 +15,7 @@
 | v5 | Rebuilt on specifications that already name each epoch's Blend connections by the epoch digest, open and accept connections only of a node's current epoch, validate and send each message on connections of its epoch, have no one-round release delay or last-round exemption, and keep a previous era only for what is in flight. Removed from this RFC: those rules and their discussion. It keeps the clock slack: the next epoch's and era's connections opened and accepted `T_S` early, early validation, bootstrapping and SDP snapshot, the nullifier cache, `T_C < T_S`, and the mempool. Until the era in force changes, both eras take new connections. | 2026-10-22 |
 | v6 | The base now makes Blend's Transition Period the larger of `⌊1/f⌋` and `T_M + 1` rounds. With honest clocks up to `T_S` apart, that no longer guarantees `T ≥ T_M + T_C`, so §Transition Period states the bound as a requirement, and Open questions asks whether `T` should add `T_S` in place of one round. Corrected: the Era Transition Period ends `⌈T·Δ_{n−1}/Δ_n⌉` rounds after the era changes, as the base specifies, where Details still gave `T` rounds. | 2026-11-10 |
 | v7 | Blend's Transition Period adds the clock slack to the traversal time, `T = max(⌊1/f⌋, T_M + T_S)`, so `T ≥ T_M + T_C` follows from `T_C < T_S` again. Removed: the open question on that bound, now answered, and the bound stated as a requirement. | 2026-11-10 |
+| v8 | Master merged: the Mempool row becomes 1.3.0. | 2026-12-02 |
 
 ## Reviewer Orientation
 
