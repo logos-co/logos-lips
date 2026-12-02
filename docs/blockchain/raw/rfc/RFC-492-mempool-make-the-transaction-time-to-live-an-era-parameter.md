@@ -1,4 +1,4 @@
-# [RFC] Mempool: Make the transaction time to live a protocol constant
+# [RFC] Mempool: Make the transaction time to live an era parameter
 
 **Motivation and proposal:** [PR #492](https://github.com/logos-co/logos-lips/pull/492)
 
@@ -9,6 +9,7 @@
 | v1 | Initial RFC | 2026-10-21 |
 | v2 | Restated the difference a fork switch leaves by whether a node holds the displaced transaction's admission time, and dropped its broadcast. | 2026-11-04 |
 | v3 | Built on Bedrock Eras: `TRANSACTION_TTL` and `RETIREMENT_GRACE` are era parameters, in a `mempool` section of the era record after `time`, as the implementation encodes them, and each is at least 1. The change now alters the era record, so the era and fork digests. Removed: the statement that the change alters no encoding. | 2026-11-10 |
+| v4 | The title, the slug and the remaining wording say era parameter in place of protocol constant. The Mempool row becomes 1.3.0 after the merge of the base, and Implementation ticks the record task and the test [logos-blockchain#4001](https://github.com/logos-blockchain/logos-blockchain/pull/4001) removed. | 2026-12-02 |
 
 ## Reviewer Orientation
 
@@ -55,7 +56,7 @@ A longer value lets a transaction wait longer for a leader. It also makes every 
 
 ## One time to live for every node
 
-`TRANSACTION_TTL` is a protocol constant, still one hour. [Parameters](../mempool.md#parameters) drops `None` from its type:
+`TRANSACTION_TTL` is an era parameter, still one hour. [Parameters](../mempool.md#parameters) drops `None` from its type:
 
 ```diff
 -TRANSACTION_TTL: Optional[uint64] = 60 * 60  # seconds a transaction may stay pending before it is retired
@@ -120,13 +121,14 @@ The record has 61 fields.
 
 # Implementation
 
-- [ ]  Carry `TRANSACTION_TTL` and `RETIREMENT_GRACE` in a `mempool` section of the era record, after `time`, each a non-zero `u64` of seconds, in place of the `tx_ttl` setting, so that no node can change the time to live or disable expiry ([logos-blockchain#4001](https://github.com/logos-blockchain/logos-blockchain/pull/4001), open)
-- [ ]  Add or extend tests: a transaction is evicted once its age reaches one hour, and `expired_tx_is_not_evicted_when_ttl_is_disabled` is removed
+- [x]  Carry `TRANSACTION_TTL` and `RETIREMENT_GRACE` in a `mempool` section of the era record, after `time`, each a non-zero `u64` of seconds, in place of the `tx_ttl` setting, so that no node can change the time to live or disable expiry ([logos-blockchain#4001](https://github.com/logos-blockchain/logos-blockchain/pull/4001))
+- [x]  Remove `expired_tx_is_not_evicted_when_ttl_is_disabled`, which no era record admits ([logos-blockchain#4001](https://github.com/logos-blockchain/logos-blockchain/pull/4001))
+- [ ]  Add or extend tests: a transaction is evicted once its age reaches one hour
 - [ ]  Verify the implementation matches this specification
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Mempool](../mempool.md) | Modified | Revision 1.2.0: `TRANSACTION_TTL` is a protocol constant of one hour, set per era, no node disables expiry, and `RETIREMENT_GRACE` states its bound. |
+| [Mempool](../mempool.md) | Modified | Revision 1.3.0: `TRANSACTION_TTL` is an era parameter of one hour, no node disables expiry, and `RETIREMENT_GRACE` states its bound. |
 | [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.1.0: the `mempool` section of the era record. |
