@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-10-20 |
+|  | The clock seed and the tracking of recovered transactions are ticked, as [logos-blockchain#3976](https://github.com/logos-blockchain/logos-blockchain/pull/3976) implements them. | 2026-12-02 |
 
 ## Reviewer Orientation
 
@@ -78,8 +79,8 @@ The change is local to each node. It changes no message, encoding or consensus r
 
 # Implementation
 
-- [ ]  Seed the policy clock with the highest slot in the block tree when the mempool starts, instead of leaving it unset until the first processed block
-- [ ]  Track each transaction recovered from persisted state in the claim policy, as on admission, so a recovered claim is retired at its deadline
+- [x]  Seed the policy clock with the highest slot in the block tree when the mempool starts, instead of leaving it unset until the first processed block ([logos-blockchain#3976](https://github.com/logos-blockchain/logos-blockchain/pull/3976))
+- [x]  Track each transaction recovered from persisted state in the claim policy, as on admission, so a recovered claim is retired at its deadline ([logos-blockchain#3976](https://github.com/logos-blockchain/logos-blockchain/pull/3976))
 - [ ]  Add or extend tests: after a restart, admission refuses an expired claim before the node processes a block, and a recovered claim is retired once the clock reaches its deadline
 - [ ]  Verify the implementation matches this specification
 
