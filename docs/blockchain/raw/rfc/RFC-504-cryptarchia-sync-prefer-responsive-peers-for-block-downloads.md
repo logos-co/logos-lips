@@ -10,6 +10,8 @@
 | v2 | An unresponsive peer is chosen after every other peer instead of being left out, and an IBD peer is never unresponsive, so that an attacker who drops some of a node's requests cannot keep honest peers out of its downloads | 2026-10-26 |
 | v3 | A peer also times out when the node cannot connect to it, unless a different peer answers the connection, so that a discovered peer that cannot be reached is chosen last | 2026-10-29 |
 
+| v4 | Master merged: the revision row becomes 1.2.0. | 2026-12-02 |
+
 ## Reviewer Orientation
 
 Single-document change. Read the PR's Motivation first, then [the timeout](#1-a-peer-times-out) and [the selection rule](#3-unresponsive-peers-come-last) in [Cryptarchia Bootstrapping & Synchronization](#affected-specifications). Check that timeouts are counted in the order they happen, that a connection a different peer answers is not a timeout, and that an unresponsive peer still takes any place that no other peer can fill.
