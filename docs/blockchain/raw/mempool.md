@@ -25,6 +25,7 @@
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-11-03 |
+| 1.1.0 | The claim clock is the highest slot in the block tree, rebuilt on recovery, so a recovered claim expires at its deadline. | 2026-12-02 |
 
 # Introduction
 
