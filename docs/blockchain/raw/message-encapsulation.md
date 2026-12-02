@@ -30,7 +30,7 @@
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
 | 1.3.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-02 |
 | 1.4.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-02 |
-| 1.4.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-02 |
+| 1.5.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-02 |
 
 # Introduction
 

@@ -41,7 +41,7 @@
 | 1.8.0 | Refused a neighbor closed as not live for $`W`$ rounds, restarting its liveness count, in place of shutting it out for the rest of the epoch. | 2026-10-30 |
 | 1.8.1 | Derived $`M_W`$ from the messages a neighbor is expected to deliver in an observation window and from the peering degree, in place of a fixed value. | 2026-10-30 |
 | 1.8.2 | Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs; corrected the public header's size in the encapsulation overhead. | 2026-12-02 |
-| 1.8.3 | Named the generator $`\text{CSPRBG}`$, as [Message Encapsulation](message-encapsulation.md) names it. | 2026-12-02 |
+| 1.10.1 | Named the generator $`\text{CSPRBG}`$, as [Message Encapsulation](message-encapsulation.md) names it. | 2026-12-02 |
 
 # Introduction
 
