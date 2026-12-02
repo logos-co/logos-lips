@@ -9,7 +9,6 @@
 | v1 | Initial RFC | 2026-12-02 |
 
 | v2 | Master merged: the rows become Blend 1.10.1 and Message Encapsulation 1.5.1. | 2026-12-02 |
-
 ## Reviewer Orientation
 
 No normative rule changes here. The two RFCs below this one in the stack carry those.

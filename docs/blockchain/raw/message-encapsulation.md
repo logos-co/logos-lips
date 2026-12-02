@@ -28,8 +28,9 @@
 | 1.0.1 | [RFC] Remove Concept of a Session | 2026-06-22 |
 | 1.1.0 | [RFC] Replace the BLAKE2b-Based PRNG with ChaCha20 (ChaCha20Rng) | 2026-08-28 |
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
-| 1.3.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-02 |
-| 1.4.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-02 |
+| 1.3.0 | Removed the `version` field from the public header ([Bedrock Eras](bedrock-eras.md)), and set `PAYLOAD_BODY_SIZE` to `Max_Body_Length`. | 2026-10-20 |
+| 1.4.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-02 |
+| 1.5.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-02 |
 | 1.5.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-02 |
 
 # Introduction
@@ -186,17 +187,15 @@ class Message:
 ```
 
 1. $`\mathbf H`$ is a public header:
-    1. $`V`$, version of the header, it is set to $`1`$.
-    2. $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$.
-    3. $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the set $`\mathbf K^n_h`$ and contains its proof nullifier.
-    4. $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature over the $`|\mathbf h|`$ bytes of the private header followed by the bytes of the $`i`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by the public key $`K^{n}_{i}`$.
+    1. $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$.
+    2. $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the set $`\mathbf K^n_h`$ and contains its proof nullifier.
+    3. $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature over the $`|\mathbf h|`$ bytes of the private header followed by the bytes of the $`i`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by the public key $`K^{n}_{i}`$.
 
     ```python
     Signature = bytes
     SIGNATURE_SIZE = 64
 
     class PublicHeader:
-        version: int  # u8
         signing_public_key: Ed25519PublicKey
         proof_of_quota: ProofOfQuota
         signature: Signature
@@ -229,7 +228,7 @@ class Message:
     ```python
     EncryptedPayload = bytes
 
-    PAYLOAD_BODY_SIZE = 34 * 1024
+    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 18187 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
 
     class Payload:
         header: PayloadHeader
@@ -487,7 +486,6 @@ def encapsulate(
 
     # Fill in the public header
     public_header = PublicHeader(
-        version=1,
         signing_public_key=prev_keypair.signing_public_key,
         proof_of_quota=prev_keypair.proof_of_quota,
         signature=sign(
@@ -632,7 +630,6 @@ def decapsulate(
 
     # Step 4: Construct the new public header
     public_header = PublicHeader(
-        version=1,
         signing_public_key=first_blending_header.signing_public_key,
         proof_of_quota=first_blending_header.proof_of_quota,
         signature=first_blending_header.signature,

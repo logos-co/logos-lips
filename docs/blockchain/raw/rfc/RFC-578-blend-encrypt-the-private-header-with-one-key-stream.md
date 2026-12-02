@@ -9,6 +9,8 @@
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | Reduced to the key stream change. The signature's scope and byte order, the decapsulation check order, the dummy proof of quota, the reference pseudocode corrections and the findings raised while reviewing moved to the two follow-up RFCs stacked on this one | 2026-12-02 |
 
+| v3 | Master merged: the private header is sliced from `PublicHeader.SIZE`, and the revision row becomes 1.4.0. | 2026-12-02 |
+
 ## Reviewer Orientation
 
 Read the PR's Motivation first; it states the attack being closed.
