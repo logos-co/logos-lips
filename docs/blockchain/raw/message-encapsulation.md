@@ -29,7 +29,7 @@
 | 1.1.0 | [RFC] Replace the BLAKE2b-Based PRNG with ChaCha20 (ChaCha20Rng) | 2026-08-28 |
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
 | 1.3.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-02 |
-| 1.4.0 | Covered the private header in the public header and blending header signatures and stated their byte order, stated the private header's length rule and the domain of the last flag, ran every decapsulation step at the last hop, and drew the dummy proof of quota from the field of $`\text{zkhash}`$ | 2026-12-02 |
+| 1.4.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-02 |
 
 # Introduction
 
