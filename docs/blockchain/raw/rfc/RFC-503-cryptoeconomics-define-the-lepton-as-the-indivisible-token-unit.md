@@ -11,7 +11,7 @@
 | v3 | Total Stake Inference added, with the stake estimate times `PRECISION` in 128 bits; the first band of the admissible set starts at $`d_{req}`$; Storage Markets drops Genesis State | 2026-10-27 |
 | v4 | Block Rewards' reference code states the width of every value; a PoW claim's reward bounds the storage start | 2026-10-29 |
 | v5 | Implementation names where the node holds the block-reward values and the initial storage price | 2026-11-30 |
-| v6 | Implementation drops parsing and rendering LOGOS amounts, and rejecting `GLEPTON` | 2026-12-02 |
+| v6 | Implementation drops parsing and rendering LOGOS amounts and rejecting `GLEPTON`, and names the node changes for the storage start and the unit names | 2026-12-02 |
 ## Reviewer Orientation
 
 Read the PR's Motivation first, then the Discussion, which derives the precision of nine and the initial storage price. [Mantle](../bedrock-v1.1-mantle-specification.md) is unchanged but assumed: its amounts count LEPTA, as do the prices of [Execution Market](../execution-market.md).
@@ -296,7 +296,7 @@ Block Rewards rounds the Blend and leader shares down separately, so less than t
 
 ## Width of the Block Rewards integer rule
 
-Restated in LEPTA, the Block Rewards integer rule no longer fits 64-bit integers: `657 · A_SCALE` alone is $`7.9 \times 10^{19}`$. The fee product `(A_SCALE - a_numerator) * last_pooled_fee` is non-zero only while `sum_fees` is below $`1.49 \times 10^{15}`$ LEPTA, as Block Rewards now derives. Every intermediate therefore lies between $`-2^{64}`$ and $`2^{120}`$, and the largest, `6 · reward_numerator`, peaks at $`2^{119.1}`$. A signed 128-bit integer holds the rule. The node computes it in `u128` and floors the stake expression at 0 with `saturating_sub`, so it never overflows.
+Restated in LEPTA, the Block Rewards integer rule no longer fits 64-bit integers: `657 · A_SCALE` alone is $`7.9 \times 10^{19}`$. The fee product `(A_SCALE - a_numerator) * last_pooled_fee` is non-zero only while `sum_fees` is below $`1.49 \times 10^{15}`$ LEPTA, as Block Rewards now derives. Every intermediate therefore lies between $`-2^{64}`$ and $`2^{120}`$, and the largest, `6 · reward_numerator`, peaks at $`2^{119.1}`$. A signed 128-bit integer holds the rule.
 
 ## Initial storage price
 
@@ -476,8 +476,8 @@ The rounding paragraphs of [Execution Market](../execution-market.md#base-fee-up
 
 - [ ] Count every `TokenValue`, gas price and fee in LEPTA, with no whole-token scaling
 - [ ] Scale `stake_target`, `emission_factor_scale` and the numerator of `max_emission_per_block` by $`10^{9}`$ in each era schedule (`nodes/node/binary/src/config/deployment/era/schedule/` in logos-blockchain). Widen the numerator of `NonNegativeRatio` (`utils/src/math.rs`) beyond `u32`, and base the overflow check of `BlockRewardsConfig::new` (`ledger/src/config.rs`) on the bound Block Rewards derives, since both reject the scaled values. `tl/private_utxo` derives the three values from the supply cap ([logos-blockchain#4190](https://github.com/logos-blockchain/logos-blockchain/pull/4190))
-- [ ] Start the storage gas price at `800_000`: `GENESIS_STORAGE_GAS_PRICE` (`core/src/mantle/transactions/gas.rs`), and on `tl/private_utxo` `storage_gas_price` in each `deployment/ceremony/genesis/*/inscribe.yaml`
-- [ ] Use the unit names and symbols of Token Units and Precision in interfaces and RPC payloads
+- [ ] Start the storage gas price at `800_000`: `GENESIS_STORAGE_GAS_PRICE` (`core/src/mantle/transactions/gas.rs`). `tl/private_utxo` takes it from the genesis inscription: `storage_gas_price` in each `deployment/ceremony/genesis/*/inscribe.yaml`, and the genesis of the default and standalone deployments ([logos-blockchain#4339](https://github.com/logos-blockchain/logos-blockchain/pull/4339))
+- [ ] Use the unit names and symbols of Token Units and Precision in interfaces and RPC payloads. `tl/private_utxo` adopts them ([logos-blockchain#4340](https://github.com/logos-blockchain/logos-blockchain/pull/4340))
 - [ ] Add tests: block rewards at the scaled constants, with fees up to $`2^{64}-1`$; total stake inference at estimates up to $`10^{19}`$ LEPTA
 - [ ] Verify the implementation matches this specification
 
