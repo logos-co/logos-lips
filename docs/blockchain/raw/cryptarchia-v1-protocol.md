@@ -36,7 +36,7 @@
 | 1.2.4 | Reordered the `ProofOfLeadership` fields to the wire order defined by the [Canonical Encoding](bedrock-v1.1-block-construction.md#canonical-encoding), and noted that the [Block ID](#block-id) preimage absorbs the same fields in a different order by design. The `Header` layout and the `block_id` preimage are otherwise unchanged. | 2026-08-28 |
 | 1.2.5 | Required the slot of a referenced [uncle](#uncle-references) to exceed the slot of its parent. | 2026-10-06 |
 | 1.3.0 | Counted finality in slots: [Commit](#commit) makes a block immutable once it lies the finality window `K` behind the tip and the finality floor `φ` of occupied slots follows it. `K` replaces `s` and `⌊k/f⌋`. | 2026-11-30 |
-| 1.4.0 | Shortened the finality window `K` to 36,000 slots, sized for one disturbance at a time with a sharper form of the bound, and recomputed the finality floor `φ`. The [Epoch Schedule](#epoch-schedule) reads `⌊k/f⌋`, so its length does not change. | 2026-11-30 |
+| 1.4.0 | Shortened the finality window `K` to 36,000 slots, sized for one disturbance at a time with a sharper form of the bound, and derived the finality floor `φ` from every slot the stake wins. The [Epoch Schedule](#epoch-schedule) reads `⌊k/f⌋`, so its length does not change. | 2026-12-02 |
 
 # Introduction
 
@@ -102,7 +102,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
 | $`k`$ | security parameter | A number of blocks from which other constants are derived, each at its definition. | 2160 blocks |
 | $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. It must meet the conditions of [Finality Window](#finality-window). | 36,000 slots (10 hours) |
-| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). A floor above what the chain holds in $`K`$ slots delays finality. | 661 occupied slots |
+| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). A floor above what the chain holds in $`K`$ slots delays finality. | 1,001 occupied slots |
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the block body (not including the header) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
@@ -545,20 +545,15 @@ A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of th
 
 #### Finality Floor
 
-$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ blocks in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)) and every block is delivered $`T_M`$ rounds late ([Global Parameters](blend-protocol.md#global-parameters)), each round one slot long ([Time](blend-protocol.md#time)). A block of the chain occupies its own slot, so the chain holds at least as many occupied slots as blocks.
+$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ occupied slots in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)), so each slot is won with chance $`f`$. Every slot won counts as occupied, through a block of the chain or an [uncle](#uncle-references). The last $`T_M`$ slots ([Global Parameters](blend-protocol.md#global-parameters)) do not count, because their blocks may not have arrived. A round of $`T_M`$ is one slot long ([Time](blend-protocol.md#time)).
 
 ```python
 from math import exp, lgamma, log
 
 EPSILON = 1e-9      # ε of Finality Window, here the chance allowed that the chain misses the floor
 
-def blocks_short(n: int) -> float:
-    # The chance that fewer than n blocks fit in K slots. A gap between blocks is T_M
-    # slots plus the wait for the next win, whose chance per slot is f. So n blocks fit
-    # only if the slots left after n delays hold at least n wins.
-    slots = K - n * T_M
-    if slots < n:
-        return 1.0
+def slots_short(n: int) -> float:
+    slots = K - T_M
     return sum(
         exp(lgamma(slots + 1) - lgamma(i + 1) - lgamma(slots - i + 1)
             + i * log(f) + (slots - i) * log(1 - f))
@@ -567,12 +562,12 @@ def blocks_short(n: int) -> float:
 
 def finality_floor() -> int:
     n = 0
-    while blocks_short(n + 1) <= EPSILON:
+    while slots_short(n + 1) <= EPSILON:
         n += 1
     return n
 ```
 
-With $`K = 36000`$, $`f = 1/30`$ and $`T_M = 17`$, `finality_floor()` returns $`661`$.
+With $`K = 36000`$, $`f = 1/30`$ and $`T_M = 17`$, `finality_floor()` returns $`1001`$.
 
 ### Fork Pruning
 
