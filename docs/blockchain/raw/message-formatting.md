@@ -29,7 +29,7 @@
 | 1.0.2 | Expressed `Max_Payload_Length` as `Max_Body_Length + 3` rather than a literal, so that it tracks the payload body size automatically; it is 18195 bytes at the `Max_Body_Length` that follows from the compressed transaction references of [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md). | 2026-08-18 |
 | 1.1.0 | Removed the `version` byte from the public header ([Bedrock Eras](bedrock-eras.md)). | 2026-09-04 |
 | 1.1.1 | Updated `Max_Payload_Length` to 18190 bytes, following the removal of the `bedrock_version` header field ([Bedrock Eras](bedrock-eras.md)). | 2026-09-04 |
-| 1.1.2 | Updated `Max_Payload_Length` to 18200 bytes, following the addition of the `scheduled_fork` header field ([Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md)). | 2026-12-01 |
+| 1.1.2 | Updated `Max_Payload_Length` to 18200 bytes, following the addition of the `fork_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md)). | 2026-12-01 |
 
 # Introduction
 

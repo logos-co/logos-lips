@@ -34,7 +34,7 @@
 | 1.2.0 | Seed the pow reward pool at genesis from the initial token distribution | 2026-09-08 |
 | 1.2.1 | Align the initial service declarations with the Service Declaration Protocol: the `BN` service type, the full `DeclarationMessage` shape, and multiaddr locators | 2026-10-01 |
 | 1.3.0 | Removed the `bedrock_version` header field and moved `slot` first, and set the `fork_digest` of the Genesis Mantle Transaction to zero, parsing it under era 0 ([Bedrock Eras](bedrock-eras.md)); the inscription, renamed Genesis Parameters with field names that drop the genesis prefix, also carries the pow reward pool seed and the consensus-excluded keys; the Genesis block is counted neither as an occupied slot nor as a block of epoch 0. | 2026-11-05 |
-| 1.4.0 | The Genesis block header carries a `scheduled_fork` of two zero bytes ([Bedrock Eras](bedrock-eras.md#scheduled-fork)). | 2026-12-01 |
+| 1.4.0 | The Genesis block header carries a `fork_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#fork-fingerprint)). | 2026-12-01 |
 
 # Introduction
 
@@ -206,7 +206,7 @@ GENESIS_MANTLE_TX = MantleTx(
 The Genesis Block header fields are set to the following values:
 
 - `slot`: 0 (the Genesis slot).
-- `scheduled_fork`: two zero bytes (every fork digest hashes the Genesis block ID, so the Genesis block cannot carry one; see [Scheduled Fork](bedrock-eras.md#scheduled-fork)).
+- `fork_fingerprint`: two zero bytes (see [Fork Fingerprint](bedrock-eras.md#fork-fingerprint)).
 - `parent_block`: 0 (as this is the first block).
 - `body_root`: the body commitment over an empty `uncle_headers` list (as the Genesis Block references no uncle, it encodes as a zero element count) and the Merkle root over the (single) initial transaction.
 - `proof_of_leadership`: Stubbed leadership proof.
@@ -220,7 +220,7 @@ The Genesis Block header fields are set to the following values:
 ```python
 GENESIS_HEADER = Header(
     slot=0,
-    scheduled_fork=bytes(2),
+    fork_fingerprint=bytes(2),
     parent_block=0,
     body_root=body_root([], [GENESIS_MANTLE_TX]),
     proof_of_leadership=ProofOfLeadership(
@@ -290,7 +290,7 @@ GENESIS_MANTLE_TX = MantleTx(
 
 GENESIS_HEADER = Header(
     slot=0,
-    scheduled_fork=bytes(2),
+    fork_fingerprint=bytes(2),
     parent_block=bytes(32),
     body_root=body_root([], [GENESIS_MANTLE_TX]),
     proof_of_leadership=ProofOfLeadership(
