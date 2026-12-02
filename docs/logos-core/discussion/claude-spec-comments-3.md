@@ -2820,6 +2820,29 @@ that holds keys. A and B stand for other modules and are local to one item.
   method calls and new Runtime Control contract calls by that module instance" (l.586). If it need not,
   the route stays `ready` at the Runtime that holds it until it expires, and a restarted consumer that
   repeats its request key is given that route again (l.3074), although its own Runtime closed it.
+- PM l.655 against l.603, l.652, l.669, l.736 and l.745: "A configuration selecting an unsupported
+  provenance-signing profile MUST be rejected before processing packages" (l.655). The package-provenance
+  profile is optional, "A Package Manager MAY implement this profile" (l.603), and the sentence that
+  opens the paragraph of l.655 binds "An implementation supporting `logos.package-provenance.slsa-v1.2`"
+  (l.652). It is not said whether l.655 is a rule of that optional profile or binds every Package
+  Manager, one that implements no provenance profile included, for which each provenance-signing profile
+  is unsupported. The same holds for "An implementation MUST reject a configuration whose required limits
+  or verification rules it cannot enforce" (l.669). The rule for the package-provenance profile itself
+  names the implementation it binds: "An implementation that does not support the selected profile MUST
+  reject the protected policy configuration before accepting package material under it" (l.745). That
+  rule does not settle the two above, because the protected state lists "accepted provenance-signing
+  profiles" (l.736) beside the profile selection, and it is not said whether a configuration may accept a
+  provenance-signing profile while it selects no package-provenance profile.
+- PM l.1510 against l.1507, l.1253, l.405 and l.1516: "Protected policy or trust configuration failures
+  MUST be rejected as configuration failures rather than package errors" (l.1510). The sentence names no
+  profile, but its paragraph opens "When `logos.package-provenance.slsa-v1.2` is selected" (l.1507) and
+  the rules before it are that profile's. It is not said whether it also covers the package-signing
+  trust configuration of Section 4.1 and the resolver limits, whose refusal comes "before it accepts any
+  root operation" (l.1253). The term "configuration failures" occurs only there, and what such a failure
+  is to a caller is not said. "Loss of continuity MUST require protected re-establishment before
+  operations relying on current trust can succeed" (l.405), so an operation called after such a loss
+  fails. l.1510 forbids a package error for it, and the invocation-error channels "report inability to
+  obtain a valid Package Manager response" (l.1516), with no status named for this cause.
 
 ---
 
