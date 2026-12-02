@@ -31,7 +31,6 @@ This is precisely what the naming service provides - it introduces a mechanism f
 
 The key words “MUST”, “MUST NOT”, “REQUIRED”, “SHALL”, “SHALL NOT”, “SHOULD”, “SHOULD NOT”, “RECOMMENDED”, “MAY”, and “OPTIONAL” in this document are to be interpreted as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119.html).
 
-
 ### Names and Name Records
 
 At a high level, a _name_ is a stable identifier that can be associated to one or more _name records_. A name record, in turn, is a structure containing a sequence number and a CID, and signed by a _publisher_, who owns the name.
@@ -41,10 +40,10 @@ At a high level, a _name_ is a stable identifier that can be associated to one o
 A name $u$ is constructed by taking a public key $pk$ and an arbitrary, UTF-8-encoded string label $l_u$ and hashing them together as follows:
 
 $$
-u = H(E(pk) \parallel l_u) \tag{1}
+u = H(E^{\prime}(E(pk), l_u)) \tag{1}
 $$
 
-Here, $E$ denotes the [libp2p key serialization](https://github.com/libp2p/specs/blob/master/peer-ids/peer-ids.md#keys) which will add a domain separation prefix to the serialization and avoid ambiguous encodings. Names derived from the same public key $pk$ are said to belong to the same _name family_. We refer to the private key counterpart of $pk$ as $sk$.
+Here, $E$ denotes the [libp2p key serialization](https://github.com/libp2p/specs/blob/master/peer-ids/peer-ids.md#keys) which will add a domain separation prefix to the serialization and avoid ambiguous encodings for the key, and $E^{\prime}$ denotes our [envelope for key-label serialization](#key-label-serialization), which ensures proper boundaries are set between $pk$ and $l_u$. Names derived from the same public key $pk$ are said to belong to the same _name family_. We refer to the private key counterpart of $pk$ as $sk$.
 
 Labels MUST be valid UTF-8-encoded strings. Implementations MUST encode the public key $pk$ using the libp2p key serialization algorithm, and MUST support at least secp256k1. The hashing function MUST be SHA2-256.
 
@@ -94,7 +93,7 @@ def verify(
   ):
     return E_INVALID_SIGNATURE
   name_record = NameRecord.from_cbor(a.payload)
-  parent = H(E(a.public_key) + name_record.label) # Eq. 1
+  parent = H(E_prime(E(a.public_key), name_record.label)) # Eq. 1
   if parent != u:
     return E_INVALID_PARENT
   if name_record.expiration < unixEpochUTC():
@@ -103,6 +102,19 @@ def verify(
 ```
 
 **Listing 2.** Pseudo-python code for verifying that a name $u$ is the parent of a signed name record $a$.
+
+#### Key-Label Serialization
+
+While we could have specified a name as the hash of the simple concatenation of $E(pk)$ and $l_u$, concatenation is fraught with perils, particularly when fields may have variable lengths. As an added measure of security, therefore, we prescribe that key and label MUST be encoded as part of a CBOR envelope:
+
+```cddl=
+key-label-envelope = {
+  key: bstr
+  label: tstr .size (1..256)
+}
+```
+
+Encoders MUST use the core deterministic encoding requirements of RFC 8949, Section 4.2.1, when encoding these envelopes. The deterministically, CBOR-encoded envelope of $E(pk)$ and $l_u$ represents the correct way of implementing $E^{\prime}$ in Eq. 1.
 
 ### Publishing Names
 
@@ -145,7 +157,7 @@ async def publish(
     payload=record.to_cbor(),
   )
 
-  name = H(E(family_key.public_key) + label) # Eq. 1
+  name = H(E_prime(E(family_key.public_key), label)) # Eq. 1
   name_key = CidV1(
     content_type=0xCD04,
     multihash=MultiHash(
@@ -156,7 +168,6 @@ async def publish(
   await dht.put_value(name_key, snr.to_protobuf())
 ```
 **Listing 3.** Pseudocode for publishing a name.
-
 
 #### Sequence Numbers
 
@@ -208,9 +219,17 @@ async def resolve(
   q: uint=5
 ) -> Option[NameRecord]:
   assert q > 0
-  cid = Cid.parse(d_u)
+  cid = CidV1.parse(d_u)
   if cid is None:
     raise Error(f"Name key is not a valid CIDv1")
+
+  # Check all the CID as users might've gotten
+  # it from an external source.
+  if cid.content_type != 0xCD04\
+     or cid.multihash.hash_function != 0x12\
+     or len(cid.multihash.digest) != 32:
+    raise Error("Incompatible CID metadata")
+
 
   def validate(value: SignedNameRecord) -> bool:
     return verify(
