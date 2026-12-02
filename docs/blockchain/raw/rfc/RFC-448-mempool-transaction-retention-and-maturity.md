@@ -25,6 +25,7 @@
 |  | `included` keeps only the transactions the mempool holds, and releases them when their block becomes immutable rather than `k` blocks deep. | 2026-11-03 |
 |  | `release_due` runs after a retirement for inapplicability, expiry or an expired claim rather than before, so a claim retired at its deadline is released in the same step. | 2026-11-03 |
 |  | A fork switch re-admits a displaced transaction only while its age is below `TRANSACTION_TTL`, the age at which expiry retires it. | 2026-11-09 |
+|  | Master merged: block building keeps the size check of an inapplicable transaction and the era functions of admission, the era-change retirement runs beside release, and the Mempool row becomes 1.4.0. | 2026-12-02 |
 
 ## Reviewer Orientation
 

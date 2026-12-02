@@ -24,7 +24,11 @@
 
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
-| 1.0.0 | Initial revision. | 2026-11-09 |
+| 1.0.0 | Initial revision. | 2026-11-03 |
+| 1.1.0 | The claim clock is the highest slot in the block tree, rebuilt on recovery, so a recovered claim expires at its deadline. | 2026-12-02 |
+| 1.2.0 | A transaction is decoded under the era its fork digest names, admitted only when the era in force accepts that digest, applied under the era of the block's slot, and retired when the era in force stops accepting its digest or a block of the block's era cannot carry it ([Bedrock Eras](bedrock-eras.md)). | 2026-12-02 |
+| 1.3.0 | `TRANSACTION_TTL` is an era parameter in place of a node setting, and expiry cannot be disabled; `RETIREMENT_GRACE` is an era parameter too, and must outlast the propagation of a selected transaction. | 2026-12-02 |
+| 1.4.0 | Block building is offered only mature transactions, and a retired transaction is retained until the block that carries it is immutable or its age reaches `TRANSACTION_TTL` plus `RETIREMENT_GRACE`. | 2026-12-02 |
 
 # Introduction
 
@@ -38,7 +42,7 @@ This document specifies how a node admits and disseminates transactions, what it
 
 Each node keeps its own mempool. Nodes admit and retire independently, so their pending sets differ.
 
-A transaction reaches a node from a local client, out of the Blend network, by gossip from another node, or back from a block that a fork switch removed from the chain. The node checks only that the transaction is well formed, and that a reward claim it carries has not expired. It does not consult the ledger, so its mempool can hold transactions that will never apply.
+A transaction reaches a node from a local client, out of the Blend network, by gossip from another node, or back from a block that a fork switch removed from the chain. The node checks only that the transaction is well formed, that the era in force accepts its fork digest, and that a reward claim it carries has not expired. It does not consult the ledger, so its mempool can hold transactions that will never apply.
 
 Take a miner whose reward claim leaves the Blend network at node A in slot 12. The claim names the block of slot 10, and node B leads slot 16. In this example a transaction matures two slots after a node admits it.
 
@@ -108,13 +112,14 @@ A transaction arrives by local submission, from a client, the node itself or the
 
 - its encoding is no larger than `MAX_BLOCK_SIZE`;
 - it decodes, and decoding consumes the whole payload;
+- the era in force accepts its fork digest ([Era of Chain Data](bedrock-eras.md#era-of-chain-data));
 - it passes `preverify`, a set of rules of Mantle's [Validation](bedrock-v1.1-mantle-specification.md#validation) that read no ledger state;
 - it is not already pending, and the node does not hold it for a block of its canonical chain after the [Latest Immutable Block](cryptarchia-v1-protocol.md#latest-immutable-block);
 - it carries no [Proof of Work](proof-of-work.md) reward **claim** whose **deadline** has passed.
 
 A local submission is decoded and passes `preverify` before its size is checked.
 
-`highest_slot` is the highest slot of a block that [Chain Maintenance](cryptarchia-v1-protocol.md#chain-maintenance) has added to the block tree since the node started. A claim's deadline passes when `highest_slot` is more than `CLAIM_GRACE` slots past the end of its [Acceptance Window](proof-of-work.md#acceptance-window). No deadline passes before the node adds a block, and a claim that names a block the node does not hold has no deadline. A transaction that fails the fourth check is a duplicate. It is broadcast again if it came by local submission, and dropped otherwise, and a local client is answered as success. [Transaction Admission](#transaction-admission) specifies the procedure.
+`highest_slot` is the highest slot in the block tree that [Chain Maintenance](cryptarchia-v1-protocol.md#chain-maintenance) keeps. A claim's deadline passes when `highest_slot` is more than `CLAIM_GRACE` slots past the end of its [Acceptance Window](proof-of-work.md#acceptance-window). A claim that names a block the node does not hold has no deadline. A transaction that is already pending is a duplicate. It is dropped if it came by gossip, and broadcast again otherwise, and a local client is answered as success. [Transaction Admission](#transaction-admission) specifies the procedure.
 
 ## Gossip
 
@@ -126,7 +131,7 @@ A transaction must reach every node, whichever node it was submitted to. Nodes p
 
 A leader must fill its block with transactions that apply on its chain and that every validator holds. The mempool offers it only mature transactions, and block building finds the ones that apply.
 
-A pending transaction is **mature** once its age reaches `TRANSACTION_MATURITY`, the transaction maturity that [Block Proposal Reconstruction](bedrock-v1.1-block-construction.md#block-proposal-reconstruction) assumes. The leader passes over the mature transactions in admission order and applies each one that succeeds, repeating until a pass applies nothing new. It stops early at the first transaction that would take the block's Execution Gas past `G_max`. A mature transaction is **inapplicable** if its own Execution Gas exceeds `G_max`, or if no pass applies it and the leader did not stop early. The leader then fills the block in the order it applied the transactions, up to `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE`. A transaction that applies but does not fit stays pending. [Block Building View](#block-building-view) specifies both steps.
+A pending transaction is **mature** once its age reaches `TRANSACTION_MATURITY`, the transaction maturity that [Block Proposal Reconstruction](bedrock-v1.1-block-construction.md#block-proposal-reconstruction) assumes. The leader passes over the mature transactions in admission order and applies each one that succeeds, repeating until a pass applies nothing new. It stops early at the first transaction that would take the block's Execution Gas past `G_max`. A mature transaction is **inapplicable** if its encoding is larger than `MAX_BLOCK_SIZE`, if its own Execution Gas exceeds `G_max`, or if no pass applies it and the leader did not stop early. The leader then fills the block in the order it applied the transactions, up to `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE`. A transaction that applies but does not fit stays pending. [Block Building View](#block-building-view) specifies both steps.
 
 ## Proposal References
 
@@ -136,12 +141,13 @@ A **reference** is a prefix of the transaction's hash. It resolves only when exa
 
 ## Retirement Reasons
 
-The pending set must hold only transactions that block building may still select. A node retires a transaction for one of four reasons:
+The pending set must hold only transactions that block building may still select. A node retires a transaction for one of five reasons:
 
 - a block that carries it enters the node's canonical chain;
 - a leader's block building finds it inapplicable;
 - its age reaches `TRANSACTION_TTL`;
-- it carries a claim whose deadline has passed.
+- it carries a claim whose deadline has passed;
+- the era in force changes to one that does not accept its fork digest.
 
 [Retirement](#retirement) specifies the rules.
 
@@ -198,7 +204,7 @@ sequenceDiagram
     participant A as node A
     participant B as node B, a leader
     C->>A: submit through the Node API
-    A->>A: admit: decoding, preverify,<br/>size, duplicate, claim
+    A->>A: admit: decoding, fork digest,<br/>preverify, size, duplicate, claim
     A->>B: broadcast on the mempool topic
     B->>B: relay to its mesh, then admit
     B->>B: once it is mature, apply it<br/>and select it into a block
@@ -227,7 +233,7 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 - `bodies`, the body of each pending or retained transaction, which changes on [Transaction Admission](#transaction-admission) and on [Release](#release);
 - `admitted_at`, the time from which each transaction's age is measured, which changes on [Transaction Admission](#transaction-admission) and on [Release](#release);
 - `by_prefix`, the pending and retained hashes keyed by their reference prefix, which changes on [Transaction Admission](#transaction-admission) and on [Release](#release);
-- `highest_slot`, the highest slot of a block added since the node started, which rises when Chain Maintenance adds a block of a higher slot.
+- `highest_slot`, the highest slot in the block tree, which rises when Chain Maintenance adds a block of a higher slot.
 
 [Persistence and Recovery](#persistence-and-recovery) specifies what the node persists and rebuilds. Local clients read the pending set through the [Node API](#node-api).
 
@@ -260,6 +266,8 @@ BROADCAST_RETRIES: uint64 = 3                         # retries of a broadcast t
 BROADCAST_BACKOFF: uint64 = 5                         # base, in seconds, of the wait before each retry
 ```
 
+`TRANSACTION_TTL` and `RETIREMENT_GRACE` are era parameters, the `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` of the parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). Those in force are those of the era in force.
+
 `SEEN_TTL` is a node setting, and the value above is its default.
 
 The wait before retry `i`, counting from `0`, is `BROADCAST_BACKOFF ** i` seconds. With `BROADCAST_BACKOFF` at 5, the retries follow the first attempt by 1, 6 and 31 seconds.
@@ -286,7 +294,7 @@ class Mempool:
     bodies: Map[TxHash, SignedMantleTx] # transaction bodies
     admitted_at: Map[TxHash, Timestamp] # admission time
     by_prefix: Map[bytes, Set[TxHash]]  # pending and retained hashes, keyed by reference prefix
-    highest_slot: Optional[SlotNumber]  # highest slot of a block added since the node started
+    highest_slot: SlotNumber            # highest slot in the block tree
 ```
 
 A transaction `tx` is keyed by `mantle_txhash(tx)`, the [Mantle Transaction Hash](bedrock-v1.1-mantle-specification.md#mantle-transaction-hash) of `tx.tx`.
@@ -297,7 +305,7 @@ A `TimeOrderedSet` iterates in admission order, by ascending `admitted_at`, and 
 
 `by_prefix` maps `prefix(hash, REFERENCE_PREFIX_LENGTH)` to the pending and retained hashes carrying that prefix, where `prefix` is defined in [References](bedrock-v1.1-block-construction.md#references). A prefix that no such hash carries maps to an empty set.
 
-`highest_slot` is the highest slot of any block that [Chain Maintenance](cryptarchia-v1-protocol.md#chain-maintenance) has added to the node's block tree since the node started, or `None` before the first.
+`highest_slot` is the highest slot of any block that [Chain Maintenance](cryptarchia-v1-protocol.md#chain-maintenance) has added to the node's block tree.
 
 ## Transaction Admission
 
@@ -311,6 +319,9 @@ def admit(mempool, encoded: bytes) -> Result:
     tx = decode_signed_mantle_tx(encoded)
     if tx is None:
         return Reject(Malformed)
+
+    if not accepts_fork_digest(era_in_force(), tx.tx.fork_digest):
+        return Reject(UnacceptedForkDigest)
 
     if not preverify(tx):
         return Reject(FailedStatelessValidation)
@@ -329,19 +340,19 @@ def admit(mempool, encoded: bytes) -> Result:
     return Accept(key)
 ```
 
-Admission reads the transaction, the mempool and the node's block tree, and no other state. A node must not treat membership of the mempool as evidence that a transaction can be applied.
+Admission reads the transaction, the mempool, the node's block tree and the era in force, and no other state. A node must not treat membership of the mempool as evidence that a transaction can be applied.
 
-`decode_signed_mantle_tx` returns the transaction that [Decoding](#decoding) describes, or `None` if `encoded` does not decode. `claim_expired` is defined in [Expired Claim](#expired-claim). `admit` returns `Accept(key)` when it admits the transaction, `Duplicate(key)` when the transaction is already pending or in `included`, and `Reject` with the reason otherwise.
+`decode_signed_mantle_tx` returns the transaction that [Decoding](#decoding) describes, or `None` if `encoded` does not decode. `claim_expired` is defined in [Expired Claim](#expired-claim). `accepts_fork_digest` is that of [Era of Chain Data](bedrock-eras.md#era-of-chain-data), and `era_in_force` that of [Era Boundaries](bedrock-eras.md#era-boundaries). `admit` returns `Accept(key)` when it admits the transaction, `Duplicate(key)` when the transaction is already pending or in `included`, and `Reject` with the reason otherwise.
 
 For a local submission, a node decodes the transaction and runs `preverify` first, and then checks the size of its canonical encoding.
 
 ### Decoding
 
-The payload is the canonical encoding defined in [Mantle Transaction Encoding](mantle-transaction-encoding.md), carried in the envelope defined in [Network Wire Format](network-wire-format.md): the length of the encoding as an unsigned 64-bit little-endian integer, followed by the encoding. The proof of a `CLAIM_POW_REWARD` is empty, in place of the `ZkSigProof` that Mantle Transaction Encoding gives it. Decoding must consume the payload exactly. A transaction submitted through the [Node API](#node-api) arrives in JSON instead.
+The payload is the canonical encoding defined in [Mantle Transaction Encoding](mantle-transaction-encoding.md), carried in the envelope defined in [Network Wire Format](network-wire-format.md): the length of the encoding as an unsigned 64-bit little-endian integer, followed by the encoding. The proof of a `CLAIM_POW_REWARD` is empty, in place of the `ZkSigProof` that Mantle Transaction Encoding gives it. The encoding is that of the era whose fork digest the transaction carries ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), and a fork digest of no era of the node's schedule does not decode. Decoding must consume the payload exactly. A transaction submitted through the [Node API](#node-api) arrives in JSON instead.
 
 ### Stateless Validation
 
-`preverify` applies these rules of Mantle's [Validation](bedrock-v1.1-mantle-specification.md#validation), none of which reads ledger state:
+`preverify` applies these rules of Mantle's [Validation](bedrock-v1.1-mantle-specification.md#validation), under the era in force, none of which reads ledger state:
 
 1. Rule 1 of [Validation](bedrock-v1.1-mantle-specification.md#validation) holds, with an empty proof for a `CLAIM_POW_REWARD`.
 2. Each proof bound only to the transaction hash and the operation payload verifies.
@@ -378,7 +389,7 @@ When `admit` returns `Duplicate`:
 
 ## Dissemination
 
-Transactions are gossiped on the mempool topic defined in [Gossiping](../draft/p2p-network.md#gossiping).
+Transactions are gossiped on the mempool topic defined in [Gossiping](../draft/p2p-network.md#gossiping), which carries the fork digest of an era. [Network Protocol Identity](bedrock-eras.md#network-protocol-identity) specifies which era's topic a node broadcasts on.
 
 A message's identity on that topic is the Blake2b-256 digest of its payload. A node remembers the identity of each message it receives or publishes on that topic for `SEEN_TTL`.
 
@@ -408,6 +419,12 @@ def applicability(mempool, parent_state, header) -> tuple[list[SignedMantleTx], 
         progress = False
         for key in list(remaining):
             tx = mempool.bodies[key]
+            # A transaction admitted under an era with a larger MAX_BLOCK_SIZE
+            # may fit no block of the block's era.
+            if encoded_size([tx]) > MAX_BLOCK_SIZE:
+                over_limit.append(key)
+                remaining.remove(key)
+                continue
             after = apply_transaction(state, tx)
             # The proofs are checked before the gas, so that a transaction
             # whose proof fails cannot end the determination at G_max.
@@ -440,7 +457,7 @@ def selection(applied: list[SignedMantleTx]) -> list[SignedMantleTx]:
 
 `applicability` is the leader's **applicability determination**. Its second result holds the inapplicable transactions.
 
-`parent_state` is the ledger state after the parent of the block being built. `apply_header(parent_state, header)` returns the state against which [Block Execution](bedrock-v1.1-block-construction.md#block-execution) executes the first transaction of a block with that header. `apply_transaction(state, tx)` returns the state after executing `tx` against `state` as [Mantle](bedrock-v1.1-mantle-specification.md) specifies, or `None` if `tx` is not valid against `state`. It skips step 6 of the [CLAIM_POW_REWARD](bedrock-v1.1-mantle-specification.md#claim_pow_reward) validation, the signature check, since a claim's proof is empty. It does not verify the ZK proofs that [Batch verification of ZK proofs](bedrock-v1.1-block-construction.md#batch-verification-of-zk-proofs) verifies together, and `batched_proofs_verify(state, tx)` holds when those of `tx` verify. `execution_gas(state, tx)` is the Execution Gas of `tx` against `state`, as [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) derives it. `encoded_size(txs)` is the total length of the canonical encodings of the transactions in `txs`, which rule 2 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) bounds by `MAX_BLOCK_SIZE`.
+`parent_state` is the ledger state after the parent of the block being built, migrated to the era of the block's slot ([Era Migration](bedrock-eras.md#era-migration)), and the functions below apply the rules of that era. `apply_header(parent_state, header)` returns the state against which [Block Execution](bedrock-v1.1-block-construction.md#block-execution) executes the first transaction of a block with that header. `apply_transaction(state, tx)` returns the state after executing `tx` against `state` as [Mantle](bedrock-v1.1-mantle-specification.md) specifies, or `None` if `tx` is not valid against `state`. It skips step 6 of the [CLAIM_POW_REWARD](bedrock-v1.1-mantle-specification.md#claim_pow_reward) validation, the signature check, since a claim's proof is empty. It does not verify the ZK proofs that [Batch verification of ZK proofs](bedrock-v1.1-block-construction.md#batch-verification-of-zk-proofs) verifies together, and `batched_proofs_verify(state, tx)` holds when those of `tx` verify. `execution_gas(state, tx)` is the Execution Gas of `tx` against `state`, as [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) derives it. `encoded_size(txs)` is the total length of the canonical encodings of the transactions in `txs`, which rule 1 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) bounds by `MAX_BLOCK_SIZE`.
 
 ## Reference Resolution
 
@@ -463,7 +480,7 @@ How a validator uses the result, and what a failure to resolve establishes about
 
 ## Retirement
 
-A transaction leaves `pending` for one of four reasons.
+A transaction leaves `pending` for one of five reasons.
 
 ### Inclusion in a Canonical Block
 
@@ -496,17 +513,21 @@ A claim is the payload of a `CLAIM_POW_REWARD` Operation, defined in [CLAIM_POW_
 def claim_expired(mempool, tx) -> bool:
     slots = [block_slot(claim.block_hash) for claim in claims(tx)]
     known = [slot for slot in slots if slot is not None]
-    if not known or mempool.highest_slot is None:
+    if not known:
         return False
     # One claim the ledger rejects invalidates the whole transaction, so the
-    # earliest referenced block decides. A block at slot s + WINDOW is the last
+    # earliest deadline decides. A block at slot s + window(s) is the last
     # that can include a claim referencing a block at slot s.
-    return mempool.highest_slot >= min(known) + WINDOW + 1 + CLAIM_GRACE
+    return mempool.highest_slot >= min(s + window(s) for s in known) + 1 + CLAIM_GRACE
 ```
 
-A pending transaction for which `claim_expired` holds is retired, unless it has been pending since the node recovered it from persisted state.
+A pending transaction for which `claim_expired` holds is retired.
 
-`claims(tx)` is the list of claims in `tx`. `block_slot(h)` is the slot of the block with hash `h` in the node's block tree, or `None` if the block tree holds no such block.
+`claims(tx)` is the list of claims in `tx`. `block_slot(h)` is the slot of the block with hash `h` in the node's block tree, or `None` if the block tree holds no such block. `window(s)` is the `WINDOW` of the era of slot `s` ([Acceptance Window](proof-of-work.md#acceptance-window)).
+
+### Era Change
+
+A pending transaction whose fork digest the era in force does not accept, by `accepts_fork_digest` of [Era of Chain Data](bedrock-eras.md#era-of-chain-data), is retired.
 
 ### Effects of Retirement
 
@@ -536,25 +557,25 @@ def release_due(mempool) -> None:
             release(mempool, key)
 ```
 
-A node runs `release_block` on each block of its canonical chain once the block is at or before its [Latest Immutable Block](cryptarchia-v1-protocol.md#latest-immutable-block), after it has run `include` on that block. It runs `release_due` before it admits a transaction, and after it retires transactions for [Inapplicability](#inapplicability), [Expiry](#expiry) or [Expired Claim](#expired-claim).
+A node runs `release_block` on each block of its canonical chain once the block is at or before its [Latest Immutable Block](cryptarchia-v1-protocol.md#latest-immutable-block), after it has run `include` on that block. It runs `release_due` before it admits a transaction, and after it retires transactions for [Inapplicability](#inapplicability), [Expiry](#expiry) or [Expired Claim](#expired-claim). It retires those that [Era Change](#era-change) selects when the era in force changes and when it recovers its mempool.
 
 ## Persistence and Recovery
 
 A node persists `pending`, `included`, `bodies` and `admitted_at`.
 
-A node does not persist `by_prefix` or `highest_slot`. It rebuilds `by_prefix` on recovery, and `highest_slot` starts at `None`:
+A node does not persist `by_prefix` or `highest_slot`. It rebuilds them on recovery:
 
 ```python
-def recover(saved) -> Mempool:
+def recover(saved, block_tree) -> Mempool:
     by_prefix = defaultdict(set)
     for key in saved.bodies:
         by_prefix[prefix(key, REFERENCE_PREFIX_LENGTH)].add(key)
     return Mempool(pending=saved.pending, included=saved.included, bodies=saved.bodies,
                    admitted_at=saved.admitted_at, by_prefix=by_prefix,
-                   highest_slot=None)
+                   highest_slot=max(block.header.slot for block in block_tree))
 ```
 
-`saved` holds what the node persisted.
+`saved` holds what the node persisted, and `block_tree` holds the blocks of the node's block tree.
 
 ## Node API
 
