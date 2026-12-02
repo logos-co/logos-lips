@@ -10,6 +10,7 @@
 | v2 | Defined the canonical encoding of a block in Block Construction, which `checkpoint_block` uses; the open question on it is removed. | 2026-10-14 |
 |  | `recent_blocks` reaches back with the uncle window of the checkpoint block's era, and a node refuses a checkpoint when an era of its schedule that begins after the block has a window reaching further back. The consensus state's counts are `UINT32`, as in Bedrock Chain State. | 2026-10-14 |
 | v3 | The aged notes of an epoch are the `notes` as of the first slot of the epoch before, migrated to the era of the epoch, so a checkpoint near an era boundary carries them in one defined form. | 2026-10-20 |
+| v4 | Master merged: the Block Construction row becomes 1.8.0, and the Cryptarchia test vectors and header rows are master's. | 2026-12-02 |
 
 ## Reviewer Orientation
 
