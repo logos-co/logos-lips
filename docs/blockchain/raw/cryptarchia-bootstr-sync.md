@@ -29,6 +29,7 @@
 | 1.0.2 | Spread block download requests across connected and discovered peers instead of downloading only from the configured IBD peers, which now only provide the chain tips to catch up with. Added [Selecting Peers for Downloading](#selecting-peers-for-downloading) and the `GetTipRequest` message. | 2026-10-20 |
 | 1.0.3 | A carried uncle header has no signature: its Proof of Leadership is bound to it | 2026-10-14 |
 | 1.0.4 | The document is published as `cryptarchia-bootstr-sync.md`, with its images under `cryptarchia-bootstr-sync/`. Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` and links to Block Construction to `bedrock-block-construction.md` | 2026-11-25 |
+| 1.0.5 | The checkpoint provider serves its API over HTTPS, and the node rejects a checkpoint response whose certificate does not validate | 2026-12-03 |
 
 # Introduction
 
@@ -373,7 +374,7 @@ Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start p
 
 Instead of bootstrapping from the Genesis block or from the local block tree, a node can choose to bootstrap the honest chain starting from a checkpoint block obtained from a trusted checkpoint provider. In this case, the node fully trusts the checkpoint provider and considers blocks deeper than the checkpoint block as immutable (including the checkpoint block itself).
 
-A trusted checkpoint provider exposes a HTTP endpoint, allowing nodes to download the checkpoint block and the corresponding ledger state. The details are defined in [Checkpoint Provider HTTP API](#checkpoint-provider-http-api).
+A trusted checkpoint provider exposes an HTTPS endpoint, at an address the node operator configures, allowing nodes to download the checkpoint block and the corresponding ledger state. The details are defined in [Checkpoint Provider HTTPS API](#checkpoint-provider-https-api). The node fetches the checkpoint only over HTTPS and rejects the response if the certificate of the provider does not validate: no block header commits to the ledger state, so only the authenticated channel keeps a party on the network path from altering it.
 
 The bootstrapping node imports the downloaded checkpoint block and ledger state before starting bootstrapping. The imported checkpoint block is used as the latest immutable block $`B_{imm}`$ and the local chain tip $`c_{loc}`$. Starting from the checkpoint block, the same [Initial Block Download](#initial-block-download) is used to downloads blocks up to the tip of the local chain of each peer. As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), the Bootstrap fork choice rule must be used upon startup.
 
@@ -420,7 +421,7 @@ It is considered unsafe to rely on any external information (e.g. the slot or he
 
 While the specific implementation is left to the discretion of implementers, one approach is for the node to periodically record the current time to a local file while it is running with the **Online** fork choice rule. Upon restart, it can use this timestamp to calculate how long it has been offline.
 
-## Checkpoint Provider HTTP API
+## Checkpoint Provider HTTPS API
 
 A trusted checkpoint provider serves the `GET /checkpoint` API, allowing users (which are not connected via p2p) to download the latest checkpoint block and its corresponding ledger state.
 

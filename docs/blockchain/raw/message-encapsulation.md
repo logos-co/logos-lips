@@ -30,6 +30,7 @@
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
 | 1.2.1 | Retrieve the aged eligible root of the Proof of Leadership for the Proof of Quota | 2026-10-07 |
 | 1.3.0 | Fill the epoch's first and last slots in the Proof of Quota public values, and `pol_sl` with a slot of the epoch in the core and proof of work cases | 2026-11-10 |
+| 1.3.1 | The sender derives the X25519 public key of each selected node from its NSK public key with `derive_x25519` | 2026-12-03 |
 
 # Introduction
 
@@ -237,7 +238,7 @@ class Message:
 For simplicity of the presentation, we do not distinguish between signing and encryption keys. However, in practice, such a distinction is necessary, that is:
 
 - The $`\mathbf K^n_h`$ contains Ephemeral Signing Keys (ESK) that are part of the PoQ generation and are used for message signing; these are included in the public and private headers.
-- Shared secret keys used for encryption of messages are generated from an Ephemeral Encryption Key (sender), which is derived from the ESK, and from a Non-ephemeral Encryption Key (NEK) (receiver), which is derived from a Non-ephemeral Signing Key (NSK) retrieved from the SDP protocol.
+- Shared secret keys used for encryption of messages are generated from an Ephemeral Encryption Key (sender), which is derived from the ESK, and from a Non-ephemeral Encryption Key (NEK) (receiver), which is derived from a Non-ephemeral Signing Key (NSK) retrieved from the SDP protocol. Both are derived with `derive_x25519`, as defined in [X25519 Key Derivation](key-types-and-generation.md#x25519-key-derivation).
 
 For more information, look at [Key Types and Generation](key-types-and-generation.md).
 
@@ -308,8 +309,8 @@ The first step is to generate a set of keys alongside all necessary proofs that 
 
         shared_keys = []
         for (keypair, blend_node_signing_public_key) in zip(key_collection, blend_node_signing_public_keys):
-            encryption_private_key = signing_private_key.derive_x25519()
-            blend_node_encryption_public_key = blend_node_signing_public_key
+            encryption_private_key = keypair.signing_private_key.derive_x25519()
+            blend_node_encryption_public_key = blend_node_signing_public_key.derive_x25519()
             shared_key = diffie_hellman(encryption_private_key, blend_node_encryption_public_key)
             shared_keys.append(shared_key)
         return shared_keys
