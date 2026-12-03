@@ -164,8 +164,6 @@ def round_robin(block_slot: Slot, l2_state: L2State) -> (u16, u64):
     return (index, starting_slot)
 ```
 
-Two parameters of the configuration drive the rotation. Every `posting_timeframe` slots from the start of a turn, the turn passes to the next accredited key, and a `posting_timeframe` of `0` keeps the turn with the tip sequencer. Once `posting_timeout` slots pass since `tip_slot`, the slot of the last message or configuration, the turn passes to the key after the tip sequencer, and to one more key every further `posting_timeout` slots, so a silent sequencer loses its turn; a `posting_timeout` of `0` sets no timeout. When both are non-zero, `posting_timeout` is at most `posting_timeframe`, as [`CHANNEL_CONFIG`](#channel_config) and the zone configurations ([`ZONE_CREATE`](bedrock-mantle-zones.md#zone_create)) check. The timeout counts its keys from the tip sequencer, so a longer timeout would drop the turns the timeframe rotated meanwhile: after a silence the turn would move back to an earlier key, and each turn would last `posting_timeout` slots. With the timeout at most the timeframe, the turn only moves forward and no turn lasts twice the timeframe.
-
 ### Bridging
 
 Channels let their bridged notes keep participating in Proof of Stake. When a user deposits notes into a channel, they are consumed and re-created as notes of the channel's note set, which continue to count toward Proof of Stake and can be used to create PoLs (see [Ledger](bedrock-mantle.md#ledger)). Two goals motivate this design:
