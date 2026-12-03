@@ -11,6 +11,7 @@
 | v3 | Adds the delivery inscription, by which a sender commits to its delivery messages in an `INSCRIBE` Operation ([RFC-540](https://github.com/logos-co/logos-lips/pull/540)), with its test value | 2026-11-18 |
 | v4 | Address encoding: a full address carries the `pk_enc` derived from the `k_logos` of its `public_key`, and a sender takes both keys from one address string | 2026-11-26 |
 | v5 | Rebased on the channels and rollups of [RFC-553](RFC-553-mantle-channels-and-rollups.md), which replace the programs of PR #481: the key a program pays to and the recovery of the notes a program pays leave the one-time role and the recovery from the seed. The Wallet Technical Standard is revision 1.5.0, the note encryption of RFC-486 taking 1.4.0 | 2026-11-26 |
+| v6 | Fixes the proof root depth to `PROOF_ROOT_DEPTH = 4`, states that a staking key other than `nf_sk` is not derived from the seed and that a recipient wanting another staking key moves its notes itself, narrows the claim on Poseidon2 updates to the BLAKE2b part of the hierarchy, renames the child key derivation `CKDpriv` and links the Poseidon2 section by its anchor | 2026-12-03 |
 
 ## Reviewer Orientation
 
