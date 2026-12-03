@@ -94,5 +94,3 @@ The key must not be reused. Otherwise, the messages that reuse the same key can 
 
 - The X25519 private key of an Ed25519 private key is the first 32 bytes of the SHA-512 hash of its 32-byte seed, the secret scalar of [RFC 8032 §5.1.5](https://datatracker.ietf.org/doc/html/rfc8032#section-5.1.5), which X25519 clamps as [RFC 7748 §5](https://datatracker.ietf.org/doc/html/rfc7748#section-5) defines.
 - The X25519 public key of an Ed25519 public key is the u-coordinate $`u = (1 + y) / (1 - y)`$ of the Montgomery point birationally equivalent to the Edwards point $`(x, y)`$ of the key, encoded as 32 little-endian bytes. A public key of small order (its point multiplied by 8 is the neutral element) is rejected and converts to no X25519 key, since a Diffie-Hellman with it gives a shared secret that does not depend on the private key of the other side.
-
-RFC 8032 and RFC 7748 clamp a scalar the same way, so the X25519 public key derived from an Ed25519 private key equals the one converted from its Ed25519 public key, and the sender and the recipient derive the same shared secret.
