@@ -2868,6 +2868,17 @@ that holds keys. A and B stand for other modules and are local to one item.
   question holds for a module that rejects a configuration value: the rejection "MUST be reported in the
   `apply_configuration` response as the `configuration-rejected` error" (CONFIG l.323), and whether the
   module's message goes with it is not said.
+- INTERFACE l.1507 against l.1472, l.1474, l.1492 and l.3090: a typed event helper "decodes each
+  validated event map into the generated event struct" (l.1507), and its handler returns `void`
+  (l.1492). "A binding MUST NOT discard an individual event admitted to an active subscription; it
+  delivers every such event in order or ends the subscription" (l.1472), which names the binding and not
+  the helper that wraps it. A helper can fail where the binding did not: it may have no memory for the
+  struct, or it may have been generated from another declaration than the one the route carries. It is
+  not said whether a helper that cannot produce the struct may skip the event or must end the
+  subscription. If it must end it, it is not said how the subscriber learns of the end: a subscription
+  ended by unsubscription is not a binding-ended subscription (l.1474), so `observe_subscription_end`
+  does not report it. For a method the matching case has an outcome: "A module dispatch rejection is
+  reported as an invocation failure under Section 4.6" (l.3090).
 
 ---
 
