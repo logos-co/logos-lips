@@ -125,7 +125,7 @@ Upon startup, a node sets the fork choice rule to the **Bootstrap** rule in one 
 - **A node is restarting without establishing that it has been offline for at most** $`T_\text{offline}`$ **(20 minutes).**
   Unlike starting from Genesis or checkpoint, in the case where a node is restarted while preserving its existing block tree, the node must choose a fork choice rule depending on how long it has been offline.
 
-  A node starts with the Online rule only if it can establish that it has been offline for at most the offline grace period $`T_\text{offline}`$ since it last used the Online rule. In every other case, including when it cannot measure how long it has been offline, it uses the Bootstrap rule upon startup. Starting with the Online rule after an absence of unknown length can commit the node to a fork that a peer grew while the node was offline, as the example in [Offline Grace Period](#offline-grace-period) shows.
+  A node starts with the Online rule only if it can establish that it has been offline for at most the offline grace period $`T_\text{offline}`$ since it last used the Online rule. In every other case, including when it cannot measure how long it has been offline, it uses the Bootstrap rule upon startup.
 
   Details of $`T_\text{offline}`$ are described in [Offline Grace Period](#offline-grace-period). A recommended way how to measure the offline duration is introduced in [**Offline Duration Measurement**](#offline-duration-measurement).
 
