@@ -35,7 +35,7 @@ This document fixes the ceremony of the Logos Blockchain: the circuits it covers
 
 ## Two phases
 
-A Groth16 CRS has five secret scalars, $\tau, \alpha, \beta, \gamma, \delta$, and the ceremony produces it in two phases, as [BGM17] describes and snarkjs implements:
+A Groth16 CRS ([Groth16]) has five secret scalars, $\tau, \alpha, \beta, \gamma, \delta$, and the ceremony produces it in two phases, as [BGM17] describes and snarkjs implements:
 
 - **Phase 1, the Powers of Tau**, is independent of any circuit. It produces encodings of the powers of $\tau$, and of those powers multiplied by $\alpha$ and $\beta$, up to a degree $n$. Any circuit of at most $n$ constraints derives its keys from it, so one Phase 1 serves every circuit of the ceremony.
 - **Phase 2** is specific to one circuit. It starts from the output of Phase 1 and the constraint system of the circuit, and its participants contribute to $\delta$ alone. $\gamma$ is fixed to $1$: it only separates the public inputs from the private ones, which $\delta$ already does.
