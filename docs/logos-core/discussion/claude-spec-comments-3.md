@@ -2908,6 +2908,20 @@ that holds keys. A and B stand for other modules and are local to one item.
   connection after its own side of the handshake is done. Whether that is the loss "without an applicable
   validated protocol rejection" that returns `TRANSPORT_ERROR` (RUNTIME l.749), or an authentication
   failure with another code, is not said; nor which alert, if any, the target sends.
+- INTERFACE l.1957-1958 and l.1960 against l.1935, l.2041-2042 and RUNTIME l.586 and l.588: before
+  `_MODULE_destroy()` returns, "the module MUST stop or join internal work that could later use the
+  context, Runtime Control binding, publish callback, or publish state" (l.1957-1958), and it must
+  "release every route handle it owns" (l.1960). A synchronous call that one of the module's own threads
+  has in progress on a route handle or on the Runtime Control binding has no cancel operation, and "A
+  caller MUST externally serialize operations on one route handle" (l.1935), so the handle cannot be
+  released under that call. A prepared call differs: its release "establishes local cancellation" and
+  "MUST NOT wait for provider execution" (l.2041-2042). On stop the Runtime "prevents new outbound method
+  calls and new Runtime Control contract calls by that module instance" (RUNTIME l.586) and "drains or
+  fails in-flight work according to active policy" (l.588), and the ABI caller must "wait for every
+  in-flight call to return" (INTERFACE l.1952), which reads as the calls into the module. Whether the
+  Runtime must make the instance's own synchronous calls in progress return before it invokes
+  `_MODULE_destroy`, and with which code, or whether the module's destruction then waits for the provider
+  of such a call, is not said.
 
 ---
 
