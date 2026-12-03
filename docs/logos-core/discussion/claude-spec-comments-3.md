@@ -2922,6 +2922,14 @@ that holds keys. A and B stand for other modules and are local to one item.
   Runtime must make the instance's own synchronous calls in progress return before it invokes
   `_MODULE_destroy`, and with which code, or whether the module's destruction then waits for the provider
   of such a call, is not said.
+- RUNTIME l.3140-3141 and l.3151-3152: "Remote enforcement outcomes MUST remain distinguishable in
+  retained audit or observation material" (l.3140-3141), and that material "MUST identify the consumer
+  when established" (l.3151) and "MUST also identify the endpoint, provider, route, and authority decision
+  when those values have been established" (l.3152). A peer that fails authentication in a loop, or a
+  consumer that asks again and again for a connection the Runtime refuses, produces the same outcome many
+  times, and nothing bounds what the Runtime retains for them. Whether one retained record may stand for
+  several outcomes of the same kind and the same consumer, with their count, and whether such a record
+  must then still identify the authority decision of each of them or may name one, is not said.
 
 ---
 
