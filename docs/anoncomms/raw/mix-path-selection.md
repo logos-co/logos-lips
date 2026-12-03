@@ -65,10 +65,25 @@ MixPath = seq[MixPubInfo]
 selectPath(selector: PathSelector, request: PathRequest) -> Result<MixPath, string>
 ```
 
-The selector owns the path length. Each fixed hop in a `PathRequest` supplies the peer’s identity and routing information so the validator can check both. All indices are zero-based and refer to packet traversal order.
+The selector owns the path length. Each fixed hop in a `PathRequest` supplies the peer’s identity and routing information so the validator can check both. All position indices in `PathConstraints` are zero-based and refer to packet traversal order.
 
 Callers use `selectPath` as the main entry point. It validates the selector, pool, and request, calls the selector's strategy (`samplePath`), then validates the returned path.
 
+### Constructing selectors
+
+The following pseudocode illustrates the configuration choices. Both selectors use the same `selectPath` interface.
+
+```text
+RandomPathSelector.new(pool, rng, pathLength = 3)
+RandomPathSelector.new(pool, rng, pathLength = 3, sampleFrom = trustedIds)
+SessionPathSelector.new(pool, rng, params)
+SessionPathSelector.new(pool, rng, params, sampleFrom = trustedIds)
+SessionPathSelector.new(pool, rng, hops = [hop1, hop2, ...], pathLength = 3)
+```
+
+For RANDOM, `sampleFrom` supplies the identities eligible for every open hop on every request. Omitting it allows sampling from the whole pool.
+
+For SESSION, `params` specifies the path length, candidate-set count, and set size, either explicitly or through a profile. With `params` and `sampleFrom`, the selector chooses the candidate sets from the supplied IDs once at construction. Positions configured for fresh random sampling still use the general pool. The `hops` form lets the application describe each position separately.
 
 ### Mix API integration
 
@@ -159,24 +174,25 @@ As can be seen above, both forward and SURB path creation require excluding the 
 | `RANDOM` (default) | Samples a fresh path for each request | Unrelated messages |
 | `SESSION` | Retains the same candidate sets for one logical session | Related requests and replies in sessions |
 
+Both selectors resolve sampled peers against current local pool records when building a path.
 
 ## Random Path Selection (`RANDOM`)
 
-The random selector follows the current Mix Protocol path-selection behavior. For every path-selection request:
+For each path request, the random selector uses the distinct IDs in its configured list, or the current pool identities if the trustedlist was not provided.
 
 1. Place all caller-fixed hops and reserve their identities.
-2. For each open position, draw uniformly from the remaining usable peers allowed at that position. Reserve the selected peer for the rest of the path.
+2. For each open position, draw uniformly from the remaining identities in the sampling source that have a usable pool record and are allowed at that position. Reserve the selected peer for the rest of the path.
 3. Return the completed path, or an error if a path position cannot be filled.
 
-No state is maintained between requests. Every packet therefore receives an independently selected path.
+Each new request starts with a fresh draw from the configured source (trusted peers or general mix pool).
 
-For an adversary controlling a fraction $`\beta`$ of the eligible Mix pool, the approximate probability that every sampled relay on one path is adversarial is
+For an adversary controlling a fraction $`\beta`$ of the eligible sampling source (the supplied list or the general pool), the approximate probability that every sampled relay on one path is adversarial is
 
 $$
 \texttt{P-DLM} \approx \beta^R
 $$
 
-Here $`R`$ is the number of sampled relays, $`L`$ is the path length, and $`F`$ is the number of caller-fixed hops, so $`R=L-F`$. For a forward path to a destination beyond the exit, all $`L`$ hops are sampled. When the destination is the fixed exit, $`R=L-1`$. The approximation assumes uniform sampling from a large, stable pool. For $`N`$ independent requests with the same constraints, the corresponding session probability is
+Here $`R`$ is the number of sampled relays, $`L`$ is the path length, and $`F`$ is the number of caller-fixed hops, so $`R=L-F`$. For a forward path to a destination beyond the exit, all $`L`$ hops are sampled. When the destination is the fixed exit, $`R=L-1`$. The approximation assumes uniform sampling from a large, stable eligible source. For $`N`$ independent requests with the same constraints, the corresponding session probability is
 
 $$
 \texttt{S-DLM}(N) \approx 1-(1-\beta^R)^N.
@@ -194,37 +210,56 @@ Examples include:
 
 The initiator creates it before selecting the first forward path or building the first single-use reply block (SURB). It reuses that instance for subsequent sends, retries, control packets, and fresh SURBs in the session. The initiator discards the selector when the application ends the session and creates a separate instance for each independent session.
 
-The selector retains the identities that can fill the positions nearest the initiator. It samples a path for each packet. For example, on a three-hop forward path with a separate destination, the STANDARD profile draws the first relay from `S1`, the second from `S2`, and the exit from the general pool. This is the candidate-set strategy studied for [anonymous downloads](https://forum.research.logos.co/t/mix-path-selection/721).
+The initiator configures relay positions in order from its end of the path. Any of these positions can use a retained candidate set or a fresh draw from the pool. The selector samples a path for each packet. For example, when the destination is the exit, STANDARD uses four Mix hops. It draws one relay from `S1`, one from `S2`, and one from the general pool before reaching the fixed destination. This is the candidate-set strategy studied for [anonymous downloads](https://forum.research.logos.co/t/mix-path-selection/721).
 
 ### Path selection algorithm
+
+The session profiles use the following parameters. A custom session can configure each relay position individually.
 
 | Parameter | Meaning | Valid range |
 | --- | --- | --- |
 | `pathLength` ($`L`$) | Number of Mix hops, including any caller-fixed endpoint | 3 to 5 |
-| `hopCount` ($`L_f`$) | Number of retained candidate sets | 1 to $`L`$ |
+| `hopCount` ($`L_f`$) | Number of retained candidate sets | 1 to $`L-1`$ |
 | `candidatesPerHop` ($`K`$) | Identities in each candidate set | At least 1 |
-
-Initialization can use random nodes from Mix node pool or from a trusted set.
 
 #### 1. Initialize the candidate sets
 
-Initialization can use random nodes from Mix node pool or from a trusted set. Sample $`L_f \cdot K`$ distinct identities uniformly without replacement from the mix pool or trusted set. Assign the first $`K`$ identities to `S1`, the next $`K`$ to `S2`, and so on. Initialization fails if there are too few usable peers to fill every set. The selector stores the ordered sets of identities for the session. `S1` is nearest the initiator.
+At session creation, the initiator describes between one and $`L-1`$ relay positions in order, leaving room for a fixed endpoint. At least one position must have a candidate set. Each hop description below accepts an optional `excluded` list of identities (i.e., a blacklist) that cannot serve at that position during the session.
+
+| Position configuration | What the selector stores |
+| --- | --- |
+| `randomHop()` | Only the positional exclusions. Each path draws a relay from the current pool. |
+| `sampledHop(count)` | A set of the requested number of distinct, currently usable pool identities. |
+| `sampledHopFrom(ids, count)` | A set of the requested size drawn from the given list. |
+| `explicitHop(ids)` | The exact identities supplied. Their routing records need only be usable when selected for a path. |
+
+The selector first reserves the identities in all directly supplied sets. It rejects empty sets, duplicate identities within or across these sets, and candidates excluded at their own position. It then fills sampled sets in configuration order. It draws uniformly from usable identities in the specified source, skips reserved identities and exclusions for this position, and reserves each draw so all retained sets are disjoint. Each sampled set must request at least one identity. If a draw cannot fill the set, initialization returns an error.
+
+The selector stores peer identities and per-position exclusions for the session. A profile configures its first $`L_f`$ positions with retained sets of size $`K`$, sampled from the pool or from a common supplied list. Any open positions beyond the configured ones draw from the general pool on each path.
 
 #### 2. Sample a path
 
-The session selector must support forward and SURB paths. For each validated path request, it:
+The session selector constructs each forward or SURB path in the following order.
 
-1. Places all $`F`$ caller-fixed hops specified by `PathConstraints` at their required positions and reserves their identities before sampling.
-2. Lists the unfilled positions in packet traversal order. For a SURB, reverses that list so candidate sets remain ordered from the initiator outward. Returns an error if fewer than $`L_f`$ unfilled positions remain.
-3. Assigns each candidate set to the corresponding position in that list. Samples uniformly without replacement within that set for this request, skipping reserved identities, positional exclusions, and identities without usable routing records. Reserves the selected identity for the rest of the path.
-4. Fills the remaining $`L-F-L_f`$ positions, in the same ordered list, by sampling uniformly from currently usable pool nodes under the same positional exclusions and uniqueness rules.
-5. Returns the constructed path or an error.
+1. Place all $`F`$ caller-fixed hops at their requested positions and reserve their identities for this path.
+2. List the open positions in packet traversal order and reverse the list for a SURB. Map each configured relay position, including fresh pool draws, to the corresponding entry. Return an error if the descriptions outnumber the open positions.
+3. Fill positions with candidate sets first. For each, draw one eligible identity from its own set and reserve it for this path.
+4. Fill the remaining $`L-F-L_f`$ open positions from the current pool, reserving each choice. These include both configured fresh draws and positions beyond the descriptions.
+5. Return the completed path in packet traversal order.
 
-For example, with two candidate sets and a three-hop path whose destination is the exit:
+For example, Alice excludes X from the pool draw nearest her and supplies `{A, B}` for the next relay. She reuses the same selector for forward packets to Bob and for SURBs returning to Alice.
 
 ```text
-Forward: Initiator -> S1 -> S2 -> Destination
-SURB:    Destination -> S2 -> S1 -> Initiator
+session = SessionPathSelector.new(pool, rng, hops = [
+    randomHop(excluded = [X]), explicitHop([A, B])
+], pathLength = 3)
+```
+
+With Bob as the destination and exit, the two independently selected paths have the following layouts.
+
+```text
+Forward: Alice -> pool except X -> A or B        -> Bob
+SURB:    Bob   -> A or B        -> pool except X -> Alice
 ```
 
 #### De-anonymization probability
@@ -232,10 +267,10 @@ SURB:    Destination -> S2 -> S1 -> Initiator
 The research model uses the following quantities.
 
 - $`L_f`$ is the number of positions served by retained sets.
-- $`\beta_f`$ is the estimated malicious fraction in the pool from which fixed-hop candidates are selected.
+- $`\beta_f`$ is the estimated malicious fraction in the source from which retained candidates are sampled.
 - $`\beta`$ is the estimated malicious fraction in the general relay pool.
 
-Assume a large, stable pool, and a forward path with $`L-L_f`$ unrestricted positions and a separate destination. Under these assumptions the estimated upper bound for $`N`$ paths is
+Let $`U=L-F-L_f`$ be the number of general-pool draws per path. For a separate destination with no fixed hops, $`U=L-L_f`$. A fixed destination or SURB endpoint occupies one hop. The model assumes large, stable pools, uniformly sampled retained sets of equal size $`K`$, and the same eligible malicious fractions across paths. Explicitly chosen sets or differing per-hop sources and exclusions require their own assumptions about those fractions. Under the model, the estimated upper bound for $`N`$ paths is
 
 $$
 \texttt{S-DLM}(N)
@@ -243,21 +278,21 @@ $$
 \left(1-(1-\beta_f)^K\right)^{L_f}
 \left(
 1-
-\left(1-\beta^{L-{L_f}}\right)^N
+\left(1-\beta^U\right)^N
 \right)
 $$
 
 It has two parts:
 
 $`
-\underbrace{\left(1-(1-\beta_f)^K\right)^{L_f}}_{\text{malicious candidates in all fixed-hop sets}}
+\underbrace{\left(1-(1-\beta_f)^K\right)^{L_f}}_{\text{a malicious candidate in each candidate set}}
 \quad
-\underbrace{\left(1-\left(1-\beta^{L-{L_f}}\right)^N\right)}_{\text{fully malicious random hops at least once}}
+\underbrace{\left(1-\left(1-\beta^U\right)^N\right)}_{\text{fully malicious random hops at least once}}
 `$
 
-Under this approximation, two conditions must coincide. Every retained set must contain an adversarial candidate, and all random positions must select adversarial relays together at least once.
+For $`U=0`$ and at least one packet, the second factor is one. The first factor estimates the probability that every candidate set contains a malicious candidate. A fully malicious path also requires the same packet to select a malicious relay at every sampled position, so the finite-session expression is an upper bound.
 
-For arbitrarily many paths, this simplifies to:
+If each eligible combination has positive sampling probability and either $`U=0`$ or $`\beta \gt 0`$, the long-run estimate is
 
 $$
 \lim_{N\to\infty}\texttt{S-DLM}(N)
@@ -276,33 +311,33 @@ SessionProfile =
 ```
 
 - `LITE` favors path diversity and availability by fixing fewer hops and having large candidate sets. It is the least likely to interrupt a session because of unavailable candidates.
-- `STANDARD` is the default profile and balances path diversity, availability, and exposure to malicious candidates.
+- `STANDARD` balances path diversity, availability, and exposure to malicious candidates.
 - `STRICT` prioritizes anonymity and limiting exposure to new nodes/candidates at the cost of lower path diversity and a greater chance that the session might end when candidates are unusable/offline.
 
 Each profile determines:
 
 - the path length $`L`$
-- the number of fixed hop positions $`L_f`$
+- the number of positions served by candidate sets $`L_f`$
 - the candidate-set size $`K`$
 
-The recommended concrete values for these profiles are listed below with estimates of the de-anonymization probability for each profile.
+The profile length includes the fixed endpoint. The table shows the layout of a forward path to a destination that acts as the exit. Each `S` denotes one draw from its corresponding candidate set, and each `R` denotes one fresh general-pool draw.
 
-Profile | $`L`$ | $`L_f`$ | $`K`$ |
-|---|---:|---:|---:|
-| `LITE` (`5-R-R`) | 3 | 1 | 5 |
-| `STANDARD` (`5-5-R`) | 3 | 2 | 5 |
-| `STRICT` (`3-3-3-R`) | 4 | 3 | 3 |
+| Profile | $`L`$ | $`L_f`$ | $`K`$ | Forward layout with a destination exit |
+| --- | ---: | ---: | ---: | --- |
+| `LITE` | 4 | 1 | 5 | `S1 → R → R → destination` |
+| `STANDARD` | 4 | 2 | 5 | `S1 → S2 → R → destination` |
+| `STRICT` | 5 | 3 | 3 | `S1 → S2 → S3 → R → destination` |
 
-All three profiles use the same session path selection policy.
+For a SURB, the same relay positions appear in reverse traversal order before the fixed initiator. For example, a STANDARD reply travels `Bob → R → S2 → S1 → Alice`. For a forward path to a destination beyond the exit, the profile keeps the same total length and samples the exit from the general pool. This gives LITE three general-pool draws, STANDARD two, and STRICT two.
 
 Assuming $`\beta_f=0.1`$ and $`N = \infty`$, the table below gives the estimated de-anonymization probabilities for the three profiles.
 
 
 | Profile | $`\texttt{S-DLM}`$ |
 |---|---:|
-| `LITE` (`5-R-R`) | 41% |
-| `STANDARD` (`5-5-R`) | 17% |
-| `STRICT` (`3-3-3-R`) | 2% |
+| `LITE` | 41% |
+| `STANDARD` | 17% |
+| `STRICT` | 2% |
 
 ## Security considerations
 
