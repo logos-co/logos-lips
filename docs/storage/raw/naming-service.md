@@ -39,9 +39,9 @@ At a high level, a _name_ is a stable identifier that can be associated to one o
 
 A name $u$ is constructed by taking a public key $pk$ and an arbitrary, UTF-8-encoded string label $l_u$ and hashing them together as follows:
 
-$$
+$`
 u = H(E^{\prime}(E(pk), l_u)) \tag{1}
-$$
+`$
 
 Here, $E$ denotes the [libp2p key serialization](https://github.com/libp2p/specs/blob/master/peer-ids/peer-ids.md#keys) which will add a domain separation prefix to the serialization and avoid ambiguous encodings for the key, and $E^{\prime}$ denotes our [envelope for key-label serialization](#key-label-serialization), which ensures proper boundaries are set between $pk$ and $l_u$. Names derived from the same public key $pk$ are said to belong to the same _name family_. We refer to the private key counterpart of $pk$ as $sk$.
 
