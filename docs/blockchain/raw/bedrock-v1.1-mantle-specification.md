@@ -55,6 +55,7 @@
 | 2.2.0 | Execution Gas from [Gas Cost Determination](analysis-gas-cost-determination.md) 2.0.0: a Mantle Transaction pays its bytes, each channel or SDP note set it changes and each root extension its proofs share, and each Operation pays its proofs, nullifiers, commitments, signatures, steps, payments, openings and program proofs, through `spend_gas` and the per-component constants of Gas Determination | 2026-10-27 |
 | 2.3.0 | [RFC] `SDP_ACTIVE` and `SDP_WITHDRAW` advance the `sequence` of the declaration's `nonce` by exactly one | 2026-11-04 |
 | 2.4.0 | [RFC] A claim pays a share of its reward as a vested note, which a proof consumes only once its vesting has ended, and `SDP_DECLARE` stakes notes through ZkStake proofs until its `locked_until` slot | 2026-11-06 |
+| 2.5.0 | [RFC] The ZkStake proves that the `note_pk` of a declaration, with an index below `2^32`, and the keys of the vested notes it stakes derive from one stake secret, the `note_pk` secret alone withdraws the declaration, and a declaration names only the `note_pk`, as public key and staking key | 2026-11-06 |
 
 # Introduction
 
@@ -424,7 +425,7 @@ A program governs notes of a channel that no single user holds, such as the rese
 
 **Staker.** A program note has a [staking key](#keys) like any note, which the program chooses like its holder.
 
-The ledger fixes neither the holder of the notes a program creates, nor the value of each note it pays, nor the staking key of the notes it pays, nor the note an intent targets, so a program should fix all four, the staking key of a payout for example to the public key of its payee. Otherwise a sequencer can give a new note of the program its own key, and no other sequencer can then spend it, split a payout so that its payee cannot recompute the note, or give a payout a staking key its payee does not know, so that the payee cannot spend it and the sequencer stakes it. The program proof sees neither the channel nor the signer, so a creation step its rule admits runs in any channel, by any sequencer, and two pools of one program in one channel can serve each other's intents unless each intent names its pool.
+The ledger fixes neither the holder of the notes a program creates, nor the value of each note it pays, nor the staking key of the notes it pays, nor the note an intent targets, so a program should fix all four, the staking key of a payout for example to the public key of its payee. Otherwise a sequencer can give a new note of the program its own key, and no other sequencer can then spend it, split a payout so that its payee cannot recompute the note, or give a payout a staking key its payee does not know, so that the payee cannot spend it. The program proof sees neither the channel nor the signer, so a creation step its rule admits runs in any channel, by any sequencer, and two pools of one program in one channel can serve each other's intents unless each intent names its pool.
 
 **What enforces what.**
 
@@ -449,7 +450,7 @@ A program using LOGOS only, such as lending, is thus enforced by the ledger, and
 - A payment exists only inside its program step. A payment left unconsumed cannot happen: if the sequencer does not publish the program step, the notes of the user are not consumed.
 - The program spend and the program proof are bound to the `op_id` of the inscription, which covers the inscription and the public data of every step but no proof. A program step is thus attributable to its inscription and valid in no other.
 - Program notes take part in Proof of Stake by default, as every note does through its staking key: the Proof of Leadership reads the `program` and `data` of its note. The LOGOS a program keeps in notes its steps do not move thus stakes, and a program open to everyone, such as a pool, can offer liquid staking, its notes moved by any sequencer and staked by the holder of their staking secret key. A program opts out by constraining the staking key of its notes to `0` in its proof ([Keys](#keys)).
-- The reward of a block led by a program note goes, as for any leader, to the key its staker chooses, not to the program: the ledger cannot make the reward a note of the program, since only the proof of a program creates its notes. A program that does not constrain the staking key of the notes it creates, its own notes and its payouts, lets the sequencer proving the step choose it: that sequencer can stake those notes and keep their rewards, the value of its own notes staying governed by the program, and a payout whose staking key its payee does not know cannot be spent by the payee.
+- The reward of a block led by a program note goes, as for any leader, to the key its staker chooses, not to the program: the ledger cannot make the reward a note of the program, since only the proof of a program creates its notes. A program that does not constrain the staking key of the notes it creates, its own notes and its payouts, lets the sequencer proving the step choose it: that sequencer can stake those whose nullifier key it knows and keep their rewards, the value of its own notes staying governed by the program, and a payout whose staking key its payee does not know cannot be spent by the payee.
 - Program notes are never withdrawn, since a withdrawal consumes notes with a ZkTransfer.
 - The opening of every note of the program a step creates is published with the step, and checked by the ledger. A sequencer withholding the opening of a note of the program would otherwise freeze it: program notes are never withdrawn, and no sequencer can prove a program spend consuming a note it cannot open. The openings serve this data availability only: the ledger keeps nothing from them, and they are prunable from the blocks behind the latest immutable block of the node.
 
@@ -1189,8 +1190,7 @@ class DeclarationInfo:
     withdraw_outputs: list[NoteCommitment]  # the notes the withdrawal creates, released at removal
     locators: list[Locator]
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey        # the public key of the service note and of the rewards
-    note_stake_pk: ZkPublicKey  # the staking key of the service note and of the rewards
+    note_pk: ZkPublicKey        # the public key and the staking key of the service note and of the rewards
     created: EpochNumber
     active: EpochNumber
     withdraw_at: EpochNumber | None
@@ -1212,7 +1212,6 @@ class DeclarationMessage:
     provider_id: Ed25519PublicKey
     zk_id: ZkPublicKey
     note_pk: ZkPublicKey
-    note_stake_pk: ZkPublicKey
     commitment_root: MerkleRoot  # a recent root of the ledger note set
     locked_until: SlotNumber     # the first slot at which the declaration can be withdrawn
     spends: list[StakeSpend]
@@ -1222,7 +1221,7 @@ class StakeSpend:
     value: TokenValue            # the sum of the values of these notes
 ```
 
-`note_pk` is the public key and `note_stake_pk` the [staking key](#keys) the service note and the rewards of the validator are created under. No check reads them and no proof covers their secrets, so getting them right is the wallet's responsibility, as for the outputs of a Transfer: a `note_pk` whose secret nobody holds locks the stake for good, and a declarer can keep both keys in a cold wallet.
+`note_pk` is both the public key and the [staking key](#keys) the service note and the rewards of the validator are created under. It is bound as in [Vested Notes](#vested-notes).
 
 Service notes are introduced in [Service notes](#service-notes) and serve as Service collaterals. They cannot be spent before the owner withdraws its participation from the declared service.
 
@@ -1282,7 +1281,7 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
       assert checked_uint64(sum(spend.value for spend in declaration.spends)) >= min_stake.threshold
       ```
 
-  4. Ensure ownership over the inputs, the end of their vesting by slot `locked_until`, and `provider_id`.
+  4. Ensure ownership over the inputs, the end of their vesting by slot `locked_until`, the derivation of the `note_pk` and of the keys of the vested inputs from one stake secret, and `provider_id`.
       ```python
       assert len(proof.zk_proofs) == len(declaration.spends)
       for spend, zk_proof in zip(declaration.spends, proof.zk_proofs):
@@ -1290,6 +1289,7 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
                                                       spend.value,
                                                       declaration.commitment_root,
                                                       declaration.locked_until,
+                                                      declaration.note_pk,
                                                       FiniteField(txhash, byte_order="little", modulus = p),
                                                       zk_proof)
       assert Ed25519_verify(txhash, declaration.provider_id, proof.provider_sig)
@@ -1315,7 +1315,7 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
                                                 for nullifier in spend.inputs])
       ```
 
-  2. Create the service note under the `note_pk` and the `note_stake_pk` in the [SDP note set](#ledger), `SDP_SET`, its nonce and commitment derived as in [Note Commitment and Nullifier](#note-commitment-and-nullifier).
+  2. Create the service note under the `note_pk`, as its public key and its staking key, in the [SDP note set](#ledger), `SDP_SET`, its nonce and commitment derived as in [Note Commitment and Nullifier](#note-commitment-and-nullifier).
       ```python
       declaration_op_id = derive_op_id(declaration)
       stake = sum(spend.value for spend in declaration.spends)
@@ -1323,7 +1323,7 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
           value=stake,
           nonce=derive_note_nonce(declaration_op_id, 0, stake, declaration.note_pk),
           public_key=declaration.note_pk,
-          stake_public_key=declaration.note_stake_pk
+          stake_public_key=declaration.note_pk
       )
       ledger.sets[SDP_SET].execute_adding([derive_note_commitment(service_note)])
       ```
@@ -1344,7 +1344,6 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
           locators=declaration.locators,
           zk_id=declaration.zk_id,
           note_pk=declaration.note_pk,
-          note_stake_pk=declaration.note_stake_pk,
           created=current_epoch,
           active=current_epoch + 2,
           withdraw_at=None,
@@ -1372,17 +1371,16 @@ The withdrawal consumes the service note of the declaration and creates the note
 
 #### Proof
 
-  A signature from the `provider_id` attached to the declaration and a [Zero Knowledge Transfer Proof (ZkTransfer)](#zero-knowledge-transfer-proof-zktransfer) by the holder of the service note, who has the secret of the `note_pk`, are required for withdrawing from a service.
+  A [Zero Knowledge Transfer Proof (ZkTransfer)](#zero-knowledge-transfer-proof-zktransfer) by the holder of the service note, who has the spending secret key of the `note_pk`, is required for withdrawing from a service.
 
 ```python
 class WithdrawProof:
     zk_proof: ZkTransfer             # consuming the service note
-    provider_sig: Ed25519Signature   # signature proving ownership of provider key
 ```
 
 #### Execution Gas
 
-  SDP Withdraw Operations have an Execution Gas cost of `EXECUTION_SDP_WITHDRAW_GAS + EXECUTION_SIGNATURE_GAS + spend_gas([service_note], outputs)`: no buffer extends the root of an MMR holding only the service note, and `EXECUTION_SDP_WITHDRAW_GAS` covers its computation. See [Gas Determination](#gas-determination) for `spend_gas` and the Execution Gas values.
+  SDP Withdraw Operations have an Execution Gas cost of `EXECUTION_SDP_WITHDRAW_GAS + spend_gas([service_note], outputs)`: no buffer extends the root of an MMR holding only the service note, and `EXECUTION_SDP_WITHDRAW_GAS` covers its computation. See [Gas Determination](#gas-determination) for `spend_gas` and the Execution Gas values.
 
 #### Validation
 
@@ -1413,16 +1411,12 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
       assert declare_info.withdraw_at is None
       assert current_slot >= declare_info.locked_until
       ```
-  3. Ensure the `provider_id` attached to this declaration authorized this Operation.
-      ```python
-      assert Ed25519_verify(txhash, declare_info.provider_id, proof.provider_sig)
-      ```
-  4. Ensure that the nonce belongs to this declaration and that its sequence is the previous one plus one.
+  3. Ensure that the nonce belongs to this declaration and that its sequence is the previous one plus one.
       ```python
       assert withdraw.nonce >> 32 == declare_info.created
       assert withdraw.nonce & 0xFFFFFFFF == (declare_info.nonce & 0xFFFFFFFF) + 1
       ```
-  5. Ensure the service note of the declaration is consumed by its holder and balances the outputs, with [`ZkTransfer_verify`](#zero-knowledge-transfer-proof-zktransfer) against the [`mmr_root`](#commitment-merkle-mountain-range) of the single peak holding the service note.
+  4. Ensure the service note of the declaration is consumed by its holder and balances the outputs, with [`ZkTransfer_verify`](#zero-knowledge-transfer-proof-zktransfer) against the [`mmr_root`](#commitment-merkle-mountain-range) of the single peak holding the service note.
       ```python
       assert withdraw.service_note_nullifier not in ledger.sets[SDP_SET].nullifiers
       assert ZkTransfer_verify([withdraw.service_note_nullifier],
@@ -1974,11 +1968,19 @@ The ledger holds the commitment of a note and nothing of its contents. The holde
 
 ### Service notes
 
-Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's `note_pk` and `note_stake_pk` in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.
+Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's `note_pk` in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.
 
 ### Vested Notes
 
 The `data` of a vested note is the slot at which its vesting ends. [CLAIM_POW_REWARD](#claim_pow_reward) creates vested notes in the ledger note set. A [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) or a [ZkStake](#zero-knowledge-stake-proof-zkstake) consumes a note only if its `data` is at most the proof's `spending_slot`: the slot that recorded the referenced root for a Transfer or a channel deposit, `locked_until` for a declaration, and `0` for the notes of the channel and SDP note sets.
+
+The `note_pk` of a declaration with a spend and the spending secret key of every vested note it stakes derive from one **stake secret**, which each [ZkStake](#zero-knowledge-stake-proof-zkstake) proves, with this function:
+
+```python
+def derive_spending_sk(stake_secret: ZkSecretKey, index: int) -> ZkSecretKey:
+    return zkhash(zkhash(FiniteField(b"STAKE_SPENDING_SK_V1", byte_order="little", modulus= p), stake_secret),
+                  FiniteField(index, byte_order="little", modulus= p))
+```
 
 ## Ledger
 
@@ -2175,9 +2177,9 @@ class NoteSet:
                                  self.tx_commitment_root(commitment_root, covered), spending_slot, msg, proof)
 
     def verify_stake(self, inputs: list[NoteNullifier], value: TokenValue, commitment_root: MerkleRoot,
-                     spending_slot: Slot, msg: zkhash, proof: ZkStake) -> bool:
+                     spending_slot: Slot, note_pk: ZkPublicKey, msg: zkhash, proof: ZkStake) -> bool:
         return ZkStake_verify(inputs, value, self.tx_commitment_root(commitment_root), spending_slot,
-                              msg, proof)
+                              note_pk, msg, proof)
 
     def verify_program_spend(self, inputs: list[NoteNullifier], outputs: list[NoteCommitment],
                              program_outputs: list[bool], commitment_root: MerkleRoot,
@@ -2404,12 +2406,13 @@ class ZkStakePublic:
     value: TokenValue               # the sum of the values of the inputs
     tx_commitment_root: MerkleRoot  # the referenced commitment_root extended with the tx_commitment_buffer of the set
     spending_slot: Slot             # every input has finished vesting by this slot
+    note_pk: ZkPublicKey            # the key of the service note of the declaration
     msg: zkhash                     # the message the proof is bound to
 ```
 
-`ZkStake_verify(inputs, value, tx_commitment_root, spending_slot, msg, proof)` verifies the proof for these public values, through the [`verify_stake`](#input-notes-spendability-validation) method of the note set. The flags `inputs_active` are set from `inputs` as in the ZkTransfer.
+`ZkStake_verify(inputs, value, tx_commitment_root, spending_slot, note_pk, msg, proof)` verifies the proof for these public values, through the [`verify_stake`](#input-notes-spendability-validation) method of the note set. The flags `inputs_active` are set from `inputs` as in the ZkTransfer.
 
-The circuit fixes the order of the public signals of the proof: the outputs `inputs` and `value` first, then `inputs_active`, `tx_commitment_root`, `spending_slot` and `msg`.
+The circuit fixes the order of the public signals of the proof: the outputs `inputs` and `value` first, then `inputs_active`, `tx_commitment_root`, `spending_slot`, `note_pk` and `msg`.
 
 The prover knows a witness:
 
@@ -2422,6 +2425,9 @@ class ZkStakeWitness:
     inputs_data: list[zkhash]              # the slot the vesting of each input ends, 0 if it does not vest
     inputs_selectors: list[list[boolean]]  # (len = 16 x 40) the Merkle path direction of each input
     inputs_path: list[list[zkhash]]        # (len = 16 x 40) the Merkle path of each input
+    stake_secret: ZkSecretKey              # the stake secret of the declarer
+    note_index: int                        # the index the spending secret key of note_pk is derived with
+    inputs_index: list[int]                # (len = 16) the index the spending secret key of each vested input is derived with
 ```
 
 Such that the constraints of the [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) on its inputs hold for the 16 inputs, and `value` is the sum of their values:
@@ -2429,6 +2435,22 @@ Such that the constraints of the [ZkTransfer](#zero-knowledge-transfer-proof-zkt
 ```python
 assert value == sum(inputs_value)
 ```
+
+The `note_pk` and the spending secret key of every input with a non-zero `data` derive from the stake secret, with the function of [Vested Notes](#vested-notes), the `note_pk` as in [Keys](#keys):
+
+```python
+assert note_index < 2**32
+note_nf_sk = zkhash(FiniteField(b"NF_KDF", byte_order="little", modulus= p),
+                    derive_spending_sk(stake_secret, note_index))
+assert note_pk == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), note_nf_sk)
+assert all(
+    inputs_spending_sk[i] == derive_spending_sk(stake_secret, inputs_index[i])
+    or inputs_data[i] == 0
+    for i in range(len(inputs_spending_sk))
+)
+```
+
+The bound lets the holder of the stake secret find the `note_index` from the `note_pk`. A larger index could be kept from that holder, who could then not derive the keys of the `note_pk`.
 
 The proof is bound to `msg`, the `mantle_txhash` reduced modulo $`p`$.
 
@@ -2598,7 +2620,7 @@ To see what the payloads represent, refer to [Mantle Transaction Encoding](mantl
 | `CHANNEL_INSCRIBE`        | 0x0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c0100020000012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e01340000000000000000000000000000000000000000000000000000000000000001013500000000000000000000000000000000000000000000000000000000000000013600000000000000000000000000000000000000000000000000000000000000370000000000000000000000000000000000000000000000000000000000000038000000000000003900000000000000000000000000000000000000000000000000000000000000130000007061796d656e742d696e736372697074696f6e013a00000000000000000000000000000000000000000000000000000000000000013b00000000000000000000000000000000000000000000000000000000000000013c000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000001800000070726f6772616d2d737465702d696e736372697074696f6e | 0xb8f9719ad3893f7909960208f665a76b29424de7180bdf524741367b2c56bc47 |
 | `CHANNEL_DEPOSIT`         | 0x101010101010101010101010101010101010101010101010101010101010101001110000000000000000000000000000000000000000000000000000000000000026000000000000000000000000000000000000000000000000000000000000000127000000000000000000000000000000000000000000000000000000000000002800000000000000100000006465706f7369742d6d65746164617461 | 0x83eeb0ac0b7e03bb6c93c0c7596512413707b9536b2b3d56a86656f8f527d6f6 |
 | `CHANNEL_WITHDRAW`        | 0x12121212121212121212121212121212121212121212121212121212121212120113000000000000000000000000000000000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000012a00000000000000000000000000000000000000000000000000000000000000 | 0x8d6ae69200aab259bca71e5829d43f0a289ba612383d29ddcd7d217f1ede0996 |
-| `SDP_DECLARE`             | 0x00010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000003e000000000000000000000000000000000000000000000000000000000000002c00000000000000000000000000000000000000000000000000000000000000002902020000000002011a0000000000000000000000000000000000000000000000000000000000000016000000000000000135000000000000000000000000000000000000000000000000000000000000001700000000000000 | 0x7c90e09e638116975be4a3ec30a73e5042402279c8251c0359dbef1a44ba5a38 |
+| `SDP_DECLARE`             | 0x00010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000002c00000000000000000000000000000000000000000000000000000000000000002902020000000002011a0000000000000000000000000000000000000000000000000000000000000016000000000000000135000000000000000000000000000000000000000000000000000000000000001700000000000000 | 0x7c195dc21be2aecb98615bea39ae7dc81eaf1359af6159d9d4a227119e613c40 |
 | `SDP_WITHDRAW`            | 0x1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1d000000000000001c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000 | 0xf385d531e2efc2cfca261d1b12643937a3ba2d19a6f7be9b617d59e2d3264f8a |
 | `SDP_ACTIVE`              | 0x1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1f00000000000000010a0000008a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020303030303030303030303030303030303030303030303030303030303030303 | 0xc4a2a639034016f52728f34041cf95fc2c7adb8f54cf94b4361b2d0cb72ebb70 |
 | `CLAIM_POW_REWARD`        | 0x3000000000000000000000000000000000000000000000000000000000000000313131313131313131313131313131313131313131313131313131313131313132000000000000000000000000000000000000000000000000000000000000003300000000000000000000000000000000000000000000000000000000000000 | 0xbc5ccb3bf2ceae92f0479fb84cd1e8049d4e7cb33cc72d16a3d5e30780a34c2b |
@@ -2608,7 +2630,7 @@ To see what the payloads represent, refer to [Mantle Transaction Encoding](mantl
 | Transaction | Payload | Transaction Hash                                                   |
 | - | - | - |
 | Empty transaction | 0x00 | 0x2eba3f667b80a508f3d44d149a1c27a90ea365a51e4fc8209289088142b364e5 |
-| Transaction with one of each operation | 0x0a000201000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000020300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000600000000000000010100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b188100707070707070707070707070707070707070707070707070707070707070707000000000000000000000000000000000000000000000000000000000000000002001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f6180a0000000b0000000200110e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c0100020000012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e01340000000000000000000000000000000000000000000000000000000000000001013500000000000000000000000000000000000000000000000000000000000000013600000000000000000000000000000000000000000000000000000000000000370000000000000000000000000000000000000000000000000000000000000038000000000000003900000000000000000000000000000000000000000000000000000000000000130000007061796d656e742d696e736372697074696f6e013a00000000000000000000000000000000000000000000000000000000000000013b00000000000000000000000000000000000000000000000000000000000000013c000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000001800000070726f6772616d2d737465702d696e736372697074696f6e12101010101010101010101010101010101010101010101010101010101010101001110000000000000000000000000000000000000000000000000000000000000026000000000000000000000000000000000000000000000000000000000000000127000000000000000000000000000000000000000000000000000000000000002800000000000000100000006465706f7369742d6d657461646174611312121212121212121212121212121212121212121212121212121212121212120113000000000000000000000000000000000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000012a000000000000000000000000000000000000000000000000000000000000002000010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000003e000000000000000000000000000000000000000000000000000000000000002c00000000000000000000000000000000000000000000000000000000000000002902020000000002011a0000000000000000000000000000000000000000000000000000000000000016000000000000000135000000000000000000000000000000000000000000000000000000000000001700000000000000211b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1d000000000000001c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000221e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1f00000000000000010a0000008a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020303030303030303030303030303030303030303030303030303030303030303303000000000000000000000000000000000000000000000000000000000000000313131313131313131313131313131313131313131313131313131313131313132000000000000000000000000000000000000000000000000000000000000003300000000000000000000000000000000000000000000000000000000000000 | 0x854558cdeb4e732827d4c46f95ecb84724453d86fda325e1ad3c9ff242543cd7 |
+| Transaction with one of each operation | 0x0a000201000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000020300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000600000000000000010100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b188100707070707070707070707070707070707070707070707070707070707070707000000000000000000000000000000000000000000000000000000000000000002001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f6180a0000000b0000000200110e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c0100020000012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e01340000000000000000000000000000000000000000000000000000000000000001013500000000000000000000000000000000000000000000000000000000000000013600000000000000000000000000000000000000000000000000000000000000370000000000000000000000000000000000000000000000000000000000000038000000000000003900000000000000000000000000000000000000000000000000000000000000130000007061796d656e742d696e736372697074696f6e013a00000000000000000000000000000000000000000000000000000000000000013b00000000000000000000000000000000000000000000000000000000000000013c000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000001800000070726f6772616d2d737465702d696e736372697074696f6e12101010101010101010101010101010101010101010101010101010101010101001110000000000000000000000000000000000000000000000000000000000000026000000000000000000000000000000000000000000000000000000000000000127000000000000000000000000000000000000000000000000000000000000002800000000000000100000006465706f7369742d6d657461646174611312121212121212121212121212121212121212121212121212121212121212120113000000000000000000000000000000000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000012a000000000000000000000000000000000000000000000000000000000000002000010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000002c00000000000000000000000000000000000000000000000000000000000000002902020000000002011a0000000000000000000000000000000000000000000000000000000000000016000000000000000135000000000000000000000000000000000000000000000000000000000000001700000000000000211b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1d000000000000001c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000221e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1f00000000000000010a0000008a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020303030303030303030303030303030303030303030303030303030303030303303000000000000000000000000000000000000000000000000000000000000000313131313131313131313131313131313131313131313131313131313131313132000000000000000000000000000000000000000000000000000000000000003300000000000000000000000000000000000000000000000000000000000000 | 0xcca1d60b76b89c801f38e48aeb0729528351e23a8daa3d018cd1c9d87a95e77b |
 
 ### Declaration Id
 

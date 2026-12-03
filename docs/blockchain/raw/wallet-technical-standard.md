@@ -31,6 +31,7 @@
 | 1.2.1 | The public key derives from a nullifier key derived from the spending secret key, and a note has a staking key, the wallet using the nullifier key as staking secret key and the public key of the recipient of a payment by default, and keeping the keys of a service declaration cold | 2026-11-06 |
 | 1.3.0 | Added the note encryption key derived next to the ZK key, the address a sender needs, and the discovery of notes by trial decryption of the note ciphertexts delivered off chain, with what the recovery from the seed covers. A delivered note has the public key of its recipient as staking key unless the recipient asked for another, and a sender keeps the notes it creates | 2026-11-02 |
 | 1.4.0 | [RFC] A wallet keeps the `data` of its notes, sends its claims through other peers, and has rules for the balance, the root and the lock of a vested note | 2026-11-06 |
+| 1.5.0 | [RFC] A wallet that mines or declares derives the keys of its claims and the `note_pk` of its declarations from a stake secret, and a cold declaration keeps one key | 2026-11-06 |
 
 # Introduction
 
@@ -260,7 +261,7 @@ def on_nullifier_inserted(tracked: TrackedLowLeaf, inserted_nullifier: NoteNulli
 
 Every [note](bedrock-v1.1-mantle-specification.md#keys) has a public key `pk` and a staking key `stake_pk`. The ZkTransfer enforces `nf_sk = zkhash(NF_KDF, spending_sk)` and `pk = zkhash(KDF, nf_sk)`, and leading with the note takes `nf_sk` and the staking secret key `staking_sk`. The recommended default, which the ledger does not enforce, is that a wallet uses `staking_sk = nf_sk`, so that `stake_pk = pk` and its notes keep one key, and creates transfer outputs with the `pk` of the recipient as staking key unless the recipient asks for another. With this default, giving a node `nf_sk` lets it lead with the notes of the wallet without being able to spend them, the spending secret key staying offline, and the node learns when they are spent: this is cold staking.
 
-A service declaration is made cold the same way. Its `note_pk` and `note_stake_pk` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)) should be keys of a cold wallet, which alone spends the service note at withdrawal and the service rewards, paid to the same two keys. The node keeps online only what it needs: the secret key of its `zk_id` for the Proof of Quota, its `provider_id` key, and, to lead with the service note and its rewards, the `nf_sk` of `note_pk` and the `staking_sk` of `note_stake_pk`, none of which spends them.
+A service declaration is made cold the same way. Its `note_pk` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)) should be a key of a cold wallet, which alone spends the service note at withdrawal and the service rewards, paid to the same key. The node keeps online only what it needs: the secret key of its `zk_id` for the Proof of Quota, its `provider_id` key, and, to lead with the service note and its rewards, the `nf_sk` of `note_pk`, which is also their `staking_sk`. None of these spends them.
 
 ### Leader Reward Notes
 
@@ -273,6 +274,8 @@ The wallet keeps the note it created, with its nonce, and tracks it in the ledge
 A wallet shows the value of a [vested note](bedrock-v1.1-mantle-specification.md#vested-notes) apart from its spendable balance until the slot in the note's `data`. It spends the note in a Transfer only against a root recorded at or after that slot. For a declaration it should set `locked_until` to the largest `data` among the notes it stakes, the earliest value a ZkStake accepts.
 
 A wallet should submit the proof of work claims of a service provider through peers other than the node named in the provider's locators.
+
+A wallet that mines or declares keeps a stake secret, the $`k_{\text{logos}}`$ of a hardened child key it reserves for staking ([ZK-Compatible Secret Key Derivation](#zk-compatible-secret-key-derivation-in-the-logos-blockchain)). It derives the spending secret key of each claim and of the `note_pk` of each declaration from it, with the function of [Mantle - Vested Notes](bedrock-v1.1-mantle-specification.md#vested-notes), taking its indices in order from 0. Recovering from the seed, it re-derives the stake secret and finds its claims and its declarations by the public key of `derive_spending_sk(stake_secret, i)`, for increasing `i`, until 1,000 consecutive indices match nothing.
 
 # References
 
