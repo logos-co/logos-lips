@@ -2851,6 +2851,23 @@ that holds keys. A and B stand for other modules and are local to one item.
   a caller may set the output to zero first and read zero afterwards as no subscription. Such a caller
   treats a successful `subscribe` that issued zero as a fault of the binding, and keeps a subscription
   it believes it does not have, while both sides conform to the text.
+- LOADER l.633 against l.598, l.386, INTERFACE l.3274 and RUNTIME l.1796, l.3471: "An error message is
+  diagnostic text only" (l.633), and it "MUST NOT expose credentials, policy inputs, hidden realization
+  existence, host paths, backend configuration, endpoint secrets, or information the caller is not
+  authorized to observe" (l.634-635). `logos_<module-C>_MODULE_init()` returns the shared invocation
+  status, and "An invocation failure MAY include a human-readable diagnostic message containing at most
+  512 UTF-8 bytes" (INTERFACE l.3274). Its caller is the Module Loader, or the Module Host that is "the
+  process-local ABI caller under Loader control" (l.386), not the Runtime. It is not said whether the
+  Module Loader may relay the module's message in the `message` of its `realization-failed` error
+  (l.598), the only field that could carry it. If it may, it is not said how the Module Loader meets
+  l.634-635 for text it did not write. If it may not, the Runtime never learns why a module refused to
+  start, and the rule that it "MAY omit optional diagnostic text or replace module-supplied text with a
+  non-revealing diagnostic" (RUNTIME l.1796) has no such text to act on for an `initialization-failed`
+  failure. For a reported failure the path is given: "The optional `reason` is a module-supplied
+  diagnostic subject to the existing module-observation authorization rules" (RUNTIME l.3471). The same
+  question holds for a module that rejects a configuration value: the rejection "MUST be reported in the
+  `apply_configuration` response as the `configuration-rejected` error" (CONFIG l.323), and whether the
+  module's message goes with it is not said.
 
 ---
 
