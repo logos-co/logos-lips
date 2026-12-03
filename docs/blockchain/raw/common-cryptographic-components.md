@@ -30,7 +30,8 @@
 | 1.3.1 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
 | 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
 | 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
-| 1.4.2 | Poseidon2: the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-03 |
+| 1.4.2 | Poseidon2 has width 3: rate 1 and capacity 2 | 2026-12-03 |
+| 1.4.3 | Poseidon2: the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-03 |
 
 # Introduction
 
@@ -145,8 +146,9 @@ Use in the Logos Blockchain:
 
 Used as the hash function and compression function for all hand-written zero-knowledge circuits (e.g., note commitments, membership proofs) in the Logos Blockchain. For these protocols, the Logos Blockchain relies on the BN254 elliptic curve, so the $`\mathbb{F}_p`$ elements are taken from the prime field corresponding to BN254. The parameters of the Poseidon2 permutation are the following in the Logos Blockchain:
 
+- The width = 3, the number of field elements of the state.
 - The rate = 1.
-- The capacity = 3.
+- The capacity = 2.
 - 8 external rounds and 56 internal rounds.
 - The rounds constants are derived following the original Poseidon paper following their [implementation referenced in the paper](https://extgit.isec.tugraz.at/krypto/hadeshash/-/blob/master/code/generate_params_poseidon.sage?ref_type=heads).
 - The state of the sponge is initialized with three 0s.

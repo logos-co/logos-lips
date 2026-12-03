@@ -56,7 +56,7 @@ A byte string of at most 32 bytes is read as a little-endian integer and reduced
 
 - Groth16 proof size: 128 bytes with compressed points over BN254, 256 uncompressed. The former 192 is the compressed size over BLS12-381.
 - Two Annex outputs are padded to 32 bytes: hash mode `[0,1,0,1]` and compression mode `[1,0]`.
-- Revision History row 1.4.2.
+- Revision History row 1.4.3.
 
 # Implementation
 
@@ -67,4 +67,4 @@ A byte string of at most 32 bytes is read as a little-endian integer and reduced
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | Revision 1.4.2 |
+| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | Revision 1.4.3 |
