@@ -85,7 +85,7 @@ Logos Blockchain messages are encoded using bincode - a compact binary serializa
 
 Messages use bincode 1.x with little-endian fixed-width integers and no trailing bytes. Each protocol bounds the size of its messages, and a decoder rejects a message larger than that bound, or one whose length prefix exceeds the bytes remaining, before allocating for it.
 
-The complete specification can be found in the [official documentation](https://docs.rs/bincode/latest/bincode/).
+The complete specification can be found in the [official documentation](https://docs.rs/bincode/1.3.3/bincode/).
 
 This applies to transport-level message framing. Consensus structures that must be byte-identical across implementations define their own canonical encoding instead, and where they do, that encoding takes precedence: see [Mantle Transaction Encoding](bedrock-mantle-encoding.md) for transactions and [Canonical Encoding](bedrock-block-construction.md#canonical-encoding) for the block proposal.
 
@@ -93,6 +93,6 @@ This applies to transport-level message framing. Consensus structures that must 
 
 - [C structure layout](https://www.gnu.org/software/c-intro-and-ref/manual/html_node/Structure-Layout.html)
 - [Rust](https://doc.rust-lang.org/nomicon/other-reprs.html#reprc)[repr(c)](https://doc.rust-lang.org/nomicon/other-reprs.html#reprc)
-- [Bincode serialization specification](https://docs.rs/bincode/latest/bincode/)
-- [Bincode rust crate docs](https://docs.rs/bincode/2.0.1/bincode/)
+- [Bincode serialization specification](https://docs.rs/bincode/1.3.3/bincode/config/index.html)
+- [Bincode rust crate docs](https://docs.rs/bincode/1.3.3/bincode/)
 
