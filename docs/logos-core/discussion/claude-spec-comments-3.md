@@ -2895,6 +2895,19 @@ that holds keys. A and B stand for other modules and are local to one item.
   denial, and never with a narrower scope, can allow a request that names no record only under a grant
   that names none. A grant limited to one module instance then never serves a Runtime whose request
   names no record, and does serve a Runtime whose request names the instance.
+- RUNTIME l.748 against TRANSPORT l.1112, l.1237-1238 and l.1282-1283: when a provider session is
+  established, "Profile authentication and peer-validation failures retain their profile-prescribed
+  codes" (RUNTIME l.748), and for `connect_remote` INTERFACE l.3878 names "Authentication" beside
+  "transport failures" as kinds that keep "their applicable error classifications". The Unix profile
+  prescribes a code: on a peer mismatch the caller MUST "report `TRANSPORT_ERROR`" (TRANSPORT l.1112).
+  The remote profiles prescribe none: a failed check "MUST fail authentication and close the connection"
+  (TRANSPORT l.1238). So which code a caller's consumer gets when the caller cannot authenticate its
+  target is not said. Nor is it said for the other direction. A target that does not accept the caller's
+  credential can send no Transport message, since the handshake "MUST complete before either peer sends
+  Logos Transport application data" (TRANSPORT l.1282-1283), so the caller sees a TLS alert or a closed
+  connection after its own side of the handshake is done. Whether that is the loss "without an applicable
+  validated protocol rejection" that returns `TRANSPORT_ERROR` (RUNTIME l.749), or an authentication
+  failure with another code, is not said; nor which alert, if any, the target sends.
 
 ---
 
