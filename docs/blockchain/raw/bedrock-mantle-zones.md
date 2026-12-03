@@ -20,6 +20,7 @@
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-11-25 |
+| 1.1.0 | `ZONE_CREATE` and a `ZONE_PROVE` carrying a next configuration check that the `posting_timeout` of the configuration is at most its `posting_timeframe` when both are non-zero | 2026-12-03 |
 
 # Introduction
 
@@ -166,9 +167,12 @@ channels_and_zones: dict[L2Id, L2State]
       assert create.zone not in channels_and_zones
       ```
 
-  2. Ensure the zone has accredited keys, each with an index the round-robin can hold in a `u16`.
+  2. Ensure the zone has accredited keys, each with an index the round-robin can hold in a `u16`, and a `posting_timeout` at most its `posting_timeframe` when both are non-zero, so that the round-robin only moves the turn forward ([Decentralized Sequencing](bedrock-mantle-channels.md#decentralized-sequencing)).
       ```python
       assert 0 < len(create.config.keys) < 2**16
+      assert (create.config.posting_timeout <= create.config.posting_timeframe
+              or create.config.posting_timeout == 0
+              or create.config.posting_timeframe == 0)
       ```
 
   3. Ensure every point of the key is on its curve, in its prime-order subgroup and not the point at infinity, since an invalid point would make the STF proofs of the zone unsound. `is_valid_g1(point)` (resp. `is_valid_g2(point)`) holds when the point satisfies these three conditions in the group $`\mathbb{G}_1`$ (resp. $`\mathbb{G}_2`$) of BN254.
@@ -551,6 +555,9 @@ block_slot: Slot
       config = prove.next_config
       if config is not None:
           assert 0 < len(config.keys) < 2**16
+          assert (config.posting_timeout <= config.posting_timeframe
+                  or config.posting_timeout == 0
+                  or config.posting_timeframe == 0)
           key = config.verification_key
           for point in [key.alpha] + key.ic:
               assert is_valid_g1(point)

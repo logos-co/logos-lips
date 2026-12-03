@@ -29,6 +29,7 @@
 | 1.0.2 | Spread block download requests across connected and discovered peers instead of downloading only from the configured IBD peers, which now only provide the chain tips to catch up with. Added [Selecting Peers for Downloading](#selecting-peers-for-downloading) and the `GetTipRequest` message. | 2026-10-20 |
 | 1.0.3 | A carried uncle header has no signature: its Proof of Leadership is bound to it | 2026-10-14 |
 | 1.0.4 | The document is published as `cryptarchia-bootstr-sync.md`, with its images under `cryptarchia-bootstr-sync/`. Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` and links to Block Construction to `bedrock-block-construction.md` | 2026-11-25 |
+| 1.1.0 | A download request uses a response only once its first block is valid: a response whose first item is an error or `"NoMoreBlock"` fails, and on an invalid block or a failed response the node falls back to the next response of the same request, the request failing only when no response holds a valid block. See [Selecting Peers for Downloading](#selecting-peers-for-downloading) | 2026-12-03 |
 
 # Introduction
 
@@ -299,28 +300,30 @@ def download_blocks(local_tree: Tree, target_block: BlockId):
             )
         )
 
-        # Send the request to multiple peers, and take the first valid response.
+        # Send the request to multiple peers, and read their responses one at a time,
+        # using each only while its blocks are valid.
         # See the "Selecting Peers for Downloading" section.
-        resp = send_request_to_peers(select_peers(), req)
-        if resp is None:
-            # No peer responded.
-            return
-
-        num_received = 0
-        for block in resp.blocks():
-            num_received += 1
-            latest_downloaded = block
+        received_valid = False
+        for resp in send_request_to_peers(select_peers(), req):
             try:
-                # Run the chain maintenance defined in the Cryptarchia spec.
-                local_tree.on_block(block)
-                # Early stop if the target has been reached.
-                if block == req.target_block:
-                    return
+                for block in resp.blocks():
+                    # A response read after another one may repeat its blocks.
+                    if not local_tree.has(block.id):
+                        # Run the chain maintenance defined in the Cryptarchia spec.
+                        local_tree.on_block(block)
+                    received_valid = True
+                    latest_downloaded = block
+                    # Early stop if the target has been reached.
+                    if block == req.target_block:
+                        return
             except:
-                return
+                # The response holds an invalid block or failed: fall back to the next one.
+                continue
+            # The response ended before the target: send the next request.
+            break
 
-        # Stop if the response contained no block.
-        if num_received == 0:
+        # Stop if no response contained a valid block.
+        if not received_valid:
             return
 ```
 
@@ -342,7 +345,7 @@ For each `DownloadBlocksRequest`, including each repeated request of the same do
 2. Randomly select up to $`N_\text{conn}`$ peers from the connected peers.
 3. Randomly select up to $`N_\text{disc}`$ peers from the peers that are discovered (e.g. via the peer discovery protocol) but not connected. The node connects to them to send the request.
 
-The node sends the same request to all selected peers concurrently. It reads the first item of each response, and uses the response of the first peer whose first item is not an error. All other responses are dropped. If no peer returns a usable response, the request is considered failed.
+The node sends the same request to all selected peers concurrently and reads the first item of each response. A response fails when its first item is an error or `"NoMoreBlock"`, and the node drops it: the node requests only a target it lacks, so a peer holding the target always returns at least one block. The node reads the other responses one at a time, in the order their first blocks arrive, and uses a response only once its first block is valid. When a block of the response it reads is invalid, or the response fails, the node drops that response and falls back to the next one. If no response holds a valid block, the request is considered failed. A peer is thus chosen by the validity of its blocks, so a fast peer that answers with no block or an invalid one costs the download one response, and the download progresses as long as one selected peer serves valid blocks.
 
 If no peer can be selected, the request fails immediately.
 
@@ -356,14 +359,14 @@ def select_peers() -> List[Node]:
     return random.sample(connected, min(N_conn, len(connected))) \
         + random.sample(discovered, min(N_disc, len(discovered)))
 
-def send_request_to_peers(peers: List[Node], req: DownloadBlocksRequest) -> Optional[DownloadBlocksResponse]:
+def send_request_to_peers(peers: List[Node], req: DownloadBlocksRequest) -> Iterator[DownloadBlocksResponse]:
     # Send the request to all peers concurrently.
-    # Return the first response whose first item is not an error.
-    # Return None if no such response arrives.
+    # Yield the responses whose first item is a block, in the order their first blocks arrive.
+    # Drop the responses whose first item is an error or "NoMoreBlock".
     ...
 ```
 
-Sending one request to many peers costs some duplicate traffic, because peers that respond later have their responses dropped. Implementers can limit this cost by lowering $`N_\text{conn}`$ and $`N_\text{disc}`$, or by closing the dropped streams as early as possible.
+Sending one request to many peers costs some duplicate traffic. The node keeps the responses it has not read open until the request ends, so that it can fall back to them, and a response read after another one may repeat the blocks the earlier one delivered, which the node skips since they are in its block tree. Implementers can limit this cost by lowering $`N_\text{conn}`$ and $`N_\text{disc}`$, or by closing the remaining responses as soon as the request ends.
 
 ## Proposing New Blocks
 
