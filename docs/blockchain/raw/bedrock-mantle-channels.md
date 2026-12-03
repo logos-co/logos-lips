@@ -21,6 +21,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision: the channel Operations moved from [Mantle](bedrock-mantle.md). | 2026-11-25 |
 | 1.1.0 | The ledger map `channels_and_zones: dict[L2Id, L2State]` holds channels and zones, each with an `L2Kind` fixed at its creation: a channel is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels, zones being specified in [Mantle Zones](bedrock-mantle-zones.md). The null channel, `NULL_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and zone Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key | 2026-11-25 |
+| 1.2.0 | When both are non-zero, the `posting_timeout` of a configuration is at most its `posting_timeframe`, which `CHANNEL_CONFIG` checks, so the round-robin only moves the turn forward. [Decentralized Sequencing](#decentralized-sequencing) states what the two parameters do | 2026-12-03 |
 
 # Introduction
 
@@ -398,6 +399,11 @@ assert len(config.keys) < 2**16
 # The configuration threshold must be reachable with the accredited keys,
 # otherwise the channel would be locked out of any future reconfiguration
 assert config.configuration_threshold <= len(config.keys)
+# The timeout must not exceed the timeframe when both are non-zero, otherwise
+# the turn would move back to an earlier key (see Decentralized Sequencing)
+assert (config.posting_timeout <= config.posting_timeframe
+        or config.posting_timeout == 0
+        or config.posting_timeframe == 0)
 
 # Ensure the channel is not the null channel
 assert config.channel != NULL_CHANNEL
