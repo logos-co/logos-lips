@@ -167,7 +167,7 @@ channels_and_zones: dict[L2Id, L2State]
       assert create.zone not in channels_and_zones
       ```
 
-  2. Ensure the zone has accredited keys, each with an index the round-robin can hold in a `u16`, and a `posting_timeout` at most its `posting_timeframe` when both are non-zero, so that the round-robin only moves the turn forward ([Decentralized Sequencing](bedrock-mantle-channels.md#decentralized-sequencing)).
+  2. Ensure the zone has accredited keys, each with an index the round-robin can hold in a `u16`, and a `posting_timeout` at most its `posting_timeframe` when both are non-zero, so that the round-robin only moves the turn forward.
       ```python
       assert 0 < len(create.config.keys) < 2**16
       assert (create.config.posting_timeout <= create.config.posting_timeframe
