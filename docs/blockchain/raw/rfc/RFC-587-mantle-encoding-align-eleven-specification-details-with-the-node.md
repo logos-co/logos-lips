@@ -1,4 +1,4 @@
-# [RFC] Mantle-Encoding: Align twelve specification details with the node
+# [RFC] Mantle-Encoding: Align eleven specification details with the node
 
 **Motivation and proposal:** [PR #587](https://github.com/logos-co/logos-lips/pull/587)
 
@@ -10,7 +10,7 @@
 
 ## Reviewer Orientation
 
-Read the PR's Motivation first. The twelve changes are independent; each has one subsection in [Discussion](#discussion) and one in [Details](#details), under the same name. No code changes: the node already follows every rule written here, or no implementation depends on the text.
+Read the PR's Motivation first. The eleven changes are independent; each has one subsection in [Discussion](#discussion) and one in [Details](#details), under the same name. No code changes beyond the AutoNAT re-probe of Network Monitoring, which the node leaves as a placeholder: the node already follows every other rule written here, or no implementation depends on the text.
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
@@ -22,10 +22,9 @@ Read the PR's Motivation first. The twelve changes are independent; each has one
 | 6 | High | [Checkpoint transport](#6-checkpoint-transport), [Cryptarchia Bootstrapping & Synchronization](#affected-specifications) | HTTPS only, certificate validation, renamed anchor |
 | 7 | High | [Message encoding bounds](#7-message-encoding-bounds), [Network Wire Format](#affected-specifications) | bincode configuration; rejection before allocation |
 | 8 | Medium | [AutoNAT probes](#8-autonat-probes), [P2P Nat Solution](#affected-specifications) | one server per probe, chosen at random; what decides a probe |
-| 9 | Medium | [Trusted setup sizing](#9-trusted-setup-sizing), [Trusted Setup Ceremony](#affected-specifications) | Phase 1 sizes for `2^k` constraints; `n`, `m` and the annex agree |
-| 10 | Medium | [Blend cover messages](#10-blend-cover-messages), [Blend Protocol](#affected-specifications) | one cover message per data message carrying a proposal |
-| 11 | Low | [Channel deposits](#11-channel-deposits), [Mantle Channels](#affected-specifications) | skim: the deposit paragraph |
-| 12 | Low | [Validated peer lists](#12-validated-peer-lists), [P2P Network Bootstrapping](#affected-specifications) | skim: one word |
+| 9 | Medium | [Blend cover messages](#9-blend-cover-messages), [Blend Protocol](#affected-specifications) | one cover message per data message carrying a proposal |
+| 10 | Low | [Channel deposits](#10-channel-deposits), [Mantle Channels](#affected-specifications) | skim: the deposit paragraph |
+| 11 | Low | [Validated peer lists](#11-validated-peer-lists), [P2P Network Bootstrapping](#affected-specifications) | skim: one word |
 
 # Discussion
 
@@ -67,13 +66,9 @@ No block header commits to the ledger state, so the node cannot check the state 
 
 ## AutoNAT probes
 
-The node uses the AutoNAT v2 client of `libp2p-autonat` 0.16 behind the state machine in `libp2p/src/behaviour/nat/state_machine/`. For each address it tests, the client picks one server uniformly at random among the peers it has dialed that support the dial-request protocol (`random_autonat_server`). The probe succeeds only when the server reports the address reachable and the client received the dial-back with the nonce of the probe. It fails when the server reports a failed dial or dial-back. A timeout, a rejected or refused request, or a server error leaves the address untested, and the client probes it again. The state machine follows each result: `ExternalAddressConfirmed` makes the node Public (`transitions/test_if_public.rs`), and `AutonatClientTestFailed` for the confirmed address ends Public status (`transitions/public.rs`, `transitions/mapped_public.rs`).
+The node uses the AutoNAT v2 client of `libp2p-autonat` 0.16 behind the state machine in `libp2p/src/behaviour/nat/state_machine/`. For each address it tests, the client picks one server uniformly at random among the peers it has dialed that support the dial-request protocol (`random_autonat_server`). The probe succeeds only when the server reports the address reachable and the client received the dial-back with the nonce of the probe. It fails when the server reports a failed dial or dial-back. A timeout, a rejected or refused request, or a server error leaves the address untested, and the client probes it again. The state machine follows each result: `ExternalAddressConfirmed` makes the node Public (`transitions/test_if_public.rs`), and `AutonatClientTestFailed` for the confirmed address ends Public status (`transitions/public.rs`, `transitions/mapped_public.rs`). The node does not yet probe a confirmed address again: the periodic re-probe of Network Monitoring is a placeholder (`retest_address` in `libp2p/src/behaviour/nat/inner.rs`), and the client probes only untested addresses, so neither a confirmed address nor one whose probe failed is probed a second time.
 
-The node follows one probe, so detection takes one round trip per address. A server cannot fake a success, since success needs the dial-back nonce. Cost: a single dishonest server can fail a probe. If it is drawn for the probe of a Public node, the node loses Public status, tries a port mapping, and ends Private if the mapping fails, until a restart condition of Network Monitoring holds. An attacker that holds a share `s` of the AutoNAT servers a node has dialed decides each probe of that node with probability `s`.
-
-## Trusted setup sizing
-
-A Groth16 proving key over a domain of `2^k` points holds the circuit polynomials, of degree at most `2^k - 1`, evaluated at tau in G2 and, multiplied by alpha and beta, in G1. The quotient times the vanishing polynomial has degree at most `2^(k+1) - 2`, which sets the highest power of tau in G1. These are the sizes Powers-of-Tau files carry: a snarkjs `.ptau` file of power `k` holds `2^(k+1) - 1` tau powers in G1, `2^k` in G2, `2^k` alpha-tau and beta-tau powers in G1, and `[beta]_2`. The protocol steps keep their `n` and `m` notation, with `n = 2^(k+1) - 2` and `m = 2^k - 1`, and the annex builds `n + 1` and `m + 1` elements. No node code depends on this document; the ceremony tooling does. Cost: the CRS for `2^k` constraints holds about `4 * 2^k` points of G1 and `2^k` points of G2, which every participant downloads, updates and uploads.
+The node follows one probe, so detection takes one round trip per address. A server cannot fake a success, since success needs the dial-back nonce. Cost: a single dishonest server can fail a probe. If it is drawn for the probe of a Public node, the node loses Public status and restarts from Phase 1, where the next probe of the address goes to a server drawn anew: the node is Public again if that probe succeeds, and tries a port mapping otherwise. An attacker that holds a share `s` of the AutoNAT servers a node has dialed decides each probe of that node with probability `s`.
 
 ## Blend cover messages
 
@@ -151,31 +146,15 @@ The NEK and EEK sections derive their key pairs with it and state which side use
 
 Phase 3 restarts a Public node when an AutoNAT probe of its confirmed address fails, and the diagrams drop "or Timeout" from the AutoNAT outcomes.
 
-## 9. Trusted setup sizing
-
-[Trusted Setup Ceremony, Step 1](../trusted-setup-ceremony.md#step-1-initialization-coordinator): the initialized CRS holds $`[\tau^j]_1`$ for $`0 \le j \le n`$ and $`[\tau^j]_2`$ for $`0 \le j \le m`$. For Groth16 circuits of up to $`2^k`$ constraints, $`n = 2^{k+1} - 2`$, $`m = 2^k - 1`$, and the CRS also holds $`[\alpha\tau^j]_1`$ and $`[\beta\tau^j]_1`$ for $`0 \le j \le 2^k - 1`$ and $`[\beta]_2`$. The NTT note, the overview of the two phases (alpha and beta enter in Phase 1, gamma and delta in Phase 2) and the annex use the same `n` and `m`:
-
-```diff
--#   - n: Max degree of polynomials to support (e.g., #constraints in Groth16)
--#   - m: Usually 1
-+#   - n: Highest power of tau in G1 (2^(k+1) - 2 for Groth16 circuits of up to 2^k constraints)
-+#   - m: Highest power of tau in G2 (2^k - 1 for Groth16 circuits of up to 2^k constraints)
- # ...
--    crs_G1 = [(1 ** j) * G1 for j in range(n)] # [1]_1, [1]_1, ..., [1]_1
--    crs_G2 = [(1 ** k) * G2 for k in range(m)] # [1]_2, [1]_2
-+    crs_G1 = [(1 ** j) * G1 for j in range(n + 1)] # [1]_1, [1]_1, ..., [1]_1
-+    crs_G2 = [(1 ** k) * G2 for k in range(m + 1)] # [1]_2, [1]_2, ..., [1]_2
-```
-
-## 10. Blend cover messages
+## 9. Blend cover messages
 
 [Blend Protocol, Motivations](../blend-protocol.md): "for every data message carrying a block proposal a node generates it must generate one less cover message", as in [Releasing](../blend-protocol.md#releasing).
 
-## 11. Channel deposits
+## 10. Channel deposits
 
 [Mantle Channels, CHANNEL_DEPOSIT](../bedrock-mantle-channels.md#channel_deposit): "A deposit creates its outputs under the keys its depositor chooses, and the holder of each output withdraws it alone. A withdrawal shows only a nullifier, which a channel cannot link to a commitment without the key of the holder."
 
-## 12. Validated peer lists
+## 11. Validated peer lists
 
 [P2P Network Bootstrapping](../p2p-network-bootstrapping.md), step 3: "Requests and receive peer lists from bootstrap nodes."
 
@@ -185,7 +164,8 @@ Phase 3 restarts a Public node when an AutoNAT probe of its confirmed address fa
 
 # Implementation
 
-- [ ] No implementation change: the node already follows every rule above (see [Discussion](#discussion)), and no implementation depends on the deposit paragraph, the bootstrapping step or the trusted setup sizing.
+- [ ] No implementation change beyond the AutoNAT re-probe below: the node already follows every other rule above (see [Discussion](#discussion)), and no implementation depends on the deposit paragraph or the bootstrapping step.
+- [ ] Probe the confirmed address of a Public node periodically, and probe an address again after Public status ends ([AutoNAT probes](#autonat-probes)), in place of the `retest_address` placeholder in `libp2p/src/behaviour/nat/inner.rs`.
 - [ ] Add a node test that `Proof::try_from(&CompressedProof)` (`zk/groth16/src/proof/mod.rs`) rejects a proof whose `pi_b` decompresses to a point on the twist curve outside $`\mathbb{G}_2`$.
 - [ ] Verify the implementation matches this specification.
 
@@ -202,7 +182,6 @@ Phase 3 restarts a Public node when an AutoNAT probe of its confirmed address fa
 | [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.0.5 |
 | [Network Wire Format](../network-wire-format.md) | Modified | Revision 1.0.3 |
 | [P2P Nat Solution](../p2p-nat-solution.md) | Modified | Revision 1.0.2 |
-| [Trusted Setup Ceremony](../trusted-setup-ceremony.md) | Modified | Revision 1.0.2 |
 | [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.8.3 |
 | [Mantle Channels](../bedrock-mantle-channels.md) | Modified | Revision 1.1.1 |
 | [P2P Network Bootstrapping](../p2p-network-bootstrapping.md) | Modified | Revision 1.0.2 |
