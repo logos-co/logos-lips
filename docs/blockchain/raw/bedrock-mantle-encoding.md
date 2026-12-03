@@ -39,6 +39,7 @@
 | 2.0.0 | Follow the private note ledger of Mantle 2.0.0: nullifier inputs and commitment outputs with their `CommitmentRoot` and `Value`, steps, tagged by their kind and with their own `Inscription`, in the `MiniBlocks` of `ChannelInscribe`, holder withdrawals, the `Inscription` of `ChannelDeposit`, the SDP payloads over notes with `NotePk` in `SDPDeclare` and no `Nonce` in `SDPWithdraw`, `PowNonce` and no `EpochNonce` in `ClaimPowReward`, the `ZkTransfer` proof variants, and the removal of `ChannelTransfer`, `TransferThreshold` and `LeaderClaim`. A `FieldElement` not less than $`p`$ is rejected | 2026-11-06 |
 | 2.0.1 | The document is published as `bedrock-mantle-encoding.md`. Links to Mantle point to `bedrock-mantle.md` and links to `CHANNEL_INSCRIBE` to `bedrock-mantle-channels.md` | 2026-11-25 |
 | 2.1.0 | The id of a channel or a zone is the terminal `L2Id`. The zone Operations `ZoneCreate`, which carries the `Parent` of the zone, `ZoneInscribe`, `ZoneDeposit` and `ZoneProve`, which carries the `InscriptionId` of the inscription the step proves and the `StfSlot` of the step, with the `ZoneProveOpProof`. A `ZoneConfig` holds the accredited keys, the rotation parameters and the `Groth16VerificationKey` of the STF proofs, encoded by its points without its derived `alpha_beta`, with exactly 9 `IC` points for the eight public inputs of an STF proof, and the `OptionalConfig` of a step is `%x00` or a `ZoneConfig`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
+| 2.1.1 | The `BlockHash` of `ClaimPowReward` is the Block ID of the recent block the solution is anchored to | 2026-12-01 |
 
 # Introduction
 
@@ -175,7 +176,7 @@ The current Blend variant occupies 229 bytes including its discriminant. Its enc
 
 ```schema
 ClaimPowReward = BlockHash ZkPublicKey PowNonce
-BlockHash      = Hash32       ; recent canonical block the solution is anchored to
+BlockHash      = Hash32       ; Block ID of the recent block the solution is anchored to
 PowNonce       = FieldElement ; value searched for a ticket satisfying the reward threshold
 ```
 
