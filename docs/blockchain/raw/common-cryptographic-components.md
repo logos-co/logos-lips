@@ -30,7 +30,7 @@
 | 1.3.1 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
 | 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
 | 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
-| 1.4.2 | Poseidon2: state of width 3 with capacity 2, the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-02 |
+| 1.4.2 | Poseidon2: the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-03 |
 
 # Introduction
 
@@ -145,27 +145,29 @@ Use in the Logos Blockchain:
 
 Used as the hash function and compression function for all hand-written zero-knowledge circuits (e.g., note commitments, membership proofs) in the Logos Blockchain. For these protocols, the Logos Blockchain relies on the BN254 elliptic curve, so the $`\mathbb{F}_p`$ elements are taken from the prime field corresponding to BN254. The parameters of the Poseidon2 permutation are the following in the Logos Blockchain:
 
-- The state has 3 elements: the rate = 1 and the capacity = 2.
+- The rate = 1.
+- The capacity = 3.
+- 8 external rounds and 56 internal rounds.
+- The rounds constants are derived following the original Poseidon paper following their [implementation referenced in the paper](https://extgit.isec.tugraz.at/krypto/hadeshash/-/blob/master/code/generate_params_poseidon.sage?ref_type=heads).
+- The state of the sponge is initialized with three 0s.
 - The S-box is $`x \mapsto x^5`$.
-- 8 external rounds and 56 internal rounds: 4 external rounds, then the 56 internal rounds, then 4 external rounds. An external round applies the S-box to the three elements, an internal round to the first element only.
+- The rounds run in this order: 4 external rounds, then the 56 internal rounds, then 4 external rounds. An external round applies the S-box to the three elements, an internal round to the first element only.
 - The external linear layer is the matrix $`M_E`$ and the internal one the matrix $`M_I`$, and $`M_E`$ is applied once to the state before the first round:
 
   $$
   M_E = \begin{pmatrix} 2 & 1 & 1 \\ 1 & 2 & 1 \\ 1 & 1 & 2 \end{pmatrix}, \qquad
   M_I = \begin{pmatrix} 2 & 1 & 1 \\ 1 & 2 & 1 \\ 1 & 1 & 3 \end{pmatrix}
   $$
-- The rounds constants are derived following the original Poseidon paper following their [implementation referenced in the paper](https://extgit.isec.tugraz.at/krypto/hadeshash/-/blob/master/code/generate_params_poseidon.sage?ref_type=heads).
-- The state of the sponge is initialized with three 0s.
 
 We provide test values in [Poseidon2 Test Values](#poseidon2-test-values).
 
 We use the 10* padding rule for the hash mode of Poseidon2. Since our rate is 1, this means a single field element with value 1 is appended to the input before absorption. The hash mode starts from the state $`(0, 0, 0)`$ and, for each element of the padded input in order, adds the element to the first element of the state and applies the permutation. The output is the first element of the final state.
 
-The compression mode takes two elements $a$ and $b$, applies the permutation once to the state $`(a, b, 0)`$ and outputs the first element of the result. It has no padding and no feed-forward: compared to the Poseidon2 paper, the output is not added to $a$. It is a construction of its own and not the hash mode on $`(a, b)`$, as the [test values](#poseidon2-test-values) show for $`[0,0]`$.
+The compression mode takes two elements $a$ and $b$, applies the permutation once to the state $`(a, b, 0)`$ and outputs the first element of the result. It has no padding and no feed-forward: compared to the Poseidon2 paper, the output is not added to $a$.
 
 Throughout the Logos Blockchain specifications, Poseidon2 is referred to as zkhash.
 
-In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, a byte string of at most 32 bytes converts to an $`\mathbb{F}_p`$ element by reading it as a little-endian unsigned integer and reducing it modulo $p$. This is the conversion written `FiniteField(bytes, byte_order="little", modulus=p)` in the specifications, applied to DST byte strings and to 32-byte digests. A field element read from the wire is a different case: its 32 bytes must encode a number smaller than $p$.
+In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, a byte string of at most 32 bytes converts to an $`\mathbb{F}_p`$ element by reading it as a little-endian unsigned integer and reducing it modulo $p$. A field element encoded in a transaction or a message is a different case: its 32 bytes must encode a number smaller than $p$.
 
 > We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the [nullifier key](bedrock-mantle.md#keys) derivation `zkhash(NF_KDF_V1, spending_sk)` and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, nf_sk)` hashes three elements and uses the hash function mode.
 
