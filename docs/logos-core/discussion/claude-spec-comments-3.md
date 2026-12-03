@@ -2879,6 +2879,22 @@ that holds keys. A and B stand for other modules and are local to one item.
   ended by unsubscription is not a binding-ended subscription (l.1474), so `observe_subscription_end`
   does not report it. For a method the matching case has an outcome: "A module dispatch rejection is
   reported as an invocation failure under Section 4.6" (l.3090).
+- CA l.299-300 against l.278, l.281-282, l.124-125, l.554 and RUNTIME l.3528: for provider access the
+  text states what a request names: "For route creation or renewal, Runtime MUST include the allocated
+  route identifier in the requested scope" (l.278), and for an operation on a route "Runtime MUST include
+  that route and an `access` value containing the one method or event declaration being checked"
+  (l.281-282). For Runtime Control it states what the selectors of a scope mean, "The remaining optional
+  fields constrain the module, module instance, provider, or route records that may be observed or
+  targeted" (l.299-300), and not which of them the request for an operation on one module instance
+  carries: its `instances` entry, its `modules` entry as well, or neither. RUNTIME adds only that
+  "Runtime MUST authorize the exact selected record under the existing Runtime Control scope and
+  non-disclosure rules" (RUNTIME l.3528). The decision depends on the choice: "Every allowed scope MUST
+  be equal to or narrower than at least one requested scope" (l.554), an allow decision "MUST NOT broaden
+  a requested scope and MAY narrow it" (l.124), and "A decision based on a grant MUST NOT exceed that
+  grant's current scope" (l.125). A Capability Authority that answers with the requested scope or with a
+  denial, and never with a narrower scope, can allow a request that names no record only under a grant
+  that names none. A grant limited to one module instance then never serves a Runtime whose request
+  names no record, and does serve a Runtime whose request names the instance.
 
 ---
 
