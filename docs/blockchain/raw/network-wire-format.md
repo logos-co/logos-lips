@@ -24,6 +24,7 @@
 | 1.0.0 | Initial revision. | 2025-08-20 |
 | 1.0.1 | Renamed Nomos to Logos Blockchain | 2026-04-17 |
 | 1.0.2 | Links to Block Construction point to `bedrock-block-construction.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
+| 1.0.3 | Messages use bincode 1.x with little-endian fixed-width integers and no trailing bytes, and a decoder rejects a message over the bound of its protocol, or a length prefix over the bytes remaining, before allocating for it | 2026-12-03 |
 
 # Introduction
 
@@ -81,6 +82,8 @@ struct Foo
 ## Encoding and Decoding
 
 Logos Blockchain messages are encoded using bincode - a compact binary serialization format with zero overhead. The format is defined as "a compact encoder/decoder pair that uses a binary zero-fluff encoding scheme." Bincode has been battle-tested in other blockchain protocol implementations, making it production-ready.
+
+Messages use bincode 1.x with little-endian fixed-width integers and no trailing bytes. Each protocol bounds the size of its messages, and a decoder rejects a message larger than that bound, or one whose length prefix exceeds the bytes remaining, before allocating for it.
 
 The complete specification can be found in the [official documentation](https://docs.rs/bincode/latest/bincode/).
 

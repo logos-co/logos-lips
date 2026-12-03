@@ -21,6 +21,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision: the channel Operations moved from [Mantle](bedrock-mantle.md). | 2026-11-25 |
 | 1.1.0 | The ledger map `channels_and_zones: dict[L2Id, L2State]` holds channels and zones, each with an `L2Kind` fixed at its creation: a channel is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels, zones being specified in [Mantle Zones](bedrock-mantle-zones.md). The null channel, `NULL_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and zone Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key | 2026-11-25 |
+| 1.1.1 | The holder of each deposit output withdraws it alone, and a channel cannot link the nullifier a withdrawal shows to a commitment without the key of the holder | 2026-12-03 |
 
 # Introduction
 
@@ -481,7 +482,7 @@ block_slot: Slot
 
 Deposit notes to a channel. The deposit consumes notes of the ledger note set and creates notes of the channel note set, which resets their ageing.
 
-A deposit creates its outputs under the keys its depositor chooses, and the holder of each output withdraws it alone. A Zone should therefore credit in its own state only deposit outputs under a key it holds: a withdrawal shows a nullifier, which the Zone cannot link to a commitment without the key of the holder.
+A deposit creates its outputs under the keys its depositor chooses, and the holder of each output withdraws it alone. A withdrawal shows only a nullifier, which a channel cannot link to a commitment without the key of the holder.
 
 A Zone that credits a deposit in its own state must be sure the deposit really lands on-chain. If the Zone reflects the deposit through a `CHANNEL_INSCRIBE` posted in a separate Mantle Transaction, a reorganization can reorder the two so that the inscription is included while the deposit is not, leaving the Zone crediting funds it never received. Two options avoid this:
 

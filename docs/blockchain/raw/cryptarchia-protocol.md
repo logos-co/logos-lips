@@ -38,6 +38,7 @@
 | 1.3.0 | Follow the private ledger of Mantle: the eligible leader notes commitment is the eligible root over the note sets of the ledger, and a Proof of Leadership verifies against the latest eligible root. The `leader_voucher` header field is replaced with the `reward_commitment` and the `reward_value` of the note paying the leader reward. The Proof of Leadership is bound to the block by its block ID: the `leader_key` header field and the block signatures are removed, and an uncle entry is a header. The block ID leaves out the proof of leadership, which is not unique. The eligible root of the epoch state is named `eligible_aged`. Rule 4 is checked before rule 10 and the validation of the transactions on every path, and a failure of rule 2 or rule 3 found before it is a bad copy | 2026-11-06 |
 | 1.3.1 | The document is published as `cryptarchia-protocol.md`. Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md`, links to Bootstrapping and Synchronization to `cryptarchia-bootstr-sync.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.3.2 | The transaction Merkle root, body root and block ID test vectors cover the zone Operations and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
+| 1.3.3 | The epoch nonce is the Poseidon2 hash of the four field elements `EPOCH_NONCE_V1`, the parent nonce, the entropy contribution and the slot. `merkle_root` hashes each node as BLAKE2b-256 of its two children with no tag, pads the leaves with all-zero leaves, and gives an empty list the root of 32 zero bytes | 2026-12-03 |
 
 # Introduction
 
@@ -186,11 +187,12 @@ Given block $`B = (parent,sl, \rho_\text{LEAD},\dots)`$ where
 
 Then, $`\eta_B`$ is derived as
 
-$$
-\eta_{B} = \mathrm{zkHASH}(D_{\mathrm{epoch}}\mathbin{\|}\eta_{\mathrm{parent}}\mathbin{\|}\rho_{\mathrm{LEAD}}\mathbin{\|}\mathrm{Fr}(sl))
-$$
+```python
+eta_B = zkhash(FiniteField(b"EPOCH_NONCE_V1", byte_order="little", modulus= p),
+               eta_parent, rho_LEAD, FiniteField(sl, byte_order="little", modulus= p))
+```
 
-where $`D_{\mathrm{epoch}}`$ is the domain separator `EPOCH_NONCE_V1`, $`\mathrm{Fr}(sl)`$ maps the slot number to the corresponding scalser in Poseidon’s scalar field and $`\mathrm{zkHASH}(..)`$ is Poseidon2 as specified in [Common Cryptographic Components](common-cryptographic-components.md) .
+where `zkhash` is Poseidon2 in hash mode, as specified in [Common Cryptographic Components](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function), over these four field elements in this order: the domain separator `EPOCH_NONCE_V1`, the nonce $`\eta_{\mathrm{parent}}`$ of the parent, the entropy contribution $`\rho_\text{LEAD}`$ and the slot number $`sl`$ taken as the corresponding scalar in Poseidon’s scalar field.
 
 The epoch nonce used in the next epoch is $`\eta_{B'}`$ where $`B'`$ is the last block before the start of the “Lottery Constants Finalization” phase in the epoch schedule.
 
@@ -431,7 +433,7 @@ We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constr
       )
   ```
 
-  where $`\textbf{merkle\_root}`$ is the root of the Merkle tree built from transaction hashes (see Mantle - Mantle Transaction Hash) as leaves, using `0` to represent the hash of an empty transaction and padding the leaves to the closest power of two, and $`\textbf{serialize}`$ is the list encoding of [Block Proposal](bedrock-block-construction.md#block-proposal) — a 1-byte little-endian element count followed by that many entries, so an empty list encodes as a single zero byte. The serialized list is committed directly, with no inner hash: the element count and the fixed 273-byte entries keep the flat preimage unambiguous, and the single `BODY_ROOT_V1` tag versions the whole construction. The carried uncle headers are committed here and hence in the [Block ID](#block-id); a copy of a block that differs in any of those bytes fails this rule under the same block ID, and is a bad copy.
+  where $`\textbf{merkle\_root}`$ is the root of the Merkle tree whose leaves are the transaction hashes ([Mantle Transaction Hash](bedrock-mantle.md#mantle-transaction-hash)) in the order of the block, padded to the next power of two with all-zero 32-byte leaves. A node of the tree is BLAKE2b-256(left || right), the hash of the concatenation of its two children with no tag, since every leaf is a tagged `mantle_txhash` ([Why `body_root` alone binds the reference list](bedrock-block-construction.md#why-body_root-alone-binds-the-reference-list)). A single leaf is its own root, and the root of an empty list is 32 zero bytes. $`\textbf{serialize}`$ is the list encoding of [Block Proposal](bedrock-block-construction.md#block-proposal): a 1-byte little-endian element count followed by that many entries, so an empty list encodes as a single zero byte. The serialized list is committed directly, with no inner hash: the element count and the fixed 273-byte entries keep the flat preimage unambiguous, and the single `BODY_ROOT_V1` tag versions the whole construction. The carried uncle headers are committed here and hence in the [Block ID](#block-id); a copy of a block that differs in any of those bytes fails this rule under the same block ID, and is a bad copy.
 
 5. $`header.\text{slot} \gt \textbf{fetch\_header}(header.\text{parent\_block}).\text{slot}`$
   Ensure the block’s slot comes after the parent block’s slot.

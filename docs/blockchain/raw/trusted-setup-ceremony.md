@@ -23,6 +23,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2025-09-04 |
 | 1.0.1 | Renamed Nomos to Logos Blockchain. Removed mentions of DA. | 2026-04-23 |
+| 1.0.2 | Phase 1 for Groth16 circuits of up to `2^k` constraints holds the powers of tau up to `2^(k+1) - 2` in G1 and `2^k - 1` in G2, and the alpha and beta tau powers in G1 up to `2^k - 1` | 2026-12-03 |
 
 # Introduction
 
@@ -63,7 +64,7 @@ Let N denote the total number of contributors participating in the ceremony. The
 
 The security of Groth16-based zero-knowledge proofs in the Logos Blockchain critically depends on a sound and verifiable trusted setup. Each participant contributes to the CRS without revealing their secret randomness, and public proofs guarantee the correctness of every transformation. The procedure applies to all required secret scalars, $\tau, \alpha, \beta, \gamma, \delta$, ensuring that all toxic waste is handled consistently and securely. Furthermore, the Logos Blockchain builds its Powers-of-Tau ceremony on top of an existing, already-audited CRS instead of starting from scratch, providing greater confidence in its security. This trusted setup process forms a foundational cryptographic pillar for ensuring privacy, integrity, and long-term resilience in the Logos architecture.
 
-We have two phases for the ceremony. Phase 1 is circuit-independent and involves generating elliptic curve encodings of powers of a toxic waste scalar $\tau$. This enables polynomial commitments up to a certain degree and can be reused across any circuit of bounded size. Phase 2 is circuit-specific and requires knowledge of the exact constraint system. It introduces four additional toxic waste scalars $\alpha, \beta, \gamma, \delta$, which are used to encode the circuit's polynomials and, crucially, compute the $`K_i`$ elements in the verification key. These $`K_i`$ terms represent compressed combinations of public input polynomials and must be computed for each unique circuit. As a result, while Phase 1 can be performed once and reused broadly, Phase 2 must be securely executed for every new circuit.
+We have two phases for the ceremony. Phase 1 is circuit-independent and involves generating elliptic curve encodings of powers of a toxic waste scalar $\tau$, alone and multiplied by the toxic waste scalars $\alpha$ and $\beta$. This enables polynomial commitments up to a certain degree and can be reused across any circuit of bounded size. Phase 2 is circuit-specific and requires knowledge of the exact constraint system. It introduces the toxic waste scalars $\gamma, \delta$, which are used with $\alpha$ and $\beta$ to encode the circuit's polynomials and, crucially, compute the $`K_i`$ elements in the verification key. These $`K_i`$ terms represent compressed combinations of public input polynomials and must be computed for each unique circuit. As a result, while Phase 1 can be performed once and reused broadly, Phase 2 must be securely executed for every new circuit.
 
 ## Curve Selection and Parameter Structure
 
@@ -104,9 +105,9 @@ The coordinator publicly specifies the foundational cryptographic parameters:
 These values are fixed and published to all ceremony participants.
 
 - An initialized CRS:
-    - The initialized CRS contains $n + 1$ elements in $`G_1`$ and $m+1$ elements in $`G_2`$. For the $\tau$ secret in Groth16, the value of $n$ defines the maximum degree of polynomials that will be committed and the maximum size of circuits (the number of R1CS constraints must be ≤ $n$) and $m=1$. In contrast, the parameters $\alpha, \beta, \gamma, \delta$ of the Groth16 protocol each require only $n=m=0$. But, Phase 2 also includes the computation of the $`K_i`$ elements in $`\mathbb G_1`$, whose number depends on the circuit’s public inputs. These must be generated at the same time, while the toxic waste scalars are still in memory.
+    - The initialized CRS contains the powers $`[\tau^j]_1`$ for $`0 \le j \le n`$ and $`[\tau^j]_2`$ for $`0 \le j \le m`$, that is $n + 1$ elements in $`G_1`$ and $m+1$ elements in $`G_2`$. For Groth16 circuits of up to $`2^{k}`$ R1CS constraints, as Powers-of-Tau (`.ptau`) files carry them, $`n = 2^{k+1} - 2`$ and $`m = 2^{k} - 1`$, and the CRS also contains $`[\alpha\tau^j]_1`$ and $`[\beta\tau^j]_1`$ for $`0 \le j \le 2^{k} - 1`$, and $`[\beta]_2`$. The circuit polynomials over a domain of $`2^{k}`$ points have degree at most $`2^{k} - 1`$, so the proving key needs their evaluations at $\tau$ in $`G_2`$ and, multiplied by $\alpha$ and $\beta$, in $`G_1`$, while the product $`h(x)t(x)`$ of the quotient and the vanishing polynomial has degree at most $`2^{k+1} - 2`$, which sets $n$. Each participant updates the $\alpha$ and $\beta$ elements with secret scalars of its own as it updates the powers of $\tau$; the steps below detail the powers of $\tau$. The parameters $\gamma$ and $\delta$ of the Groth16 protocol enter only in Phase 2. But, Phase 2 also includes the computation of the $`K_i`$ elements in $`\mathbb G_1`$, whose number depends on the circuit’s public inputs. These must be generated at the same time, while the toxic waste scalars are still in memory.
     - The CRS is of the form $`\left([1]_1\right)_{j=0}^n \; \left([1]_2\right)_{k=0}^m`$ when initializing from scratch.
-    > For performance reasons, especially to leverage Number Theoretic Transforms (NTT) for fast polynomial arithmetic, it is common to choose $n$ as a power of two. For example, setting $`n = 2^{k}`$ allows working with polynomials of degree up to $`2^{k} - 1`$, and proving circuits with up to $`2^{k}`$ constraints.
+    > For performance reasons, especially to leverage Number Theoretic Transforms (NTT) for fast polynomial arithmetic, it is common to bound the number of constraints by a power of two. For example, a CRS with $`n = 2^{k+1} - 2`$ and $`m = 2^{k} - 1`$ allows working with circuit polynomials of degree up to $`2^{k} - 1`$, and proving circuits with up to $`2^{k}`$ constraints.
 
 ### Step 2: Participant Contribution
 
@@ -202,8 +203,8 @@ By following this protocol, Logos ensures robust security guarantees without rep
 ```python
 # Pseudocode for Multi-Party Powers-of-Tau Ceremony
 # Input:
-#   - n: Max degree of polynomials to support (e.g., #constraints in Groth16)
-#   - m: Usually 1
+#   - n: Highest power of tau in G1 (2^(k+1) - 2 for Groth16 circuits of up to 2^k constraints)
+#   - m: Highest power of tau in G2 (2^k - 1 for Groth16 circuits of up to 2^k constraints)
 #   - G1, G2: Elliptic curve generators for groups G1 and G2
 #   - p: Prime order of the field F_p
 # Output:
@@ -218,8 +219,8 @@ class ContributionProof:
     s: Scalar
 
 def initialize_crs(n: int, m: int, G1: Point, G2: Point):
-    crs_G1 = [(1 ** j) * G1 for j in range(n)] # [1]_1, [1]_1, ..., [1]_1
-    crs_G2 = [(1 ** k) * G2 for k in range(m)] # [1]_2, [1]_2
+    crs_G1 = [(1 ** j) * G1 for j in range(n + 1)] # [1]_1, [1]_1, ..., [1]_1
+    crs_G2 = [(1 ** k) * G2 for k in range(m + 1)] # [1]_2, [1]_2, ..., [1]_2
 return crs_G1, crs_G2
 
 def contribute(
