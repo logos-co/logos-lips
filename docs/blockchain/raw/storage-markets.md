@@ -28,6 +28,7 @@
 | 1.1.1 | Changing from burning/minting to pooling/distributing/releasing | 2026-08-25 |
 | 1.2.0 | The storage fee is routed to the rewards pool less the share diverted to the proof of work reward pool | 2026-08-31 |
 | 1.3.0 | Set the initial price to $`8 \cdot 10^{5}`$ LEPTA per Permanent Storage Gas | 2026-10-26 |
+| 1.3.1 | The price, the usage EMA and the usage of the current timeframe are typed and bounded consensus state, set at Genesis. Each block adds its storage gas to the usage, and the price update runs at the first block of an epoch, before its transactions, once per elapsed timeframe, with no usage for an epoch without a block. The reference code computes on unsigned 128-bit integers | 2026-12-01 |
 
 > **Disclaimer:**
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -135,18 +136,29 @@ To ensure on-chain efficiency, the protocol shall use an Exponential Moving Aver
 
 ### State Variables
 
-The protocol must maintain the following state variables, updated at the end of each timeframe:
+The protocol maintains the following state variables as consensus state. Every node derives them from the chain and keeps them in the ledger state each block leaves, as it does the block reward stocks of [Block Rewards](block-rewards.md#deterministic-implementation):
 
-| Symbol | Name | Description |
-| --- | --- | --- |
-| $`P_{\text{storage}}(s)`$ | Price Per Logos Blockchain Storage Gas | The price per Gas of storage for the current timeframe $s$. |
-| $`T_{\text{RA}}(s)`$ | Usage EMA | The Exponential Moving Average of storage usage, updated with the usage from timeframe $s$. |
+| Symbol | Name | Type | Description |
+| --- | --- | --- | --- |
+| $`P_{\text{storage}}(s)`$ | Price Per Logos Blockchain Storage Gas | `TokenValue` | The price per Gas of storage for the current timeframe $s$, the `permanent_storage_gas_price` that [Mantle Validation](bedrock-mantle.md#validation) charges. |
+| $`T_{\text{RA}}(s)`$ | Usage EMA | `uint64` | The Exponential Moving Average of storage usage, updated with the usage from timeframe $s$. |
+| $`C_{\text{usage}}(s)`$ | Timeframe Usage | `uint64` | The Logos Blockchain Storage Gas consumed so far in the current timeframe $s$. |
+
+[Genesis](bedrock-genesis-block.md#mantle-ledger-initialization) sets the price to $`P_{\text{storage}}(0)`$ and the usage EMA to $`T_{\text{RA}}(-1)`$, both [Protocol Constants](#protocol-constants), and the usage to $`0`$. The Genesis Mantle Transaction is accounted as costing no gas ([Genesis Validation Exemptions](bedrock-genesis-block.md#genesis-validation-exemptions)), so it adds nothing to $`C_{\text{usage}}(0)`$.
+
+Each block adds the Logos Blockchain Storage Gas of its transactions to $`C_{\text{usage}}`$ once they have run (step 4 of [Block Execution](bedrock-block-construction.md#block-execution)). The [Price Update Algorithm](#price-update-algorithm) runs at the first block of an epoch, before its transactions (step 1 of [Block Execution](bedrock-block-construction.md#block-execution)). For a block of epoch $e$ whose parent belongs to epoch $s < e$, it runs once for each timeframe from $s$ to $e-1$, in that order, each run starting from the result of the previous one: the run for $s$ takes the usage $`C_{\text{usage}}(s)`$ the chain of the block accumulated in epoch $s$, and each run for a later timeframe, in which the chain holds no block, takes a usage of $`0`$. $`C_{\text{usage}}`$ then restarts at $`0`$ for epoch $e$. An epoch without a block counts as a timeframe without usage, so the price after an idle period depends only on the number of epochs it lasted.
+
+A `uint64` holds each of these values:
+
+- $`C_{\text{usage}}(s)`$ is below $`2^{41}`$: an epoch has $`10\lfloor k/f \rfloor = 648{,}000`$ slots ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)), a chain holds at most one block per slot, the Logos Blockchain Storage Gas of a transaction is the size of its encoding ([Mantle Transaction Fee](bedrock-mantle.md#mantle-transaction-fee)), and the encoded transactions of a block are at most `MAX_BLOCK_SIZE` $`= 2^{21}`$ bytes ([Constants](cryptarchia-protocol.md#constants)).
+- $`T_{\text{RA}}(s)`$ is at most the larger of $`C_{\text{usage}}(s)`$ and $`T_{\text{RA}}(s-1)`$.
+- $`P_{\text{storage}}(s+1)`$ is at most $`P_{\text{storage}}(s)`$ when $`C_{\text{usage}}(s) = 0`$, since the usage EMA is then either $`0`$, which holds the price, or positive, which takes the downward clamp. Otherwise a transaction of timeframe $s$ paid at least $`P_{\text{storage}}(s)`$ for its storage out of its balance, which is at most the maximum supply of $`10^{19}`$ LEPTA ([Arithmetic](bedrock-mantle.md#arithmetic)), and an update multiplies the price by at most $`9/8`$, rounded up. The price therefore never exceeds $`\lceil 9 \cdot 10^{19} / 8 \rceil = 1.125 \cdot 10^{19} < 2^{64}`$.
 
 ### Price Update Algorithm
 
-At the conclusion of each timeframe $s$, the protocol shall execute the following algorithm to determine the price for the next timeframe, $`P_{\text{storage}}(s+1)`$. This is done as follows.
+For each timeframe $s$, at the block defined in [State Variables](#state-variables), the protocol executes the following algorithm to determine the price for the next timeframe, $`P_{\text{storage}}(s+1)`$. This is done as follows.
 
- 1. Tally Usage: Aggregate the total Logos Blockchain Storage Gas consumed during timeframe $s$ into a final value, $`C_{\text{usage}}(s)=\sum_{t\in\mathcal{B}_s}\mathsf{StorageGasUsed}[t]`$, where $`\mathcal{B}_s`$ corresponds to one block in timeframe $s$ and $`\mathsf{StorageGasUsed}[t]`$ corresponds to the Logos Blockchain Storage Gas used by transaction $t$.
+ 1. Tally Usage: Aggregate the total Logos Blockchain Storage Gas consumed during timeframe $s$ into a final value, $`C_{\text{usage}}(s)=\sum_{t\in\mathcal{B}_s}\mathsf{StorageGasUsed}[t]`$, where $`\mathcal{B}_s`$ is the set of transactions of the blocks of timeframe $s$ on the chain of the block that runs the update and $`\mathsf{StorageGasUsed}[t]`$ corresponds to the Logos Blockchain Storage Gas used by transaction $t$.
 
  2. Update Usage EMA: Update the Exponential Moving Average of usage: $`T_{\text{RA}}(s) = \beta \cdot C_{\text{usage}}(s) + (1-\beta) \cdot T_{\text{RA}}(s-1)`$
 
@@ -226,5 +238,7 @@ def update_storage_fee(total_gas_consumed: int, prev_price: int, prev_usage: int
     price = update_storage_price(prev_price, total_gas_consumed, usage)
     return price, usage
 ```
+
+The reference code takes its arguments from the [State Variables](#state-variables) and computes on unsigned 128-bit integers. Each product in it multiplies two values that fit a `uint64`, and each sum adds at most a `uint64` to such a product or to a `uint64`, so every intermediate value fits; the returned price and usage fit a `uint64`, as the bounds of [State Variables](#state-variables) show.
 
 The two rounding directions are not interchangeable. The price is multiplied by a factor smaller than one whenever usage falls below the target, so rounding it downwards would make 0 an absorbing state: a price of 1 LEPTON per Permanent Storage Gas would be mapped to 0 by the next downward adjustment, and every subsequent update would keep it at 0, making Permanent Storage permanently free. With upward rounding, an update lowers the price $`P_{\text{storage}}(s)`$ by at most $`\lfloor P_{\text{storage}}(s) / 8 \rfloor`$. A price of 7 LEPTA per Permanent Storage Gas or less is therefore never lowered, and a price above 7 never falls below 7. The usage EMA is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as usage resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle market.
