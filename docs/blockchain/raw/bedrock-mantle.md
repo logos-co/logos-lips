@@ -768,7 +768,7 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
 
 - The output nonces derive from `nonce_randomness` and the four entries of `inputs`, the nullifier of each active input and `0` for each inactive one. A nullifier is consumed once, and every ZkTransfer the ledger accepts consumes a note ([Input Notes Spendability Validation](#input-notes-spendability-validation)), so no two ZkTransfers share a `seed` and no two outputs share a nonce. `nonce_randomness` keeps the nonces private, since the nullifiers are public, and the [Wallet Technical Standard](wallet-technical-standard.md#transfer-output-nonces) recommends how a wallet chooses it.
   ```python
-  seed = zkhash(FiniteField(b"NOTE_SEED_V1", byte_order="little", modulus= p), inputs[0], inputs[1], inputs[2], inputs[3], nonce_randomness)
+  seed = zkhash(FiniteField(b"NONCE_SEED_V1", byte_order="little", modulus= p), inputs[0], inputs[1], inputs[2], inputs[3], nonce_randomness)
   outputs_nonce = [zkhash(seed, FiniteField(i, byte_order="little", modulus= p)) for i in range(len(outputs_pk))]  # compression mode
   ```
 
