@@ -34,16 +34,7 @@ Path selection is an optional pluggable component, with random selection as the 
 
 The selector type and selector state are local to the initiating node and are not encoded in Sphinx packets. Path selection is separate from packet construction.
 
-The base selector holds a reference to the shared Mix node pool:
-
-```nim
-type PathSelector* = ref object of RootObj
-    nodePool*: MixNodePool
-```
-
-Selectors own their configuration, cryptographic random generator, and any strategy state. They read current metadata from the shared pool when selecting a path; they do not copy or prune the pool.
-
-Each selector implements a read-only `pathLength` getter and a `samplePath` method. The selector owns its length, which is fixed at construction and must be between `MinPathLength = 3` and `MaxPathLength = 5`. `DefaultPathLength` is 3.
+A selector specifies a path length from three to five Mix hops. The default is three. Each sampled hop uses current routing information from the initiator’s pool.
 
 The interface can be represented as follows:
 
@@ -67,37 +58,24 @@ selectPath(selector: PathSelector, request: PathRequest) -> Result<MixPath, stri
 
 The selector owns the path length. Each fixed hop in a `PathRequest` supplies the peer’s identity and routing information so the validator can check both. All position indices in `PathConstraints` are zero-based and refer to packet traversal order.
 
-Callers use `selectPath` as the main entry point. It validates the selector, pool, and request, calls the selector's strategy (`samplePath`), then validates the returned path.
+Given a request, a selector returns a path in packet traversal order or reports failure. See [Path validity](#path-validity) for the conditions every selector must enforce.
 
-### Constructing selectors
+### Creating a selector
 
-The following pseudocode illustrates the configuration choices. Both selectors use the same `selectPath` interface.
+When creating either selector, the initiator MUST be able to specify the total path length and optionally supply trusted peer identities as an allowlist. The length includes any caller-fixed endpoint. The allowlist restricts which identities can be drawn. Each selected relay still needs a usable routing record in the local pool.
 
-```text
-RandomPathSelector.new(pool, rng, pathLength = 3)
-RandomPathSelector.new(pool, rng, pathLength = 3, sampleFrom = trustedIds)
-SessionPathSelector.new(pool, rng, params)
-SessionPathSelector.new(pool, rng, params, sampleFrom = trustedIds)
-SessionPathSelector.new(pool, rng, hops = [hop1, hop2, ...], pathLength = 3)
-```
+- **RANDOM.** The allowlist applies to every open position on every path. If omitted, the selector draws from the general pool.
+- **SESSION.** The initiator can supply one allowlist from which the selector draws its retained candidate sets at session creation.
 
-For RANDOM, `sampleFrom` supplies the identities eligible for every open hop on every request. Omitting it allows sampling from the whole pool.
+SESSION MUST also let the initiator configure individual relay positions, ordered from the initiator outward. At each configured position, the initiator MUST be able to choose any of the following behaviors and optionally exclude specific peer identities for the entire session.
 
-For SESSION, `params` specifies the path length, candidate-set count, and set size, either explicitly or through a profile. With `params` and `sampleFrom`, the selector chooses the candidate sets from the supplied IDs once at construction. Positions configured for fresh random sampling still use the general pool. The `hops` form lets the application describe each position separately.
+| Choice for one session position | How the relay is chosen |
+| --- | --- |
+| Draw a fresh relay (`randomHop()`) | For each path, draw an eligible relay from the general pool. |
+| Sample a retained set (`sampledHop(count)`) | At session creation, draw the requested number of distinct eligible identities from the general pool or a position-specific allowlist. For each path, choose an eligible member of that set. |
+| Supply the exact candidate set (`explicitHop(ids)`) | Retain the identities supplied for that position. For each path, choose an eligible member of that set. |
 
-### Mix API integration
-
-The public send and SURB-creation APIs:
-
-```text
-send(destination, service, payload, selector = nil)
-send(destination, service, payload, pathLength)
-
-createSurb(destination, selector = nil)
-createSurb(destination, pathLength)
-```
-
-Both `send` and `createSurb` accept either a path selector or a path length. A supplied selector determines both strategy and length. An omitted or `nil` selector uses Mix's stored `defaultPathSelector`, initialized as a three-hop random selector. When you pass a path length, Mix validates it, creates a random selector of that length, and delegates to the selector overload. A call does not supply both a selector and a separate length.
+Per-position exclusions apply in addition to the exclusions on each path request. If an allowlist or retained set has no eligible member for a required draw, the selector MUST report failure. The [session initialization rules](#1-initialize-the-candidate-sets) define which combinations of positions are valid.
 
 ### Forward packets (`FORWARD`)
 
@@ -134,13 +112,15 @@ fixedHops[L - 1] = initiatorInfo
 
 The selector fills `L - 1` positions, excluding the initiator from the sampled positions. The resulting path loops back to the initiator as specified in the [mix cover traffic specification](mix-cover-traffic.md).
 
-Mix initializes a separate random `coverPathSelector`, whose length comes from the cover configuration and defaults to three. It is independent of `defaultPathSelector` and session selectors. A future cover selector could apply [path health monitoring](mix-cover-traffic.md#112-path-health-monitoring).
+A node with cover traffic enabled MUST use the same path length `L` for its cover packets and its locally originated messages. `L` counts every Mix hop, including any fixed endpoint. For example, a node configured for four-hop cover can use LITE or STANDARD. To use STRICT, it must configure five-hop cover. See [LIP-161 §5](mix-cover-traffic.md#5-integration-with-the-mix-protocol).
+
+The node uses `L` to set its cover emission rate. Longer paths create more forwarding work across the network, so increasing `L` while keeping the other settings fixed reduces the number of cover packets the node schedules per epoch ([LIP-161 §7](mix-cover-traffic.md#7-recommended-strategy)). Under the [per-hop proof model](mix-cover-traffic.md#4-rate-limit-budget-model), each relay claims a slot from its own budget before forwarding a packet. If it cannot claim a slot, it drops the packet ([LIP-161 §6.4](mix-cover-traffic.md#64-packet-forwarding)).
 
 ### Path validity
 
-Before sampling, `selectPath` checks that the selector and pool exist, the selector's length is supported, and all constraint indices lie within the path. Fixed identities must be distinct, have usable routing information, and not be excluded at their own positions.
+Before sampling, `selectPath` checks that the selector and pool exist, the selector's length is supported, and all constraint indices lie within the path. Fixed identities MUST be distinct, have usable routing information, and not be excluded at their own positions.
 
-The completed path must satisfy all of the following:
+The completed path MUST satisfy all of the following:
 
 1. It contains exactly `selector.pathLength` nodes.
 2. No node identity appears more than once.
@@ -148,7 +128,7 @@ The completed path must satisfy all of the following:
 4. Every sampled node is currently resolvable from the selector's pool, has usable addressing and key material, and matches the current resolved metadata.
 5. No node is excluded at its selected position.
 
-Note that usable pool information does not establish that a node is online or trusted. An invalid request or unsuccessful selection returns an error.
+Note that usable pool information does not establish that a node is online or trusted. The selector MUST return an error if the request is invalid or it cannot produce a valid path.
 
 ### Path constraints
 
@@ -165,7 +145,7 @@ PathConstraints {
 
 Path constraints need to be handled carefully so as not to help the adversary with confirmation attacks, i.e., confirming certain mix nodes are used within the fixed paths. Therefore, the path selector must not behave predictably based on the constraints. For example, the path selector failing to produce a path for some destinations/exits would confirm that these destinations/exits are likely used in the path selector state since requests involving that node repeatedly fail.
 
-As can be seen above, both forward and SURB path creation require excluding the destination and exit addresses. For path selection strategies with fixed nodes or paths, these exclusions can prevent the selector from constructing a path with `L` distinct hops. Repeated failures may reveal that a peer belongs to a retained set. The selector must be able to choose from alternative paths or nodes in such cases.
+As can be seen above, both forward and SURB path creation require excluding the destination and exit addresses. For path selection strategies with fixed nodes or paths, these exclusions can prevent the selector from constructing a path with `L` distinct hops. Repeated failures may reveal that a peer belongs to a retained set. For a position with a candidate set, the selector tries other eligible members of that set.
 
 ### Selector lifetime
 
@@ -224,36 +204,25 @@ The session profiles use the following parameters. A custom session can configur
 
 #### 1. Initialize the candidate sets
 
-At session creation, the initiator describes between one and $`L-1`$ relay positions in order, leaving room for a fixed endpoint. At least one position must have a candidate set. Each hop description below accepts an optional `excluded` list of identities (i.e., a blacklist) that cannot serve at that position during the session.
-
-| Position configuration | What the selector stores |
-| --- | --- |
-| `randomHop()` | Only the positional exclusions. Each path draws a relay from the current pool. |
-| `sampledHop(count)` | A set of the requested number of distinct, currently usable pool identities. |
-| `sampledHopFrom(ids, count)` | A set of the requested size drawn from the given list. |
-| `explicitHop(ids)` | The exact identities supplied. Their routing records need only be usable when selected for a path. |
+At session creation, the initiator describes between one and $`L-1`$ relay positions in order, leaving room for a fixed endpoint. At least one position must have a retained candidate set.
 
 The selector first reserves the identities in all directly supplied sets. It rejects empty sets, duplicate identities within or across these sets, and candidates excluded at their own position. It then fills sampled sets in configuration order. It draws uniformly from usable identities in the specified source, skips reserved identities and exclusions for this position, and reserves each draw so all retained sets are disjoint. Each sampled set must request at least one identity. If a draw cannot fill the set, initialization returns an error.
 
-The selector stores peer identities and per-position exclusions for the session. A profile configures its first $`L_f`$ positions with retained sets of size $`K`$, sampled from the pool or from a common supplied list. Any open positions beyond the configured ones draw from the general pool on each path.
+The selector stores peer identities and per-position exclusions for the session. A profile assigns a retained set of size $`K`$ to each of its first $`L_f`$ positions. Any open positions beyond the configured ones draw from the general pool on each path.
 
 #### 2. Sample a path
 
 The session selector constructs each forward or SURB path in the following order.
 
 1. Place all $`F`$ caller-fixed hops at their requested positions and reserve their identities for this path.
-2. List the open positions in packet traversal order and reverse the list for a SURB. Map each configured relay position, including fresh pool draws, to the corresponding entry. Return an error if the descriptions outnumber the open positions.
+2. The selector MUST map configured relay positions, including fresh pool draws, onto open positions in traversal order for a forward path and in reverse traversal order for a SURB. Return an error if the descriptions outnumber the open positions.
 3. Fill positions with candidate sets first. For each, draw one eligible identity from its own set and reserve it for this path.
 4. Fill the remaining $`L-F-L_f`$ open positions from the current pool, reserving each choice. These include both configured fresh draws and positions beyond the descriptions.
 5. Return the completed path in packet traversal order.
 
-For example, Alice excludes X from the pool draw nearest her and supplies `{A, B}` for the next relay. She reuses the same selector for forward packets to Bob and for SURBs returning to Alice.
+For each draw, the initiator resolves the candidate's identity through its local pool. With key rotation enabled, a peer whose record was last obtained from discovery more than `U` seconds ago is ineligible until discovery returns its record again ([Mix Key Rotation §5](mix-key-rotation.md#5-initiating-node-behavior)). If no member of a required set can fill its position, the selector fails that path request. The session continues with the same candidate identities, so a later request can use a member whose record has been refreshed.
 
-```text
-session = SessionPathSelector.new(pool, rng, hops = [
-    randomHop(excluded = [X]), explicitHop([A, B])
-], pathLength = 3)
-```
+For example, Alice excludes X from the pool draw nearest her and supplies `{A, B}` for the next relay. She reuses the same selector for forward packets to Bob and for SURBs returning to Alice.
 
 With Bob as the destination and exit, the two independently selected paths have the following layouts.
 
@@ -312,7 +281,7 @@ SessionProfile =
 
 - `LITE` favors path diversity and availability by fixing fewer hops and having large candidate sets. It is the least likely to interrupt a session because of unavailable candidates.
 - `STANDARD` balances path diversity, availability, and exposure to malicious candidates.
-- `STRICT` prioritizes anonymity and limiting exposure to new nodes/candidates at the cost of lower path diversity and a greater chance that the session might end when candidates are unusable/offline.
+- `STRICT` prioritizes anonymity and limiting exposure to new nodes/candidates at the cost of lower path diversity and a greater chance that a path request fails when candidates are unavailable.
 
 Each profile determines:
 
@@ -339,9 +308,63 @@ Assuming $`\beta_f=0.1`$ and $`N = \infty`$, the table below gives the estimated
 | `STANDARD` | 17% |
 | `STRICT` | 2% |
 
+## Implementation suggestions
+
+The following examples illustrate the Nim implementation. Other implementations may expose a different API.
+
+The base selector holds a reference to the shared Mix node pool:
+
+```nim
+type PathSelector* = ref object of RootObj
+    nodePool*: MixNodePool
+```
+
+Selectors own their configuration, cryptographic random generator, and any strategy state. They read current metadata from the shared pool when selecting a path; they do not copy or prune the pool.
+
+Each selector implements a read-only `pathLength` getter and a `samplePath` method. The selector owns its length, which is fixed at construction and must be between `MinPathLength = 3` and `MaxPathLength = 5`. `DefaultPathLength` is 3.
+
+The public `selectPath` entry point validates the selector, pool, and request, calls the selector’s `samplePath` method, then validates the returned path.
+
+### Constructing selectors
+
+The following pseudocode illustrates the configuration choices. Both selectors use the same `selectPath` interface.
+
+```text
+RandomPathSelector.new(pool, rng, pathLength = 3)
+RandomPathSelector.new(pool, rng, pathLength = 3, sampleFrom = trustedIds)
+SessionPathSelector.new(pool, rng, params)
+SessionPathSelector.new(pool, rng, params, sampleFrom = trustedIds)
+SessionPathSelector.new(pool, rng, hops = [hop1, hop2, ...], pathLength = 3)
+```
+
+Here `sampleFrom` supplies the allowlist described in [Creating a selector](#creating-a-selector). For SESSION, `params` specifies the path length, candidate-set count, and set size, either explicitly or through a profile. The following example configures the relay nearest Alice to be any eligible pool member except X and the second relay to be A or B.
+
+```text
+session = SessionPathSelector.new(pool, rng, hops = [
+    randomHop(excluded = [X]), explicitHop([A, B])
+], pathLength = 3)
+```
+
+### Mix API integration
+
+The public send and SURB-creation APIs:
+
+```text
+send(destination, service, payload, selector = nil)
+send(destination, service, payload, pathLength)
+
+createSurb(destination, selector = nil)
+createSurb(destination, pathLength)
+```
+
+Both `send` and `createSurb` accept either a path selector or a path length. A supplied selector determines both strategy and length. An omitted or `nil` selector uses Mix's stored `defaultPathSelector`, initialized as a three-hop random selector. When you pass a path length, Mix validates it, creates a random selector of that length, and delegates to the selector overload. A call does not supply both a selector and a separate length.
+
+Mix initializes a separate random `coverPathSelector`, whose length comes from the cover configuration and defaults to three. It is independent of `defaultPathSelector` and session selectors. A future cover selector could apply [path health monitoring](mix-cover-traffic.md#112-path-health-monitoring).
+
 ## Security considerations
 
 - The strategies proposed in this document do not define how a user/service establishes that a candidate is trustworthy. Constructing a pool of trusted nodes depends on each user/service and can be specified in a separate specification document.
+- A discovery service can return an older, still-authenticated record for an honest relay. Packets sent using a key the relay has discarded are silently lost, which can look like deliberate dropping. In a session this can affect the same candidate relay across multiple requests. Avoiding that relay solely because of packet loss can shift traffic toward malicious candidates of its set. See [Mix Key Rotation §9.4](mix-key-rotation.md#94-silent-loss).
 - Session-based selection reduces cumulative exposure within a bounded session. However, running multiple sessions would increase the probability of deanonymization. For users expecting multiple sessions within some bounded time, it might make sense to use the same selection strategy as it would reduce the cumulative exposure at the cost of possibly linking these sessions.
 - Repeated use of fixed paths may allow nodes on these paths to infer that they belong to some fixed path. The degree of certainty depends on multiple factors, including traffic volume, path reuse, mixing delays, and the cover-traffic strategy. Further research is required to determine whether this creates a practical side channel.
 - Concentrating traffic on a small set of fixed nodes may increase load and create congestion. Nodes selected for fixed paths should provide sufficient bandwidth and are expected to tolerate rate-limit/RLN restrictions. The selector can then choose the appropriate nodes for the mix pool passed to the selector.
