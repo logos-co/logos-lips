@@ -17,12 +17,12 @@ This specification defines a generic/pluggable component for selecting a Mix pat
 
 - **Session.** A group of packets the initiating application treats as related. A download, including retries and replies, can be one session even if it spans several transport connections. The application determines when the session starts and ends.
 - **Candidate set.** A set of peer identities assigned to one relay/hop position relative to the initiator. The identities stay fixed for the session. Each packet/path selection request draws a relay from the set. Example:
-    ```
-      Hop:              Hop 1          Hop 2         Hop 3
 
-      candidate set:  (A1,A2,A3)    (B1,B2,B3)    (C1,C2,C3)
+  ```text
+  Hop:            Hop 1       Hop 2       Hop 3
+  Candidate set:  (A1,A2,A3)  (B1,B2,B3)  (C1,C2,C3)
+  ```
 
-    ```
 - **Caller-fixed hop.** A node whose identity, routing information, and position are supplied in the path request. For example, a SURB fixes the initiator at the final hop.
 - **Global passive adversary (GPA).** An observer that can see network traffic globally.
 - **Mix node adversary (MNA).** An adversary that controls a fraction $`\beta`$ of eligible Mix nodes.
@@ -239,7 +239,7 @@ The research model uses the following quantities.
 - $`\beta_f`$ is the estimated malicious fraction in the source from which retained candidates are sampled.
 - $`\beta`$ is the estimated malicious fraction in the general relay pool.
 
-Let $`U=L-F-L_f`$ be the number of general-pool draws per path. For a separate destination with no fixed hops, $`U=L-L_f`$. A fixed destination or SURB endpoint occupies one hop. The model assumes large, stable pools, uniformly sampled retained sets of equal size $`K`$, and the same eligible malicious fractions across paths. Explicitly chosen sets or differing per-hop sources and exclusions require their own assumptions about those fractions. Under the model, the estimated upper bound for $`N`$ paths is
+Let $`L_{\mathrm{pool}}=L-F-L_f`$ be the number of general-pool draws per path. For a separate destination with no fixed hops, $`L_{\mathrm{pool}}=L-L_f`$. A fixed destination or SURB endpoint occupies one hop. The model assumes large, stable pools, uniformly sampled retained sets of equal size $`K`$, and the same eligible malicious fractions across paths. Explicitly chosen sets or differing per-hop sources and exclusions require their own assumptions about those fractions. Under the model, the estimated upper bound for $`N`$ paths is
 
 $$
 \texttt{S-DLM}(N)
@@ -247,21 +247,21 @@ $$
 \left(1-(1-\beta_f)^K\right)^{L_f}
 \left(
 1-
-\left(1-\beta^U\right)^N
+\left(1-\beta^{L_{\mathrm{pool}}}\right)^N
 \right)
 $$
 
 It has two parts:
 
-$`
+$$
 \underbrace{\left(1-(1-\beta_f)^K\right)^{L_f}}_{\text{a malicious candidate in each candidate set}}
 \quad
-\underbrace{\left(1-\left(1-\beta^U\right)^N\right)}_{\text{fully malicious random hops at least once}}
-`$
+\underbrace{\left(1-\left(1-\beta^{L_{\mathrm{pool}}}\right)^N\right)}_{\text{fully malicious random hops at least once}}
+$$
 
-For $`U=0`$ and at least one packet, the second factor is one. The first factor estimates the probability that every candidate set contains a malicious candidate. A fully malicious path also requires the same packet to select a malicious relay at every sampled position, so the finite-session expression is an upper bound.
+For $`L_{\mathrm{pool}}=0`$ and at least one packet, the second factor is one. The first factor estimates the probability that every candidate set contains a malicious candidate. A fully malicious path also requires the same packet to select a malicious relay at every sampled position, so the finite-session expression is an upper bound.
 
-If each eligible combination has positive sampling probability and either $`U=0`$ or $`\beta \gt 0`$, the long-run estimate is
+If each eligible combination has positive sampling probability and either $`L_{\mathrm{pool}}=0`$ or $`\beta \gt 0`$, the long-run estimate is
 
 $$
 \lim_{N\to\infty}\texttt{S-DLM}(N)
@@ -270,6 +270,7 @@ $$
 $$
 
 ### Session anonymity profiles
+
 To simplify the anonymity requirement, we can provide simple and reusable anonymity profiles. A user can select one of three profiles when initializing the session selector:
 
 ```text
@@ -301,9 +302,8 @@ For a SURB, the same relay positions appear in reverse traversal order before th
 
 Assuming $`\beta_f=0.1`$ and $`N = \infty`$, the table below gives the estimated de-anonymization probabilities for the three profiles.
 
-
 | Profile | $`\texttt{S-DLM}`$ |
-|---|---:|
+| --- | ---: |
 | `LITE` | 41% |
 | `STANDARD` | 17% |
 | `STRICT` | 2% |
