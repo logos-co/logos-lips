@@ -58,7 +58,7 @@ The PoL mechanism ensures that a note has legitimately won the leadership electi
   3. Prove the non-membership of its nullifier in the most recent nullifier set of the same note set, proving it's unspent.
   4. Prove that the note won the PoS lottery.
   5. The proof is bound to the header of the proposed block through `msg`.
-  6. Derive the commitment of the [leader reward note](#leader-reward-note) of the block from its public value, a public key that stays private and a nonce derived from the slot and a private randomness.
+  6. Derive the commitment of the leader reward note of the block from its public value and from a public key and a nonce that stay private.
 
 ## Comparison with Original Crypsinous PoL
 

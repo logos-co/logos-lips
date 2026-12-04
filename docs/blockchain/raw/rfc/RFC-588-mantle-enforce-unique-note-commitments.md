@@ -25,7 +25,7 @@ Read the PR's Motivation first. The PR sits on [PR #553](https://github.com/logo
 
 ## Uniqueness from the nullifiers
 
-The ledger accepts a ZkTransfer only if it consumes at least one note, `assert_spendable` rejecting empty inputs, and a nullifier is consumed once across all note sets: it hashes a commitment, and a commitment lives in one note set. Hashing the four `inputs` into the `seed` therefore gives every ZkTransfer a distinct `seed`, and the output index gives every output of a ZkTransfer a distinct nonce. The rule holds whoever proves the transfer and whatever `nonce_randomness` it picks, so a receiver needs nothing from the sender beyond the opening of its own note to know that the note is spendable. This is the construction Zcash Orchard uses against the faerie gold attack, where the nullifier of the spent note feeds the nonce of the new one.
+The ledger accepts a ZkTransfer only if it consumes at least one note, `assert_spendable` rejecting empty inputs, and a nullifier is consumed once. Hashing the four `inputs` into the `seed` therefore gives every ZkTransfer a distinct `seed`, and the output index gives every output of a ZkTransfer a distinct nonce. The rule holds whoever proves the transfer and whatever `nonce_randomness` it picks, so a receiver needs nothing from the sender beyond the opening of its own note to know that the note is spendable. This is the construction Zcash Orchard uses against the faerie gold attack, where the nullifier of the spent note feeds the nonce of the new one.
 
 The derivation costs one Poseidon2 hash over six elements and eight compressions per ZkTransfer, and replaces eight witnesses with one.
 
@@ -41,7 +41,7 @@ The nonce stays private through `reward_randomness`. A nonce computable from pub
 
 ## Recovering reward notes from the seed
 
-The Wallet Technical Standard recommends `reward_randomness = zkhash(REWARD_RANDOMNESS_V1, staking_sk, slot)` and paying the reward to the public key of the note the leader leads with. The node holds `staking_sk` and the `nf_sk` of the note, so it can compute both, and the holder of the note spends the reward. A wallet recovered from its seed recomputes, for each block, the reward commitment from the public `reward_value`, the slot, and its own keys, and finds every reward it earned. Under the default `staking_sk = nf_sk`, one key gives both.
+The Wallet Technical Standard recommends `reward_randomness = zkhash(REWARD_RANDOMNESS_V1, staking_sk, slot)` and paying the reward to the public key of the note the leader leads with. The node holds `staking_sk` and the `nf_sk` of the note, so it can compute both, and the holder of the note spends the reward. A wallet recovered from its seed recomputes, for each block, the reward commitment from the public `reward_value`, the slot, and its own keys, and finds every reward it earned.
 
 The randomness derivation is a recommendation: the circuit leaves `reward_randomness` free, and uniqueness comes from the slot alone.
 
