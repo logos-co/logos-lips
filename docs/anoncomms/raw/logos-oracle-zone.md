@@ -684,9 +684,15 @@ Registration is a LEZ-only operation and does not require a cross-zone write int
 Each `oracle_id` MUST hold at most one leaf, so a node cannot register twice,
 and its `channel_id` cannot be changed after registration.
 The `oracle_register` contract MUST enforce both rules.
+It keeps one record per `oracle_id`, at the program-derived account (PDA) of `oracle_register` with seed `SHA-256("LON/oracle/v1" || oracle_id)`.
+A registration creates the record and MUST fail if the record already exists.
+The record holds the `channel_id`, the `leaf_index`, the stake and the status of the node, and no instruction changes its `channel_id`.
+A search of the membership tree cannot replace the record,
+since a second registration with another `channel_id` would have a different leaf.
 The LEZ account that must authorize a registration is the account derived from `oracle_id` by the LEZ rule,
 currently `SHA-256(prefix || oracle_id)` with a fixed 32-byte public-account prefix.
 A node leaves by sending a withdrawal TX.
+Withdrawal and slashing change the status of the record and never delete it, so a removed `oracle_id` cannot register again.
 It is removed from the tree at once, so it is no longer active from the next cycle,
 but its stake stays locked and slashable for the unbonding period before it can be withdrawn.
 LBC offers no operation that closes a channel; a node keeps its channel funded for as long as it observes.
