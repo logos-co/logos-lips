@@ -38,6 +38,7 @@
 | 1.3.0 | Follow the private ledger of Mantle: the eligible leader notes commitment is the eligible root over the note sets of the ledger, and a Proof of Leadership verifies against the latest eligible root. The `leader_voucher` header field is replaced with the `reward_commitment` and the `reward_value` of the note paying the leader reward. The Proof of Leadership is bound to the block by its block ID: the `leader_key` header field and the block signatures are removed, and an uncle entry is a header. The block ID leaves out the proof of leadership, which is not unique. The eligible root of the epoch state is named `eligible_aged`. Rule 4 is checked before rule 10 and the validation of the transactions on every path, and a failure of rule 2 or rule 3 found before it is a bad copy | 2026-11-06 |
 | 1.3.1 | The document is published as `cryptarchia-protocol.md`. Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md`, links to Bootstrapping and Synchronization to `cryptarchia-bootstr-sync.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.3.2 | The transaction Merkle root, body root and block ID test vectors cover the zone Operations and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
+| 1.3.3 | Rule 1 of [Block Header Validation](#block-header-validation) covers the carried uncle headers and is a rule of the Canonical Encoding: a block holding a header whose `bedrock_version` is not `1` does not decode, and no verdict is recorded against its block ID | 2026-12-01 |
 
 # Introduction
 
@@ -410,8 +411,8 @@ Given block $`B=(header, uncle\_headers, transactions)`$ and the block tree $`T`
 
 We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constraints hold, otherwise it returns False.
 
-1. $`header.\text{version}.\text{bedrock\_version} = 1`$
-  Ensure bedrock version number.
+1. $`header.\text{bedrock\_version} = 1`$, and $`U.\text{bedrock\_version} = 1`$ for every $`U \in uncle\_headers`$
+  Ensure the bedrock version of the header and of every carried uncle header. The value is a rule of the [Canonical Encoding](bedrock-block-construction.md#canonical-encoding), so a block holding a header of another version does not decode and this rule holds of every decoded block, and a copy holding another version is discarded without a verdict ([Header](bedrock-block-construction.md#header)).
 
 2. $`\textbf{bytes}(transactions) \le \text{MAX\_BLOCK\_SIZE}`$
   Ensure the block body, i.e. the serialized sequence of transactions, does not exceed the maximum allowed size. The header is not part of the body and does not count towards this limit.
@@ -454,7 +455,7 @@ We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constr
 10. $`\forall\,U \in uncle\_headers:\ \textbf{valid\_uncle}(U, B) = True`$
   Ensure every carried uncle is valid, as defined by the rules of [Uncle References](#uncle-references): the parent of $`U`$ lies on the chain of $`B`$, $`U`$ itself does not, $`U`$ follows its parent and precedes $`B`$, the slot of its parent precedes $`sl_B`$ by at most $`W\cdot f^{-1}`$, and its Proof of Leadership verifies against inputs derived from the chain of $`B`$ and its header. A block carrying an entry that fails any of these is rejected.
 
-  The list bound `len(uncle_headers) <= MAX_UNCLES` is a constraint of the serialization schema, rejected at decode time (a block that does not parse is no block), and so is not restated here. Duplicate entries are permitted: each is validated independently and a repeat passes exactly as the first occurrence does.
+  The list bound `len(uncle_headers) <= MAX_UNCLES` and the version of each entry (rule 1) are constraints of the serialization schema, rejected at decode time (a block that does not parse is no block), and so are not restated here. Duplicate entries are permitted: each is validated independently and a repeat passes exactly as the first occurrence does.
 
   Every input to these checks comes from the chain of $`B`$ or from the carried entry itself, both of which any node validating $`B`$ necessarily has — the entries travel inside $`B`$ and are committed by its $`body\_root`$. Validity is therefore a function of the block and the chain it extends alone, so all nodes agree on it and an adversary influencing what nodes know of forks cannot influence block inclusion.
 
