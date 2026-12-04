@@ -30,6 +30,7 @@
 | 1.2.0 | Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by `msg`, its block ID, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40 | 2026-11-06 |
 | 1.2.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key | 2026-11-25 |
+| 1.4.0 | The nonce of the leader reward note derives from the slot and the private witness `reward_randomness`, under the DST `REWARD_NONCE_V1`, so a chain never holds two reward notes with one commitment | 2026-12-04 |
 
 # Introduction
 
@@ -151,7 +152,7 @@ class ProofOfLeadershipWitness:
     commitment_root_latest: MerkleRoot        # latest commitment MMR root of the set
     set_latest_path: list[zkhash]             # path of the leaf of the set to eligible_latest (len = ELIGIBLE_DEPTH)
     reward_public_key: ZkPublicKey            # public key of the leader reward note
-    reward_nonce: NoteNonce                   # nonce of the leader reward note
+    reward_randomness: zkhash                 # private randomness of the leader reward nonce
 ```
 
 `ZkSecretKey`, `ZkPublicKey`, `TokenValue`, `NoteNonce`, `NoteCommitment` and `NoteNullifier` are the types of [Notes](bedrock-mantle.md#notes) in Mantle.
@@ -213,8 +214,9 @@ Such that the following constraints hold:
   assert entropy_contribution == zkhash(FiniteField(b"NONCE_CONTRIB_V1", byte_order="little", modulus= p), slot, commitment, staking_sk)
   ```
 
-- The commitment of the leader reward note is derived from the reward value, the reward nonce and the reward public key, as both the public key and the staking key of the note.
+- The nonce of the leader reward note is derived from the slot and the reward randomness, and its commitment from the reward value, the reward nonce and the reward public key, as both the public key and the staking key of the note.
   ```python
+  reward_nonce = zkhash(FiniteField(b"REWARD_NONCE_V1", byte_order="little", modulus= p), slot, reward_randomness)
   assert reward_commitment == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), reward_value, reward_nonce, reward_public_key, reward_public_key)
   ```
 
@@ -237,10 +239,11 @@ msg = FiniteField(block_id(header), byte_order="little", modulus= p)
 The leader reward of a block is paid as a note the proof derives the commitment of ([Block Execution](bedrock-block-construction.md#block-execution)), so that the block names the note without revealing who holds it.
 
 - `reward_value` and `reward_commitment` are public, in the header. The value says nothing of the leader, since every node computes the reward of a block.
-- `reward_public_key` and `reward_nonce` are not revealed. As long as the nonce is private and unpredictable, the commitment hides the key, so the chain shows neither the key a reward is paid to nor whether two blocks pay the same key. Given the public value and a nonce they can guess, anyone holding a public key can test it against the commitment.
+- `reward_public_key` and `reward_randomness` are not revealed. The nonce derives from the private randomness, so the commitment hides the key: the chain shows neither the key a reward is paid to nor whether two blocks pay the same key, and a key can be reused for any number of blocks without linking them.
+- `reward_nonce` also derives from the slot of the block. A chain holds one block per slot, so it never holds two reward notes with one commitment, whatever randomness the leaders choose.
 - `reward_value` is in the header so that the proof verifies from the header alone, before the block is reconstructed and in a batch with other proofs of leadership. It is compared with the computed reward once the transactions have run ([Block Proposal Validation](bedrock-block-construction.md#block-proposal-validation)), and a block whose value differs from its reward is invalid whatever its proof says.
 - `reward_value` needs no range check in the circuit. It is read from 8 bytes of the header, so it is below $`2^{64}`$, and a note enters the ledger only with the value of the computed reward.
-- The circuit does not constrain `reward_public_key` and `reward_nonce`, which the leader chooses freely. `reward_public_key` is both the public key and the staking key of the reward note. A key can be reused for any number of blocks. Two rewards of the same value under the same key and nonce are identical notes, of which only one can be spent, which is the risk of the leader alone. The [Wallet Technical Standard](wallet-technical-standard.md#leader-reward-notes) recommends a nonce that avoids it.
+- The circuit leaves `reward_public_key` and `reward_randomness` free, for the leader to choose. `reward_public_key` is both the public key and the staking key of the reward note. The [Wallet Technical Standard](wallet-technical-standard.md#leader-reward-notes) recommends a key and a randomness from which a wallet recovered from its seed finds its reward notes.
 
 # Appendix
 
