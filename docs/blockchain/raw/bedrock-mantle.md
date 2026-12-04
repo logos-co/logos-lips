@@ -52,6 +52,7 @@
 | 2.0.0 | Changed the UTXO ledger to private notes with transaction unlinkability, kept in a ledger, an SDP and one note set per channel but the null channel. Channel notes are moved by the steps their holders sign, each with its own inscription, grouped in the mini-blocks of an inscription, each proven against a recent root and the transaction buffer before its mini-block, and are withdrawn by their holders. Removed `LEADER_CLAIM`, `CHANNEL_TRANSFER` and the Example sections of the Operations, signed `SDP_ACTIVE` with the `provider_id`, made the `CLAIM_POW_REWARD` ticket publicly verifiable and independent of the epoch nonce, and moved `CLAIM_POW_REWARD` to the opcode `0x30`. A declaration names in `note_pk` the key of its service note, and `SDP_WITHDRAW` carries no nonce, consumes the service note, and releases its outputs with the channel withdrawals when its declaration is removed. A channel deposit carries an `inscription`. The commitment MMR and the nullifier IMT of a note set have depth `NOTE_SET_DEPTH` = 40, and a commitment root stays recent for `ROOT_WINDOW` = 1024 blocks | 2026-11-06 |
 | 2.0.1 | The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as `bedrock-mantle.md`, links to Block Construction point to `bedrock-block-construction.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 2.1.0 | A note carries a staking key, `stake_public_key`, hashed in its commitment, and a note whose staking key is `0` cannot lead. The Keys section derives the nullifier key `nf_sk` from the spending secret key and the public key from `nf_sk`, the nullifier hashes `nf_sk`, and the ZkTransfer proves the spending secret key; `PK0` and `NF_SK0` are the keys of the spending secret key `0`. The Opcodes table lists `ZONE_CREATE`, which creates a zone with its parent and its configuration, `ZONE_INSCRIBE`, `ZONE_DEPOSIT` and `ZONE_PROVE` at `0x40` to `0x43`, specified in Mantle Zones: the excess value of `ZONE_DEPOSIT` pays fees, the ZkTransfers of `ZONE_PROVE` are bound to the `op_id` of the inscription the step proves and verified against the live MMR of the zone note set, and the STF proof of the step is bound to the `mantle_txhash`. Validation reads channels and zones from one map, `channels_and_zones: dict[L2Id, L2State]`. The Ledger table gives every channel and every zone, the null channel included, a note set from index `2` on, in creation order. The test vectors cover the zone Operations, a `ZONE_CREATE` with its parent and a `ZONE_PROVE` with the id of its inscription, its STF slot and a next configuration, each verification key with nine `ic` points, and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
+| 2.2.0 | Every note commitment is unique. The ZkTransfer derives its output nonces from its input nullifiers and the private witness `nonce_randomness`, under the DST `NONCE_SEED_V1`, and the nonce of the leader reward note derives from its slot | 2026-12-04 |
 
 # Introduction
 
@@ -401,7 +402,11 @@ No secret key is known whose public key is `0`, so a note whose staking key is `
 
 ### Note Commitment and Nullifier
 
-A note can be uniquely identified by its fields. Any two notes with the same fields share a commitment and a nullifier, so only one of them can be spent: value can be lost this way, never created. For notes the ledger creates itself, such as rewards and service notes, the nonce can be derived from the Operation that created it and its output number: `(op_id, output_number)` if each Operation are uniquely identifiable. For this reason, every Operation that output notes have a unique payload that is used to derive the Operation identifier. The deposit note of a [zone step](bedrock-mantle-zones.md#zone_prove) derives its nonce from the `op_id` of the inscription the step proves.
+A note can be uniquely identified by its fields. Two notes with the same fields would share a commitment and a nullifier, so only one of them could be spent. Every note commitment is unique, and with it every nullifier, so a holder can rely on a note it receives being spendable. The nonce of a note makes its commitment unique:
+
+- The outputs of a [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) take nonces the circuit derives from the nullifiers the transfer consumes and a private randomness.
+- A note the ledger creates itself, such as a reward or a service note, takes a nonce derived from the Operation that created it and its output number, `(op_id, output_number)`, every Operation that outputs notes having a unique payload from which its `op_id` derives. The deposit note of a [zone step](bedrock-mantle-zones.md#zone_prove) derives its nonce from the `op_id` of the inscription the step proves.
+- The nonce of the [leader reward note](cryptarchia-proof-of-leadership.md#leader-reward-note) derives from the slot of its block.
 
 ```python
 def derive_op_id(payload) -> Hash:
@@ -704,11 +709,11 @@ class ZkTransferWitness:
     inputs_path: list[list[zkhash]]        # (len = 4 x NOTE_SET_DEPTH) the Merkle path of each input
     outputs_pk: list[ZkPublicKey]          # (len = 8) the public key of each output note
     outputs_stake_pk: list[ZkPublicKey]    # the staking key of each output note
-    outputs_nonce: list[zkhash]            # the nonce of each output note
+    nonce_randomness: zkhash               # the private randomness of the output nonces
     outputs_value: list[TokenValue]        # the value of each output note
 ```
 
-Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and `inputs_commitment` are the nullifier keys, public keys and commitments the circuit derives for the inputs:
+Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and `inputs_commitment` are the nullifier keys, public keys and commitments the circuit derives for the inputs, and `outputs_nonce` the nonces it derives for the outputs:
 
 - Each nullifier key is derived from the corresponding spending secret key, and each public key from the nullifier key ([Keys](#keys)).
   ```python
@@ -759,6 +764,12 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
       or not inputs_active[i]
       for i in range(len(inputs_spending_sk))
   )
+  ```
+
+- The output nonces derive from `nonce_randomness` and the four entries of the inputs nullifier of each active input and `0` for each inactive one. A nullifier is consumed once, and every ZkTransfer the ledger accepts consumes a note ([Input Notes Spendability Validation](#input-notes-spendability-validation)), so no two ZkTransfers share a `seed` and no two outputs share a nonce. `nonce_randomness` keeps the nonces private and the [Wallet Technical Standard](wallet-technical-standard.md#transfer-output-nonces) recommends how a wallet chooses it.
+  ```python
+  seed = zkhash(FiniteField(b"NONCE_SEED_V1", byte_order="little", modulus= p), inputs[0], inputs[1], inputs[2], inputs[3], nonce_randomness)
+  outputs_nonce = [zkhash(seed, FiniteField(i, byte_order="little", modulus= p)) for i in range(len(outputs_pk))]  # compression mode
   ```
 
 - Each output flag is boolean, each active output commitment is derived from the value, the nonce, the public key and the staking key, and each inactive output has value 0.
