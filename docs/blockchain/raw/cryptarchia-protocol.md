@@ -38,6 +38,7 @@
 | 1.3.0 | Follow the private ledger of Mantle: the eligible leader notes commitment is the eligible root over the note sets of the ledger, and a Proof of Leadership verifies against the latest eligible root. The `leader_voucher` header field is replaced with the `reward_commitment` and the `reward_value` of the note paying the leader reward. The Proof of Leadership is bound to the block by its block ID: the `leader_key` header field and the block signatures are removed, and an uncle entry is a header. The block ID leaves out the proof of leadership, which is not unique. The eligible root of the epoch state is named `eligible_aged`. Rule 4 is checked before rule 10 and the validation of the transactions on every path, and a failure of rule 2 or rule 3 found before it is a bad copy | 2026-11-06 |
 | 1.3.1 | The document is published as `cryptarchia-protocol.md`. Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md`, links to Bootstrapping and Synchronization to `cryptarchia-bootstr-sync.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.3.2 | The transaction Merkle root, body root and block ID test vectors cover the zone Operations and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
+| 1.3.3 | The nonce of the Genesis block is $`\eta_\text{GENESIS}`$, the `genesis_epoch_nonce` of the Genesis block, from which the first block after Genesis derives its nonce, and `epoch_nonce_at_slot` is the nonce of the last block before a slot, the Genesis block included | 2026-12-01 |
 
 # Introduction
 
@@ -192,7 +193,9 @@ $$
 
 where $`D_{\mathrm{epoch}}`$ is the domain separator `EPOCH_NONCE_V1`, $`\mathrm{Fr}(sl)`$ maps the slot number to the corresponding scalser in Poseidon’s scalar field and $`\mathrm{zkHASH}(..)`$ is Poseidon2 as specified in [Common Cryptographic Components](common-cryptographic-components.md) .
 
-The epoch nonce used in the next epoch is $`\eta_{B'}`$ where $`B'`$ is the last block before the start of the “Lottery Constants Finalization” phase in the epoch schedule.
+The nonce of the Genesis block is $`\eta_\text{GENESIS}`$, the `genesis_epoch_nonce` field element the Genesis block carries in its [Cryptarchia Parameters](bedrock-genesis-block.md#cryptarchia-parameters), and the derivation above starts with the first block after Genesis, whose $`\eta_{\mathrm{parent}}`$ is $`\eta_\text{GENESIS}`$. The Genesis block has no parent, and its header is not processed ([Initializing Bedrock](bedrock-genesis-block.md#initializing-bedrock)), so its `entropy_contribution` of `0` is not hashed into any nonce. The randomness of the nonces thus starts from the [Epoch Nonce Ceremony](bedrock-genesis-block.md#epoch-nonce-ceremony), and every later block adds the entropy of its leader.
+
+The epoch nonce used in the next epoch is $`\eta_{B'}`$ where $`B'`$ is the last block, the Genesis block included, before the start of the “Lottery Constants Finalization” phase in the epoch schedule.
 
 ### Total Stake Inference
 
@@ -227,6 +230,8 @@ $`\text{define } \textbf{compute\_epoch\_state}(ep, tip \in T)\to(\mathit{eligib
 > The epoch nonce for epoch $`ep`$ is the value of $`\eta`$ at the beginning of the lottery constants finalization phase in the epoch schedule
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`\eta^{ep} \coloneqq \textbf{epoch\_nonce\_at\_slot}(sl_{ep-1} + \lfloor6\frac{k}{f}\rfloor, tip)`$
+
+> $`\textbf{epoch\_nonce\_at\_slot}(sl, tip)`$ is the nonce $`\eta_B`$ of the last block $`B`$ of the chain of $`tip`$ with a slot below $`sl`$, the Genesis block included ([Epoch Nonce](#epoch-nonce)).
 
 > Total active stake is inferred from the number of blocks produced in the previous epoch during the stake freezing phase. It is also derived from the previous estimate of total stake, thus we recurse here to retrieve the previous epochs estimate $`D^{ep-1}`$
 
