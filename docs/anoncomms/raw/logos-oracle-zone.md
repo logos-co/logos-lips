@@ -103,7 +103,8 @@ and signs every LEZ TX the node sends.
 They are not part of LON; LON only sends TXs to LEZ and reads its state.
 - **`oracle_register`, `oracle_prices`:** the LEZ contracts that hold membership and stake,
 and attested prices and disputes, respectively.
-- **Round:** one price update, every `R_round`.
+- **Slot:** the LBC unit of time; every LBC block header carries the slot it was produced in, and many slots hold no block.
+- **Round:** one price update. Round `r` covers the LBC slots `[r * R_round, (r + 1) * R_round)`.
 - **Cycle:** `C_cycle` consecutive rounds that share one frozen membership root, `root_cycle`,
 and one proposer rotation. `cycleStartRound` is the first round of the cycle.
 - **Reward period:** the reward settlement period, distinct from an LBC epoch.
@@ -113,7 +114,7 @@ It is used only for rewards and SHOULD span a whole number of cycles.
 defined in [Price Fetching](#price-fetching) and [Raising a dispute](#raising-a-dispute).
 - **`H`:** Keccak-256, the hash of the membership tree.
 Other hashes in this document are SHA-256 where stated, since BIP-340 and the rotation seed fix them.
-- Parameters such as `N`, `Q_dispute`, `W_dispute`, `R_round`, `T_block`, `k`, `D_reward`, `D_slash` and `D_median`
+- Parameters such as `N`, `Q_dispute`, `W_dispute`, `R_round`, `T_block`, `T_slot`, `T_genesis`, `F_max`, `k`, `D_reward`, `D_slash` and `D_median`
 are defined in [Parameters](#parameters).
 
 ### Assumptions
@@ -124,6 +125,9 @@ Honest nodes fetch-then-forward price data by following this protocol.
 Ordering authority is delegated entirely to LBC's immutable inscription order,
 but a node can influence its position by choosing when it inscribes,
 so this assumption rests on the attacker controlling few seats, see [Future Work](#future-work).
+- The LEZ sequencer's clock is close to real time.
+LEZ checks that a round has ended against the `timestamp` of its clock account, which the LEZ sequencer sets and nobody validates.
+The LEZ sequencer is already trusted to include TXs in time.
 - Indexers have no immutable execution logic beyond aggregation.
 Stake custody and slashing enforcement are delegated entirely to LEZ contracts.
 - Enough honest indexers dispute a wrong proposal before the dispute window closes,
@@ -207,7 +211,7 @@ Details are in [Oracle Set Membership](#oracle-set-membership).
 
 ### 4. Observation
 
-In each round `r`:
+In each round `r`, as soon as it starts:
 
 1. The `LON sequencer` fetches the feed price from its sources and computes a local median,
 as in [Price Fetching](#price-fetching).
@@ -283,7 +287,7 @@ sequenceDiagram
     rect rgba(52, 168, 83, 0.12)
     Note over A,LEZ: 2. Observation (round r)
     A->>A: Fetch from at least the minimum number of sources, median = P_i_r
-    A->>A: obs_i_r = PriceObservation(feed_id, P_i_r, decimals, r, timestamp, oracle_id_i, channel_id_i)<br/>sig_i_r = BIP-340(LEZ-Private_i, tagged_hash("LON/PriceObservation/v1", canon(obs_i_r)))
+    A->>A: obs_i_r = PriceObservation([(feed_id, P_i_r, decimals)], r, timestamp, oracle_id_i, channel_id_i)<br/>sig_i_r = BIP-340(LEZ-Private_i, tagged_hash("LON/PriceObservation/v1", canon(obs_i_r)))
     A->>LBC: Inscribe (obs_i_r, sig_i_r) into channel_i
     Note right of LBC: LBC checks the Zone-Private key signature (Ed25519).<br/>LEZ cost: 0
     O->>LBC: Other nodes inscribe their observations for round r
@@ -349,10 +353,15 @@ Each `oracle node` fetches the price of the feed from external sources.
 The protocol is agnostic to the specific sources and to the local pre-aggregation method.
 It is RECOMMENDED that a node query at least three independent sources and submit a local median,
 to reduce the chance of its observation being discarded as an outlier.
+A node publishes one observation per round, at the start of the round and only for the current round,
+as specified in [Rounds and Timing](#rounds-and-timing).
 
 A node builds its observation deterministically,
 so that two honest nodes reading the same prices produce the same value. First, it reads its sources.
 How it connects to each source, which endpoints or APIs it uses, is left to the operator, and the protocol does not constrain the source side.
+An observation carries no information about its sources.
+Source names or per-source values could not be verified by an indexer or by LEZ,
+and publishing them would expose which sources an attacker should manipulate.
 A node MUST validate each source value before using it.
 A value that is not a positive number, or that deviates grossly from the others,
 MUST be dropped, so a broken or malicious source cannot enter the local median.
@@ -389,18 +398,29 @@ to change which observations enter a round.
 for example `feed_id` = SHA-256("BTC/USDT").
 The name itself is kept in the feed configuration.
 
+An observation carries the prices of all the feeds a node reports in a round as one list, `prices`,
+under a single signature.
+The list MUST be sorted by `feed_id` in ascending byte order, MUST NOT repeat a `feed_id`,
+and MUST hold between 1 and `F_max` entries.
+An observation that breaks any of these rules is discarded as a whole.
+Each entry is validated and used per feed:
+an observation counts for a feed only through its entry for that feed,
+and an invalid entry drops the observation for that feed only.
+
 The protobuf encoding below is used only to carry an observation.
 Signatures and hashes are never computed over protobuf bytes,
 since protobuf serialization is not canonical across implementations
 and omits fields that hold their default value.
-They are computed over the canonical encoding `canon(obs)` of fields 1 to 7:
+They are computed over the canonical encoding `canon(obs)` of every field except `signature`, `membership_proof` and `leaf_index`:
 
 
 ```text
-canon(obs) = feed_id     (32 bytes)
-          || i64(price) || u32(decimals) || i64(round) || i64(timestamp)
+canon(obs) = i64(round) || i64(timestamp)
           || oracle_id   (32 bytes)
           || channel_id  (32 bytes)
+          || u32(count)
+          || for each entry of `prices`, in ascending `feed_id` order:
+             feed_id (32 bytes) || i64(price) || u32(decimals)
 ```
 
 All integers are big-endian, that is most significant byte first.
@@ -420,7 +440,8 @@ so its state can be precomputed per tag.
 It separates observation signatures from any other message the same LEZ-Private key signs,
 such as LEZ TXs, so a signature from one context can never be valid in another.
 The observation identifier used in [Raising a dispute](#raising-a-dispute) is
-`obs_id(obs) = SHA-256(canon(obs) || signature)`, where `signature` is the 64-byte BIP-340 signature.
+`obs_id(obs) = SHA-256(canon(obs) || signature || u64(leaf_index) || membership_proof)`,
+where `signature` is the 64-byte BIP-340 signature and `membership_proof` is taken as carried in the observation.
 The indexer verifies this signature off-chain during aggregation.
 On the optimistic path LEZ does not verify it.
 LEZ verifies it only when a dispute is raised, without depending on LBC,
@@ -430,19 +451,21 @@ The `membership_proof` and `leaf_index` are separate witnesses and are not cover
 The `PriceObservation` is specified using [protocol buffers v3](https://protobuf.dev/):
 
 ```protobuf
-syntax = "proto3";
-
-message PriceObservation {
+message FeedPrice {
   bytes  feed_id           = 1;  // 32-byte SHA-256 of the feed name, e.g. SHA-256("BTC/USDT")
   int64  price             = 2;  // integer-encoded price, real value = price * 10^(-decimals)
   uint32 decimals          = 3;  // number of decimal places in `price`, fixed per feed
-  int64  round             = 4;  // round identifier, in LBC block-height terms
-  int64  timestamp         = 5;  // observation time (unix milliseconds), advisory only
-  bytes  oracle_id         = 6;  // 32-byte BIP-340 x-only LEZ-Public key of the node, also its staking identity
-  bytes  channel_id        = 7;  // 32-byte id of LBC channel the node registered and publishes to
-  bytes  signature         = 8;  // 64-byte BIP-340 signature over msg(obs), verified off-chain by the indexer and on-chain by LEZ only on dispute
-  bytes  membership_proof  = 9;  // Merkle inclusion proof of (oracle_id, channel_id) under root_cycle of the observation's cycle (outside signature scope)
-  uint64 leaf_index        = 10; // index of (oracle_id, channel_id) leaf under root_cycle, needed to verify membership_proof (outside signature scope)
+}
+
+message PriceObservation {
+  repeated FeedPrice prices = 1; // sorted by feed_id, no repeated feed_id, 1 to F_max entries
+  int64  round             = 2;  // round index r; counts only if the including LBC block has a slot in [r * R_round, (r + 1) * R_round)
+  int64  timestamp         = 3;  // observation time (unix milliseconds), advisory only
+  bytes  oracle_id         = 4;  // 32-byte BIP-340 x-only LEZ-Public key of the node, also its staking identity
+  bytes  channel_id        = 5;  // 32-byte id of LBC channel the node registered and publishes to
+  bytes  signature         = 6;  // 64-byte BIP-340 signature over msg(obs), all prices included, verified off-chain by the indexer and on-chain by LEZ only on dispute
+  bytes  membership_proof  = 7;  // Merkle inclusion proof of (oracle_id, channel_id) under root_cycle of the observation's cycle (outside signature scope)
+  uint64 leaf_index        = 8;  // index of (oracle_id, channel_id) leaf under root_cycle, needed to verify membership_proof (outside signature scope)
 }
 ```
 
@@ -458,10 +481,14 @@ This runs off-chain in the indexer.
 3. **Check membership.** Confirm `oracle_id` is a member of the AOS by verifying
 its `membership_proof` against `root_cycle` of the observation's cycle (see [Cycles and Proposer Rotation](#cycles-and-proposer-rotation)).
 Observations from non-members are discarded.
-4. **Check fields and channel.** Confirm that `feed_id` and `decimals` match the feed, that `price > 0`,
+4. **Check fields and channel.** Confirm that the observation has an entry for the feed,
+and that its `decimals` match the feed and its `price > 0`,
 that `channel_id` is the channel registered for `oracle_id`,
 and that it is the channel the inscription was written to.
+Confirm that the slot of the LBC block that includes the inscription lies in the range of `round`.
 Observations that fail any check are discarded.
+Deduplication and equivocation are applied per feed:
+an observation takes part in them once for each feed it has an entry for.
 Observations are deduplicated by (`feed_id`, `oracle_id`, `round`), keeping the first in LBC order.
 Two observations under the same (`feed_id`, `oracle_id`, `round`) whose `canon` bytes
 differ are an equivocation fault (see [Slashing](#slashing)).
@@ -469,7 +496,7 @@ Re-signing identical `canon` bytes for the same (`feed_id`, `oracle_id`, `round`
 and only the first copy counts.
 5. **Cut at `N`.** Take the first `N` valid observations of the round in LBC order and ignore the rest.
 Because of the deduplication in step 4, these `N` observations come from `N` different oracle nodes.
-6. **Compute median.** Sort the `N` prices in ascending order.
+6. **Compute median.** Sort the `N` prices of the feed's entries in ascending order.
 The `attested price` is `sorted[(N - 1) / 2]` with 0-based indexing and integer division,
 which is the lower middle value when `N` is even, for example index 24 for `N = 50`.
 Compute the `set_hash` of the same `N` observations (see [Raising a dispute](#raising-a-dispute)).
@@ -498,7 +525,7 @@ enum AttestationStatus {
 }
 
 message AttestationSubmission {
-  int64  round                      = 1;  // round identifier
+  int64  round                      = 1;  // round index r, as in PriceObservation
   int64  price                      = 2;  // attested median, real value = price * 10^(-decimals of the feed)
   int64  confidence                 = 3;  // dispersion of the N observations, scaled like `price`
   bytes  set_hash                   = 4;  // commitment to the N aggregated observations, see Raising a dispute
@@ -512,7 +539,7 @@ message AttestedPrice {                    // stored by the oracle_prices contra
   bytes  feed_id            = 1;  // asset pair identifier, 32-byte SHA-256 of the feed name, e.g. SHA-256("BTC/USDT")
   int64  price              = 2;  // attested median, replaced on CORRECTED
   uint32 decimals           = 3;  // number of decimal places in `price`
-  int64  round              = 4;  // round identifier
+  int64  round              = 4;  // round index r; it ends at T_genesis + (r + 1) * R_round * T_slot
   int64  confidence         = 5;  // dispersion of the N observations, replaced if a dispute recomputes another value
   AttestationStatus status  = 6;  // set only by the contract; a new write is always PENDING
   bytes  set_hash           = 7;  // from the submission
@@ -550,20 +577,31 @@ A difference in `confidence` alone corrects the stored value but does not slash 
 The Logos Oracle Zone has no separate zone-level blocks,
 since it runs no independent consensus.
 Ordering and finality come entirely from LBC.
-Every reference to block height or block time in this document is to LBC.
+Rounds and cycles are counted in LBC slots, which both indexers and LEZ can evaluate.
+The LEZ dispute and resolution windows are counted in LEZ blocks.
 
 The Oracle Zone operates in rounds of length `R_round`.
 Three rules govern the timing:
 
-1. **Deterministic windowing.** Round boundaries MUST be defined by block height, not by wall-clock time.
-A wall-clock window is non-deterministic across indexer replicas.
-Defining the window as a fixed block range lets every replica derive the identical attested price.
+1. **Deterministic windowing.** Round boundaries MUST be defined by LBC slots, not by block height or local wall-clock time.
+Round `r` covers the slots `[r * R_round, (r + 1) * R_round)`.
+An observation belongs to round `r` only if its `round` field is `r`
+and the LBC block that includes it has a slot in that range.
+The slot is a field of the LBC block header and strictly increases along the chain,
+so every indexer assigns the same round to the same inscription.
+An observation inscribed before or after its round never counts for it, and is not a fault.
+A `LON sequencer` derives the current round from the current slot of its LBC node, `floor(current_slot / R_round)`,
+for example from `current_slot` of `GET /time/info`, and inscribes only for the current round.
+A round closes once a finalized LBC block has a slot at or after its end.
 2. **Proposer selection.** The proposer of each round is fixed by a deterministic rotation over the active set,
 as specified in [Cycles and Proposer Rotation](#cycles-and-proposer-rotation).
 3. **Delivery cadence.** Once per round the proposer writes the attested price to LEZ,
 which opens the dispute window `W_dispute`.
-An on-chain write cannot occur faster than LBC produces blocks, so `R_round >= T_block`.
-With the default `T_block = 30 s`, the default round is one block, about `30 s`.
+LBC fills a slot with a block only with probability `f`, so a round of `R_round` slots holds no block with probability about `(1 - f)^R_round`.
+`R_round` MUST be long enough that this is rare.
+With the default `R_round = 120` slots and `f = 1/30`, a round holds about 4 blocks and is empty with probability below 2%.
+The slot duration is a property of the LBC era;
+if an era change alters it, the constants `T_genesis` and `T_slot` used by `oracle_prices` MUST be updated.
 
 The price is not final the moment it is written.
 It becomes final only after `W_dispute` passes with no successful dispute in the LEZ contract.
@@ -577,7 +615,7 @@ This design targets applications that tolerate this latency.
 It does not offer sub-second or high-frequency updates
  and that is a deliberate limitation of the current version.
 
-If fewer than `N` observations are finalized within a round,
+If fewer than `N` valid observations are included in the blocks of a round,
 no new price is attested for that round, and the last attested price remains the current value
 until a round again reaches quorum.
 Handling of a proposer that attests incorrectly,
@@ -646,9 +684,15 @@ Registration is a LEZ-only operation and does not require a cross-zone write int
 Each `oracle_id` MUST hold at most one leaf, so a node cannot register twice,
 and its `channel_id` cannot be changed after registration.
 The `oracle_register` contract MUST enforce both rules.
+It keeps one record per `oracle_id`, at the program-derived account (PDA) of `oracle_register` with seed `SHA-256("LON/oracle/v1" || oracle_id)`.
+A registration creates the record and MUST fail if the record already exists.
+The record holds the `channel_id`, the `leaf_index`, the stake and the status of the node, and no instruction changes its `channel_id`.
+A search of the membership tree cannot replace the record,
+since a second registration with another `channel_id` would have a different leaf.
 The LEZ account that must authorize a registration is the account derived from `oracle_id` by the LEZ rule,
 currently `SHA-256(prefix || oracle_id)` with a fixed 32-byte public-account prefix.
 A node leaves by sending a withdrawal TX.
+Withdrawal and slashing change the status of the record and never delete it, so a removed `oracle_id` cannot register again.
 It is removed from the tree at once, so it is no longer active from the next cycle,
 but its stake stays locked and slashable for the unbonding period before it can be withdrawn.
 LBC offers no operation that closes a channel; a node keeps its channel funded for as long as it observes.
@@ -717,8 +761,8 @@ At the start of a cycle the contract freezes three values.
 - `permA`, the permutation multiplier, derived below.
 
 ```
-slot    = (round - cycleStartRound) mod AOS_cycle
-primary = (permA * slot + seed_cycle) mod AOS_cycle
+pos     = (round - cycleStartRound) mod AOS_cycle
+primary = (permA * pos + seed_cycle) mod AOS_cycle
 backup1 = (primary + 1) mod AOS_cycle
 backup2 = (primary + 2) mod AOS_cycle
 ```
@@ -754,25 +798,29 @@ the attested price, the observations with their membership proofs,
 and the sender's own membership proof.
 Then, LEZ contract does these checks and computations.
 
-- **Cycle.** `cycleStartRound + AOS_cycle` is the round the current cycle ends at.
-If `round` has reached or passed it, the cycle is over: set `cycleStartRound = round`,
-and recompute `AOS_cycle`, `root_cycle`, `seed_cycle`, `permA` as above.
+- **Cycle.** The cycle of `round` is `c = floor(round / C_cycle)`, and `cycleStartRound = c * C_cycle`.
+If `c` is newer than the stored cycle, recompute `AOS_cycle`, `root_cycle`, `seed_cycle`, `permA` as above.
+No value from the TX other than `round` enters the cycle or the seed.
 - **Membership.** Verify sender's proof against `root_cycle`, recover `index`. Fail and revert.
-- **Freshness.** Require `round > lastAcceptedRound`. Fail and revert.
+- **Round ended.** Read `timestamp` from the LEZ clock account
+and require `timestamp >= T_genesis + (round + 1) * R_round * T_slot`, with `T_genesis` and `T_slot` in milliseconds like `timestamp`.
+Fail and revert.
+Without this check a writer could attest a far-future round that no dispute can correct.
+- **Uniqueness.** Require that no `AttestedPrice` exists for `round`. Fail and revert.
 - **Turn.** Compute `primary`, `backup1`, `backup2` for `round`.
 Require `index` equals one of the three. Fail and revert.
-- **Accept.** Store `AttestedPrice`. Set `lastAcceptedRound = round`.
+- **Accept.** Store `AttestedPrice`. Set `lastAcceptedRound = max(lastAcceptedRound, round)`.
 Open `W_dispute`.
 
 ### Offchain Calculations for Indexers
 
 Each indexer computes as follows:
 
-- Compute `slot`, `primary`, `backup1`, `backup2` for the current round.
+- Compute `pos`, `primary`, `backup1`, `backup2` for the current round.
 This is the same formula the contract uses in the write path,
 over the same `cycleStartRound`, `AOS_cycle`, `seed_cycle`, and `permA`.
 - If primary: write immediately.
-- If backup1: wait 2 LEZ blocks, read `lastAcceptedRound`, write only if still `< round`.
+- If backup1: wait 2 LEZ blocks, write only if no `AttestedPrice` exists yet for `round`.
 - If backup2: wait 4 LEZ blocks, same check.
 - If none of the three: do not write.
 
@@ -810,7 +858,7 @@ when the indexer builds the reward table committed to the LEZ settlement contrac
 rejects the rest so they still pay gas.
 - **All three miss:** no price for `round`.
 Next round proceeds normally by iterating primary.
-This round stays empty until the next Bedrock block arrives.
+The round stays empty and the current price stays in force.
 - **Node registers mid-cycle:** excluded from `root_cycle` until next cycle opens.
 - **Node unbonds mid-cycle:** still included in `root_cycle`, may still be scheduled,
 backups cover if it does not write.
@@ -937,10 +985,11 @@ Block-time and finality parameters are properties of the LEZ and are listed for 
 | Parameter | Symbol | Default | Notes |
 | --- | --- | --- | --- |
 | Feed |  | `BTC/USDT` | Single feed, more added later. |
+| Feeds per observation | `F_max` | 1* | Maximum entries in `prices`; raising it lets one observation carry several feeds. |
 | Feed decimals |  | 6 | Fixed integer scale for the feed. Every observation uses it, so the indexer needs no rescaling. |
 | Quorum threshold | `N` | 50 | Number of observations aggregated per round: the first `N` valid ones in LBC order. |
 | Honest-majority assumption |  | majority of the aggregated observations | Over the observations aggregated per attestation, not the total pool. |
-| Heartbeat / round cadence | `R_round` | 1 LBC block (`~30 s`) | Time between two price updates; defined in block-height terms; must be `>= T_block`. |
+| Round length | `R_round` | 120 LBC slots (`~120 s`)* | Round `r` covers slots `[r * R_round, (r + 1) * R_round)`; long enough that a round holds an LBC block with high probability. |
 | Dispute window | `W_dispute` | 90 LEZ blocks (`~90 s`) | Time a proposed price waits for a dispute before it finalizes. 
 Counted in LEZ blocks (~1 s each), since the LEZ contract checks it against its own height. |
 | LEZ block time |  | `~1 s` | Consumer zone block time, faster than LBC block. |
@@ -963,7 +1012,9 @@ Counted in LEZ blocks (~1 s each), since the LEZ contract checks it against its 
 | Reward settlement |  | per reward period, pull-based | Claim against a committed Merkle root|
 | reward period length |  | 7 days* | Weekly settlement. |
 | Reward backing |  | fee-backed preferred* | Fees over pure emissions for sustainable franchise value. |
-| LBC block time | `T_block` | 30 s | Average time between two LBC blocks; Logos default assumed here. |
+| LBC block time | `T_block` | `T_slot / f`, 30 s with `f = 1/30` | Average time between two LBC blocks; many slots hold no block. |
+| LBC slot duration | `T_slot` | 1 s | From the LBC era schedule (`GET /time/info`). |
+| LBC genesis time | `T_genesis` | chain constant | Start of slot 0; lets LEZ check that a round has ended. |
 | LBC finality depth | `k` | immutable bound (reference) | Number of LBC blocks after which an inscription cannot be reverted; practical confirmation depth is much shallower. |
 
 ## Security Considerations
@@ -1025,7 +1076,7 @@ An observation inscribed after the `N`-th valid one is correctly excluded.
 
 6. **What LEZ verifies.** LEZ verifies observation signatures and membership.
 The membership proof binds `channel_id` to the registered channel through the leaf.
-LEZ does not verify LBC order, the first-`N` cut, or the channel an inscription was written to.
+LEZ does not verify LBC order, the first-`N` cut, the slot an inscription was included at, or the channel it was written to.
 These rest on `Q_dispute` honest indexers, who check them off-chain.
 
 ## Dispute Detection
@@ -1078,11 +1129,12 @@ message DisputeSubmission {
 ```
 
 LEZ identifies each delivered set by its `set_hash`, which it always computes itself from the observations.
-For each observation, `obs_id = SHA-256(canon(obs) || signature)` as defined in [Price Fetching](#price-fetching).
+For each observation, `obs_id = SHA-256(canon(obs) || signature || u64(leaf_index) || membership_proof)` as defined in [Price Fetching](#price-fetching).
 The `obs_id`s are sorted by `oracle_id` in ascending byte order, and
 `set_hash = SHA-256(disputed_round as 8-byte big-endian || obs_id_1 || ... || obs_id_k)`.
-The `membership_proof` and `leaf_index` are excluded, since they are witnesses and not part of the observation.
-Two honest indexers that computed the same set therefore produce the same `set_hash`.
+The `leaf_index` and `membership_proof` are included, so the `set_hash` commits to the exact bytes the proposer used.
+Otherwise a challenger could resubmit the committed set with a corrupted witness and get an honest proposer slashed.
+Honest indexers take these bytes from the same inscriptions, so they still produce the same `set_hash`.
 
 The indexer sends the submission in a LEZ TX signed with its LEZ-Private key,
 and includes its `sender_oracle_id` and membership proof.
@@ -1234,6 +1286,18 @@ dispute resolution, and reward settlement, and a check that the dispute-path com
 but this version does not fix what counts as an acceptable value.
 A normal spread in a fast market can look too wide in a calm one.
 Defining this threshold, or a rule that adapts it, is left to future work together with the volatility handling above.
+
+- **Multiple feeds.** The observation format already carries a list of prices under one signature,
+but this version sets `F_max = 1`.
+Raising it is left to future work, together with the limit it needs:
+every node inscribes every round, so `F_max` is bounded by LBC block space,
+and each extra entry adds about 50 bytes to an inscription.
+Per-feed state in `oracle_prices` and the per-feed rules for the first-`N` cut, `set_hash` and disputes are to be specified with it.
+
+- **Verifiable provenance.** A self-reported list of sources cannot be checked and would give consumers a false sense of trust.
+A provenance field becomes meaningful only with a proof that the value came from an authenticated session with the named source,
+for example a TLS attestation.
+How such a proof is carried, who verifies it, and how it keeps an operator's sources private is left to future work.
 
 - **Dispute voter set.** This version lets any registered indexer vote in a dispute,
 and resolves at `Q_dispute = floor(N / 2) + 1` votes.
