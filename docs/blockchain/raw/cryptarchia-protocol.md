@@ -38,6 +38,7 @@
 | 1.3.0 | Follow the private ledger of Mantle: the eligible leader notes commitment is the eligible root over the note sets of the ledger, and a Proof of Leadership verifies against the latest eligible root. The `leader_voucher` header field is replaced with the `reward_commitment` and the `reward_value` of the note paying the leader reward. The Proof of Leadership is bound to the block by its block ID: the `leader_key` header field and the block signatures are removed, and an uncle entry is a header. The block ID leaves out the proof of leadership, which is not unique. The eligible root of the epoch state is named `eligible_aged`. Rule 4 is checked before rule 10 and the validation of the transactions on every path, and a failure of rule 2 or rule 3 found before it is a bad copy | 2026-11-06 |
 | 1.3.1 | The document is published as `cryptarchia-protocol.md`. Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md`, links to Bootstrapping and Synchronization to `cryptarchia-bootstr-sync.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.3.2 | The transaction Merkle root, body root and block ID test vectors cover the zone Operations and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
+| 1.3.3 | [Chain Maintenance](#chain-maintenance) passes to the fork choice rule the density check slot window $`s_\text{gen}`$ of [Notation](#notation), the window over which the [Bootstrap Fork Choice Rule](fork-choice.md#bootstrap-fork-choice-rule) measures density | 2026-12-01 |
 
 # Introduction
 
@@ -113,6 +114,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | Symbol | Name | Description | Value |
 | --- | --- | --- | --- |
 | $`s`$ | slot security parameter | Sufficient slots such that $`k`$ blocks have been produced with high probability. | $`3\lfloor \frac{k}{f}\rfloor`$ |
+| $`s_\text{gen}`$ | density check slot window | The density check slot window of the [Bootstrap Fork Choice Rule](fork-choice.md#bootstrap-fork-choice-rule), defined in [Definitions](fork-choice.md#definitions). | [Definitions](fork-choice.md#definitions) |
 | $`T`$ | the block tree | This is the block tree observed by a node. |  |
 | $`F_T`$ | tips of block tree $`T`$ | The set of concurrent forks of some block tree $`T`$. | $`F_T=\{b\in T:\forall c \in T\space \textbf{parent}(c) \neq b \}`$ |
 | $`c_{loc}`$ | tip of local chain | The chain that a node considers to be the honest chain. | $`c_{loc} \in F_{T}`$ |
@@ -478,7 +480,9 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
   $`T' \coloneqq T \cup \{B\}`$
 
-  $`c_{loc}' \coloneqq \begin{cases} B &\text{if } \textbf{parent}(B) = c_{loc}\\ \textbf{fork\_choice}(c_{loc}, F_{T'}, k, s) &\text{if } \textbf{parent}(B) \neq c_{loc} \end{cases}`$
+  $`c_{loc}' \coloneqq \begin{cases} B &\text{if } \textbf{parent}(B) = c_{loc}\\ \textbf{fork\_choice}(c_{loc}, F_{T'}, k, s_\text{gen}) &\text{if } \textbf{parent}(B) \neq c_{loc} \end{cases}`$
+
+> $`\textbf{fork\_choice}`$ is the fork choice rule in use. The [Bootstrap Fork Choice Rule](fork-choice.md#bootstrap-fork-choice-rule) takes $`k`$ and $`s_\text{gen}`$, and the [Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule) takes $`k`$ alone.
 
   $`\text{if } \text{fork\_choice\_rule} = \text{ONLINE}:`$
 
