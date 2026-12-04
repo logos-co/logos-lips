@@ -353,10 +353,15 @@ Each `oracle node` fetches the price of the feed from external sources.
 The protocol is agnostic to the specific sources and to the local pre-aggregation method.
 It is RECOMMENDED that a node query at least three independent sources and submit a local median,
 to reduce the chance of its observation being discarded as an outlier.
+A node publishes one observation per round, at the start of the round and only for the current round,
+as specified in [Rounds and Timing](#rounds-and-timing).
 
 A node builds its observation deterministically,
 so that two honest nodes reading the same prices produce the same value. First, it reads its sources.
 How it connects to each source, which endpoints or APIs it uses, is left to the operator, and the protocol does not constrain the source side.
+An observation carries no information about its sources.
+Source names or per-source values could not be verified by an indexer or by LEZ,
+and publishing them would expose which sources an attacker should manipulate.
 A node MUST validate each source value before using it.
 A value that is not a positive number, or that deviates grossly from the others,
 MUST be dropped, so a broken or malicious source cannot enter the local median.
