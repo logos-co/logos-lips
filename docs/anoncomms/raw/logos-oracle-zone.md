@@ -1283,6 +1283,11 @@ every node inscribes every round, so `F_max` is bounded by LBC block space,
 and each extra entry adds about 50 bytes to an inscription.
 Per-feed state in `oracle_prices` and the per-feed rules for the first-`N` cut, `set_hash` and disputes are to be specified with it.
 
+- **Verifiable provenance.** A self-reported list of sources cannot be checked and would give consumers a false sense of trust.
+A provenance field becomes meaningful only with a proof that the value came from an authenticated session with the named source,
+for example a TLS attestation.
+How such a proof is carried, who verifies it, and how it keeps an operator's sources private is left to future work.
+
 - **Dispute voter set.** This version lets any registered indexer vote in a dispute,
 and resolves at `Q_dispute = floor(N / 2) + 1` votes.
 Since the active set is much larger than `N`, a group holding `Q_dispute` seats can push its own set past the threshold,
