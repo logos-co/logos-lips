@@ -2955,6 +2955,14 @@ that holds keys. A and B stand for other modules and are local to one item.
   may stay open for the answer after the module instance has stopped, and for how long. A Runtime that
   does not wait leaves a time in which the route is still `ready` at the Runtime that holds it; a
   consumer started again within it and repeating its request key is given that route (l.3074).
+- RUNTIME l.3853 against l.3946 and l.3942: "A Runtime that has not started MAY be destroyed directly"
+  (l.3853), and "Destruction is permitted only before the first startup attempt or after shutdown
+  completion" (l.3946). For a handle whose one startup attempt failed the two differ. Such a Runtime has
+  not started, so the first sentence reads as letting the host destroy it directly; the second permits
+  that only once a shutdown has completed, which "may be requested for any live handle, including after
+  failed startup" (l.3942). A host written from Section 13.2 alone destroys the handle after a failed
+  start, which l.3946 does not permit. Whether "has not started" means that no startup was attempted is
+  not said.
 
 ---
 
