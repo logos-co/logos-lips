@@ -235,17 +235,18 @@ A service declaration is made cold the same way. Its `note_pk` and `note_stake_p
 
 ### Transfer Output Nonces
 
-A [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) derives the nonces of its outputs from the nullifiers it consumes and the private witness `nonce_randomness`, through a `seed` from which every output nonce follows. A wallet should draw `nonce_randomness` at random for each ZkTransfer, so that the nonces stay private while the nullifiers are public. It should give each receiver only the nonce of its own output, never the `seed`, which derives the nonces of every output of the transfer. The receiver learns the value and the nonce of its note from the sender, and keeps them in the backup of its notes.
+A [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) derives the nonce of each output from a `seed`, which hashes the nullifiers it consumes and the private witness `nonce_randomness`. The nullifiers are public, so a wallet should draw `nonce_randomness` at random for each ZkTransfer to keep the nonces private. It should give each receiver only the nonce of its own output, never the `seed`, from which the nonces of all outputs follow. The receiver keeps the value and the nonce of its note in the backup of its notes.
 
 ### Leader Reward Notes
 
-The leader of a block chooses the public key and the randomness `reward_randomness` of its reward note ([Block Execution](bedrock-block-construction.md#block-execution)), the public key being also the staking key of the note, and the [Proof of Leadership](cryptarchia-proof-of-leadership.md#leader-reward-note) derives the nonce of the note from the slot of the block and `reward_randomness`. The commitment hides the key as long as the randomness stays private, since given the public value of a reward and its nonce, anyone holding a key can test it against the commitment. A wallet should derive the randomness from the staking secret key `staking_sk` the leader proves with and the slot:
+The leader of a block chooses two values for its reward note ([Block Execution](bedrock-block-construction.md#block-execution)): `reward_public_key`, the single key of the note, which serves as its public key and its staking key, and a private `reward_randomness`. The [Proof of Leadership](cryptarchia-proof-of-leadership.md#leader-reward-note) derives the nonce of the note from the slot and `reward_randomness`. The reward value is public, so the commitment hides the key only while `reward_randomness` stays private. A wallet should derive it from the slot and the staking secret key `staking_sk` it leads with:
 
 ```python
 reward_randomness = zkhash(FiniteField(b"REWARD_RANDOMNESS_V1", byte_order="little", modulus=p), staking_sk, slot)  # hash mode
 ```
 
-It should pay the reward to the public key `pk` of the note it leads with, as both the public key and the staking key of the reward note. The node knows this `pk`, since leading takes the `nf_sk` of the note, and the holder of the note spends the reward. The randomness stays private as long as `staking_sk` does, so the same key can be reused for any number of blocks without linking them. A wallet recovered from its seed finds its reward notes by recomputing, for each block, the reward commitment from the public `reward_value`, the slot, the `staking_sk` it leads with and the `pk` of its keys, and comparing it with the `reward_commitment` of the header.
+It should take as `reward_public_key` the public key `pk` of the note it leads with: the node knows this `pk` from the `nf_sk` that leading takes, and the holder of the note spends the reward. As `staking_sk` stays private, so does `reward_randomness`, and the same `pk` can receive any number of rewards without linking their blocks. A wallet recovered from its seed finds its reward notes: for each block, it recomputes the reward commitment from the public `reward_value`, the slot, its `staking_sk` and the `pk` of its keys, and compares it with the `reward_commitment` of the header.
+
 The wallet keeps the note it created, with its nonce, and tracks it in the ledger note set, as it keeps any note. A reward note of value `0` can pay nothing, so a wallet has no need to keep it.
 
 # References

@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-04 |
+| v2 | The Discussion proves uniqueness by induction over every way a note enters a note set, across all note sets, delayed `CHANNEL_WITHDRAW` and `SDP_WITHDRAW` outputs included, and states the assumptions of seed recovery for reward notes and the key a leader staking a note held by `PK0` pays its reward to. The `seed` DST is `NONCE_SEED_V1`. The Wallet Technical Standard words its recommendations more plainly | 2026-12-04 |
 
 ## Reviewer Orientation
 
@@ -25,7 +26,18 @@ Read the PR's Motivation first. The PR sits on [PR #553](https://github.com/logo
 
 ## Uniqueness from the nullifiers
 
-The ledger accepts a ZkTransfer only if it consumes at least one note, `assert_spendable` rejecting empty inputs, and a nullifier is consumed once. Hashing the four `inputs` into the `seed` therefore gives every ZkTransfer a distinct `seed`, and the output index gives every output of a ZkTransfer a distinct nonce. The rule holds whoever proves the transfer and whatever `nonce_randomness` it picks, so a receiver needs nothing from the sender beyond the opening of its own note to know that the note is spendable. This is the construction Zcash Orchard uses against the faerie gold attack, where the nullifier of the spent note feeds the nonce of the new one.
+Every commitment on the ledger, in any note set, is unique. This holds by induction on the order in which notes are created.
+
+- **Base.** The initial notes take `derive_note_nonce(op_id, i, ...)` over the `op_id` of the distribution inscription and distinct indices `i`, so their commitments are distinct.
+- **Step.** Every way a note enters a note set gives it a nonce no earlier note has:
+  - A ZkTransfer output takes `zkhash(seed, i)`. The ledger accepts a ZkTransfer only if it consumes at least one note, `assert_spendable` rejecting empty inputs. Since every earlier commitment is unique, so is every earlier nullifier `zkhash(NOTE_NF_V1, commitment, nf_sk)`, across all note sets, although each set checks only its own. A nullifier therefore appears in one accepted ZkTransfer at most, so no two ZkTransfers share a `seed`, and the index `i` separates the outputs of one ZkTransfer.
+  - A note the ledger creates takes `derive_note_nonce` over an `(op_id, output_number)` no other note shares.
+  - A leader reward note takes a nonce from the slot of its block.
+- **Separation.** The three sources use distinct DSTs or modes (`NOTE_NONCE_V1` and `REWARD_NONCE_V1` in hash mode, `zkhash(seed, i)` in compression mode over a `seed` under `NONCE_SEED_V1`), so a nonce of one source equals a nonce of another only through a Poseidon2 collision.
+
+Delayed outputs follow the same rule. A delayed [`CHANNEL_WITHDRAW`](../bedrock-mantle-channels.md#channel_withdraw) is accepted while its inputs are unspent, and several pending withdrawals can name the same inputs. At its due slot, `release_withdrawals` applies a withdrawal only if its inputs are still unspent, consuming them and creating its outputs together, and drops it otherwise. Of the withdrawals sharing an input, one at most creates outputs. An `SDP_WITHDRAW` consumes its service note when it is included and releases its outputs later, so its nullifier is spent before its outputs exist.
+
+The rule holds whoever proves the transfer and whatever `nonce_randomness` it picks, so a receiver needs nothing from the sender beyond the opening of its own note to know that the note is spendable. This is the construction Zcash Orchard uses against the faerie gold attack, where the nullifier of the spent note feeds the nonce of the new one.
 
 The derivation costs one Poseidon2 hash over six elements and eight compressions per ZkTransfer, and replaces eight witnesses with one.
 
@@ -43,7 +55,14 @@ The nonce stays private through `reward_randomness`. A nonce computable from pub
 
 The Wallet Technical Standard recommends `reward_randomness = zkhash(REWARD_RANDOMNESS_V1, staking_sk, slot)` and paying the reward to the public key of the note the leader leads with. The node holds `staking_sk` and the `nf_sk` of the note, so it can compute both, and the holder of the note spends the reward. A wallet recovered from its seed recomputes, for each block, the reward commitment from the public `reward_value`, the slot, and its own keys, and finds every reward it earned.
 
-The randomness derivation is a recommendation: the circuit leaves `reward_randomness` free, and uniqueness comes from the slot alone.
+The circuit leaves `reward_public_key` and `reward_randomness` free, and uniqueness comes from the slot alone, so seed recovery rests on two assumptions:
+
+- the leader follows the recommended policy, the randomness from `staking_sk` and the slot and the reward to the `pk` of the note it leads with;
+- the recovered seed derives both that `staking_sk` and that `pk`, as under the default `staking_sk = nf_sk`.
+
+A staker whose `staking_sk` is held apart from the spending wallet, as [PR #553](https://github.com/logos-co/logos-lips/pull/553) allows, or a leader following another policy, keeps the openings of its reward notes, or the `staking_sk` it leads with, in its backup, as a receiver keeps the openings of its transfer notes.
+
+The recommendation pays the reward to the holder of the note that leads. A note held by `PK0`, such as a zone note, has no such holder: anyone who learns the opening of a reward paid to `PK0` spends it, outside the STF of the zone. A leader staking such a note chooses as `reward_public_key` a key whose spending secret key the intended recipient of the reward holds.
 
 Received ZkTransfer notes are not found from the seed alone: their value and nonce are known to the sender and the receiver only, and the receiver keeps them in the backup of its notes.
 
@@ -54,7 +73,7 @@ Received ZkTransfer notes are not found from the seed alone: their value and non
 In [Mantle](../bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer), the witness `outputs_nonce` is replaced by `nonce_randomness: zkhash`, and the circuit adds:
 
 ```python
-seed = zkhash(FiniteField(b"NOTE_SEED_V1", byte_order="little", modulus= p), inputs[0], inputs[1], inputs[2], inputs[3], nonce_randomness)
+seed = zkhash(FiniteField(b"NONCE_SEED_V1", byte_order="little", modulus= p), inputs[0], inputs[1], inputs[2], inputs[3], nonce_randomness)
 outputs_nonce = [zkhash(seed, FiniteField(i, byte_order="little", modulus= p)) for i in range(len(outputs_pk))]  # compression mode
 ```
 
@@ -80,7 +99,7 @@ assert reward_commitment == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little
 The [Wallet Technical Standard](../wallet-technical-standard.md#leader-reward-notes):
 
 - derives `reward_randomness = zkhash(REWARD_RANDOMNESS_V1, staking_sk, slot)` in hash mode;
-- pays the reward to the `pk` of the note the leader leads with, as both keys of the reward note;
+- takes as `reward_public_key` the `pk` of the note the leader leads with;
 - recovers reward notes from the seed;
 - in [Transfer Output Nonces](../wallet-technical-standard.md#transfer-output-nonces), draws `nonce_randomness` at random for each ZkTransfer and gives each receiver only its own nonce.
 
