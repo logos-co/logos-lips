@@ -2943,6 +2943,18 @@ that holds keys. A and B stand for other modules and are local to one item.
   leave local transport out and refuse what selects it, as on Windows, and whether the listening state
   may be established by another means than reading it (the Runtime's own successful call that makes the
   socket listen, for a listener that never leaves the Runtime's process), is not said.
+- RUNTIME l.592 and l.1698-1699 against l.589 and l.3349: a stop closes "every route whose consumer is
+  that module instance" (l.589), and a route to a provider of another Runtime is set to `closed` by that
+  Runtime, on `close_route`: "Runtime MUST set the route state to `closed` and prevent new ordinary
+  calls through it" (l.3349). A stopping consumer's Runtime that asks for this can know the outcome only
+  from that Runtime's answer. "Runtime transitions to `unloaded` only after the required cleanup or
+  detachment is complete" (l.592), and "The source Runtime MUST use the connection only for that
+  consumer and close it when it no longer authenticates that module instance as the consumer"
+  (l.1698-1699). It is not said whether the cleanup of l.592 includes that answer, so whether the module
+  instance may become `unloaded` while the request is unanswered, nor whether the consumer's connection
+  may stay open for the answer after the module instance has stopped, and for how long. A Runtime that
+  does not wait leaves a time in which the route is still `ready` at the Runtime that holds it; a
+  consumer started again within it and repeating its request key is given that route (l.3074).
 
 ---
 
