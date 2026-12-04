@@ -283,7 +283,7 @@ sequenceDiagram
     rect rgba(52, 168, 83, 0.12)
     Note over A,LEZ: 2. Observation (round r)
     A->>A: Fetch from at least the minimum number of sources, median = P_i_r
-    A->>A: obs_i_r = PriceObservation(feed_id, P_i_r, decimals, r, timestamp, oracle_id_i, channel_id_i)<br/>sig_i_r = BIP-340(LEZ-Private_i, tagged_hash("LON/PriceObservation/v1", canon(obs_i_r)))
+    A->>A: obs_i_r = PriceObservation([(feed_id, P_i_r, decimals)], r, timestamp, oracle_id_i, channel_id_i)<br/>sig_i_r = BIP-340(LEZ-Private_i, tagged_hash("LON/PriceObservation/v1", canon(obs_i_r)))
     A->>LBC: Inscribe (obs_i_r, sig_i_r) into channel_i
     Note right of LBC: LBC checks the Zone-Private key signature (Ed25519).<br/>LEZ cost: 0
     O->>LBC: Other nodes inscribe their observations for round r
@@ -389,18 +389,29 @@ to change which observations enter a round.
 for example `feed_id` = SHA-256("BTC/USDT").
 The name itself is kept in the feed configuration.
 
+An observation carries the prices of all the feeds a node reports in a round as one list, `prices`,
+under a single signature.
+The list MUST be sorted by `feed_id` in ascending byte order, MUST NOT repeat a `feed_id`,
+and MUST hold between 1 and `F_max` entries.
+An observation that breaks any of these rules is discarded as a whole.
+Each entry is validated and used per feed:
+an observation counts for a feed only through its entry for that feed,
+and an invalid entry drops the observation for that feed only.
+
 The protobuf encoding below is used only to carry an observation.
 Signatures and hashes are never computed over protobuf bytes,
 since protobuf serialization is not canonical across implementations
 and omits fields that hold their default value.
-They are computed over the canonical encoding `canon(obs)` of fields 1 to 7:
+They are computed over the canonical encoding `canon(obs)` of every field except `signature`, `membership_proof` and `leaf_index`:
 
 
 ```text
-canon(obs) = feed_id     (32 bytes)
-          || i64(price) || u32(decimals) || i64(round) || i64(timestamp)
+canon(obs) = i64(round) || i64(timestamp)
           || oracle_id   (32 bytes)
           || channel_id  (32 bytes)
+          || u32(count)
+          || for each entry of `prices`, in ascending `feed_id` order:
+             feed_id (32 bytes) || i64(price) || u32(decimals)
 ```
 
 All integers are big-endian, that is most significant byte first.
@@ -431,19 +442,21 @@ The `membership_proof` and `leaf_index` are separate witnesses and are not cover
 The `PriceObservation` is specified using [protocol buffers v3](https://protobuf.dev/):
 
 ```protobuf
-syntax = "proto3";
-
-message PriceObservation {
+message FeedPrice {
   bytes  feed_id           = 1;  // 32-byte SHA-256 of the feed name, e.g. SHA-256("BTC/USDT")
   int64  price             = 2;  // integer-encoded price, real value = price * 10^(-decimals)
   uint32 decimals          = 3;  // number of decimal places in `price`, fixed per feed
-  int64  round             = 4;  // round identifier, in LBC block-height terms
-  int64  timestamp         = 5;  // observation time (unix milliseconds), advisory only
-  bytes  oracle_id         = 6;  // 32-byte BIP-340 x-only LEZ-Public key of the node, also its staking identity
-  bytes  channel_id        = 7;  // 32-byte id of LBC channel the node registered and publishes to
-  bytes  signature         = 8;  // 64-byte BIP-340 signature over msg(obs), verified off-chain by the indexer and on-chain by LEZ only on dispute
-  bytes  membership_proof  = 9;  // Merkle inclusion proof of (oracle_id, channel_id) under root_cycle of the observation's cycle (outside signature scope)
-  uint64 leaf_index        = 10; // index of (oracle_id, channel_id) leaf under root_cycle, needed to verify membership_proof (outside signature scope)
+}
+
+message PriceObservation {
+  repeated FeedPrice prices = 1; // sorted by feed_id, no repeated feed_id, 1 to F_max entries
+  int64  round             = 2;  // round identifier, in LBC block-height terms
+  int64  timestamp         = 3;  // observation time (unix milliseconds), advisory only
+  bytes  oracle_id         = 4;  // 32-byte BIP-340 x-only LEZ-Public key of the node, also its staking identity
+  bytes  channel_id        = 5;  // 32-byte id of LBC channel the node registered and publishes to
+  bytes  signature         = 6;  // 64-byte BIP-340 signature over msg(obs), all prices included, verified off-chain by the indexer and on-chain by LEZ only on dispute
+  bytes  membership_proof  = 7;  // Merkle inclusion proof of (oracle_id, channel_id) under root_cycle of the observation's cycle (outside signature scope)
+  uint64 leaf_index        = 8;  // index of (oracle_id, channel_id) leaf under root_cycle, needed to verify membership_proof (outside signature scope)
 }
 ```
 
@@ -459,10 +472,13 @@ This runs off-chain in the indexer.
 3. **Check membership.** Confirm `oracle_id` is a member of the AOS by verifying
 its `membership_proof` against `root_cycle` of the observation's cycle (see [Cycles and Proposer Rotation](#cycles-and-proposer-rotation)).
 Observations from non-members are discarded.
-4. **Check fields and channel.** Confirm that `feed_id` and `decimals` match the feed, that `price > 0`,
+4. **Check fields and channel.** Confirm that the observation has an entry for the feed,
+and that its `decimals` match the feed and its `price > 0`,
 that `channel_id` is the channel registered for `oracle_id`,
 and that it is the channel the inscription was written to.
 Observations that fail any check are discarded.
+Deduplication and equivocation are applied per feed:
+an observation takes part in them once for each feed it has an entry for.
 Observations are deduplicated by (`feed_id`, `oracle_id`, `round`), keeping the first in LBC order.
 Two observations under the same (`feed_id`, `oracle_id`, `round`) whose `canon` bytes
 differ are an equivocation fault (see [Slashing](#slashing)).
@@ -470,7 +486,7 @@ Re-signing identical `canon` bytes for the same (`feed_id`, `oracle_id`, `round`
 and only the first copy counts.
 5. **Cut at `N`.** Take the first `N` valid observations of the round in LBC order and ignore the rest.
 Because of the deduplication in step 4, these `N` observations come from `N` different oracle nodes.
-6. **Compute median.** Sort the `N` prices in ascending order.
+6. **Compute median.** Sort the `N` prices of the feed's entries in ascending order.
 The `attested price` is `sorted[(N - 1) / 2]` with 0-based indexing and integer division,
 which is the lower middle value when `N` is even, for example index 24 for `N = 50`.
 Compute the `set_hash` of the same `N` observations (see [Raising a dispute](#raising-a-dispute)).
@@ -938,6 +954,7 @@ Block-time and finality parameters are properties of the LEZ and are listed for 
 | Parameter | Symbol | Default | Notes |
 | --- | --- | --- | --- |
 | Feed |  | `BTC/USDT` | Single feed, more added later. |
+| Feeds per observation | `F_max` | 1* | Maximum entries in `prices`; raising it lets one observation carry several feeds. |
 | Feed decimals |  | 6 | Fixed integer scale for the feed. Every observation uses it, so the indexer needs no rescaling. |
 | Quorum threshold | `N` | 50 | Number of observations aggregated per round: the first `N` valid ones in LBC order. |
 | Honest-majority assumption |  | majority of the aggregated observations | Over the observations aggregated per attestation, not the total pool. |
@@ -1236,6 +1253,13 @@ dispute resolution, and reward settlement, and a check that the dispute-path com
 but this version does not fix what counts as an acceptable value.
 A normal spread in a fast market can look too wide in a calm one.
 Defining this threshold, or a rule that adapts it, is left to future work together with the volatility handling above.
+
+- **Multiple feeds.** The observation format already carries a list of prices under one signature,
+but this version sets `F_max = 1`.
+Raising it is left to future work, together with the limit it needs:
+every node inscribes every round, so `F_max` is bounded by LBC block space,
+and each extra entry adds about 50 bytes to an inscription.
+Per-feed state in `oracle_prices` and the per-feed rules for the first-`N` cut, `set_hash` and disputes are to be specified with it.
 
 - **Dispute voter set.** This version lets any registered indexer vote in a dispute,
 and resolves at `Q_dispute = floor(N / 2) + 1` votes.
