@@ -19,6 +19,7 @@
 | v11 | The reward puzzle is HashWX. The two caps follow its measured rate, and a claim transaction falls to 341 bytes and the reference transaction to 608 | 2026-11-10 |
 | v12 | Rebuilt from first principles: no bootstrapping period. A reward pays for the gas it carries, vests 90% for a year and takes at least `WORK_PER_LEPTA` hashes per LEPTON. The threshold keeps steering toward `TARGET_CLAIMS_PER_BLOCK`, raised to 12, with no payout limit | 2026-11-27 |
 | v13 | `VESTING_EPOCHS` is the number of epochs that first reaches a year, so the vesting follows the epoch length: 49 epochs of 7.5 days, 146 of 60 hours. The change lands after the epoch is shortened to 60 hours | 2026-11-27 |
+| v14 | `TARGET_CLAIMS_PER_BLOCK` is 38: at the proposed reward, vested share and minimum stake, the pool pays out in about two years if everyone mines, and a typical miner becomes a provider within a year | 2026-12-04 |
 
 ## Reviewer Orientation
 
@@ -28,7 +29,7 @@ Read the PR's Motivation first.
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Proof of Work](#affected-specifications), [the work floor](#2-the-work-floor) | `WORK_PER_LEPTA` and its derivation; the cap scales with the reward, so every token costs the same work |
 | 2 | Critical | [Proof of Work](#affected-specifications), [the reward](#1-the-reward) | the liquid part pays the storage fee of a claim and of one reference transaction; `POW_VESTED_SHARE` rises from 50 to 90; `VESTING_EPOCHS` follows the epoch length |
-| 3 | High | [Proof of Work](#affected-specifications), [the claim limit](#3-the-claim-limit) | the threshold steers toward `TARGET_CLAIMS_PER_BLOCK`, raised from 10 to 12, under the new cap; a block holds at most `MAX_CLAIMS_FACTOR` times the target |
+| 3 | High | [Proof of Work](#affected-specifications), [the claim limit](#3-the-claim-limit) | the threshold steers toward `TARGET_CLAIMS_PER_BLOCK`, raised from 10 to 38, under the new cap; a block holds at most `MAX_CLAIMS_FACTOR` times the target |
 | 4 | High | [Mantle](#affected-specifications), [the claim limit](#4-the-claim-limit-in-mantle) | `claims_before < MAX_CLAIMS_FACTOR * TARGET_CLAIMS_PER_BLOCK`; the check that the reward is positive goes |
 | 5 | Medium | [Genesis Block](#affected-specifications), [the pool seed](#5-the-pool-seed) | 200M LOGOS; `epoch_pow_reward` at the initial storage price |
 
@@ -97,23 +98,23 @@ The liquid part of a reward pays the storage fee of 949 bytes: a claim transacti
 
 The total paid per core is the same in every row. The liquid part is gas, so a share above 90% does little more for the price, and claims for one core become rare.
 
-A claim leaves one vested note, which cannot merge before it vests, and one liquid change note. The `TRANSFER` that pays its fee spends its first liquid note at once. A claim therefore adds up to three nullifiers in its life. One core makes about 27 vested notes a year. At the claims target, claims add at most 1.2 GB of nullifiers a year: 12 claims a block, 1,051,200 blocks and three nullifiers of 32 bytes each.
+A claim leaves one vested note, which cannot merge before it vests, and one liquid change note. The `TRANSFER` that pays its fee spends its first liquid note at once. A claim therefore adds up to three nullifiers in its life. One core makes about 27 vested notes a year. At the claims target, claims add about 3.8 GB of nullifiers a year: 38 claims a block, 1,051,200 blocks and three nullifiers of 32 bytes each.
 
 The vesting lasts a year: `VESTING_EPOCHS` is the number of epochs that first reaches a year, 49 of 7.5 days today and 146 of 60 hours once the epoch is shortened. A vested note leads and can be staked like a liquid one, so vesting delays sales on the open market rather than every sale. A miner can mine to a buyer's key, or stake its vested notes under a buyer's keys in one transaction with a `TRANSFER` paying the seller.
 
 ## The claims target
 
-The threshold steers toward `TARGET_CLAIMS_PER_BLOCK` claims per block, raised from master's 10 to 12. Below the target every core earns the work price. Above it the puzzle gets harder, and every core earns less. It binds once about 460,000 cores' worth of hash rate mines at the work price.
+The threshold steers toward `TARGET_CLAIMS_PER_BLOCK` claims per block, raised from master's 10 to 38. Below the target every core earns the work price. Above it the puzzle gets harder, and every core earns less. It binds once about 1.47 million cores' worth of hash rate mines at the work price.
 
-The target is the only brake on how fast the pool pays out. At a reward of 7.592 LOGOS, 12 claims a block pay at most 95.8M LOGOS a year, so without fees the 200M last at least 2.1 years. 12 is the largest target at which they last at least two years: at 13 they would last 1.9. The brake is a number of claims, not a share of what the pool holds, so a long busy stretch can empty the pool. Claiming then resumes only as the fee share refills it.
+The target is the only brake on how fast the pool pays out. 38 is chosen for the proposed values: a reward of 150 times the work price, 70% vested and a minimum stake of 10,000. A reward is then 2.531 LOGOS at the starting storage price. If everyone mines, claims stay at the target, and the 200M pay out in about two years. With 10,000 miners arriving over two years, a typical miner, the average one, becomes a provider within a year. At this revision's `POW_VESTED_SHARE` of 90%, a reward is 7.592 LOGOS, three times as much. 38 claims a block then pay about 303M LOGOS a year, and without fees the 200M last about 8 months. The brake is a number of claims, not a share of what the pool holds, so a long busy stretch can empty the pool. Claiming then resumes only as the fee share refills it.
 
 The two hundredths of the supply set aside at genesis are a ceiling, not a schedule. Each thousand participants mining on one core take about 0.21M LOGOS a year. Fees beyond what claims take stay in the pool.
 
-Claim transactions count in the load that sets `difficulty_blend`. 12 claims a block are 9% of the reference 130 transactions a block, so with other traffic at the reference load a full target makes a Blend solution take about 4.5% more work.
+Claim transactions count in the load that sets `difficulty_blend`. 38 claims a block are 29% of the reference 130 transactions a block, so with other traffic at the reference load, claims at the target make a Blend solution take about 14% more work.
 
 ## The claim limit
 
-A block holds at most `MAX_CLAIMS_FACTOR` = 10 times the target: 120 claims, 40,920 bytes of a 2 MiB block.
+A block holds at most `MAX_CLAIMS_FACTOR` = 10 times the target: 380 claims, 129,580 bytes of a 2 MiB block.
 
 ## What goes
 
@@ -124,7 +125,7 @@ A block holds at most `MAX_CLAIMS_FACTOR` = 10 times the target: 120 claims, 40,
 
 ## Era parameters
 
-Eras holds every proof of work value as an era parameter. This change adds `WORK_PER_LEPTA`, `MAX_CLAIMS_FACTOR`, `POW_CLAIM_TX_SIZE` and `POW_REFERENCE_TX_SIZE` to the record. `WORK_PER_LEPTA` replaces `minimum_difficulty`, the field of `REWARD_TARGET_CAP`. `rate_num` and `rate_den`, the distribution rate, leave the record. `target_claims_per_block` stays and takes 12. `ema_smoothing_factor` and `ema_smoothing_precision` take 999 and 1000, and `REWARD_TARGET_FLOOR` follows from them. `POW_VESTED_SHARE` takes 90. `VESTING_EPOCHS` follows from `EPOCH_LENGTH`. `POW_REWARD_POOL_GENESIS` is set at genesis only.
+Eras holds every proof of work value as an era parameter. This change adds `WORK_PER_LEPTA`, `MAX_CLAIMS_FACTOR`, `POW_CLAIM_TX_SIZE` and `POW_REFERENCE_TX_SIZE` to the record. `WORK_PER_LEPTA` replaces `minimum_difficulty`, the field of `REWARD_TARGET_CAP`. `rate_num` and `rate_den`, the distribution rate, leave the record. `target_claims_per_block` stays and takes 38. `ema_smoothing_factor` and `ema_smoothing_precision` take 999 and 1000, and `REWARD_TARGET_FLOOR` follows from them. `POW_VESTED_SHARE` takes 90. `VESTING_EPOCHS` follows from `EPOCH_LENGTH`. `POW_REWARD_POOL_GENESIS` is set at genesis only.
 
 ## Compatibility
 
@@ -193,11 +194,11 @@ The fixed cap goes. The cap now scales with the reward, so a claim takes at leas
 
 ## 3. The claim limit
 
-`TARGET_CLAIMS_PER_BLOCK` rises from 10 to 12. The retarget keeps steering toward it under the cap of the work floor, and a block holds at most `MAX_CLAIMS_FACTOR` times the target.
+`TARGET_CLAIMS_PER_BLOCK` rises from 10 to 38. The retarget keeps steering toward it under the cap of the work floor, and a block holds at most `MAX_CLAIMS_FACTOR` times the target.
 
 ```diff
 -TARGET_CLAIMS_PER_BLOCK: uint64 = 10            # T
-+TARGET_CLAIMS_PER_BLOCK: uint64 = 12            # T
++TARGET_CLAIMS_PER_BLOCK: uint64 = 38            # T
 +MAX_CLAIMS_FACTOR: uint64 = 10                  # a block's claim limit, in multiples of T
 
  def compute_new_reward_difficulty(claims_in_block: uint64,
@@ -210,7 +211,7 @@ The fixed cap goes. The cap now scales with the reward, so a claim takes at leas
 +    return min(max(new_target, REWARD_TARGET_FLOOR), reward_target_cap(epoch_pow_reward))
 ```
 
-`P` and `F` stand for the two smoothing constants. Claims take at most `MAX_CLAIMS_FACTOR` · `TARGET_CLAIMS_PER_BLOCK` · `POW_CLAIM_TX_SIZE` = 40,920 bytes of a block. `MAX_CLAIMS_FACTOR` must be at least 2, or the retarget never lowers the target.
+`P` and `F` stand for the two smoothing constants. Claims take at most `MAX_CLAIMS_FACTOR` · `TARGET_CLAIMS_PER_BLOCK` · `POW_CLAIM_TX_SIZE` = 129,580 bytes of a block. `MAX_CLAIMS_FACTOR` must be at least 2, or the retarget never lowers the target.
 
 ## 4. The claim limit in Mantle
 
@@ -241,7 +242,7 @@ A claim fails in a block that already holds `MAX_CLAIMS_FACTOR * TARGET_CLAIMS_P
 - [ ] Set the smoothing constants to 999 and 1000, and derive `REWARD_TARGET_FLOOR` from them.
 - [ ] Refuse a claim in a block that already holds `MAX_CLAIMS_FACTOR * TARGET_CLAIMS_PER_BLOCK` claims, and drop the check that the reward is positive.
 - [ ] Set `POW_VESTED_SHARE` to 90, and derive `VESTING_EPOCHS` from the epoch length.
-- [ ] Set `TARGET_CLAIMS_PER_BLOCK` to 12.
+- [ ] Set `TARGET_CLAIMS_PER_BLOCK` to 38.
 - [ ] Seed the pow reward pool with two hundredths of the supply cap.
 - [ ] Measure HashWX on a rented server, and revise `WORK_PER_LEPTA` if a vCPU is not about 1.78 Pi 5 cores.
 - [ ] Add the new constants to the era parameter record, and remove `minimum_difficulty`, `rate_num` and `rate_den`, once Eras and this change are on one branch.
