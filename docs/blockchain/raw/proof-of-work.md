@@ -24,7 +24,7 @@
 | 1.2.0 | A reward claim searches a nonce for the public key to be paid and carries no signature. Each block credits its fee share to the pool, and the reward per claim stays fixed for the epoch | 2026-10-06 |
 | 1.3.0 | [RFC] A claim pays `POW_VESTED_SHARE / SHARE_DEN` of its reward as a note vesting for `VESTING_EPOCHS` epochs, and the rest as a liquid note | 2026-11-06 |
 | 1.4.0 | [RFC] A reward claim solves HashWX in place of `zkhash`, against a 64-bit target | 2026-11-06 |
-| 1.5.0 | [RFC] A claim's reward pays for the gas it carries and takes at least `WORK_PER_LEPTA` hashes per LEPTON. The pool pays every claim while it can, and the threshold falls once claims exceed `TARGET_CLAIMS_PER_BLOCK`, raised to 12. `VESTING_EPOCHS` follows the epoch length | 2026-11-27 |
+| 1.5.0 | [RFC] A claim's reward pays for the gas it carries and takes at least `WORK_PER_LEPTA` hashes per LEPTON. The pool pays every claim while it can, and the threshold falls once claims exceed `TARGET_CLAIMS_PER_BLOCK`, raised to 38. `VESTING_EPOCHS` follows the epoch length | 2026-12-04 |
 
 # Introduction
 
@@ -155,7 +155,7 @@ POW_REFERENCE_TX_SIZE: uint64 = 608             # the bytes of the further trans
 POW_VESTED_SHARE: uint64 = 90                   # the share of a reward paid as a vested note, out of SHARE_DEN
 EPOCH_LENGTH: uint64                            # the slots of an epoch of Epoch Schedule
 VESTING_EPOCHS: uint64 = (31_536_000 + EPOCH_LENGTH - 1) // EPOCH_LENGTH  # the epochs that first reach a year of one-second slots
-TARGET_CLAIMS_PER_BLOCK: uint64 = 12            # T
+TARGET_CLAIMS_PER_BLOCK: uint64 = 38            # T
 MAX_CLAIMS_FACTOR: uint64 = 10                  # a block's claim limit, in multiples of T
 EXPECTED_BLOCKS_PER_WINDOW: uint64 = 10         # W_b
 POW_SHARE: uint64 = 10                          # beta, as the fraction POW_SHARE / SHARE_DEN
