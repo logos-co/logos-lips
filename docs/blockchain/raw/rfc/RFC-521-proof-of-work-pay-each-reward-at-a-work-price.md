@@ -20,6 +20,7 @@
 | v12 | Rebuilt from first principles: no bootstrapping period. A reward pays for the gas it carries, vests 90% for a year and takes at least `WORK_PER_LEPTA` hashes per LEPTON. The threshold keeps steering toward `TARGET_CLAIMS_PER_BLOCK`, raised to 12, with no payout limit | 2026-11-27 |
 | v13 | `VESTING_EPOCHS` is the number of epochs that first reaches a year, so the vesting follows the epoch length: 49 epochs of 7.5 days, 146 of 60 hours. The change lands after the epoch is shortened to 60 hours | 2026-11-27 |
 | v14 | `TARGET_CLAIMS_PER_BLOCK` is 38: at the proposed reward, vested share and minimum stake, the pool pays out in about two years if everyone mines, and a typical miner becomes a provider within a year | 2026-12-04 |
+| v15 | Renting is weighed after each claim's own fee, so it pays above about $0.053 | 2026-12-04 |
 
 ## Reviewer Orientation
 
@@ -67,7 +68,7 @@ What a core's worth of hash rate costs a month, at 30 cents a kWh:
 
 The cheapest server sets the line rather than the cheapest host that allows mining. With the higher line, renters who break their host's terms would join at five times their rent, until the claims target binds and their competition brings every core's income back to their cost. The line would then only decide who takes the pool. Neither line favours home or professional nodes: both earn the same per unit of hash rate.
 
-Above $0.05 renting pays, until renters push the puzzle to the claims target. The target bounds how fast they take the pool, and the vesting how soon they can sell on the open market, as the next sections show.
+The liquid part of each reward pays the storage fee of its own claim transaction, 3.6% of the reward at a vested share of 90%. After that fee, renting pays above about $0.053, until renters push the puzzle to the claims target. The target bounds how fast they take the pool, and the vesting how soon they can sell on the open market, as the next sections show.
 
 `WORK_PER_LEPTA` is an era parameter. Servers get cheaper and faster, so it is revised from a fresh survey of plans and a HashWX run on the cheapest server. The reference machine may change at the same revision.
 
