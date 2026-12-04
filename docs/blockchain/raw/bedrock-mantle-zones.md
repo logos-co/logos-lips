@@ -20,6 +20,7 @@
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-11-25 |
+| 1.0.1 | The Recommendations section recommends deriving the `nonce_randomness` of each ZkTransfer of a step from data its STF fixes, such as the `op_id` of the inscription the step proves, so that every prover creates the same notes | 2026-12-04 |
 
 # Introduction
 
@@ -45,6 +46,7 @@ The [ledger](bedrock-mantle.md#ledger) leaves the following choices to the zone,
 
 - Hold the [notes](bedrock-mantle.md#notes) of the zone by `PK0` ([Keys](bedrock-mantle.md#keys)), the public key whose secret key everyone knows, so that no [step](#zone_prove) depends on a key one party holds.
 - Make a step depend only on its [inscription](#zone_inscribe), which the STF circuit reads through its [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) ([STF Verification Key](#stf-verification-key)), the [state](#zone-state) before it, the slot of the block of its inscription and its [STF slot](#zone_prove), and on the rest of its [Mantle Transaction](bedrock-mantle.md#mantle-transaction) only as far as the inscription names it, so that every prover that chooses the same STF slot computes the same step.
+- Derive the `nonce_randomness` of each [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) of a step from data its STF fixes, such as the `op_id` of the inscription the step proves, so that every prover creates the same notes and users can recompute their notes, since the output nonces of a transfer derive from it.
 - Credit every minted [deposit](#zone_deposit) in the state of the zone as its intent asks, since the ledger merges the deposits a step mints into one note and leaves their accounting to the STF.
 - Pay the provers inside the zone, since the ledger pays nothing for a step and its prover pays the [fees](bedrock-mantle.md#mantle-transaction-fee) of its [Mantle Transaction](bedrock-mantle.md#mantle-transaction).
 - Publish what lets a prover recompute the notes of the zone, such as their openings or the data they derive from, since a [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) consuming a note takes its opening.
