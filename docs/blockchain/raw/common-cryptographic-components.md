@@ -30,6 +30,7 @@
 | 1.3.1 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
 | 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
 | 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
+| 1.4.2 | The ZkTransfer output nonce derivation `zkhash(seed, i)` uses the compression mode | 2026-12-04 |
 
 # Introduction
 
@@ -160,7 +161,7 @@ Throughout the Logos Blockchain specifications, Poseidon2 is referred to as zkha
 
 In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, we can interpret 32 bytes as an $`\mathbb{F}_p`$ element provided the resulting number is smaller than $p$.
 
-> We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the [nullifier key](bedrock-mantle.md#keys) derivation `zkhash(NF_KDF_V1, spending_sk)` and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, nf_sk)` hashes three elements and uses the hash function mode.
+> We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the [nullifier key](bedrock-mantle.md#keys) derivation `zkhash(NF_KDF_V1, spending_sk)`, the [ZkTransfer output nonce](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) derivation `zkhash(seed, i)` and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, nf_sk)` hashes three elements and uses the hash function mode.
 
 Rationale for Use:
 
