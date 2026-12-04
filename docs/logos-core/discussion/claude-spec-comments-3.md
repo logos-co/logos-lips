@@ -2930,6 +2930,19 @@ that holds keys. A and B stand for other modules and are local to one item.
   times, and nothing bounds what the Runtime retains for them. Whether one retained record may stand for
   several outcomes of the same kind and the same consumer, with their count, and whether such a record
   must then still identify the authority decision of each of them or may name one, is not said.
+- TRANSPORT l.1094 and l.1354 against l.1106, l.1114 and l.1132-1133: "`logos.local.unix-stream` is the
+  mandatory protected local-transport profile for systems that support Unix-domain stream sockets"
+  (l.1094), and before a provider is marked ready "Runtime MUST validate the exact transferred listener
+  and its directory, path type, symbolic-link absence, ownership, and listening state" (l.1106). Some
+  systems have such sockets and give an application no supported way to read whether a socket is
+  listening. For Windows the text says what follows when a requirement cannot be met: an implementation
+  "MAY support this profile only when it can satisfy" them (l.1132), and "An unsupported placement MUST
+  fail without an unprotected fallback or isolation downgrade" (l.1133). For the peer check it says that
+  an implementation which cannot perform it "does not conform to this profile" (l.1114). For the
+  listener's validation on a system other than Windows it says neither. Whether a Runtime there may
+  leave local transport out and refuse what selects it, as on Windows, and whether the listening state
+  may be established by another means than reading it (the Runtime's own successful call that makes the
+  socket listen, for a listener that never leaves the Runtime's process), is not said.
 
 ---
 
