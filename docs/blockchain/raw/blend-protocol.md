@@ -41,6 +41,7 @@
 | 1.8.0 | Refused a neighbor closed as not live for $`W`$ rounds, restarting its liveness count, in place of shutting it out for the rest of the epoch. | 2026-10-30 |
 | 1.8.1 | Updated the encapsulation-overhead calculation to the `Max_Payload_Length` of 17755 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers. The leader reward is referenced in [Block Execution](bedrock-block-construction.md#block-execution). The base reward is rounded down, and none is calculated without an activity proof | 2026-10-14 |
 | 1.8.2 | Links to Block Construction point to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
+| 1.8.3 | Listed the checks under which the ledger accepts an active message, any failure making its `SDP_ACTIVE` Operation invalid, and the state that detects a second message for an attested epoch | 2026-12-01 |
 
 # Introduction
 
@@ -1088,15 +1089,23 @@ The active message is used for calculating the node reward.
 
 The active message is constructed after the current epoch, when the next epoch randomness is known.
 
-The active message for epoch $`e`$ must be included in a block of epoch $`e+1`$; otherwise, it must be rejected.
-
 The node $`l`$ selects the activity proof to include in the active message such that the Hamming distance between the proof and the new randomness is minimal.
 
 $$
 \pi_{A}^{l,t,e} = \min_{\Delta_{\mathcal H}}(\mathrm{true}(\pi_{A}^{i,t,e}))
 $$
 
-The ledger must only accept a single active message per node per attested epoch. Any duplicate must be rejected.
+The ledger accepts an active message included in a block of epoch $`e+1`$ only when all of the following checks hold. A message failing any of them is rejected, which makes its `SDP_ACTIVE` Operation invalid ([SDP_ACTIVE](bedrock-service-declaration-protocol.md#sdp_active)).
+
+1. The chain holds a block of epoch $`e`$, and $`N = |\mathcal N|`$, with $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)), is at least the [Minimal Network Size](#minimal-network-size). The proofs of epoch $`e`$ are verified against the ledger state of that epoch, which exists only when the chain holds a block of epoch $`e`$. Below the minimal network size, no reward is calculated for the epoch ([Reward Calculation](#reward-calculation)).
+2. `epoch_number` is $`e`$: the active message for epoch $`e`$ is included in a block of epoch $`e+1`$.
+3. The `provider_id` of the declaration named by `declaration_id` identifies a node $`l \in \mathcal N`$.
+4. `proof_of_quota` is a true [Proof of Quota](#proof-of-quota) $`\pi^{K^{n}_l}_{Q}`$ assuming epoch $`e`$, with `signing_key` as $`K^{n}_l`$.
+5. `proof_of_selection` is a true [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S}`$ assuming epoch $`e`$, for the PoQ nullifier of `proof_of_quota`.
+6. The Hamming distance between the blending token $`t`$ these fields form and the next epoch randomness $`R_{e+1}`$ is at most the [Activity Threshold](#activity-threshold) $`{\mathcal A}_{\epsilon}`$, as defined in [Activity Proof](#activity-proof).
+7. The ledger has accepted no other active message for epoch $`e`$ with the same `provider_id`.
+
+Checks 4 to 6 make the activity proof $`\pi_{A}^{l,t,e}`$ of the message true, so a message that attests no service neither sets the `active` field of its declaration ([Active](bedrock-service-declaration-protocol.md#active)) nor enters the reward. For epoch $`e`$, the ledger keeps the `provider_id` of every accepted active message, which check 7 reads, and the Hamming distance of its blending token, which the [Reward Calculation](#reward-calculation) reads.
 
 ### Reward Calculation
 
