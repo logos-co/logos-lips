@@ -158,7 +158,7 @@ Both selectors resolve sampled peers against current local pool records when bui
 
 ## Random Path Selection (`RANDOM`)
 
-For each path request, the random selector uses the distinct IDs in its configured list, or the current pool identities if the trustedlist was not provided.
+For each path request, the random selector uses the distinct IDs in its configured list, or the current pool identities if no allowlist was provided.
 
 1. Place all caller-fixed hops and reserve their identities.
 2. For each open position, draw uniformly from the remaining identities in the sampling source that have a usable pool record and are allowed at that position. Reserve the selected peer for the rest of the path.
@@ -300,13 +300,20 @@ The profile length includes the fixed endpoint. The table shows the layout of a 
 
 For a SURB, the same relay positions appear in reverse traversal order before the fixed initiator. For example, a STANDARD reply travels `Bob → R → S2 → S1 → Alice`. For a forward path to a destination beyond the exit, the profile keeps the same total length and samples the exit from the general pool. This gives LITE three general-pool draws, STANDARD two, and STRICT two.
 
-Assuming $`\beta_f=0.1`$ and $`N = \infty`$, the table below gives the estimated de-anonymization probabilities for the three profiles.
+The table below gives the estimated de-anonymization probabilities for the three profiles after $`N`$ paths, next to `RANDOM` selection with the same path lengths. It assumes $`\beta=\beta_f=0.1`$ and a destination that acts as the exit ($`F=1`$).
 
-| Profile | $`\texttt{S-DLM}`$ |
-| --- | ---: |
-| `LITE` | 41% |
-| `STANDARD` | 17% |
-| `STRICT` | 2% |
+| Selector | $`L`$ | $`N=10`$ | $`N=100`$ | $`N=1000`$ | $`N=\infty`$ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `RANDOM` | 3 | 9.6% | 63.4% | ~100% | 100% |
+| `RANDOM` | 4 | 1.0% | 9.5% | 63.2% | 100% |
+| `RANDOM` | 5 | 0.1% | 1.0% | 9.5% | 100% |
+| `LITE` | 4 | 3.9% | 26.0% | 40.9% | 41% |
+| `STANDARD` | 4 | 10.9% | 16.8% | 16.8% | 17% |
+| `STRICT` | 5 | 1.3% | 2.0% | 2.0% | 2% |
+
+The `RANDOM` rows use $`\texttt{S-DLM}(N) \approx 1-(1-\beta^R)^N`$ with $`R=L-1`$. The profile rows are the upper bound from [De-anonymization probability](#de-anonymization-probability). The bound is loose for small $`N`$, where it can exceed the `RANDOM` value for the same length. The actual session probability is lower: when $`\beta_f=\beta`$, each path of a session is fully malicious with the same probability as a random path, and reusing the candidate sets makes these events correlated, so the session probability does not exceed that of `RANDOM` with the same length.
+
+As $`N`$ grows, the probability for `RANDOM` approaches one, while a profile stays below the probability that each of its candidate sets contains a malicious candidate. Session selection therefore pays off for sessions with many packets.
 
 ## Implementation suggestions
 
@@ -373,6 +380,10 @@ Mix initializes a separate random `coverPathSelector`, whose length comes from t
 ## Future work
 
 A long-lived service that spans multiple sessions may need time-based path selection. One design under study uses a fixed layered topology. Its degree is the number of next-layer peers each node can reach. Nodes and active paths could have independent lifetimes. The choice of degree, lifetime distributions, and rotation rules is left to a future specification. See [Time-based path selection research](https://forum.research.logos.co/t/hidden-service-time-based-path-selection/730) for more information.
+
+## Copyright
+
+Copyright and related rights waived via [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## References
 
