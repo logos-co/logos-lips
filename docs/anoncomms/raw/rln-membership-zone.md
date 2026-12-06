@@ -42,18 +42,21 @@ all deposits stay in the registration program.
 
 The testnet runs the `logos` registry as [logos-lez-rln](https://github.com/logos-co/logos-lez-rln):
 it keeps the membership set in LEZ accounts and recomputes every level of the Merkle tree inside the RISC Zero zkVM
-at each registration. That costs:
+at each registration. That is expensive, and it does not scale:
 
-- about 9M of the 10M execution gas a LEZ block holds, so a LEZ block carries one registration
-  and the next block's base fee rises for every LEZ user;
-- a tree limited to depth 9 (512 leaves over its lifetime), with a non-standard depth-10 circuit.
+- a registration is one of the costliest transactions on LEZ, too costly for routine use.
+  It fills most of a LEZ block, so registrations also raise the fee of every other LEZ user;
+- the depth of the tree is limited by the program and by the fee:
+  every level is one more hash in the same transaction, which has to fit in a LEZ block and be paid for.
+  The tree therefore stays small, with a circuit of its own instead of the one Zerokit ships.
 
 None of it is intrinsic to RLN. A registry needs ordered, available, verifiable changes to its membership set.
 LEZ already provides them to anyone who reads it, and the hashing can run outside the zkVM.
 
 Deriving the membership set from LEZ:
 
-- keeps only the deposit logic on LEZ: the hashing leaves the zkVM, and with it the gas;
+- keeps only the deposit logic on LEZ: the hashing leaves the zkVM, and with it nearly all of that cost,
+  so a registration becomes an ordinary LEZ transaction;
   reading LEZ costs nothing, so the registry adds no LEZ load beyond its own transactions;
 - raises the tree depth to 20, the default depth Zerokit ships;
 - makes the registry a public record on Bedrock that anyone can recompute and check.
