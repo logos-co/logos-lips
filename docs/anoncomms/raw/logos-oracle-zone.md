@@ -200,7 +200,7 @@ registration makes the `channel_id` public, and an unclaimed channel can be clai
 
 1. The `oracle node` sends a registration TX to the `oracle_register` contract, signed with its LEZ-Private key.
 It bonds stake and names its `channel_id`.
-2. The contract checks that the account derived from `oracle_id` authorized the TX.
+2. The contract checks that the account derived from `oracle_id` authorized the TX, and fails if a record for `oracle_id` already exists.
 It verifies no additional signature.
 3. The contract inserts the leaf `H(oracle_id || channel_id)` into the membership tree and returns its index.
 Hashing the pair into one 32-byte leaf binds the `channel_id` to the `oracle_id`,
@@ -280,7 +280,7 @@ sequenceDiagram
     A->>A: Generate Zone-Private/Zone-Public (Ed25519)<br/>and LEZ-Private/LEZ-Public (BIP-340) key pairs
     A->>LBC: Open channel_i with Zone-Private key (channel deposit)
     A->>LEZ: Register TX signed by LEZ-Private key: channel_id_i, stake
-    Note right of LEZ: Checks is_authorized(LEZ account) only.<br/>channel_id is not unique.<br/>Active from the next cycle
+    Note right of LEZ: Checks is_authorized(LEZ account) and that no record exists for oracle_id.<br/>channel_id is not unique.<br/>Active from the next cycle
     LEZ-->>A: leaf index_i (leaf = H(oracle_id, channel_id_i)), oracle_id = x-only LEZ-Public key
     end
 
