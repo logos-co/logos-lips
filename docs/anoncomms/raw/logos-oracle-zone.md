@@ -515,6 +515,7 @@ The proposer submits the attested price to the `oracle_prices` contract as an `A
 and the contract stores it as an `AttestedPrice`.
 Fields that only the contract can know, the status, the proposer and the block that included the write,
 are set by the contract and never by the proposer.
+The contract also sets `feed_id` and `decimals` from its feed configuration, since this version has a single feed.
 
 ```protobuf
 enum AttestationStatus {
@@ -1306,7 +1307,9 @@ but this version sets `F_max = 1`.
 Raising it is left to future work, together with the limit it needs:
 every node inscribes every round, so `F_max` is bounded by LBC block space,
 and each extra entry adds about 50 bytes to an inscription.
-Per-feed state in `oracle_prices` and the per-feed rules for the first-`N` cut, `set_hash` and disputes are to be specified with it.
+Per-feed state in `oracle_prices` is to be specified with it:
+a `feed_id` in `AttestationSubmission`, `DisputeSubmission` and the `set_hash` preimage,
+and the Uniqueness check per (`feed_id`, `round`).
 
 - **Verifiable provenance.** A self-reported list of sources cannot be checked and would give consumers a false sense of trust.
 A provenance field becomes meaningful only with a proof that the value came from an authenticated session with the named source,
