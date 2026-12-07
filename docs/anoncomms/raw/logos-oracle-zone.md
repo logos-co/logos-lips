@@ -925,6 +925,8 @@ The evidence formats for equivocation, out-of-bound values and missed rounds are
 
 1. **Equivocation.** An `oracle_id` signs two observations for the same (`feed_id`, `round`)
 whose `canon` bytes differ.
+Since one signature covers every entry, the two need not differ in the entry for `feed_id`,
+and one such pair is one fault however many feeds they share.
 The two BIP-340 signatures are a self-contained fraud proof,
 verified in LEZ, and non-malleable signatures make this unambiguous.
 Because the proof is cryptographic and false positives are effectively impossible,
