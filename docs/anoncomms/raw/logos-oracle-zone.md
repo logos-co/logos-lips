@@ -114,7 +114,8 @@ It is used only for rewards and SHOULD span a whole number of cycles.
 defined in [Price Fetching](#price-fetching) and [Raising a dispute](#raising-a-dispute).
 - **`H`:** Keccak-256, the hash of the membership tree.
 Other hashes in this document are SHA-256 where stated, since BIP-340 and the rotation seed fix them.
-- Parameters such as `N`, `Q_dispute`, `W_dispute`, `R_round`, `T_block`, `T_slot`, `T_genesis`, `F_max`, `k`, `D_reward`, `D_slash` and `D_median`
+- Parameters such as `N`, `Q_dispute`, `W_dispute`, `W_resolve`, `R_round`,
+`C_cycle`, `AOS`, `f`, `T_block`, `T_slot`, `T_genesis`, `F_max`, `k`, `D_reward`, `D_slash` and `D_median`
 are defined in [Parameters](#parameters).
 
 ### Assumptions
@@ -286,7 +287,7 @@ sequenceDiagram
 
     rect rgba(52, 168, 83, 0.12)
     Note over A,LEZ: 2. Observation (round r)
-    A->>A: Fetch from at least the minimum number of sources, median = P_i_r
+    A->>A: Fetch from its sources (at least three RECOMMENDED), median = P_i_r
     A->>A: obs_i_r = PriceObservation([(feed_id, P_i_r, decimals)], r, timestamp, oracle_id_i, channel_id_i)<br/>sig_i_r = BIP-340(LEZ-Private_i, tagged_hash("LON/PriceObservation/v1", canon(obs_i_r)))
     A->>LBC: Inscribe (obs_i_r, sig_i_r) into channel_i
     Note right of LBC: LBC checks the Zone-Private key signature (Ed25519).<br/>LEZ cost: 0
@@ -300,9 +301,9 @@ sequenceDiagram
     LBC-->>P: Read finalized channels
     LBC-->>A: Read finalized channels
     LBC-->>O: Read finalized channels
-    Note over A,P: Keep VALID observations only (membership under root_cycle): sig matches oracle_id,<br/>channel_id in obs = registered channel = channel it appears in, round = r.<br/>Dedup by (feed_id, oracle_id, round). Cut at the first N valid in LBC order:<br/>compute median, confidence and set_hash over these N.
+    Note over A,P: Keep VALID observations only (membership under root_cycle): sig matches oracle_id,<br/>channel_id in obs = registered channel = channel it appears in, round = r,<br/>including block slot in round r, entry for the feed with its decimals and price > 0.<br/>Dedup by (feed_id, oracle_id, round). Cut at the first N valid in LBC order:<br/>compute median, confidence and set_hash over these N.
     P->>LEZ: AttestationSubmission TX signed by LEZ-Private key:<br/>(r, price, confidence, set_hash, proposer leaf + proof)
-    Note right of LEZ: Checks is_authorized + writer is primary or backup.<br/>First write wins. No extra sig verification.<br/>Dispute window (B, B + W_dispute] in LEZ blocks
+    Note right of LEZ: Checks is_authorized + writer is primary or backup<br/>+ round r ended (LEZ clock).<br/>First write wins. No extra sig verification.<br/>Dispute window (B, B + W_dispute] in LEZ blocks
     LEZ->>LEZ: AttestedPrice[r].status = PENDING
     LEZ-->>A: Read pending attestation
     LEZ-->>O: Read pending attestation
@@ -451,6 +452,8 @@ The `membership_proof` and `leaf_index` are separate witnesses and are not cover
 The `PriceObservation` is specified using [protocol buffers v3](https://protobuf.dev/):
 
 ```protobuf
+syntax = "proto3";
+
 message FeedPrice {
   bytes  feed_id           = 1;  // 32-byte SHA-256 of the feed name, e.g. SHA-256("BTC/USDT")
   int64  price             = 2;  // integer-encoded price, real value = price * 10^(-decimals)
@@ -521,6 +524,8 @@ are set by the contract and never by the proposer.
 The contract also sets `feed_id` and `decimals` from its feed configuration, since this version has a single feed.
 
 ```protobuf
+syntax = "proto3";
+
 enum AttestationStatus {
   PENDING   = 0;  // written by the proposer, dispute window open
   FINAL     = 1;  // window passed with no successful dispute, or the winning set confirmed the written value
@@ -595,7 +600,8 @@ The slot is a field of the LBC block header and strictly increases along the cha
 so every indexer assigns the same round to the same inscription.
 An observation inscribed before or after its round never counts for it, and is not a fault.
 A `LON sequencer` derives the current round from the current slot of its LBC node, `floor(current_slot / R_round)`,
-for example from `current_slot` of `GET /time/info`, and inscribes only for the current round.
+for example from `current_slot` of `GET /time/info`, and inscribes one observation per round, 
+at the start of the round and only for the current round.
 A round closes once a finalized LBC block has a slot at or after its end.
 2. **Proposer selection.** The proposer of each round is fixed by a deterministic rotation over the active set,
 as specified in [Cycles and Proposer Rotation](#cycles-and-proposer-rotation).
@@ -605,7 +611,8 @@ LBC fills a slot with a block only with probability `f`, so a round of `R_round`
 `R_round` MUST be long enough that this is rare.
 With the default `R_round = 120` slots and `f = 1/30`, a round holds about 4 blocks and is empty with probability below 2%.
 The slot duration is a property of the LBC era;
-if an era change alters it, the constants `T_genesis` and `T_slot` used by `oracle_prices` MUST be updated.
+if an era change alters it, `oracle_prices` MUST set `T_slot` to the new duration
+and `T_genesis` to `t_e - s_e * T_slot`, where `s_e` is the first slot of the new era and `t_e` its start time.
 
 The price is not final the moment it is written.
 It becomes final only after `W_dispute` passes with no successful dispute in the LEZ contract.
@@ -614,7 +621,7 @@ a `PENDING` round whose window has passed, that is LEZ height greater than `B + 
 The current price of a feed is the price of its latest round whose status is `FINAL` or `CORRECTED`.
 Consumers MUST read the current price and MUST NOT act on a `PENDING` value.
 A correction changes only its own round, so it never overwrites a newer final price.
-The effective freshness of a price is therefore the round cadence plus `W_dispute`.
+The effective freshness of a price is therefore `R_round`, plus the time for the round to close in LBC, plus `W_dispute`.
 This design targets applications that tolerate this latency.
 It does not offer sub-second or high-frequency updates
  and that is a deliberate limitation of the current version.
@@ -697,7 +704,7 @@ The LEZ account that must authorize a registration is the account derived from `
 currently `SHA-256(prefix || oracle_id)` with a fixed 32-byte public-account prefix.
 A node leaves by sending a withdrawal TX.
 Withdrawal and slashing change the status of the record and never delete it, so a removed `oracle_id` cannot register again.
-It is removed from the tree at once, so it is no longer active from the next cycle,
+Its leaf is replaced by an empty leaf at once, so no other leaf index changes, and it is no longer active from the next cycle,
 but its stake stays locked and slashable for the unbonding period before it can be withdrawn.
 LBC offers no operation that closes a channel; a node keeps its channel funded for as long as it observes.
 
@@ -754,7 +761,7 @@ message RotationState {
   uint32 permA              = 3;  // permutation multiplier, coprime with AOS_cycle
   uint32 AOS_cycle          = 4;  // set size frozen for the cycle
   int64  cycleStartRound    = 5;  // first round of the current cycle and assigned zero (0) when it is deployed 
-  int64  lastAcceptedRound  = 6;  // last round written
+  int64  lastAcceptedRound  = 6;  // highest round written so far
 }
 ```
 
@@ -809,7 +816,7 @@ No value from the TX other than `round` enters the cycle or the seed.
 - **Membership.** Verify sender's proof against `root_cycle`, recover `index`,
 and require that the record of the sender's `oracle_id` is not slashed. 
 Fail and revert.
-- **Round ended.** Read `timestamp` from the LEZ clock account
+- **Round ended.** Read `timestamp` from the LEZ clock account updated every block
 and require `timestamp >= T_genesis + (round + 1) * R_round * T_slot`, with `T_genesis` and `T_slot` in milliseconds like `timestamp`.
 Fail and revert.
 Without this check a writer could attest a far-future round that no dispute can correct.
@@ -869,7 +876,7 @@ rejects the rest so they still pay gas.
 Next round proceeds normally by iterating primary.
 The round stays empty and the current price stays in force.
 - **Node registers mid-cycle:** excluded from `root_cycle` until next cycle opens.
-- **Node unbonds mid-cycle:** still included in `root_cycle`, may still be scheduled,
+- **Node withdraws mid-cycle:** still included in `root_cycle`, may still be scheduled,
 backups cover if it does not write.
 
 ## Incentivization
@@ -904,7 +911,8 @@ and the claimant pays its own settlement cost.
 Reward eligibility is assessed against a soft deviation band around the round's attested median.
 The indexer marks each observation as reward-eligible if it lies
 within a small deviation `D_reward` of the attested median,
-using the same integer rule as `D_slash` (`|x - m| * 10000 <= D_reward_bp * m`), and reward-ineligible otherwise.
+using the same integer rule as `D_slash` (`|x - m| * 10000 <= D_reward_bp * m`, where `D_reward_bp` is `D_reward` in basis points),
+and reward-ineligible otherwise.
 An eligible observation earns a full, equal share regardless of its exact distance from the median (validity, not proximity),
 so `oracle nodes` are not pushed to herd toward the median,
 while an ineligible observation earns nothing for that round but is not slashed.
@@ -964,6 +972,7 @@ It is proven in a dispute, either through the committed set or through a set tha
 LEZ replaces the written value with the recomputed median.
 On the committed-set path the proposer computed from its own set, so any difference slashes it.
 On the vote path the proposer is slashed only if `|written - recomputed| * 10000 > D_median_bp * recomputed`,
+with `D_median_bp` being `D_median` in basis points,
 so a small difference, for example from a set seen slightly differently, corrects the price without a penalty.
 A failed round is not re-proposed.
 The feed continues from the next round,
@@ -993,7 +1002,7 @@ as discussed in [Security Considerations](#security-considerations).
 ## Parameters
 
 The parameters below are drawn from values used by comparable oracle systems and adjusted for this design.
-Block-time and finality parameters are properties of the LEZ and are listed for reference.
+Block-time, slot and finality parameters are properties of LBC or LEZ and are listed for reference.
 
 | Parameter | Symbol | Default | Notes |
 | --- | --- | --- | --- |
@@ -1003,8 +1012,7 @@ Block-time and finality parameters are properties of the LEZ and are listed for 
 | Quorum threshold | `N` | 50 | Number of observations aggregated per round: the first `N` valid ones in LBC order. |
 | Honest-majority assumption |  | majority of the aggregated observations | Over the observations aggregated per attestation, not the total pool. |
 | Round length | `R_round` | 120 LBC slots (`~120 s`)* | Round `r` covers slots `[r * R_round, (r + 1) * R_round)`; long enough that a round holds an LBC block with high probability. |
-| Dispute window | `W_dispute` | 90 LEZ blocks (`~90 s`) | Time a proposed price waits for a dispute before it finalizes. 
-Counted in LEZ blocks (~1 s each), since the LEZ contract checks it against its own height. |
+| Dispute window | `W_dispute` | 90 LEZ blocks (`~90 s`) | Time a proposed price waits for a dispute before it finalizes; counted in LEZ blocks, since the LEZ contract checks it against its own height. |
 | LEZ block time |  | `~1 s` | Consumer zone block time, faster than LBC block. |
 | Aggregation function |  | median | Plain median of the first `N` valid observations; lower middle value for even `N`. |
 | Reward band | `D_reward` | 0.5%* | Tight band around the median for reward eligibility; `D_reward < D_slash`.  |
@@ -1026,8 +1034,9 @@ Counted in LEZ blocks (~1 s each), since the LEZ contract checks it against its 
 | reward period length |  | 7 days* | Weekly settlement. |
 | Reward backing |  | fee-backed preferred* | Fees over pure emissions for sustainable franchise value. |
 | LBC block time | `T_block` | `T_slot / f`, 30 s with `f = 1/30` | Average time between two LBC blocks; many slots hold no block. |
-| LBC slot duration | `T_slot` | 1 s | From the LBC era schedule (`GET /time/info`). |
-| LBC genesis time | `T_genesis` | chain constant | Start of slot 0; lets LEZ check that a round has ended. |
+| LBC active slot coefficient | `f` | 1/30 | Probability that a slot holds a block; from the LBC deployment configuration. |
+| LBC slot duration | `T_slot` | 1 s (1000 ms) | From the LBC era schedule (`slot_duration_ms` of `GET /time/info`); `oracle_prices` holds it in milliseconds. |
+| LBC genesis time | `T_genesis` | chain constant, unix ms | Start of slot 0 at the current `T_slot`; lets LEZ check that a round has ended. |
 | LBC finality depth | `k` | immutable bound (reference) | Number of LBC blocks after which an inscription cannot be reverted; practical confirmation depth is much shallower. |
 
 ## Security Considerations
@@ -1098,7 +1107,7 @@ Every indexer runs a per-round dispute loop to detect potential wrong attestatio
 by comparing the written value against the one it computes locally.
 
 Correctness of the feed is guaranteed by the dispute detection mechanism.
-On the optimistic path the LEZ contract only stores what the proposer wrote, without any verification.
+On the optimistic path the LEZ contract stores what the proposer wrote without verifying the price.
 A wrong value is caught only if enough honest indexers run the loop and raise a dispute within the window.
 
 ### The loop
@@ -1159,7 +1168,7 @@ The LEZ runtime already verifies the TX signature,
 so this adds no signature verification inside the contract.
 
 The `PriceObservation` type is defined in [Price Fetching](#price-fetching).
-Each `PriceObservation` carries the same `signature` and `membership_proof` it had on LBC.
+Each `PriceObservation` carries the same `signature`, `leaf_index` and `membership_proof` it had on LBC.
 LEZ verifies these against the `root_cycle` frozen for the disputed round's cycle, not against the current live root.
 
 Each `DisputeSubmission` carries the full set in a single TX,
@@ -1185,6 +1194,8 @@ and it is rejected if the hash is not stored.
 This saves re-delivering an identical set, about 32 bytes instead of `N` observations.
 
 ```protobuf
+syntax = "proto3";
+
 message DisputeVote {
   int64 disputed_round          = 1;  // the round whose AttestedPrice is disputed
   bytes sender_oracle_id        = 2;  // the voter's oracle_id; its LEZ account MUST authorize the TX
@@ -1216,7 +1227,8 @@ its `round`, and its entry for the feed as in [Aggregation](#aggregation), dropp
 If fewer than `N` valid observations remain, the dispute is invalid and the written `AttestedPrice` stands.
 Otherwise LEZ computes the median over the valid set with the same rules as [Aggregation](#aggregation)
 and compares it to the written value.
-If they match, the dispute fails, the written value stands, and its status becomes `FINAL`.
+If they match, the dispute fails and its status becomes `FINAL`;
+a recomputed `confidence` that differs replaces the stored one without a slash.
 If they differ, the written `AttestedPrice` is replaced with the recomputed median, its status becomes `CORRECTED`,
 and the proposer is handled per [Slashing](#slashing).
 If `W_dispute` closes before any set reaches `Q_dispute`, the written value stands and its status becomes `FINAL`.
@@ -1286,7 +1298,7 @@ Slashing is never automatic. An oracle node or watcher always starts it by sendi
 - **Reward and slash amount analysis.** This version fixes the reward and slashing mechanisms
 but not their exact economic parameters.
 Several values are left to future work.
-These are the concrete stake requirement, the four slash fractions,
+These are the concrete stake requirement, the five slash fractions,
 the reward rate and its fee backing, the reward period length, and the unbonding duration.
 Each must be sized against the value the feed secures.
 The goal is to keep the cost of corruption above the profit from corruption.
