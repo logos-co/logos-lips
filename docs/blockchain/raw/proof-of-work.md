@@ -24,7 +24,7 @@
 | 1.2.0 | A reward claim searches a nonce for the public key to be paid and carries no signature. Each block credits its fee share to the pool, and the reward per claim stays fixed for the epoch | 2026-10-06 |
 | 1.3.0 | [RFC] A claim pays `POW_VESTED_SHARE / SHARE_DEN` of its reward as a note vesting for `VESTING_EPOCHS` epochs, and the rest as a liquid note | 2026-11-06 |
 | 1.4.0 | [RFC] A reward claim solves HashWX in place of `zkhash`, against a 64-bit target | 2026-11-06 |
-| 1.5.0 | [RFC] A claim's reward pays for the gas it carries and takes at least `WORK_PER_LEPTA` hashes per LEPTON. The pool pays every claim while it can, and the threshold falls once claims exceed `TARGET_CLAIMS_PER_BLOCK`, raised to 38. `VESTING_EPOCHS` follows the epoch length | 2026-12-04 |
+| 1.5.0 | [RFC] A claim's reward pays for the gas it carries, vests 70% and takes at least `WORK_PER_LEPTA / REWARD_MULTIPLE` hashes per LEPTON. The pool pays every claim while it can, and the threshold falls once claims exceed `TARGET_CLAIMS_PER_BLOCK`, raised to 38. `VESTING_EPOCHS` follows the epoch length | 2026-12-07 |
 
 # Introduction
 
@@ -124,7 +124,7 @@ A validator checks a claim against the `difficulty_reward` the previous block pr
 
 The **reward** of an epoch pays for gas. Its liquid part, the reward less its vested share, pays the storage fee of a claim transaction and of one further transaction of `POW_REFERENCE_TX_SIZE` bytes, at the storage price of the epoch. [Reward Pool](#reward-pool) computes it.
 
-The reward threshold has a cap. `difficulty_reward` never rises above `reward_target_cap`, the threshold at which a claim takes `WORK_PER_LEPTA` hashes, in expectation, for each LEPTON of the reward. A larger reward therefore takes proportionally more work, and the least work per token stays the same.
+The reward threshold has a cap. `difficulty_reward` never rises above `reward_target_cap`, the threshold at which a claim takes `WORK_PER_LEPTA / REWARD_MULTIPLE` hashes, in expectation, for each LEPTON of the reward. A larger reward therefore takes proportionally more work, and the least work per token stays the same.
 
 Below the cap the threshold holds the claims to a target rate. It steers toward `TARGET_CLAIMS_PER_BLOCK` claims per block, so more mining makes a claim harder rather than the claims more frequent. [Reward Difficulty](#reward-difficulty) specifies the cap and the retarget.
 
@@ -149,10 +149,11 @@ A node keeps a spent solution only while its referenced block is inside the wind
 
 ```python
 POW_REWARD_POOL_GENESIS: TokenValue             # the seed of the pool, set in the Genesis Block
-WORK_PER_LEPTA: uint64 = 37                     # least expected HashWX hashes per LEPTON of a reward
+WORK_PER_LEPTA: uint64 = 37                     # the work price, in expected HashWX hashes per LEPTON of a reward
+REWARD_MULTIPLE: uint64 = 150                   # the reward per unit of work, in multiples of the work price
 POW_CLAIM_TX_SIZE: uint64 = 341                 # the bytes of a claim transaction
 POW_REFERENCE_TX_SIZE: uint64 = 608             # the bytes of the further transaction a reward's liquid part pays for
-POW_VESTED_SHARE: uint64 = 90                   # the share of a reward paid as a vested note, out of SHARE_DEN
+POW_VESTED_SHARE: uint64 = 70                   # the share of a reward paid as a vested note, out of SHARE_DEN
 EPOCH_LENGTH: uint64                            # the slots of an epoch of Epoch Schedule
 VESTING_EPOCHS: uint64 = (31_536_000 + EPOCH_LENGTH - 1) // EPOCH_LENGTH  # the epochs that first reach a year of one-second slots
 TARGET_CLAIMS_PER_BLOCK: uint64 = 38            # T
@@ -170,9 +171,9 @@ BLEND_DAMPING_DEN: uint64 = 2                   # b, with 0 < a <= b so that alp
 BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend may move per epoch
 ```
 
-`WORK_PER_LEPTA` is the work of one core of the target machine in 30 days, divided by the LEPTA that the cheapest rented server's cost for the same work buys at a token price of $0.05. One core, at a quarter of the `HASHWX_MACHINE_RATE` of [HashWX](common-cryptographic-components.md#hashwx), does 242,500 × 2,592,000 = 6.29·10¹¹ hashes in 30 days. The cheapest rented server found in an October 2026 survey of plans costs $6.12 a month for 4 vCPUs. A vCPU is counted as one core of an Intel Core Ultra 9 285HX with all 24 cores busy, which does 10.34M / 24 = 430,833 hashes a second, 1.777 cores of the target machine. One core of the target machine therefore costs $6.12 / 4 / 1.777 = $0.861 a month. At $0.05 that buys 17.22 LOGOS, or 1.722·10¹⁰ LEPTA ([Token Units and Precision](overview-cryptoeconomics.md#token-units-and-precision)). 6.29·10¹¹ / 1.722·10¹⁰ = 36.5, rounded up to 37. At `WORK_PER_LEPTA` one core earns at most 16.99 LOGOS in 30 days.
+`WORK_PER_LEPTA` is the work of one core of the target machine in 30 days, divided by the LEPTA that the cheapest rented server's cost for the same work buys at a token price of $0.05. One core, at a quarter of the `HASHWX_MACHINE_RATE` of [HashWX](common-cryptographic-components.md#hashwx), does 242,500 × 2,592,000 = 6.29·10¹¹ hashes in 30 days. The cheapest rented server found in an October 2026 survey of plans costs $6.12 a month for 4 vCPUs. A vCPU is counted as one core of an Intel Core Ultra 9 285HX with all 24 cores busy, which does 10.34M / 24 = 430,833 hashes a second, 1.777 cores of the target machine. One core of the target machine therefore costs $6.12 / 4 / 1.777 = $0.861 a month. At $0.05 that buys 17.22 LOGOS, or 1.722·10¹⁰ LEPTA ([Token Units and Precision](overview-cryptoeconomics.md#token-units-and-precision)). 6.29·10¹¹ / 1.722·10¹⁰ = 36.5, rounded up to 37. At `WORK_PER_LEPTA` one core earns 16.99 LOGOS in 30 days. A reward pays `REWARD_MULTIPLE` times that, so one core earns at most 2,548 LOGOS in 30 days.
 
-`POW_CLAIM_TX_SIZE` is the size of a claim transaction in the [Mantle Transaction Encoding](mantle-transaction-encoding.md): 1 byte of operation count, 105 bytes of claim and 235 bytes of the `TRANSFER` that spends its liquid note. `POW_REFERENCE_TX_SIZE` is the size of one transaction holding a claim, that `TRANSFER` and an inscription of 100 bytes. At the initial storage price of [Storage Markets](storage-markets.md), $`8 \cdot 10^{5}`$ LEPTA per byte, the liquid part pays 949 bytes, 0.7592 LOGOS, and the reward is 7.592 LOGOS.
+`POW_CLAIM_TX_SIZE` is the size of a claim transaction in the [Mantle Transaction Encoding](mantle-transaction-encoding.md): 1 byte of operation count, 105 bytes of claim and 235 bytes of the `TRANSFER` that spends its liquid note. `POW_REFERENCE_TX_SIZE` is the size of one transaction holding a claim, that `TRANSFER` and an inscription of 100 bytes. At the initial storage price of [Storage Markets](storage-markets.md), $`8 \cdot 10^{5}`$ LEPTA per byte, the liquid part pays 949 bytes, 0.7592 LOGOS, and the reward is 2.531 LOGOS.
 
 `POW_VESTED_SHARE` must be below `SHARE_DEN`, or a claim has no liquid part to pay its fee and `compute_epoch_pow_reward` divides by zero. The liquid part must be at least the whole fee of a claim transaction, its Execution Gas included, or a claim cannot pay its own fee.
 
@@ -180,7 +181,9 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 
 `TARGET_CLAIMS_PER_BLOCK` must be at least 1, or no claim is valid. `MAX_CLAIMS_FACTOR` must be at least 2. At 1, no block holds more than `TARGET_CLAIMS_PER_BLOCK` claims, so the retarget never lowers `difficulty_reward`. `MAX_CLAIMS_FACTOR * TARGET_CLAIMS_PER_BLOCK` claim transactions of `POW_CLAIM_TX_SIZE` bytes must take less than the `MAX_BLOCK_SIZE` of [Constants](cryptarchia-v1-protocol.md#constants), or the claim limit cannot bind and claims can fill whole blocks. `TARGET_CLAIMS_PER_BLOCK` and `EMA_SMOOTHING_PRECISION` must each be below $`2^{32}`$, or the retarget's product can exceed 128 bits.
 
-`REWARD_TARGET_FLOOR` must stay below `reward_target_cap(epoch_pow_reward)` for every reward, or every retarget returns the cap and the target cannot move. The cap stays above the floor while the reward is at most `2**64 // (WORK_PER_LEPTA * (REWARD_TARGET_FLOOR + 1))` LEPTA, about 499,000 LOGOS.
+`REWARD_MULTIPLE` must be at least 1, or the cap is 0 and no claim is valid. It must be below `WORK_PER_LEPTA` times the least reward of [Puzzle Target](#puzzle-target), or the cap can reach $`2^{64}`$ and no longer fits 64 bits.
+
+`REWARD_TARGET_FLOOR` must stay below `reward_target_cap(epoch_pow_reward)` for every reward, or every retarget returns the cap and the target cannot move. The cap stays above the floor while the reward is at most `2**64 * REWARD_MULTIPLE // (WORK_PER_LEPTA * (REWARD_TARGET_FLOOR + 1))` LEPTA, about 74.8M LOGOS.
 
 `TARGET_TXS_PER_BLOCK` is the transaction rate the Blend network carries, $`F_T / F_D = 130`$ transactions per block ([Global Parameters](blend-protocol.md#global-parameters)).
 
@@ -190,7 +193,7 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 
 `difficulty_reward` is an unsigned 64-bit integer, as every reward ticket is. A reward ticket satisfies it when the ticket is strictly below it.
 
-The Blend update below multiplies and divides targets as integers rather than in the fixed-width types of [Arithmetic](bedrock-v1.1-mantle-specification.md#arithmetic), and caps its result at or below $`p - 1`$, so that it converts back to a field element without reduction. Every intermediate fits in **512 bits**: the radicand reaches $`2^{493}`$. `reward_target_cap` and the reward retarget compute in 128-bit unsigned integers. The storage price is at least one LEPTON per byte, so a reward is at least 9,490 LEPTA and the cap at most $`2^{46}`$. The retarget's product therefore stays below $`2^{110}`$ under the bounds of [Parameters](#parameters). Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
+The Blend update below multiplies and divides targets as integers rather than in the fixed-width types of [Arithmetic](bedrock-v1.1-mantle-specification.md#arithmetic), and caps its result at or below $`p - 1`$, so that it converts back to a field element without reduction. Every intermediate fits in **512 bits**: the radicand reaches $`2^{493}`$. `reward_target_cap` and the reward retarget compute in 128-bit unsigned integers. The storage price is at least one LEPTON per byte, so a reward is at least 3,164 LEPTA and the cap at most $`2^{55}`$. The retarget's product therefore stays below $`2^{119}`$ under the bounds of [Parameters](#parameters). Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
 
 ## Reward Pool
 
@@ -223,9 +226,9 @@ With $`W_b = 10`$ and $`f = 1/30`$, `WINDOW` is $`300`$ slots. A claim's referen
 ```python
 def reward_target_cap(epoch_pow_reward: TokenValue) -> uint64:
     # 128-bit integers; see Puzzle Target.
-    # The target at which a claim takes WORK_PER_LEPTA hashes per LEPTON of its reward,
-    # in expectation, since a target t costs 2**64 / t hashes.
-    return 2**64 // (epoch_pow_reward * WORK_PER_LEPTA)
+    # The target at which a claim takes WORK_PER_LEPTA / REWARD_MULTIPLE hashes per LEPTON
+    # of its reward, in expectation, since a target t costs 2**64 / t hashes.
+    return 2**64 * REWARD_MULTIPLE // (epoch_pow_reward * WORK_PER_LEPTA)
 
 def compute_new_reward_difficulty(claims_in_block: uint64,
                                   current_target: uint64,
