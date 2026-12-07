@@ -1081,7 +1081,7 @@ Completeness rests on `Q_dispute` honest indexers that read the same finalized i
 derive the same first-`N` set, and vote for it.
 An observation inscribed after the `N`-th valid one is correctly excluded.
 
-6. **What LEZ verifies.** LEZ verifies observation signatures and membership.
+6. **What LEZ verifies.** LEZ verifies observation signatures, membership, `round` and the entry for the feed.
 The membership proof binds `channel_id` to the registered channel through the leaf.
 LEZ does not verify LBC order, the first-`N` cut, the slot an inscription was included at, or the channel it was written to.
 These rest on `Q_dispute` honest indexers, who check them off-chain.
@@ -1205,7 +1205,8 @@ Otherwise any registered indexer invokes it as a separate `resolve_dispute(dispu
 
 On resolution, LEZ verifies each observation of that set once,
 checking its `signature` against `oracle_id`,
-and its `membership_proof` against the `root_cycle` of the disputed round's cycle, dropping any that fail.
+its `membership_proof` against the `root_cycle` of the disputed round's cycle,
+its `round`, and its entry for the feed as in [Aggregation](#aggregation), dropping any that fail.
 If fewer than `N` valid observations remain, the dispute is invalid and the written `AttestedPrice` stands.
 Otherwise LEZ computes the median over the valid set with the same rules as [Aggregation](#aggregation)
 and compares it to the written value.
