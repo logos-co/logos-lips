@@ -262,9 +262,9 @@ block_slot: Slot
       assert len(msg.inscription) <= MAX_OPERATION_DATA_SIZE
       ```
 
-  2. Ensure the zone exists, is not the null channel and is of kind `ZONE`.
+  2. Ensure the zone exists, is not the genesis channel and is of kind `ZONE`.
       ```python
-      assert msg.zone in l2s and msg.zone != NULL_CHANNEL
+      assert msg.zone in l2s and msg.zone != GENESIS_CHANNEL
       zone = l2s[msg.zone]
       assert zone.kind == ZONE
       ```
@@ -374,9 +374,9 @@ ledger: Ledger
       assert len(deposit.inscription) <= MAX_OPERATION_DATA_SIZE
       ```
 
-  2. Ensure the zone exists, is not the null channel and is of kind `ZONE`.
+  2. Ensure the zone exists, is not the genesis channel and is of kind `ZONE`.
       ```python
-      assert deposit.zone in l2s and deposit.zone != NULL_CHANNEL
+      assert deposit.zone in l2s and deposit.zone != GENESIS_CHANNEL
       zone = l2s[deposit.zone]
       assert zone.kind == ZONE
       ```
@@ -485,9 +485,9 @@ block_slot: Slot
 
   *Validate*
 
-  1. Ensure the zone exists, is not the null channel, is of kind `ZONE` and has an unproven inscription, and that the step names the oldest one, `k`, whose `op_id` its proofs take.
+  1. Ensure the zone exists, is not the genesis channel, is of kind `ZONE` and has an unproven inscription, and that the step names the oldest one, `k`, whose `op_id` its proofs take.
       ```python
-      assert prove.zone in l2s and prove.zone != NULL_CHANNEL
+      assert prove.zone in l2s and prove.zone != GENESIS_CHANNEL
       zone = l2s[prove.zone]
       assert zone.kind == ZONE
       zone_state = zone.zone_state
