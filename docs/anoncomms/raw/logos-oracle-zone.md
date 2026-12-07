@@ -821,7 +821,7 @@ Open `W_dispute`.
 
 Each indexer computes as follows:
 
-- Compute `pos`, `primary`, `backup1`, `backup2` for the current round.
+- Compute `pos`, `primary`, `backup1`, `backup2` for the round that has just closed in LBC.
 This is the same formula the contract uses in the write path,
 over the same `cycleStartRound`, `AOS_cycle`, `seed_cycle`, and `permA`.
 - If primary: write immediately.
