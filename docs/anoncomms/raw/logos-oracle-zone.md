@@ -486,7 +486,10 @@ and that its `decimals` match the feed and its `price > 0`,
 that `channel_id` is the channel registered for `oracle_id`,
 and that it is the channel the inscription was written to.
 Confirm that the slot of the LBC block that includes the inscription lies in the range of `round`.
-Observations that fail any check are discarded.
+An observation whose `prices` list is not sorted,
+repeats a `feed_id`, or holds more than `F_max` entries,
+or that fails the channel or slot check, is discarded as a whole.
+An observation whose entry for the feed is missing or fails a check is discarded for that feed only.
 Deduplication and equivocation are applied per feed:
 an observation takes part in them once for each feed it has an entry for.
 Observations are deduplicated by (`feed_id`, `oracle_id`, `round`), keeping the first in LBC order.
@@ -494,7 +497,7 @@ Two observations under the same (`feed_id`, `oracle_id`, `round`) whose `canon` 
 differ are an equivocation fault (see [Slashing](#slashing)).
 Re-signing identical `canon` bytes for the same (`feed_id`, `oracle_id`, `round`) produces a different signature but is not a fault,
 and only the first copy counts.
-5. **Cut at `N`.** Take the first `N` valid observations of the round in LBC order and ignore the rest.
+5. **Cut at `N`.** Take the first `N` observations of the round that are valid for the feed, in LBC order, and ignore the rest.
 Because of the deduplication in step 4, these `N` observations come from `N` different oracle nodes.
 6. **Compute median.** Sort the `N` prices of the feed's entries in ascending order.
 The `attested price` is `sorted[(N - 1) / 2]` with 0-based indexing and integer division,
