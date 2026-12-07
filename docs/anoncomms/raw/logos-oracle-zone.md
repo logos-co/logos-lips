@@ -109,7 +109,8 @@ and attested prices and disputes, respectively.
 and one proposer rotation. `cycleStartRound` is the first round of the cycle.
 - **Reward period:** the reward settlement period, distinct from an LBC epoch.
 It is used only for rewards and SHOULD span a whole number of cycles.
-- **Active oracle set (AOS):** the registered oracle nodes under `root_cycle`; `AOS_cycle` is their number.
+- **Active oracle set (AOS):** the registered oracle nodes under `root_cycle`,
+`AOS_cycle` is the number of leaves inserted under `root_cycle`, emptied leaves included.
 - **`obs_id`, `set_hash`:** the identifier of one observation and of an observation set,
 defined in [Price Fetching](#price-fetching) and [Raising a dispute](#raising-a-dispute).
 - **`H`:** Keccak-256, the hash of the membership tree.
@@ -645,7 +646,9 @@ No registrations are queued; only the snapshot is frozen.
 Registrations made during cycle `c - 1` therefore become active in cycle `c`,
 and registrations made during cycle `c` wait until cycle `c + 1`.
 The contract MUST keep `root_cycle` of a cycle until the dispute window of its last round has closed.
-`AOS_cycle` is the number of leaves under `root_cycle`.
+`AOS_cycle` is the number of leaves inserted under `root_cycle`,
+including leaves replaced by an empty leaf, so every leaf keeps its index.
+A round whose primary is an empty leaf falls to its backups.
 Indexers and the LEZ contract MUST use `root_cycle` of the observation's cycle,
 both to validate observations and to check disputes.
 
@@ -767,7 +770,7 @@ message RotationState {
 
 At the start of a cycle the contract freezes three values.
 
-- `AOS_cycle`, the number of registered indexers.
+- `AOS_cycle`, the number of leaves inserted under `root_cycle`, emptied leaves included.
 - `root_cycle`, the membership root.
 - `permA`, the permutation multiplier, derived below.
 
@@ -783,7 +786,7 @@ backup2 = (primary + 2) mod AOS_cycle
 Cycle opening, run once when a new cycle starts:
 
 ```
-AOS_cycle   = current registered indexer count
+AOS_cycle   = current number of inserted leaves, emptied leaves included
 root_cycle  = current membership root
 seed_cycle  = SHA-256(cycleStartRound, root_cycle) mod AOS_cycle
 permA       = smallest k >= 1 such that
@@ -1227,7 +1230,7 @@ its `round`, and its entry for the feed as in [Aggregation](#aggregation), dropp
 If fewer than `N` valid observations remain, the dispute is invalid and the written `AttestedPrice` stands.
 Otherwise LEZ computes the median over the valid set with the same rules as [Aggregation](#aggregation)
 and compares it to the written value.
-If they match, the dispute fails and its status becomes `FINAL`;
+If they match, the written price stands and its status becomes `FINAL`;
 a recomputed `confidence` that differs replaces the stored one without a slash.
 If they differ, the written `AttestedPrice` is replaced with the recomputed median, its status becomes `CORRECTED`,
 and the proposer is handled per [Slashing](#slashing).
@@ -1236,9 +1239,7 @@ If `W_dispute` closes before any set reaches `Q_dispute`, the written value stan
 **Committed set.** If the `set_hash` of a submitted set equals the `set_hash` in the written `AttestedPrice`,
 the set is the one the proposer committed to.
 LEZ MUST resolve it immediately, without waiting for `Q_dispute`.
-It checks every observation of the set as above, and also that `round` matches, that the `prices` list is well formed,
-that the entry for the feed has the feed's `decimals` and `price > 0`,
-and that no `oracle_id` repeats.
+It checks every observation of the set as above, and also that the `prices` list is well formed and that no `oracle_id` repeats.
 If fewer than `N` observations pass, the round becomes `VOIDED` and the proposer is slashed for an invalid committed set.
 Otherwise LEZ recomputes the median.
 If the result differs from the written value,
