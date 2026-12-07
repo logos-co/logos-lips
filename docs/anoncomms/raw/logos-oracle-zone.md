@@ -793,9 +793,9 @@ The 256-bit output is interpreted as a big-endian unsigned integer before the `m
 
 ### Write path, checks in order on LEZ Contract
 
-A writing message from proposer to LEZ contract carries the `round`,
-the attested price, the observations with their membership proofs,
-and the sender's own membership proof.
+A writing message from proposer to LEZ contract is an `AttestationSubmission`.
+It carries the `round`, the attested price, `confidence`, `set_hash`,
+and the sender's own leaf and membership proof, and no observations.
 Then, LEZ contract does these checks and computations.
 
 - **Cycle.** The cycle of `round` is `c = floor(round / C_cycle)`, and `cycleStartRound = c * C_cycle`.
