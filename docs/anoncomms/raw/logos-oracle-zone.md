@@ -800,6 +800,7 @@ Then, LEZ contract does these checks and computations.
 
 - **Cycle.** The cycle of `round` is `c = floor(round / C_cycle)`, and `cycleStartRound = c * C_cycle`.
 If `c` is newer than the stored cycle, recompute `AOS_cycle`, `root_cycle`, `seed_cycle`, `permA` as above.
+If `c` is older than the stored cycle, fail and revert.
 No value from the TX other than `round` enters the cycle or the seed.
 - **Membership.** Verify sender's proof against `root_cycle`, recover `index`. Fail and revert.
 - **Round ended.** Read `timestamp` from the LEZ clock account
@@ -856,7 +857,7 @@ when the indexer builds the reward table committed to the LEZ settlement contrac
 
 - **Two writes race:** contract takes the first by transaction order,
 rejects the rest so they still pay gas.
-- **All three miss:** no price for `round`.
+- **All three miss:** no price for `round`, unless one of the three writes it later in the same cycle.
 Next round proceeds normally by iterating primary.
 The round stays empty and the current price stays in force.
 - **Node registers mid-cycle:** excluded from `root_cycle` until next cycle opens.
@@ -1098,7 +1099,7 @@ so once a round closes the cache already holds every observation for it.
 2. **Recompute.** Run the aggregation over the cached observations and produce the indexer's own attested price.
 This is the deterministic median logic described in [Aggregation](#aggregation).
 3. **Fetch.** Once the `round` closes in LBC, poll the LEZ contract for the accepted attestation.
-Polling every few seconds through `W_dispute` is enough.
+Poll every few seconds until the round is written, then through its `W_dispute`, since a round can be written late until its cycle ends.
 4. **Compare.** If the fetched price, `confidence` and `set_hash` equal the recomputed ones, do nothing.
 If they differ, raise a dispute before `W_dispute` closes.
 The next section defines raising a dispute formally.
