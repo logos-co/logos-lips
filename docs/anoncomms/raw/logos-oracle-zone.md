@@ -673,7 +673,7 @@ To join, an `oracle node` first opens its channel on LBC with its Zone-Private k
 It then sends a registration TX to the `oracle_register`, contract, signed with its LEZ-Private key,
 that bonds stake and names its `channel_id`.
 The LEZ runtime verifies the TX signature,
-and the contract checks only that the account derived from `oracle_id` authorized the TX.
+and the contract checks that the account derived from `oracle_id` authorized the TX and that no record exists for `oracle_id`.
 No additional signature is verified in the contract.
 The contract inserts the leaf `H(oracle_id || channel_id)` into the membership tree and returns its index.
 The membership tree is a binary Merkle tree in which `H` is Keccak-256,
