@@ -11,6 +11,7 @@
 |  | `recent_blocks` reaches back with the uncle window of the checkpoint block's era, and a node refuses a checkpoint when an era of its schedule that begins after the block has a window reaching further back. The consensus state's counts are `UINT32`, as in Bedrock Chain State. | 2026-10-14 |
 | v3 | The aged notes of an epoch are the `notes` as of the first slot of the epoch before, migrated to the era of the epoch, so a checkpoint near an era boundary carries them in one defined form. | 2026-10-20 |
 | v4 | Master merged: the Block Construction row becomes 1.8.0, and the Cryptarchia test vectors and header rows are master's. | 2026-12-02 |
+| v5 | Removed the block encoding, its Block Construction change and row, its Details section and its implementation task. `checkpoint_block` uses the `Block` of Canonical Encoding, now defined outside this RFC with the signature last, as the implementation encodes it. | 2026-12-07 |
 
 ## Reviewer Orientation
 
@@ -20,8 +21,7 @@ Read the PR's Motivation first. The recorded chain state a checkpoint carries is
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here**: [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md), [details](#1-checkpoint-contents) | each consensus value against its reader; any value a block after the checkpoint reads before it that the list misses; the reach of `recent_blocks`; when the next epoch's nonce is present |
 | 2 | Critical | [Cryptarchia Protocol](../cryptarchia-v1-protocol.md), [details](#2-epoch-states-after-a-checkpoint) | the epoch-state recursion ends at the carried states; reads at or before the checkpoint block take carried values |
-| 3 | Critical | [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md), [details](#4-block-encoding) | the field order of `Block`; the `UINT16` transaction count and its bound |
-| 4 | High | [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md), [details](#3-checkpoint-provider-http-api) | the third part of the `GET /checkpoint` response |
+| 3 | High | [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md), [details](#3-checkpoint-provider-http-api) | the third part of the `GET /checkpoint` response |
 
 # Discussion
 
@@ -36,7 +36,7 @@ Each point is open for review.
 5. **Lottery constants.** They are derived from $`D`$, as [Proof of Leadership](../cryptarchia-proof-of-leadership.md) defines them. The implementation stores them as well.
 6. **The reach of `recent_blocks`.** A block $`A`$ after the checkpoint block $`B`$ has $`sl_A \gt sl_B`$, and an uncle's parent precedes $`A`$ by at most $`W \cdot f^{-1}`$ slots. So every parent an uncle check after $`B`$ can reach has a slot greater than $`sl_B - W \cdot f^{-1}`$, and no older block is carried. This holds with the $`W`$ and $`f`$ of the era of $`B`$ as long as no later era widens the window. An era that begins at slot $`S`$ with a window $`w`$ lets its first blocks reach back to $`S - w`$, so a node refuses a checkpoint for which $`S - w`$ is not after $`sl_B - W \cdot f^{-1}`$. Forbidding wider windows instead would block an era that shortens slots and raises $`f^{-1}`$ to keep the window's duration.
 7. **Types.** $`D`$ is a `UINT64`, as `total_stake_inference` computes it. `difficulty_blend` and the nonces are field elements.
-8. **The block encoding.** No byte form of a whole block existed: Canonical Encoding covered only the proposal, and the implementation serializes its `Block` with serde, not its canonical codec. `Block` keeps the field order of the `Block` class and of the implementation's struct, and counts its transactions with a `UINT16` bounded by `MAX_BLOCK_TXS`, as the proposal counts its references. Synchronization can use the same encoding.
+8. **The block encoding.** `checkpoint_block` is the `Block` of [Canonical Encoding](../bedrock-v1.1-block-construction.md#canonical-encoding). This RFC does not define it, and needs it in place before it merges.
 
 ## Open questions
 
@@ -89,22 +89,9 @@ The aged notes of epoch $`n \ge 1`$ are the `notes` as of the first slot of epoc
 +                                        format: binary
 ```
 
-## 4. Block encoding
-
-[Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md) §Canonical Encoding, after `References`:
-
-```diff
-+Block             = Header Ed25519Signature UncleHeaders Transactions
-+Transactions      = TransactionCount *SignedMantleTx
-+TransactionCount  = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
-```
-
-The section's scope and rule 3 name the block and the `Transactions` count. §Block states that a block is encoded as `Block`, and `checkpoint_block` is that encoding.
-
 # Implementation
 
 - [ ] Build the consensus state at the checkpoint block: the running epoch nonce, the epoch states of the previous and current epoch, the aged note sets, the next epoch's nonce once fixed, the occupied slots and the recent blocks with their ledger roots
-- [ ] Encode and decode a block canonically as `Block`, rejecting a transaction count above `MAX_BLOCK_TXS` and trailing bytes
 - [ ] Serve `checkpoint_consensus_state` from `GET /checkpoint`, and import all three parts
 - [ ] Refuse a checkpoint when an era of the node's schedule that begins after the checkpoint block has an uncle window reaching before the carried `recent_blocks`
 - [ ] Start the epoch-state derivation, the epoch nonce, the stake inference and uncle validation from the carried values
@@ -117,4 +104,3 @@ The section's scope and rule 3 name the block and the `Transactions` count. §Bl
 | --- | --- | --- |
 | [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md) | Modified | checkpoint contents, consensus state, `GET /checkpoint` response |
 | [Cryptarchia Protocol](../cryptarchia-v1-protocol.md) | Modified | epoch states and uncle checks after a checkpoint |
-| [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md) | Modified | canonical encoding of a block |
