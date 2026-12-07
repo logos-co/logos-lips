@@ -942,7 +942,9 @@ and MAY be paired with a challenge window.
 
 3. **Invalid committed set.** The set the proposer committed to through `set_hash`
 does not hold `N` valid observations of the round.
-An observation is invalid if its signature, membership, `channel_id`, `round`, `feed_id` or `decimals` check fails,
+An observation is invalid if its signature, membership, `channel_id` or `round` check fails,
+if its `prices` list breaks the rules in [Price Fetching](#price-fetching),
+or if it has no entry for the feed with the feed's `decimals` and `price > 0`,
 or if two observations share an `oracle_id`.
 A challenger proves the fault by submitting the set whose hash equals the written `set_hash`.
 The fault is objective, since the proposer itself committed to that set.
@@ -1215,7 +1217,8 @@ If `W_dispute` closes before any set reaches `Q_dispute`, the written value stan
 **Committed set.** If the `set_hash` of a submitted set equals the `set_hash` in the written `AttestedPrice`,
 the set is the one the proposer committed to.
 LEZ MUST resolve it immediately, without waiting for `Q_dispute`.
-It checks every observation of the set as above, and also that `round`, `feed_id` and `decimals` match
+It checks every observation of the set as above, and also that `round` matches, that the `prices` list is well formed,
+that the entry for the feed has the feed's `decimals` and `price > 0`,
 and that no `oracle_id` repeats.
 If fewer than `N` observations pass, the round becomes `VOIDED` and the proposer is slashed for an invalid committed set.
 Otherwise LEZ recomputes the median.
