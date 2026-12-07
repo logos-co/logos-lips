@@ -1186,6 +1186,10 @@ message DisputeVote {
 If that block is `B` and the window is `W_dispute` blocks,
 disputes are accepted while the current LEZ height is in `(B, B + W_dispute]`.
 LEZ checks this on each submission using its own block height.
+A writer can write as soon as the round has ended by the LEZ clock,
+while challengers recompute only once the round closes in LBC.
+Therefore `W_dispute` MUST exceed the time for a round to close in LBC,
+including the finality that indexers wait for.
 
 When the counter of a set reaches `Q_dispute = floor(N / 2) + 1`, resolution is triggered for that set.
 If the resolution work fits the LEZ cycle budget,
