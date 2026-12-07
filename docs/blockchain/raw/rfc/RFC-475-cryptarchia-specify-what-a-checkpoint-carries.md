@@ -12,6 +12,7 @@
 | v3 | The aged notes of an epoch are the `notes` as of the first slot of the epoch before, migrated to the era of the epoch, so a checkpoint near an era boundary carries them in one defined form. | 2026-10-20 |
 | v4 | Master merged: the Block Construction row becomes 1.8.0, and the Cryptarchia test vectors and header rows are master's. | 2026-12-02 |
 | v5 | Removed the block encoding, its Block Construction change and row, its Details section and its implementation task. `checkpoint_block` uses the `Block` of Canonical Encoding, now defined outside this RFC with the signature last, as the implementation encodes it. | 2026-12-07 |
+| v6 | Named PR #590, which defines the block encoding, as a dependency. | 2026-12-07 |
 
 ## Reviewer Orientation
 
@@ -36,7 +37,7 @@ Each point is open for review.
 5. **Lottery constants.** They are derived from $`D`$, as [Proof of Leadership](../cryptarchia-proof-of-leadership.md) defines them. The implementation stores them as well.
 6. **The reach of `recent_blocks`.** A block $`A`$ after the checkpoint block $`B`$ has $`sl_A \gt sl_B`$, and an uncle's parent precedes $`A`$ by at most $`W \cdot f^{-1}`$ slots. So every parent an uncle check after $`B`$ can reach has a slot greater than $`sl_B - W \cdot f^{-1}`$, and no older block is carried. This holds with the $`W`$ and $`f`$ of the era of $`B`$ as long as no later era widens the window. An era that begins at slot $`S`$ with a window $`w`$ lets its first blocks reach back to $`S - w`$, so a node refuses a checkpoint for which $`S - w`$ is not after $`sl_B - W \cdot f^{-1}`$. Forbidding wider windows instead would block an era that shortens slots and raises $`f^{-1}`$ to keep the window's duration.
 7. **Types.** $`D`$ is a `UINT64`, as `total_stake_inference` computes it. `difficulty_blend` and the nonces are field elements.
-8. **The block encoding.** `checkpoint_block` is the `Block` of [Canonical Encoding](../bedrock-v1.1-block-construction.md#canonical-encoding). This RFC does not define it, and needs it in place before it merges.
+8. **The block encoding.** `checkpoint_block` is the `Block` of [Canonical Encoding](../bedrock-v1.1-block-construction.md#canonical-encoding), which [PR #590](https://github.com/logos-co/logos-lips/pull/590) defines. This RFC depends on PR #590 and merges after it.
 
 ## Open questions
 
