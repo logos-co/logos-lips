@@ -29,7 +29,7 @@ A zone lets a Zone compute its state off chain and settle it on chain with valid
 
 ## Zones
 
-A [zone](#zone-operations) is an entry of the [`channels_and_zones` map](bedrock-mantle-channels.md#channel-operations), of kind `ZONE`, whose [state](#zone-state) follows a [state transition function (STF)](#stf-verification-key), a [Groth16](common-cryptographic-components.md#groth16-zk-snark) circuit its [creator](#zone_create) chooses. Its [sequencers](bedrock-mantle-channels.md#decentralized-sequencing) take turns, following the same [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) as channels, to post the data of its state transitions with [`ZONE_INSCRIBE`](#zone_inscribe). Anyone then proves these inscriptions with [`ZONE_PROVE`](#zone_prove), one at a time and in the order they were inscribed. Each proof is a step of the zone, the application of one inscription by `ZONE_PROVE`: a proof of its STF takes the zone from its state root and its [config root](#zone-config) to the next ones, and the step mints pending [deposits](#zone_deposit), moves the [notes](bedrock-mantle.md#notes) of the zone and pays some of them out to the [ledger](bedrock-mantle.md#ledger). The steps of the proven prefix of the inscriptions give the state of the zone, and the inscriptions after it wait for their steps. A step reads the [slot](cryptarchia-protocol.md#slot) of the block that included its inscription and the [STF slot](#zone_prove) it carries, a slot its own block is no earlier than, so a zone can depend on time. The STF proof of a step is bound to the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step, so a step applies only together with the other Operations of its transaction.
+A [zone](#zone-operations) is an entry of the [`l2s` map](bedrock-mantle-channels.md#channel-operations), of kind `ZONE`, whose [state](#zone-state) follows a [state transition function (STF)](#stf-verification-key), a [Groth16](common-cryptographic-components.md#groth16-zk-snark) circuit its [creator](#zone_create) chooses. Its [sequencers](bedrock-mantle-channels.md#decentralized-sequencing) take turns, following the same [round-robin](bedrock-mantle-channels.md#decentralized-sequencing) as channels, to post the data of its state transitions with [`ZONE_INSCRIBE`](#zone_inscribe). Anyone then proves these inscriptions with [`ZONE_PROVE`](#zone_prove), one at a time and in the order they were inscribed. Each proof is a step of the zone, the application of one inscription by `ZONE_PROVE`: a proof of its STF takes the zone from its state root and its [config root](#zone-config) to the next ones, and the step mints pending [deposits](#zone_deposit), moves the [notes](bedrock-mantle.md#notes) of the zone and pays some of them out to the [ledger](bedrock-mantle.md#ledger). The steps of the proven prefix of the inscriptions give the state of the zone, and the inscriptions after it wait for their steps. A step reads the [slot](cryptarchia-protocol.md#slot) of the block that included its inscription and the [STF slot](#zone_prove) it carries, a slot its own block is no earlier than, so a zone can depend on time. The STF proof of a step is bound to the [Mantle Transaction](bedrock-mantle.md#mantle-transaction) that carries the step, so a step applies only together with the other Operations of its transaction.
 
 ## What the Ledger Checks
 
@@ -156,14 +156,14 @@ class ZoneCreate:
 ```python
 create: ZoneCreate
 
-channels_and_zones: dict[L2Id, L2State]
+l2s: dict[L2Id, L2State]
 ```
 
   *Validate*
 
   1. Ensure no channel or zone exists under the id of the zone.
       ```python
-      assert create.zone not in channels_and_zones
+      assert create.zone not in l2s
       ```
 
   2. Ensure the zone has accredited keys, each with an index the round-robin can hold in a `u16`.
@@ -187,7 +187,7 @@ channels_and_zones: dict[L2Id, L2State]
 ```python
 create: ZoneCreate
 
-channels_and_zones: dict[L2Id, L2State]
+l2s: dict[L2Id, L2State]
 ledger: Ledger
 block_slot: Slot
 ```
@@ -213,7 +213,7 @@ zone = default_l2_state(block_slot,
 zone.tip_hash = create.parent
 zone.posting_timeframe = config.posting_timeframe
 zone.posting_timeout = config.posting_timeout
-channels_and_zones[create.zone] = zone
+l2s[create.zone] = zone
 ```
 
 ### ZONE_INSCRIBE
@@ -251,7 +251,7 @@ txhash: hash
 msg: ZoneInscribe
 sig: Ed25519Signature
 
-channels_and_zones: dict[L2Id, L2State]
+l2s: dict[L2Id, L2State]
 block_slot: Slot
 ```
 
@@ -264,8 +264,8 @@ block_slot: Slot
 
   2. Ensure the zone exists, is not the null channel and is of kind `ZONE`.
       ```python
-      assert msg.zone in channels_and_zones and msg.zone != NULL_CHANNEL
-      zone = channels_and_zones[msg.zone]
+      assert msg.zone in l2s and msg.zone != NULL_CHANNEL
+      zone = l2s[msg.zone]
       assert zone.kind == ZONE
       ```
 
@@ -292,7 +292,7 @@ block_slot: Slot
 ```python
 msg: ZoneInscribe
 
-channels_and_zones: dict[L2Id, L2State]
+l2s: dict[L2Id, L2State]
 block_slot: Slot
 ```
 
@@ -300,7 +300,7 @@ block_slot: Slot
 
   1. Update the zone sequencer.
       ```python
-      zone = channels_and_zones[msg.zone]
+      zone = l2s[msg.zone]
       (new_sequencer_index, new_sequencer_starting_slot) = round_robin(block_slot, zone)
 
       zone.tip_sequencer_starting_slot = new_sequencer_starting_slot
@@ -309,14 +309,14 @@ block_slot: Slot
 
   2. Update the zone tip.
       ```python
-      zone = channels_and_zones[msg.zone]
+      zone = l2s[msg.zone]
       zone.tip_hash = hash(encode(msg))
       zone.tip_slot = block_slot
       ```
 
   3. Queue the inscription for its step, with the slot of its block.
       ```python
-      zone = channels_and_zones[msg.zone]
+      zone = l2s[msg.zone]
       zone.zone_state.unproven.append((derive_op_id(msg), block_slot))
       ```
 
@@ -362,7 +362,7 @@ mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, re
 deposit: ZoneDeposit
 deposit_proof: ZkTransfer
 
-channels_and_zones: dict[L2Id, L2State]
+l2s: dict[L2Id, L2State]
 
 ledger: Ledger
 ```
@@ -376,8 +376,8 @@ ledger: Ledger
 
   2. Ensure the zone exists, is not the null channel and is of kind `ZONE`.
       ```python
-      assert deposit.zone in channels_and_zones and deposit.zone != NULL_CHANNEL
-      zone = channels_and_zones[deposit.zone]
+      assert deposit.zone in l2s and deposit.zone != NULL_CHANNEL
+      zone = l2s[deposit.zone]
       assert zone.kind == ZONE
       ```
 
@@ -403,7 +403,7 @@ ledger: Ledger
 ```python
 deposit: ZoneDeposit
 
-channels_and_zones: dict[L2Id, L2State]
+l2s: dict[L2Id, L2State]
 
 ledger: Ledger
 ```
@@ -417,7 +417,7 @@ ledger: Ledger
 
   2. Record the deposit as pending under its `op_id`.
       ```python
-      zone = channels_and_zones[deposit.zone]
+      zone = l2s[deposit.zone]
       zone.zone_state.deposits[derive_op_id(deposit)] = PendingDeposit(value=deposit.value,
                                                                        intent=deposit.intent)
       ```
@@ -477,7 +477,7 @@ mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, re
 prove: ZoneProve
 proof: ZoneProveOpProof
 
-channels_and_zones: dict[L2Id, L2State]
+l2s: dict[L2Id, L2State]
 
 ledger: Ledger
 block_slot: Slot
@@ -487,8 +487,8 @@ block_slot: Slot
 
   1. Ensure the zone exists, is not the null channel, is of kind `ZONE` and has an unproven inscription, and that the step names the oldest one, `k`, whose `op_id` its proofs take.
       ```python
-      assert prove.zone in channels_and_zones and prove.zone != NULL_CHANNEL
-      zone = channels_and_zones[prove.zone]
+      assert prove.zone in l2s and prove.zone != NULL_CHANNEL
+      zone = l2s[prove.zone]
       assert zone.kind == ZONE
       zone_state = zone.zone_state
       assert len(zone_state.unproven) > 0
@@ -593,7 +593,7 @@ block_slot: Slot
 ```python
 prove: ZoneProve
 
-channels_and_zones: dict[L2Id, L2State]
+l2s: dict[L2Id, L2State]
 ledger: Ledger
 block_slot: Slot
 ```
@@ -602,7 +602,7 @@ block_slot: Slot
 
   1. Mint the deposits: remove them from the pending deposits, and add the deposit note to the zone note set.
       ```python
-      zone = channels_and_zones[prove.zone]
+      zone = l2s[prove.zone]
       zone_state = zone.zone_state
       note_set = ledger.sets[zone.note_set]
       (k, _) = zone_state.unproven[0]
