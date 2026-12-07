@@ -1158,7 +1158,8 @@ On each submission LEZ checks `sender_membership_proof` against `root_cycle`,
 and rejects the submission if the sender has already voted in this round.
 Each sender has exactly one vote per round.
 LEZ computes the `set_hash` of the delivered observations.
-If no set with that hash is stored yet, LEZ stores the observations without their membership proofs.
+If no set with that hash is stored yet, LEZ stores the observations as delivered,
+including their `leaf_index` and `membership_proof`.
 LEZ then increments the counter of that `set_hash`.
 A partial or altered set yields a different `set_hash` and only ever counts for itself.
 Sets are never merged, so observations delivered for one `set_hash` never enter another.
