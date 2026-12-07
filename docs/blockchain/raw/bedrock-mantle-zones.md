@@ -446,7 +446,7 @@ class ZoneProve:
 
 A step that carries a next configuration carries all of it, its verification key included, so the configuration of its payload is exactly the one its [config root](#zone-config) hashes.
 
-The `stf_slot` of a step is a lower bound on the slot of its block, which its prover chooses. It serves rules that take effect once a slot has passed, such as timeouts and expiries: such a rule takes effect in a step whose prover sets `stf_slot` at or after that slot. The ledger checks only that the slot of the block of the step is at least `stf_slot`, so the bound costs the STF circuit nothing, and nothing bounds the slot of that block from above.
+The `stf_slot` of a step is a lower bound on the slot of its block, which its prover chooses. It serves rules that take effect once a slot has passed, such as timeouts: such a rule takes effect in a step whose prover sets `stf_slot` at or after that slot. The ledger checks only that the slot of the block of the step is at least `stf_slot`, so the bound costs the STF circuit nothing, and nothing bounds the slot of that block from above.
 
 The deposits a step mints become one note of the zone note set, the deposit note, which holds their total value. It is held by `PK0`, so that any prover can spend it in a transfer of the step or of a later step, and its staking key is `0`, so that no one leads with it ([Keys](bedrock-mantle.md#keys)). Its nonce derives from the `op_id` of the inscription the step proves, and a step proves an inscription once, so no two deposit notes share a commitment.
 
@@ -546,7 +546,7 @@ block_slot: Slot
               mmr_append(peaks, note_commitment)
       ```
 
-  6. Ensure the next configuration, when the step carries one, is valid as [`ZONE_CREATE`](#zone_create) requires, and derive the next config root: the config root of the next configuration when the step carries one, and the current config root of the zone otherwise.
+  6. Ensure the next configuration, when the step carries one, is valid as [`ZONE_CREATE`](#zone_create) requires and differs from the current configuration of the zone, and derive the next config root: the config root of the next configuration when the step carries one, and the current config root of the zone otherwise. A configuration equal to the current one would give the STF proof the same config roots as no configuration, so its prover alone would choose whether the step restarts the round-robin.
       ```python
       config = prove.next_config
       if config is not None:
@@ -557,6 +557,7 @@ block_slot: Slot
           for point in [key.beta, key.gamma, key.delta]:
               assert is_valid_g2(point)
           next_config_root = zone_config_root(config)
+          assert next_config_root != zone_state.config_root
       else:
           next_config_root = zone_state.config_root
       ```
