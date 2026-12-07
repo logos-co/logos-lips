@@ -802,14 +802,18 @@ Then, LEZ contract does these checks and computations.
 If `c` is newer than the stored cycle, recompute `AOS_cycle`, `root_cycle`, `seed_cycle`, `permA` as above.
 If `c` is older than the stored cycle, fail and revert.
 No value from the TX other than `round` enters the cycle or the seed.
-- **Membership.** Verify sender's proof against `root_cycle`, recover `index`. Fail and revert.
+- **Membership.** Verify sender's proof against `root_cycle`, recover `index`,
+and require that the record of the sender's `oracle_id` is not slashed. 
+Fail and revert.
 - **Round ended.** Read `timestamp` from the LEZ clock account
 and require `timestamp >= T_genesis + (round + 1) * R_round * T_slot`, with `T_genesis` and `T_slot` in milliseconds like `timestamp`.
 Fail and revert.
 Without this check a writer could attest a far-future round that no dispute can correct.
-- **Uniqueness.** Require that no `AttestedPrice` exists for `round`. Fail and revert.
+- **Uniqueness.** Require that no `AttestedPrice` exists for `round`.
+Fail and revert.
 - **Turn.** Compute `primary`, `backup1`, `backup2` for `round`.
-Require `index` equals one of the three. Fail and revert.
+Require `index` equals one of the three.
+Fail and revert.
 - **Accept.** Store `AttestedPrice`. Set `lastAcceptedRound = max(lastAcceptedRound, round)`.
 Open `W_dispute`.
 
