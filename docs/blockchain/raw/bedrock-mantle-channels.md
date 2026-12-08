@@ -20,7 +20,7 @@
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
 | 1.0.0 | Initial revision: the channel Operations moved from [Mantle](bedrock-mantle.md). | 2026-11-25 |
-| 1.1.0 | The ledger map `l2s: dict[L2Id, L2State]` holds channels and zones, each with an `L2Kind` fixed at its creation: a channel is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels, zones being specified in [Mantle Zones](bedrock-mantle-zones.md). The genesis channel, `GENESIS_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and zone Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key | 2026-11-25 |
+| 1.1.0 | The ledger map `l2s: dict[L2Id, L2State]` holds channels and zones, each with an `L2Kind` fixed at its creation: a channel is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels, zones being specified in [Mantle Zones](bedrock-mantle-zones.md). The genesis channel, `GENESIS_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and zone Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key. The tip and the configuration tip of a channel are the `op_id` of its last message and of its last configuration | 2026-11-25 |
 
 # Introduction
 
@@ -339,10 +339,10 @@ block_slot: Slot
       chan.tip_sequencer = new_sequencer_index
       ```
 
-  3. Update the channel tip.
+  3. Update the channel tip to the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of the message.
       ```python
       chan = l2s[msg.channel]
-      chan.tip_hash = hash(encode(msg))
+      chan.tip_hash = derive_op_id(msg)
       chan.tip_slot = block_slot
       ```
 
@@ -470,11 +470,11 @@ block_slot: Slot
       chan.posting_timeout = config.posting_timeout
       ```
 
-  3. Update the configuration tip.
+  3. Update the configuration tip to the `op_id` of the configuration.
 
       ```python
       chan = l2s[config.channel]
-      chan.config_tip_hash = hash(encode(config))
+      chan.config_tip_hash = derive_op_id(config)
       ```
 
 ### CHANNEL_DEPOSIT
