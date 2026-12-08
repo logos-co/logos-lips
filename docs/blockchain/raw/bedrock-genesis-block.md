@@ -36,7 +36,7 @@
 | 1.2.2 | Renamed the token LGO to LOGOS | 2026-10-29 |
 | 1.3.0 | Support the private ledger of Mantle: the initial notes are created, with nonces derived from its `op_id`, from the distribution published in an inscription to the null channel, which replaces the Transfer Operation, and the declarations consume no note, their amounts counting in the maximum supply. Genesis initializes the block reward stocks and records the commitment roots of the note sets | 2026-11-06 |
 | 1.3.1 | Links to Mantle point to `bedrock-mantle.md`, links to `SDP_DECLARE` to `bedrock-service-declaration-protocol.md`, links to Block Construction to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
-| 1.4.0 | The public key of each initial note is also its staking key, and each initial declaration names the staking key `note_stake_pk` of its service note. The genesis channel, a channel whose only accredited key is the null key, exists before Genesis with the note set of index `2`, a third empty note set of the Ledger, and the Cryptarchia inscription extends it from its `tip_hash`, `ZERO`. The Genesis inscriptions are exempt from the rejection of the genesis channel by every channel Operation. The null proof of leadership is 128 zero bytes | 2026-11-25 |
+| 1.4.0 | The public key of each initial note is also its staking key, and each initial declaration names the staking key `note_stake_pk` of its service note. The genesis channel, a channel whose only accredited key is the null key, exists before Genesis with the note set of index `2`, a third empty note set of the Ledger, and the Cryptarchia inscription extends it from its `tip_hash`, `ZERO`. The Genesis inscriptions are exempt from the rejection of the genesis channel by every channel Operation. The null proof of leadership is 128 zero bytes. The distribution inscription names the `op_id` of the Cryptarchia inscription as its parent | 2026-11-25 |
 
 # Introduction
 
@@ -83,7 +83,7 @@ for (value, public_key) in STAKE_DISTRIBUTION:
 DISTRIBUTION_INSCRIPTION = Inscribe(
     channel=bytes(32),
     inscription=distribution,
-    parent=hash(encode(CRYPTARCHIA_INSCRIPTION)),
+    parent=derive_op_id(CRYPTARCHIA_INSCRIPTION),
     signer=Ed25519PublicKey_ZERO,
     mini_blocks=[],
 )
@@ -293,7 +293,7 @@ for (value, public_key) in STAKE_DISTRIBUTION:
 DISTRIBUTION_INSCRIPTION = Inscribe(
     channel=bytes(32),
     inscription=distribution,
-    parent=hash(encode(CRYPTARCHIA_INSCRIPTION)),
+    parent=derive_op_id(CRYPTARCHIA_INSCRIPTION),
     signer=Ed25519PublicKey_ZERO,
     mini_blocks=[],
 )
@@ -385,7 +385,7 @@ The Mantle Transaction contains an inscription sent to the genesis channel conta
 
 Two conditions are specific to Genesis. The inscription must be addressed to the genesis channel and signed by the null key, an inscription anywhere else not being a set of Cryptarchia parameters. It must also decode to exactly the three parameters, encoded as [Cryptarchia Parameters](#cryptarchia-parameters) specifies and with no trailing bytes. A node that cannot decode them has no clock, no chain identifier and no lottery randomness, and must reject the Genesis block.
 
-The distribution inscription that follows is validated as an ordinary `CHANNEL_INSCRIBE` Operation minus its signature and the rejection of the genesis channel, its `parent` being the Cryptarchia inscription. It must decode, as [Initial Token Distribution](#initial-token-distribution) specifies and with no trailing bytes, to one value and public key per initial note, and a node that cannot decode it must reject the Genesis block.
+The distribution inscription that follows is validated as an ordinary `CHANNEL_INSCRIBE` Operation minus its signature and the rejection of the genesis channel, its `parent` being the `op_id` of the Cryptarchia inscription, the `tip_hash` the Cryptarchia inscription leaves to the genesis channel. It must decode, as [Initial Token Distribution](#initial-token-distribution) specifies and with no trailing bytes, to one value and public key per initial note, and a node that cannot decode it must reject the Genesis block.
 
 The Cryptarchia slot clock is initialized to `genesis_time`, `LIB` is set to the Genesis block and the epoch state is then initialized:
 

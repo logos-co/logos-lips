@@ -307,17 +307,17 @@ block_slot: Slot
       zone.tip_sequencer = new_sequencer_index
       ```
 
-  2. Update the zone tip.
+  2. Update the zone tip to the `op_id` of the inscription.
       ```python
       zone = l2s[msg.zone]
-      zone.tip_hash = hash(encode(msg))
+      zone.tip_hash = derive_op_id(msg)
       zone.tip_slot = block_slot
       ```
 
-  3. Queue the inscription for its step, with the slot of its block.
+  3. Queue the inscription for its step under its `op_id`, the zone tip that step 2 set, with the slot of its block.
       ```python
       zone = l2s[msg.zone]
-      zone.zone_state.unproven.append((derive_op_id(msg), block_slot))
+      zone.zone_state.unproven.append((zone.tip_hash, block_slot))
       ```
 
 The slot of the block is recorded with the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of the inscription because the STF proof of its step takes it as a public input: it is fixed once the inscription is in a block.
