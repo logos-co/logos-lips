@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-07 |
+| v2 | A stream that closes without its closing message is a failed request; the size table bounds `FrameLength`; reason `1` of `DownloadBlocksFailure` means no starting block was found; the fixture task asks for several transactions. | 2026-12-08 |
 
 ## Reviewer Orientation
 
@@ -74,6 +75,7 @@ The maximum block is at `u = MAX_UNCLES` and `t = MAX_BLOCK_SIZE`, both values o
 [Message Encoding](../cryptarchia-v1-bootstr-sync.md#message-encoding) is a new subsection at the end of Downloading Blocks.
 
 - A requester opens one stream per request and writes one request frame. The responder writes one `GetTipResponse`, or one `BlockResponse` per block followed by one `NoMoreBlock` or one `DownloadBlocksFailure`. Then it closes the stream.
+- A requester treats a stream that closes before `NoMoreBlock` or `DownloadBlocksFailure` as a failed request.
 - A frame is a `UINT32` length followed by exactly one message of that length.
 - Each message starts with a one-byte tag:
 
@@ -89,7 +91,7 @@ The maximum block is at `u = MAX_UNCLES` and `t = MAX_BLOCK_SIZE`, both values o
 
 - `AdditionalBlocks` is a 1-byte count of at most 5 followed by block IDs in strictly increasing byte order. A responder rejects a list that is out of order or repeats an ID.
 - A receiver rejects a frame whose length is over the largest size of the message it expects, before reading the rest. These sizes are 258 bytes for a request, 49 for a tip response, and 1 byte plus the largest `Block` of any era the node knows for a blocks response.
-- The reasons for `GetTipFailure` are `0`, meaning the responder cannot serve requests yet, and `255`, meaning any other failure. The reasons for `DownloadBlocksFailure` are `0`, meaning the target block is unknown, `1`, meaning none of the known blocks is known to the responder, and `2`, meaning any other failure.
+- The reasons for `GetTipFailure` are `0`, meaning the responder cannot serve requests yet, and `255`, meaning any other failure. The reasons for `DownloadBlocksFailure` are `0`, meaning the target block is unknown, `1`, meaning the responder finds no block in `known_blocks` to start the stream from, and `2`, meaning any other failure.
 
 ## Chores
 
@@ -99,7 +101,7 @@ The maximum block is at `u = MAX_UNCLES` and `t = MAX_BLOCK_SIZE`, both values o
 # Implementation
 
 - [ ] No node change expected: the node's block codec (`core/src/block/mod.rs`) and sync codec (`consensus/cryptarchia-sync/src/messages.rs`, `src/lib.rs`, `src/libp2p/messages.rs`, `src/libp2p/packing.rs`) already match this specification at `069f99f`
-- [ ] Add a codec fixture for a block that carries uncle headers and transactions, if the existing block fixtures do not cover them
+- [ ] Add a codec fixture for a block that carries uncle headers and multiple signed transactions of different encoded lengths
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications

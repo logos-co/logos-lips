@@ -28,7 +28,7 @@
 | 1.0.1 | Noted that a streamed `Block` carries the signed headers of the uncles it references, which is what lets a synchronizing node validate those blocks and reproduce the [Total Stake Inference](cryptarchia-v1-protocol.md#total-stake-inference) without ever seeing their proposals, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-08-06 |
 | 1.0.2 | Spread block download requests across connected and discovered peers instead of downloading only from the configured IBD peers, which now only provide the chain tips to catch up with. Added [Selecting Peers for Downloading](#selecting-peers-for-downloading) and the `GetTipRequest` message. | 2026-10-20 |
 | 1.1.0 | The sync protocol ID is `chainsync` and carries the fork digest in place of the version; blocks are parsed and validated under the era of their slot; the checkpoint state carries the recorded chain state, encoded under the era of the checkpoint block; a request dropped at the end of an Era Transition Period is not a download failure ([Bedrock Eras](bedrock-eras.md)). | 2026-10-21 |
-| 1.2.0 | Defined the wire encoding of the sync messages and their framing on a stream. | 2026-12-07 |
+| 1.2.0 | Defined the wire encoding of the sync messages and their framing on a stream. | 2026-12-08 |
 
 # Introduction
 
@@ -338,6 +338,8 @@ A requester opens one stream per request and writes one request frame to it. The
 - to a `GetTipRequest`, one `GetTipResponse`;
 - to a `DownloadBlocksRequest`, one `BlockResponse` per block in parent-to-child order, ending with one `NoMoreBlock` or one `DownloadBlocksFailure`.
 
+A requester treats a stream that closes before `NoMoreBlock` or `DownloadBlocksFailure` as a failed request.
+
 ```schema
 Frame                  = FrameLength Message
 FrameLength            = UINT32           ; length of Message in bytes
@@ -370,7 +372,7 @@ DownloadBlocksFailureReason = %x00 Hash32 / %x01 / %x02
 - `AdditionalBlocks` lists its block IDs in strictly increasing order, comparing their bytes lexicographically. A responder rejects a request whose list is out of order or repeats an ID.
 - A receiver reads `FrameLength` first. If it exceeds the largest encoding of the message the receiver expects, the receiver rejects the frame without reading the rest.
 
-| Message | Largest encoding in bytes |
+| Message | Largest `FrameLength` |
 | --- | --- |
 | `Request` | `1 + 32 + 32 + 32 + (1 + 5 × 32)` = 258 |
 | `GetTipResponse` | `1 + 32 + 8 + 8` = 49 |
@@ -383,7 +385,7 @@ The failure reasons are:
 | `GetTipFailure` | `0` | The responder cannot serve requests yet. |
 | `GetTipFailure` | `255` | Any other failure. |
 | `DownloadBlocksFailure` | `0` | The responder does not know the `target_block`, whose ID follows. |
-| `DownloadBlocksFailure` | `1` | The responder knows none of the blocks in `known_blocks`. |
+| `DownloadBlocksFailure` | `1` | The responder finds no block in `known_blocks` to start the stream from. |
 | `DownloadBlocksFailure` | `2` | Any other failure. |
 
 ### Selecting Peers for Downloading
