@@ -36,7 +36,7 @@
 | 1.4.0 | Reference resolution is specified in [Mempool](mempool.md#reference-resolution), which this document now links to instead of restating the procedure. Before reconstruction a proposal is checked only against the latest immutable block, the genesis slot, the block tree and its signature, as implemented, and Block Header Validation applies to the reconstructed block. Reconstruction checks the size of the resolved transactions before the body root. | 2026-10-21 |
 | 1.5.0 | Block Proposal Validation checks every rule of Block Header Validation that reads no transactions before reconstruction, the parent's presence and the proof of leadership included. Reconstruction checks the size of the resolved transactions after the body root, and a block over `MAX_BLOCK_SIZE` is condemned. | 2026-11-17 |
 | 1.6.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes, a signed header 360, and the maximum proposal 18,187 bytes, which follows the `MAX_UNCLES` and `MAX_BLOCK_TXS` of the era of the block's slot. A block's total Execution Gas is a validation rule. | 2026-12-02 |
-| 1.7.0 | Added the `schedule_fingerprint` header field after `slot`, the proposer's schedule fingerprint ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)): the header is 298 bytes, a signed header 362, and the maximum proposal 18,197 bytes. | 2026-12-02 |
+| 1.7.0 | Added the `schedule_fingerprint` header field after `slot`, the schedule fingerprint the proposer reports ([Readiness](bedrock-eras.md#readiness)): the header is 298 bytes, a signed header 362, and the maximum proposal 18,197 bytes. The `block_id` hashes the header in its wire order. | 2026-12-02 |
 
 # Introduction
 
@@ -117,7 +117,7 @@ class Header:                                   # 298 bytes
 Where:
 
 - `slot` is the consensus slot number; the size of the `SlotNumber` type is 8 bytes.
-- `schedule_fingerprint` is the proposer's schedule fingerprint: the first two bytes of the fork digest of the last era in the proposer's era schedule ([Schedule Fingerprint](bedrock-eras.md#schedule-fingerprint)). It shows which era schedule the proposer runs.
+- `schedule_fingerprint` is the schedule fingerprint the proposer reports ([Readiness](bedrock-eras.md#readiness)); the size of the `ScheduleFingerprint` type is 2 bytes.
 - `parent_block` is the block ID ([Cryptarchia Protocol](cryptarchia-v1-protocol.md)) of the parent block, validated and accepted by the block builder. It is used for the derivation of the `AgedLedger` and `LatestLedger` values necessary for validating the PoL; the size of the `hash` is 32 bytes.
 - `body_root` is the commitment to the block body — both the carried `uncle_headers` and the transactions. It is computed as defined in step 3 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation), which combines the serialized `uncle_headers` list with the root of the Merkle tree constructed from the **full** transaction hashes (defined in [Mantle Transaction](bedrock-v1.1-mantle-specification.md#mantle-transaction)) — the same hashes used for constructing the `mempool_transactions` references list; the size of the `hash` is 32 bytes. Because that Merkle root is taken over the full hashes, `body_root` uniquely binds the proposal to a specific ordered transaction selection even when two transactions share the same `references` prefix, and it also binds the *number* of references; see [Binding of the reference list](#binding-of-the-reference-list). Since the block ID is taken over the header, committing the uncle headers here is what makes two blocks with the same ID identical byte for byte.
 - `proof_of_leadership` is the proof confirming that the sender is the leader; defined below: [Proof of Leadership](#proof-of-leadership).
@@ -161,7 +161,7 @@ Where:
 - `leader_key` is the one-time `Ed25519PublicKey` used for signing the `Proposal`. This binds the content of the proposal with the `ProofOfLeadership`; the size of the `Ed25519PublicKey` type is 32 bytes.
 - `leader_voucher` is the voucher value used for retrieving the reward by the leader for proposal; the size of the `RewardVoucher` is 32 bytes.
 
-> **Field order.** The order above is the **wire** order, i.e. the order in which these fields are concatenated by [Canonical Encoding](#canonical-encoding). The `block_id` preimage in [Cryptarchia Protocol](cryptarchia-v1-protocol.md#block-id) absorbs the same four fields in a *different* order (`leader_voucher`, `entropy_contribution`, `proof`, `leader_key`). This is deliberate, not an inconsistency: `block_id` is a domain-separated enumeration of header fields rather than a re-serialization of the header, so the two orders are independent and both are normative. Changing either one changes a different thing — the wire format in the first case, block identity in the second.
+> **Field order.** The order above is the **wire** order, i.e. the order in which these fields are concatenated by [Canonical Encoding](#canonical-encoding). The `block_id` of [Cryptarchia Protocol](cryptarchia-v1-protocol.md#block-id) hashes the same encoding of the header, so changing the order changes both the wire format and block identity.
 
 ## Canonical Encoding
 
@@ -179,7 +179,7 @@ Proposal          = Header UncleHeaders References Ed25519Signature
 
 Header            = Slot ScheduleFingerprint ParentBlock BodyRoot ProofOfLeadership
 Slot              = UINT64
-ScheduleFingerprint = 2BYTE         ; first two bytes of the fork digest of the last scheduled era, in hash output order
+ScheduleFingerprint = 2BYTE         ; the proposer's schedule fingerprint, see Readiness in Bedrock Eras
 ParentBlock       = Hash32
 BodyRoot          = Hash32
 
@@ -257,7 +257,7 @@ Only after the PoL is generated can the block proposal be constructed (see [Proo
 1. Initialize proposal metadata with the last known state of the blockchain. Set the:
   - `header`:
     - `slot`
-    - `schedule_fingerprint` — `schedule_fingerprint()` of [Schedule Fingerprint](bedrock-eras.md#schedule-fingerprint): the first two bytes of the fork digest of the last era in the builder's era schedule, whatever the era in force
+    - `schedule_fingerprint` — the schedule fingerprint the builder reports ([Readiness](bedrock-eras.md#readiness))
     - `parent_block`
     - `body_root` — left unset here; it is computed in step 4, once both parts of the body are known
     - `proof_of_leadership`:
