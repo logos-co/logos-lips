@@ -22,6 +22,7 @@
 | v14 | `TARGET_CLAIMS_PER_BLOCK` is 38: at the proposed reward, vested share and minimum stake, the pool pays out in about two years if everyone mines, and a typical miner becomes a provider within a year | 2026-12-04 |
 | v15 | Renting is weighed after each claim's own fee, so it pays above about $0.053 | 2026-12-04 |
 | v16 | A reward pays 150 times the work price, through `REWARD_MULTIPLE`, and `POW_VESTED_SHARE` is 70. The principle that renting does not pay up to $0.05 goes | 2026-12-07 |
+| v17 | The server's $6.12 is a calendar month's price, so at 37 hashes per LEPTON a core earns exactly its rent for 30 days, and a rented core keeps 134 times its cost | 2026-12-08 |
 
 ## Reviewer Orientation
 
@@ -51,7 +52,7 @@ The design has three rules. A reward pays for the gas it carries. A claim takes 
 
 ## The work price
 
-`WORK_PER_LEPTA` sets the work price. At 37 hashes per LEPTON, one core of the target machine earns 16.99 LOGOS in 30 days. At $0.05 that is $0.85, below the $0.86 a month that the cheapest rented server costs for the same work. A reward pays `REWARD_MULTIPLE` = 150 times the work price, so a claim takes at least 37 / 150 hashes per LEPTON, and one core earns at most 2,548 LOGOS in 30 days.
+`WORK_PER_LEPTA` sets the work price. At 37 hashes per LEPTON, one core of the target machine earns 16.99 LOGOS in 30 days. At $0.05 that is $0.85, what the cheapest rented server costs for 30 days of the same work, $0.86 a calendar month. A reward pays `REWARD_MULTIPLE` = 150 times the work price, so a claim takes at least 37 / 150 hashes per LEPTON, and one core earns at most 2,548 LOGOS in 30 days.
 
 The server comes from an October 2026 survey of plans: a Contabo Cloud VPS 4, 4 shared vCPUs for $6.12 a month. Its terms forbid mining. No server has run HashWX, so a vCPU is counted as one core of the Intel Core Ultra 9 285HX with all 24 cores busy: 430,833 hashes a second, 1.78 Pi 5 cores. At the 285HX's one-worker rate of 558,000 hashes a second, the same derivation gives 48 hashes per LEPTON.
 
@@ -68,7 +69,7 @@ What a core's worth of hash rate costs a month, at 30 cents a kWh:
 
 The cheapest server sets the work price rather than the cheapest host that allows mining. Either way, home and professional nodes earn the same per unit of hash rate.
 
-The liquid part of each reward pays the storage fee of its own claim transaction, 10.8% of the reward at a vested share of 70%. After that fee, a rented core keeps 132 times its cost at $0.05 until the claims target binds. Above the target the puzzle gets harder, and renting stops paying once so many cores mine that each keeps less than its rent: about 430,000 cores at the starting storage price, and about 700,000 at 1.6 times it. The target bounds how fast renters take the pool, and the vesting how soon they can sell on the open market, as the next sections show.
+The liquid part of each reward pays the storage fee of its own claim transaction, 10.8% of the reward at a vested share of 70%. After that fee, a rented core keeps 134 times its cost at $0.05 until the claims target binds. Above the target the puzzle gets harder, and renting stops paying once so many cores mine that each keeps less than its rent: about 440,000 cores at the starting storage price, and about 700,000 at 1.6 times it. The target bounds how fast renters take the pool, and the vesting how soon they can sell on the open market, as the next sections show.
 
 `WORK_PER_LEPTA` is an era parameter. Servers get cheaper and faster, so it is revised from a fresh survey of plans and a HashWX run on the cheapest server. The reference machine may change at the same revision.
 
@@ -195,7 +196,7 @@ The fixed cap goes. The cap now scales with the reward, so a claim takes at leas
 +    return 2**64 * REWARD_MULTIPLE // (epoch_pow_reward * WORK_PER_LEPTA)
 ```
 
-`WORK_PER_LEPTA` is the work of one core of the target machine in 30 days, a quarter of `HASHWX_MACHINE_RATE` times 2,592,000 seconds, divided by the LEPTA that the cheapest server's monthly cost for the same work buys at $0.05: 6.29·10¹¹ / 1.722·10¹⁰ = 36.5, rounded up to 37. `REWARD_MULTIPLE` is 150, so a reward pays 150 times the work price. At genesis `difficulty_reward` is the cap of the reward of epoch 0, and at each epoch boundary it is lowered to the cap of the new reward if it lies above it. `REWARD_TARGET_FLOOR` follows from the smoothing constants, 999 at 999/1000. A reward is at least 3,164 LEPTA, since the storage price is at least one LEPTON per byte, so the cap stays below $`2^{55}`$ and the retarget's product within 128 bits. The cap stays above `REWARD_TARGET_FLOOR` for every reward below about 74.8M LOGOS.
+`WORK_PER_LEPTA` is the work of one core of the target machine in 30 days, a quarter of `HASHWX_MACHINE_RATE` times 2,592,000 seconds, divided by the LEPTA that the cheapest server's cost for 30 days of the same work buys at $0.05: 6.29·10¹¹ / 1.70·10¹⁰ = 37. `REWARD_MULTIPLE` is 150, so a reward pays 150 times the work price. At genesis `difficulty_reward` is the cap of the reward of epoch 0, and at each epoch boundary it is lowered to the cap of the new reward if it lies above it. `REWARD_TARGET_FLOOR` follows from the smoothing constants, 999 at 999/1000. A reward is at least 3,164 LEPTA, since the storage price is at least one LEPTON per byte, so the cap stays below $`2^{55}`$ and the retarget's product within 128 bits. The cap stays above `REWARD_TARGET_FLOOR` for every reward below about 74.8M LOGOS.
 
 ## 3. The claim limit
 
