@@ -27,7 +27,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-02-17 |
 | 1.1.0 | Clarified that `density` counts only the blocks of the chain being measured and excludes the [uncle references](cryptarchia-v1-protocol.md#uncle-references) those blocks carry, since uncles carry no fork-choice weight. | 2026-07-09 |
-| 1.2.0 | Read the age of a fork in slots: the Bootstrap rule compares by density a fork that diverged at least `K` slots before the later tip. Both rules visit the forks in order of block ID and ignore a fork that does not descend from `B_imm`. | 2026-11-13 |
+| 1.2.0 | Read the age of a fork in slots: the Bootstrap rule compares by density a fork that diverged at least `K` slots before the later tip. Both rules visit the forks in order of block ID and ignore a fork that does not descend from `B_imm`. On equal density the Bootstrap rule takes the longer chain. | 2026-11-30 |
 
 # Introduction
 
@@ -35,7 +35,7 @@ Cryptarchia makes use of two fork choice rules, one during bootstrapping and a s
 
 During bootstrapping, we must be resilient to malicious peers feeding us false chains. This calls for a more expensive fork choice rule that can differentiate between malicious long-range attacks and the honest chain.
 
-Once bootstrapping completes, the node commits to the best chain it has seen so far and switches to a different fork choice rule that takes the longest chain among the forks that descend from the [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block).
+Once bootstrapping completes, the node switches to a different fork choice rule that takes the longest chain among the forks that descend from the [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block), and commits to the best chain it has seen so far.
 
 # Overview
 
@@ -68,7 +68,7 @@ Under two assumptions:
 1. A node has successfully bootstrapped and found the honest chain.
 2. Nodes see honest blocks reasonably quickly.
 
-Nodes will remain on the honest chain if they reject forks that diverge before the [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block) $`B_\text{imm}`$ without further inspection. $`B_\text{imm}`$ lay at least the finality window $`K`$ behind the tip of the local chain when it moved. In order for an adversary to succeed, they would need to build a chain longer than the honest chain over $`K`$ slots. The adversary must build this chain live, alongside the honest chain. They cannot build this chain after-the-fact since online nodes will be rejecting any fork that diverges before their $`B_\text{imm}`$.
+Nodes will remain on the honest chain if they reject forks that diverge before the [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block) $`B_\text{imm}`$ without further inspection. $`B_\text{imm}`$ lay at least the finality window $`K`$ behind the tip of the local chain when it moved. In order for an adversary to succeed, it would need a chain that does not hold a block of the honest chain and is at least as long as the honest chain, $`K`$ slots after that block or later ([Finality Window](cryptarchia-v1-protocol.md#finality-window)). The adversary must build this chain live, alongside the honest chain. They cannot build this chain after-the-fact since online nodes will be rejecting any fork that diverges before their $`B_\text{imm}`$.
 
 # Protocol
 
@@ -110,7 +110,7 @@ Nodes will remain on the honest chain if they reject forks that diverge before t
 
 ## Bootstrap Fork Choice Rule
 
-During bootstrapping, we use the Ouroboros Genesis fork choice rule (`maxvalid-bg`), with the age of the divergence block in slots in place of the depth of the fork. The age is measured from the later of the two tips. Here we ignore any fork that does not descend from the [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block) $`B_\text{imm}`$, with the `is_ancestor` check that step 8 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) uses when pruning is incomplete. It visits the forks in increasing lexicographic order of the bytes of their [Block ID](cryptarchia-v1-protocol.md#block-id).
+During bootstrapping, we use the Ouroboros Genesis fork choice rule (`maxvalid-bg`), with the age of the divergence block in slots in place of the depth of the fork. The age is measured from the later of the two tips. Here we ignore any fork that does not descend from the [latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block) $`B_\text{imm}`$, with the `is_ancestor` check that step 7 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) uses when pruning is incomplete. It visits the forks in increasing lexicographic order of the bytes of their [Block ID](cryptarchia-v1-protocol.md#block-id).
 
 ```python
 def bootstrap_fork_choice(c_local, forks, K, s_gen, B_imm):
@@ -134,8 +134,11 @@ def bootstrap_fork_choice(c_local, forks, K, s_gen, B_imm):
             # here the fork diverged at least `K` slots ago.
             # It's unsafe to use longest chain here, instead we check the density
             # of blocks immediately after the divergence.
-            if density(c_max, depth_max, s_gen) < density(c_fork, depth_fork, s_gen):
+            d_max = density(c_max, depth_max, s_gen)
+            d_fork = density(c_fork, depth_fork, s_gen)
+            if d_max < d_fork or (d_max == d_fork and depth_max < depth_fork):
                 # The denser chain immediately after the divergence wins.
+                # On equal density the longer chain wins, and a tie keeps c_max.
                 c_max = c_fork
     return c_max
 ```

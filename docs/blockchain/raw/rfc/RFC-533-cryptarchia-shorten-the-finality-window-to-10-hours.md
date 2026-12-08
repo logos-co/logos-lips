@@ -16,6 +16,8 @@
 | | The epoch nonce stays as it is, where v2 waited for a nonce that resists grinding. [The epoch nonce](#the-epoch-nonce) gives what the bound proves with it at 10 hours in every state of the row, and what can be played | |
 | | Corrected three figures against the study: the waits with two ground nonces, the days for which finality stays late, and the wait after a deflated inference at 8 s | |
 | | [Reproducing the figures](#reproducing-the-figures) links the published study and the folder that holds every script behind the figures | |
+| v4 | Merged the restart that skips the Prolonged Bootstrap Period. [The restart path](#the-restart-path) gives the silence 10 hours holds after a common stop of every honest node | 2026-11-27 |
+| | Merged the start from Genesis with the Online rule before slot `K`. [The restart path](#the-restart-path) gives what the launch held at 10 hours before it | |
 
 ## Reviewer Orientation
 
@@ -173,6 +175,28 @@ The floor holds back a side cut off from the rest until it has made `φ + 1` blo
 - With an unbiased nonce, this path covers 30 % at 10 s, where the wait is 5.9 hours, and after a deflated inference, where it is 6.4.
 - It does not cover 15 s of delay, where the wait is 9.4 hours, above 8.8. So on this path 10 hours keeps the deflated inference and not the disturbance that sizes `K`.
 
+A restart that loads the Online rule and a tip at most `K` behind its clock skips the [Prolonged Bootstrap Period](../cryptarchia-v1-bootstr-sync.md#prolonged-bootstrap-period). After a common stop of every honest node, the chain is then silent for the stop and the last round, where it was silent for 24 hours more. The race after such a silence reads `K`. The honest chain grows over the `K − S` slots after a block that are not silent, and a fork from the block's parent over all `K`. Summed over fork points, the longest silence that keeps the chance of a split at `1e-9` against 30 % is:
+
+| State | 10 hours | 18 hours |
+| --- | --- | --- |
+| 10 s | 1 h 52 | 4 h 44 |
+| 15 s | 1 h 12 | 3 h 36 |
+| A tenth of the honest stake offline, 10 s | 1 h 07 | 3 h 29 |
+| After a deflated inference, 10 s | 1 h 48 | 4 h 24 |
+
+- With a Prolonged Bootstrap Period of 24 hours after every common stop, the chance of a split is 1, at 10 hours as at 18.
+- A stop of 21 minutes and a last round of 20 minutes leave a silence of 41 minutes. The sum is then at most `1.2·10^-12` through any one disturbance.
+- By the race, a common stop may last 47 minutes through any one disturbance, where 18 hours allows 3 h 09.
+- Through two disturbances together, which this RFC's row does not require, the race allows a silence of 25 minutes. The last round alone can last 20.
+- The race is one attack. Theorem 2 of Gaži, Ren and Russell, evaluated slot by slot on the slot lottery, bounds every attack in the delay model of the `K` row, and a silence costs most in the middle of the `K` slots after the block. There 10 hours holds a silence of 64 minutes at 10 s, 20 at 15 s, 27 with a tenth of the honest stake offline and 57 after a deflated inference. A stop that takes the Bootstrap rule lasts more than 20 minutes, so at 15 s the bound holds no common stop. After a stop of 21 minutes and a last round of 20 minutes, it gives `5.5·10^-8` at 15 s and `1.7·10^-8` with a tenth offline. 18 hours holds 2 h 02 through any one disturbance and 59 minutes through any two.
+- A fork built while a node was away can be fixed at its switch only if the coalition alone fills the floor. For 30 % after a deflated inference that happens within `K` slots and 20 minutes with chance `1.2·10^-10`, and with chance `1e-9` only after 10.5 hours. At 18 hours it takes 21 hours.
+- A node that restarts with every peer the adversary's is exposed as a running node is. A prepared fork of 30 % needs the eclipse of [The finality floor](#the-finality-floor), about 10.8 hours at mean rates and 9.7 on the specification's Blend, counted from the last honest block the node received, so the time offline counts. The Prolonged Bootstrap Period protected such a node until the switch.
+
+A node that starts from Genesis before slot `K` uses the Online rule ([Setting the Fork Choice Rule](../cryptarchia-v1-bootstr-sync.md#setting-the-fork-choice-rule)). With the Prolonged Bootstrap Period, the chain held no honest block for its first 24 h 20 min, and the window counted them:
+
+- The coalition's fork from Genesis splits the network once nodes fix the first honest block, for 30 % with chance 1. The largest share held at `1e-9` is 14.4 % at 10 s and 13.0 % at 15 s, against 21.1 % and 19.4 % at 18 hours.
+- The inference for epoch 1 came out as low as 0.78 of the stake, so the lottery of epoch 1 ran up to 1.29 times `f`. That is above the 1.094 that 10 hours holds at 15 s ([What the finality window holds](#what-the-finality-window-holds)), where 18 hours holds 1.593.
+
 ## Comparing forks and the switch
 
 - `s_gen` stays at 16,200 slots. `2·s_gen` is 32,400 slots, 9 hours, within `K`. The proof behind `s_gen` reads two windows after the divergence block, and 10 hours holds 2.2 of them, where 18 hours holds four.
@@ -187,7 +211,7 @@ The floor holds back a side cut off from the rest until it has made `φ + 1` blo
 - **The uncle window.** It is 360 slots against 36,000.
 - **Blocks above `B_imm`.** About 1,014 on the specification's Blend, against about 1,825 at 18 hours. A node keeps the ledger states of these blocks.
 - **Who waits for `B_imm`.** A Zone that credits a deposit only once the deposit is final ([CHANNEL_DEPOSIT](../bedrock-v1.1-mantle-specification.md#channel_deposit)), and a client that waits for a Zone's inscription to be final ([Sovereign Zones](../bedrock-architecture-overview.md#sovereign-zones)). On a chain that meets the floor each waits `K`, 10 hours in place of 18.
-- **The last round.** Its requests name the block that lies `K` behind the local tip, and the block that lay `K` behind it when the Prolonged Bootstrap Period started. Each lies 10 hours behind in place of 18, so a stream starts at most 34 hours of blocks back when the round starts, against 42.
+- **The last round.** Its requests name the block that lies `K` behind the local tip, and the block that lay `K` behind it when the Prolonged Bootstrap Period started. Each lies 10 hours behind in place of 18, so a stream starts at most 34 hours of blocks back when the round starts, against 42, and 10 hours back after a restart that skips the period.
 - **The block time.** [\[Analysis\] Block Times & Blend Network](../analysis-block-times-blend-network.md) says that Cryptarchia wants shorter block times for faster finality. With `K` sized by the rule above, a shorter block time does not shorten the wait. Against 30 % at 10 s it is 5.9 hours with a block every 30 s, 6.6 with a block every 20 s and 9.5 with a block every 15 s. This RFC does not change that document.
 
 ## Compatibility
@@ -206,6 +230,8 @@ Beyond the study's notes, the figures come from four sources:
 - The formula of Finality Floor, a delay per block and a geometric wait: the two tables of [The finality floor](#the-finality-floor) and the times to finality while stake does not build. For the specification's Blend, this formula and the small models take a delay of 5.5 slots per block, fitted so that 64,800 slots hold 1,825 blocks with all of the stake building. v2 scaled the block rate by 0.845 instead.
 
 The scripts of these four sources and their stored outputs are in the study's folder [`slot-finality`](https://github.com/logos-blockchain/research/tree/0df6f2bb239a8eee6f2ab9267bad3abb7d894b57/tools/simulators/finality/slot-finality). Its README lists each script with its command, its output and its recheck.
+
+The figures on a restart after a short absence in [The restart path](#the-restart-path) evaluate the race after a silence exactly, with the floor's formula for the honest chain and a binomial for the coalition's wins. Its bound with a silence evaluates Theorem 2 slot by slot, by splitting, checked against generating functions at five points.
 
 # Details
 

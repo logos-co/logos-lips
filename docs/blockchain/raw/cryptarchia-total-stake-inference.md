@@ -26,9 +26,9 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-01-20 |
 | 1.1.0 | Changed `density_over_slots` to count **distinct occupied slots** instead of blocks, including the slots of the [uncles](cryptarchia-v1-protocol.md#uncle-references) referenced by the honest chain's in-period blocks, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md). | 2026-08-06 |
-| 1.2.0 | `PERIOD` reads the finality window `K`. `density_over_slots` and the inference take the chain they count, so that [Commit](cryptarchia-v1-protocol.md#commit) can read the count. | 2026-11-13 |
-| 1.2.1 | `PERIOD` reads `⌊k/f⌋` in place of the finality window `K`, so the observation period keeps its length when `K` changes. | 2026-11-13 |
-| 1.3.0 | `PERIOD` reads the finality window `K`, as the [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) does: 144,000 slots. The learning rate `beta` is 1/2, a ratio of integers. The next estimate keeps at least `gamma` = 3/4 of the current one. | 2026-11-27 |
+| 1.2.0 | `beta` and `f` are double-precision values, their products with `PRECISION` are double-precision products, and `PERIOD` is that of the epoch schedule ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
+| 1.3.0 | `density_over_slots` and the inference take the chain they count, so that [Commit](cryptarchia-v1-protocol.md#commit) can read the count. | 2026-12-08 |
+| 1.4.0 | The learning rate `beta` is 1/2, a ratio of integers. The next estimate keeps at least `gamma` = 3/4 of the current one. | 2026-12-08 |
 
 # Introduction
 
@@ -54,9 +54,8 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 | --- | --- | --- | --- |
 | `beta` | 1/2 | learning rate | Scales each correction of the estimate. Its numerator `beta.num` and denominator `beta.den` are integers. `beta` must be above 0 and below 2, or the estimate does not settle on the stake that builds (see [The stake inference](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-559-cryptarchia-shorten-the-epoch-to-60-hours.md#the-stake-inference) for the choice of 1/2). |
 | `gamma` | 3/4 | retained share | The least share of the current estimate that the next estimate keeps, rounded down to a whole unit. Its numerator `gamma.num` and denominator `gamma.den` are integers. `gamma` must be below 1, or the estimate cannot fall. An observation period without an occupied slot keeps the share max(1 − `beta`, `gamma`) of the estimate, and that share must be at least $`1/\sqrt{2.097}`$. [`K`](cryptarchia-v1-protocol.md#constants) meets its targets with every block up to its delay $`\Delta`$ late only while the total active stake is at most 2.097 times the estimate. With a smaller share, two observation periods in a row without an occupied slot, as during a halt of block production, let the total active stake exceed 2.097 times the estimate. A change of `K` or of its targets requires `gamma` to be derived again (see [The stake inference](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-559-cryptarchia-shorten-the-epoch-to-60-hours.md#the-stake-inference) for the derivation). |
-| `PERIOD` | $`4K`$ | observation period | The length of the observation period in slots. |
+| `PERIOD` | *inherited from* [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) | observation period | The length of the observation period in slots. |
 | `f` | *inherited from* [Constants](cryptarchia-v1-protocol.md#constants) | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty. |
-| `K` | *inherited from* [Constants](cryptarchia-v1-protocol.md#constants) | finality window | The parameter from which `PERIOD` is derived. |
 
 ### Functions
 
@@ -90,6 +89,8 @@ fn total_stake_inference(tip: Block, total_stake_estimate: u64, epoch_slot: u64)
         max(new_total_stake_estimate, 1) as u64
 }
 ```
+
+In `total_stake_inference`, `beta` and `f` are IEEE 754 double-precision values, `f` being the double-precision quotient of its numerator by its denominator. `beta * PRECISION` and `f * PRECISION` are double-precision products, and `truncate` rounds them toward zero.
 
 # Annex
 
