@@ -28,7 +28,7 @@
 | 1.0.1 | Noted that a streamed `Block` carries the signed headers of the uncles it references, which is what lets a synchronizing node validate those blocks and reproduce the [Total Stake Inference](cryptarchia-v1-protocol.md#total-stake-inference) without ever seeing their proposals, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-08-06 |
 | 1.0.2 | Spread block download requests across connected and discovered peers instead of downloading only from the configured IBD peers, which now only provide the chain tips to catch up with. Added [Selecting Peers for Downloading](#selecting-peers-for-downloading) and the `GetTipRequest` message. | 2026-10-20 |
 | 1.1.0 | The sync protocol ID is `chainsync` and carries the fork digest in place of the version; blocks are parsed and validated under the era of their slot; the checkpoint state carries the recorded chain state, encoded under the era of the checkpoint block; a request dropped at the end of an Era Transition Period is not a download failure ([Bedrock Eras](bedrock-eras.md)). | 2026-10-21 |
-| 1.2.0 | A download request goes to one selected peer at a time, in random order, and moves to the next peer when a peer fails or does not answer within $`T_\text{resp}`$. | 2026-12-08 |
+| 1.2.0 | A download request goes to two selected peers at a time, in random order, and moves to the next peer when a peer fails or does not answer within $`T_\text{resp}`$. | 2026-12-08 |
 
 # Introduction
 
@@ -297,7 +297,7 @@ def download_blocks(local_tree: Tree, target_block: BlockId):
             )
         )
 
-        # Send the request to the selected peers one at a time, and take the first valid response.
+        # Send the request to the selected peers two at a time, and take the first valid response.
         # See the "Selecting Peers for Downloading" section.
         resp = send_request_to_peers(select_peers(), req)
         if resp is None:
@@ -341,7 +341,7 @@ For each `DownloadBlocksRequest`, including each repeated request of the same do
 3. Randomly select up to $`N_\text{disc}`$ peers from the peers that are discovered (e.g. via the peer discovery protocol) but not connected. The node connects to them to send the request.
 4. Put all selected peers in one list, in random order.
 
-The node sends the request to one selected peer at a time, in the order of the list. It sends the request to the next peer if the current peer cannot be reached, rejects the request, returns an error as the first item of its response, or times out before that first item. The node uses the response of the first peer whose first item is not an error. If every selected peer fails, the request is considered failed.
+The node sends the request to the first two peers of the list. A peer fails if it cannot be reached, rejects the request, returns an error as the first item of its response, or times out before that first item. Each time a peer fails, the node sends the request to the next peer of the list, so that the request is open at up to two peers at a time. The node uses the response of the first peer whose first item is not an error, and stops reading from the other peer. If every selected peer fails, the request is considered failed.
 
 If no peer can be selected, the request fails immediately.
 
@@ -358,7 +358,7 @@ def select_peers() -> List[Node]:
     return peers
 
 def send_request_to_peers(peers: List[Node], req: DownloadBlocksRequest) -> Optional[DownloadBlocksResponse]:
-    # Send the request to one peer at a time, in order.
+    # Send the request to two peers at a time, in order.
     # Return the first response whose first item is not an error.
     # Return None if every peer fails.
     ...
