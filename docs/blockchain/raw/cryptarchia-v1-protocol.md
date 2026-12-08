@@ -35,7 +35,9 @@
 | 1.2.3 | Update the test vectors to reflect the parent added in the `CHANNEL_CONFIG` payload | 2026-08-27 |
 | 1.2.4 | Reordered the `ProofOfLeadership` fields to the wire order defined by the [Canonical Encoding](bedrock-v1.1-block-construction.md#canonical-encoding), and noted that the [Block ID](#block-id) preimage absorbs the same fields in a different order by design. The `Header` layout and the `block_id` preimage are otherwise unchanged. | 2026-08-28 |
 | 1.2.5 | Required the slot of a referenced [uncle](#uncle-references) to exceed the slot of its parent. | 2026-10-06 |
-| 1.3.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-11-27 |
+| 1.3.0 | Versioning and upgrade activation moved to eras, with uncles, epoch boundaries, the observation period, fork choice and the latest immutable block following the era that governs them ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
+| 1.4.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes and a signed header 360. | 2026-11-18 |
+| 1.5.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-08 |
 
 # Introduction
 
@@ -123,7 +125,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 
 The latest immutable block $`B_\text{imm}`$ is the most recent block considered permanently finalized. The blocks deeper than $`B_\text{imm}`$ in the local chain $`c_{loc}`$ are never to be reorganized.
 
-This is maintained locally by the [Chain Maintenance](#chain-maintenance) procedure. When the [Online fork choice rule](fork-choice.md) is in use, $`B_\text{imm}`$ corresponds to the $`k`$-deep block. However, it may be deeper than the $`k`$-deep block if the fork choice rule has been switched from Online to [Bootstrap](fork-choice.md). Unlike the $`k`$-deep block, $`B_\text{imm}`$ does not advance as new blocks are added unless the Online fork choice rule is used.
+This is maintained locally by the [Chain Maintenance](#chain-maintenance) procedure. When the [Online fork choice rule](fork-choice.md) is in use, $`B_\text{imm}`$ advances as [Commit](#commit) defines, and within one era it is the $`k`$-deep block. However, it may be deeper than the $`k`$-deep block if the fork choice rule has been switched from Online to [Bootstrap](fork-choice.md). Unlike the $`k`$-deep block, $`B_\text{imm}`$ does not advance as new blocks are added unless the Online fork choice rule is used.
 
 The details of fork choice rule transitions are defined in the bootstrap spec: [Cryptarchia Bootstrapping & Synchronization](cryptarchia-v1-bootstr-sync.md)
 
@@ -145,15 +147,17 @@ Epochs are numbered consecutively from `0`, the epoch the Genesis block belongs 
 
 ### Epoch Schedule
 
-An epoch is divided into 3 phases, as outlined below.
+An epoch is divided into 3 phases. A phase lasts its entry of `epoch_config` ([Era Parameters](bedrock-eras.md#era-parameters)) times $`\lfloor \frac{k}{f} \rfloor`$ slots. The table gives the lengths at the reference `epoch_config` of $`(3, 3, 4)`$.
 
 | Epoch Phase | Phase Length | Description |
 | --- | --- | --- |
 | Stake Distribution Snapshot | $`s`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
 | Buffer phase | $`s`$ slots | After the stake distribution is finalized, we wait another slot finality period before entering the next phase. This is to further ensure that there is at least one honest leader contributing to the epoch nonce randomness. If an adversary can predict the nonce, they can grind their coin secret keys to gain an advantage. |
-| Lottery Constants Finalization | $`s+\lfloor\frac{k}{f}\rfloor=4\lfloor\frac{k}{f}\rfloor`$ slots | On the $`2s^{th}`$ slot into the epoch, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait another $`4\frac{k}{f}`$ slots for these values to finalize. |
+| Lottery Constants Finalization | $`s+\lfloor\frac{k}{f}\rfloor=4\lfloor\frac{k}{f}\rfloor`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
 
-The **epoch length** is the sum of the individual phases: $`3\lfloor \frac{k}{f} \rfloor + 3\lfloor \frac{k}{f} \rfloor + 4\lfloor \frac{k}{f} \rfloor =10 \lfloor \frac{k}{f} \rfloor`$ slots.
+The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f} \rfloor + 3\lfloor \frac{k}{f} \rfloor + 4\lfloor \frac{k}{f} \rfloor =10 \lfloor \frac{k}{f} \rfloor`$ slots.
+
+The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f} \rfloor + 3\lfloor \frac{k}{f} \rfloor = 6\lfloor \frac{k}{f} \rfloor`$ slots.
 
 ### Epoch State
 
@@ -213,9 +217,9 @@ $`\text{define } \textbf{compute\_epoch\_state}(ep, tip \in T)\to(\mathbb{C}_\te
 
   $`\textbf{otherwise}:`$
 
-> The epoch state is derived w.r.t. observations in the previous epoch. Here we compute the slot at the start of the previous epoch. We will query observations relative to this slot.
+> The epoch state is derived w.r.t. observations in the previous epoch. Here we compute the slot at the start of the previous epoch, as defined in [Era Boundaries](bedrock-eras.md#era-boundaries) of Bedrock Eras. We will query observations relative to this slot.
 
-&nbsp;&nbsp;&nbsp;&nbsp;$`sl_{ep-1} \coloneqq (ep-1) \cdot \text{EPOCH\_LENGTH}`$
+&nbsp;&nbsp;&nbsp;&nbsp;$`sl_{ep-1} \coloneqq \textbf{first\_slot}(ep-1)`$
 
 > Notes eligible for leadership lottery are those present in the commitment root at the start of the previous epoch.
 
@@ -223,15 +227,15 @@ $`\text{define } \textbf{compute\_epoch\_state}(ep, tip \in T)\to(\mathbb{C}_\te
 
 > The epoch nonce for epoch $`ep`$ is the value of $`\eta`$ at the beginning of the lottery constants finalization phase in the epoch schedule
 
-&nbsp;&nbsp;&nbsp;&nbsp;$`\eta^{ep} \coloneqq \textbf{epoch\_nonce\_at\_slot}(sl_{ep-1} + \lfloor6\frac{k}{f}\rfloor, tip)`$
+&nbsp;&nbsp;&nbsp;&nbsp;$`\eta^{ep} \coloneqq \textbf{epoch\_nonce\_at\_slot}(sl_{ep-1} + \text{PERIOD}, tip)`$
 
-> Total active stake is inferred from the number of blocks produced in the previous epoch during the stake freezing phase. It is also derived from the previous estimate of total stake, thus we recurse here to retrieve the previous epochs estimate $`D^{ep-1}`$
+> Total active stake is inferred from the number of blocks produced in the previous epoch during the observation period. It is also derived from the previous estimate of total stake, thus we recurse here to retrieve the previous epochs estimate $`D^{ep-1}`$
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`(\_,\_,D^{ep-1}) \coloneqq \textbf{compute\_epoch\_state}(ep-1,tip)`$
 
-> The number of distinct occupied slots during the first $`6\frac{k}{f}`$ slots of the previous epoch: a slot counts if it holds a block of the chain of $`tip`$ and/or is the slot of one or more entries ([Uncle References](#uncle-references)) of the blocks of that chain **that themselves lie in the window**, and each slot is counted at most once.
+> The number of distinct occupied slots during the first `PERIOD` slots of the previous epoch: a slot counts if it holds a block of the chain of $`tip`$ and/or is the slot of one or more entries ([Uncle References](#uncle-references)) of the blocks of that chain **that themselves lie in the window**, and each slot is counted at most once.
 
-&nbsp;&nbsp;&nbsp;&nbsp;$`\textbf{in\_window}(sl) \coloneqq sl_{ep - 1} \le sl \lt sl_{ep-1}+\lfloor 6\frac{k}{f} \rfloor`$
+&nbsp;&nbsp;&nbsp;&nbsp;$`\textbf{in\_window}(sl) \coloneqq sl_{ep - 1} \le sl \lt sl_{ep-1}+\text{PERIOD}`$
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`\textbf{chain} \coloneqq \textbf{ancestors}(tip)`$
 
@@ -275,7 +279,6 @@ Block ID is defined by the hash of the block header [Block Header](#block-header
 def block_id(header: Header) -> hash
     return hash(
         b"BLOCK_ID_V1",
-        header.bedrock_version,
         header.parent_block,
         header.slot.to_bytes(8, byteorder='little'),
         header.body_root,
@@ -290,10 +293,9 @@ def block_id(header: Header) -> hash
 ### Block Header
 
 ```python
-class Header:                                # 297 bytes
-    bedrock_version: byte                    # 1 bytes
-    parent_block: hash                       # 32 bytes
+class Header:                                # 296 bytes
     slot: int                                # 8 bytes
+    parent_block: hash                       # 32 bytes
     body_root: hash                          # 32 bytes
     proof_of_leadership: ProofOfLeadership   # 224 bytes
 
@@ -322,6 +324,7 @@ Let $`X`$ be the block that an entry $`u`$ of $`A`$ names, and let its **fork po
 - $`X`$ is not on the chain of $`A`$: $`X \neq G`$.
 - The entry holds the slot of $`X`$, and that slot precedes the slot of $`A`$: $`u.\text{slot} = sl_X \lt sl_A`$.
 - The fork point lies within the uncle reference window: $`sl_A - sl_G \le W\cdot f^{-1}`$.
+- $`X`$ lies in the same era as $`A`$: $`\textbf{era}(sl_X) = \textbf{era}(sl_A)`$ ([Era Boundaries](bedrock-eras.md#era-boundaries)).
 
 A referenced uncle earns no reward.
 
@@ -381,16 +384,13 @@ Given block $`B=(header, uncles, transactions)`$ and the block tree $`T`$ where:
 
 We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constraints hold, otherwise it returns False.
 
-1. $`header.\text{version}.\text{bedrock\_version} = 1`$
-  Ensure bedrock version number.
-
-2. $`\textbf{bytes}(transactions) \le \text{MAX\_BLOCK\_SIZE}`$
+1. $`\textbf{bytes}(transactions) \le \text{MAX\_BLOCK\_SIZE}`$
   Ensure the block body, i.e. the serialized sequence of transactions, does not exceed the maximum allowed size. The header is not part of the body and does not count towards this limit.
 
-3. $`\textbf{length}(transactions) \le \text{MAX\_BLOCK\_TXS}`$
+2. $`\textbf{length}(transactions) \le \text{MAX\_BLOCK\_TXS}`$
   Ensure the number of transactions in the block does not exceed the limit.
 
-4. $`\textbf{body\_root}(uncles, transactions) = header.\text{body\_root}`$
+3. $`\textbf{body\_root}(uncles, transactions) = header.\text{body\_root}`$
   Ensure the body root commits to both parts of the block body. It is computed as
 
   ```python
@@ -404,19 +404,19 @@ We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constr
 
   where $`\textbf{merkle\_root}`$ is the root of the Merkle tree built from transaction hashes (see Mantle - Mantle Transaction Hash) as leaves, using `0` to represent the hash of an empty transaction and padding the leaves to the closest power of two, and $`\textbf{serialize}`$ is the list encoding of [Canonical Encoding](bedrock-v1.1-block-construction.md#canonical-encoding) — a 1-byte little-endian element count followed by that many entries, so an empty list encodes as a single zero byte. The serialized list is committed directly, with no inner hash: the element count and the fixed 40-byte entries keep the flat preimage unambiguous, and the single `BODY_ROOT_V1` tag versions the whole construction.
 
-5. $`header.\text{slot} \gt \textbf{fetch\_header}(header.\text{parent\_block}).\text{slot}`$
+4. $`header.\text{slot} \gt \textbf{fetch\_header}(header.\text{parent\_block}).\text{slot}`$
   Ensure the block’s slot comes after the parent block’s slot.
 
-6. $`\textbf{wallclock\_time}().\textbf{to\_slot}() \ge header\text{.slot}`$
+5. $`\textbf{wallclock\_time}().\textbf{to\_slot}() \ge header\text{.slot}`$
   Ensure this block’s slot time has elapsed. Local time is used in this validation. See [Clocks](#clocks) for discussion around clock synchronization.
 
-7. $`header.\text{parent} \in T`$
+6. $`header.\text{parent} \in T`$
   Ensure we have already accepted the block’s parent into the block tree.
 
-8. $`\textbf{is\_ancestor}(B_\text{imm}, B) \lor sl_{\textbf{common\_ancestor}(B, B_\text{imm})} + W\cdot f^{-1} \gt sl_{B_\text{imm}}`$
+7. $`\textbf{is\_ancestor}(B_\text{imm}, B) \lor sl_{\textbf{common\_ancestor}(B, B_\text{imm})} + W\cdot f^{-1} \gt sl_{B_\text{imm}}`$
   Ensure the block descends from the latest immutable block, or that its fork point with that block lies less than $`W\cdot f^{-1}`$ slots before it.
 
-9. Verify the leader’s right to propose and ensure it is the one proposing this block:
+8. Verify the leader’s right to propose and ensure it is the one proposing this block:
   Given leadership proof $`\pi_\text{LEAD} = (\pi_\text{PoL},P_\text{LEAD},\sigma)`$, where
 
   - $`\pi_\text{PoL}`$ is the slot lottery win proof as defined in [Proof of Leadership](cryptarchia-proof-of-leadership.md)
@@ -447,33 +447,39 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
   $`T' \coloneqq T \cup \{B\}`$
 
+> Each fork is compared with $`c_{loc}`$ under the $`k`$ and $`s`$ of the era of the slot of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
+
   $`c_{loc}' \coloneqq \textbf{fork\_choice}(c_{loc}, C_{T'}, k, s)`$
 
   $`\text{if } \text{fork\_choice\_rule} = \text{ONLINE}:`$
 
-> Explicitly commit to the $`k`$-deep block if the [Online Fork Choice Rule](fork-choice.md) is being used.
+> Explicitly commit to the blocks that lie deep enough if the [Online Fork Choice Rule](fork-choice.md) is being used.
 
-&nbsp;&nbsp;&nbsp;&nbsp;$`(T', B_\text{imm}) \coloneqq \textbf{commit}(T', c_{loc}', k)`$
+&nbsp;&nbsp;&nbsp;&nbsp;$`(T', B_\text{imm}) \coloneqq \textbf{commit}(T', c_{loc}', B_\text{imm})`$
 
   $`\textbf{return} \space (c_{loc}', B_\text{imm}, T')`$
 
 ### Commit
 
-We define the procedure that commits to the block, which is $`depth`$ deep from $`c_{loc}`$. This procedure computes the new latest immutable block $`B_\text{imm}`$.
+We define the procedure that commits to the blocks of $`c_{loc}`$ that lie deep enough. This procedure computes the new latest immutable block $`B_\text{imm}'`$ from the current one, $`B_\text{imm}`$.
 
-$`\text{define } \textbf{commit}(T,c_{loc},depth)\to (T', B_\text{imm}):`$
+$`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):`$
 
   $`\textbf{assert } \text{fork\_choice\_rule} = \text{ONLINE}`$
 
-> Compute the latest immutable block, which is $`depth`$ deep from $`c_{loc}`$.
+> Advance the latest immutable block along the chain of $`c_{loc}`$, one block at a time, while it lies more than $`k_n`$ blocks below $`c_{loc}`$, $`k_n`$ being the $`k`$ of the era $`n`$ of its slot ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise a smaller $`k`$ in a later era makes blocks of an earlier era immutable while the fork choice rule, which compares two chains under the era of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), can still replace them.
 
-  $`B_\text{imm} \coloneqq \textbf{block\_at\_depth}(c_{loc}, depth)`$
+  $`B_\text{imm}' \coloneqq B_\text{imm}`$
 
-> Prune all forks that step 8 of [Block Header Validation](#block-header-validation) admits no further block on.
+  $`\textbf{while } \textbf{height}(c_{loc}) - \textbf{height}(B_\text{imm}') \gt k_{\textbf{era}(sl_{B_\text{imm}'})}:`$
 
-  $`T' \coloneqq \textbf{prune\_forks}(T, B_\text{imm}, c_{loc})`$
+&nbsp;&nbsp;&nbsp;&nbsp;$`B_\text{imm}' \coloneqq C`$, the block $`C \in \textbf{ancestors}(c_{loc})`$ with $`\textbf{parent}(C) = B_\text{imm}'`$
 
-  $`\textbf{return} \space (T', B_\text{imm})`$
+> Prune all forks that step 7 of [Block Header Validation](#block-header-validation) admits no further block on.
+
+  $`T' \coloneqq \textbf{prune\_forks}(T, B_\text{imm}', c_{loc})`$
+
+  $`\textbf{return} \space (T', B_\text{imm}')`$
 
 ### Fork Pruning
 
@@ -509,11 +515,11 @@ $`\text{define } \textbf{prune\_blocks}(B_\text{new}, B_\text{old}, T)\to T':`$
 
   $`\textbf{return } T'`$
 
-A node keeps $`T`$ across a restart, and for each of its blocks whether `broadcast` holds ([Uncle Selection](#uncle-selection)). It keeps the ledger state after each block that a block admitted by step 8 of [Block Header Validation](#block-header-validation) can extend.
+A node keeps $`T`$ across a restart, and for each of its blocks whether `broadcast` holds ([Uncle Selection](#uncle-selection)). It keeps the ledger state after each block that a block admitted by step 7 of [Block Header Validation](#block-header-validation) can extend.
 
 ### Versioning and Protocol Upgrades
 
-Protocol versions are signalled through the `bedrock_version` field of the block header. Protocol upgrades need to be co-ordinated well in advance to ensure that node operators have enough time to update their node. We will use block height to schedule the activation of protocol updates. E.g. bedrock version 35 will be active after block height 32000.
+Protocol versioning and upgrade activation are defined by eras ([Bedrock Eras](bedrock-eras.md)).
 
 # Annexes
 
@@ -532,12 +538,12 @@ Cryptarchia depends on honest nodes having relatively in-sync clocks. We are cur
 
 ## Test Vectors
 
-The operations used to derive the transaction Merkle root are the same as those defined in Test Vectors. That root is no longer a header field on its own: it is one of the two inputs to the `body_root` defined in step 4 of [Block Header Validation](#block-header-validation), alongside the serialized `uncles`. The vectors below are generated by the implementation's `generate_body_root_test_vectors` (`core/src/header/mod.rs`) at commit `e14c7fd1`, except the `body_root` over two entries, which is computed as step 4 specifies.
+The vectors below give `merkle_root(transactions)` and `body_root` as defined in step 3 of [Block Header Validation](#block-header-validation), and `block_id` as defined in [Block ID](#block-id).
 
 | Input | Output |
 |-|-|
 | empty block (no transaction) | `merkle_root(transactions)`: 0x0000000000000000000000000000000000000000000000000000000000000000 |
-| one transaction per operation kind: <br />- `leaf[0]`: 0x6ab0046084f3ce8dad90eb28afe5692ad92d5d0588a4e868ad38d0d841d7a60e (Transfer)<br />- `leaf[1]`: 0x15c4361f33089c446b8f2f7747ec211d5d031da529a3ee6b62e9df670f996dbf (ChannelConfig) <br />- `leaf[2]`: 0x50e5674eea7fa17f531a51159ea7c3cab843fb1c8e8bf9bd5518a8aad08865d3 (ChannelInscribe)<br />- `leaf[3]`: 0xd52da59d9db42391363d6c4f96447536e5dfff747b91b88320310b07581a8dee (ChannelDeposit)<br />- `leaf[4]`: 0x6f57c77dc872cc3f01380fbd57a97e9f7998a1cd8b24e84594ceba796cfa0822 (ChannelWithdraw)<br />- `leaf[5]`: 0x2c04be946507e2b8c239b85b03cf476a8be5af8e4de853660d0447a46ea460fc (ChannelTransfer)<br />- `leaf[6]`: 0x9ce9fa694b4c801eca6c9a1d3dca6401952404bda8c144fb16e03e3872fd475e (SDPDeclare)<br />- `leaf[7]`: 0x3555b3d8f5d05ea5d69efb17aab7639474738bcb4bfee8d354107433d781ef9c (SDPWithdraw)<br />- `leaf[8]`: 0x0a91ab8271016f212061e6b45ea35c95cfa0f9a70c5225508f284b2657f4d931 (SDPActive)<br />- `leaf[9]`: 0xc992f1a63a7ea665a3766fae6b032df3db12ef386caf0ef1f3654afedbc51c6c (LeaderClaim) | `merkle_root(transactions)`: 0x65f481d9f0cdb38f2166299c40f4e74bec7332df72281daec7a6547a098ff08b |
-| `uncles`: empty list (encoded as the single byte 0x00)<br />- `merkle_root(transactions)`: 0x65f481d9f0cdb38f2166299c40f4e74bec7332df72281daec7a6547a098ff08b | `body_root`: 0xd279012d8ce1c7db4812b900c29174f2657b3fa243270fc8ebeeb5f1c0a29cec |
-| `uncles`: 2 entries (encoded as the count byte 0x02 followed by the two 40-byte entries below, each a 32-byte block ID and an 8-byte slot)<br />- `uncles[0]`: 0xb2f930c300d68afb088795d2a07824af82c04e09b1205e9b850b8cd50a0839586600000000000000<br />- `uncles[1]`: 0x400b93774f94d2c64df0a623d7d12507b80976c0ab090ff2e1556297bf6a67237700000000000000<br />- `merkle_root(transactions)`: 0x65f481d9f0cdb38f2166299c40f4e74bec7332df72281daec7a6547a098ff08b | `body_root`: 0xf1e1f71b031f5d0e499f54480bd2572148af16a6375161600def977601c1197c |
-| `Header`:<br />- `bedrock_version`: 0x01<br />- `parent_block`: 0x1111111111111111111111111111111111111111111111111111111111111111<br />- `slot`: 42 (0x2a; encoded little-endian)<br />- `body_root`: 0xd279012d8ce1c7db4812b900c29174f2657b3fa243270fc8ebeeb5f1c0a29cec (the empty-`uncles` value above)<br />- `leader_voucher`: 0x4444000000000000000000000000000000000000000000000000000000000000<br />- `entropy_contribution`: 0x5555000000000000000000000000000000000000000000000000000000000000<br />- `proof`: 0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222<br />- `leader_key`: 0x17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce | `block_id`: 0xb5232b5462d6d802b2e77185e3fd7124af713e36818db1438d921e8c980232bb |
+| one transaction per operation kind, each carrying the `fork_digest` and that kind's operation from the transaction with one of each operation in Mantle's [Test Vectors](bedrock-v1.1-mantle-specification.md#test-vectors), with a `configuration_threshold` of 2 in ChannelConfig: <br />- `leaf[0]`: 0xdcd51bc455151d8c9928556f2c91892ba5485124b72f88130c0cab3c39c922f9 (Transfer)<br />- `leaf[1]`: 0xe50b96ba82e6a4aec03d3a7856fb17522e341a90d86ebc2968a0ab437360041f (ChannelConfig) <br />- `leaf[2]`: 0x0f3a666589ac2e6d77b18e261e47659dac7048b045c4d2e1cf1cf799ebc811c1 (ChannelInscribe)<br />- `leaf[3]`: 0xc6beafed536029b3275db03731c3a4bad91a3b717b692a2ff6d1a33e1e1d129e (ChannelDeposit)<br />- `leaf[4]`: 0xf187a0ea956243e8fde25f36551afef7a06f74b8a37b8ee30fdba9e6b03b71b3 (ChannelWithdraw)<br />- `leaf[5]`: 0xa265377e0251954fbeb0174cfd62826989eaa4838aa2c0be1020a27daab442e2 (ChannelTransfer)<br />- `leaf[6]`: 0x5105d0d1f429bbf97c75f5d7d67626a5ed419f27a4d1838f88ef032e45d98d3d (SDPDeclare)<br />- `leaf[7]`: 0x60f7cbe6d8e009b1eef795e00414fd2c6fe6daef4ecd2d05b8baed34474c1589 (SDPWithdraw)<br />- `leaf[8]`: 0x6c92ea8b434c2be4c6d4de85f1d846207600c2ee067c4e07a769902e61e37e88 (SDPActive)<br />- `leaf[9]`: 0x840433dae7248668c9903c300103c65881f2bd2c0406f1634ede6c58d281ec20 (LeaderClaim)<br />- `leaf[10]`: 0x011abe156f617eb11327c80ed40e0818255f6b77637538b7778b923d6b0ca734 (ClaimPowReward) | `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d |
+| `uncles`: empty list (encoded as the single byte 0x00)<br />- `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d | `body_root`: 0x12028e5779abd01f61a2dd76fbae0e9d10cee1019a7d145bdf958b9475ed451f |
+| `uncles`: 2 entries (encoded as the count byte 0x02 followed by the two 40-byte entries below, each a 32-byte block ID and an 8-byte slot)<br />- `uncles[0]`: 0xb2f930c300d68afb088795d2a07824af82c04e09b1205e9b850b8cd50a0839586600000000000000<br />- `uncles[1]`: 0x400b93774f94d2c64df0a623d7d12507b80976c0ab090ff2e1556297bf6a67237700000000000000<br />- `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d | `body_root`: 0xa65d07ed6eda611ac270fbf96090651d1ee887b283ea892df28a48d5ea05b057 |
+| `Header`:<br />- `slot`: 42 (0x2a; encoded little-endian)<br />- `parent_block`: 0x1111111111111111111111111111111111111111111111111111111111111111<br />- `body_root`: 0x12028e5779abd01f61a2dd76fbae0e9d10cee1019a7d145bdf958b9475ed451f (the empty-`uncles` value above)<br />- `leader_voucher`: 0x4444000000000000000000000000000000000000000000000000000000000000<br />- `entropy_contribution`: 0x5555000000000000000000000000000000000000000000000000000000000000<br />- `proof`: 0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222<br />- `leader_key`: 0x17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce | `block_id`: 0x85006439fe9cf0f48527680bd04df7c163345defd6f14833d2422a3995d63e2a |
