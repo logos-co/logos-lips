@@ -201,15 +201,15 @@ config = create.config
 key = config.verification_key
 key.alpha_beta = pairing(key.alpha, key.beta)
 ledger.sets.append(empty_note_set())
-zk_channel = default_channel_state(block_slot,
-                                   config.keys,
-                                   ZK_CHANNEL,
-                                   len(ledger.sets) - 1,
-                                   ZkChannelState(key = key,
-                                                  state_root = create.state_root,
-                                                  config_root = zk_channel_config_root(config),
-                                                  deposits = {},
-                                                  unproven = []))
+zk_channel = default_channel(block_slot,
+                             config.keys,
+                             ZK_CHANNEL,
+                             len(ledger.sets) - 1,
+                             ZkChannelState(key = key,
+                                            state_root = create.state_root,
+                                            config_root = zk_channel_config_root(config),
+                                            deposits = {},
+                                            unproven = []))
 zk_channel.tip_hash = create.parent
 zk_channel.posting_timeframe = config.posting_timeframe
 zk_channel.posting_timeout = config.posting_timeout
