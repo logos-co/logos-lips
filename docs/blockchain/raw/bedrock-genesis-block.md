@@ -158,7 +158,7 @@ Cryptarchia is initialized with the following parameters:
 - `genesis_epoch_nonce`: a `FieldElement`, 32 bytes little-endian and less than $`p`$, hex encoded.
   The initial source of randomness for the Cryptarchia lottery. The process for selecting this value is described in detail at [Epoch Nonce Ceremony](#epoch-nonce-ceremony).
 
-These parameters are encoded in the Genesis block as an inscription sent to the genesis channel, signed by the null key. The genesis channel is the channel whose `L2Id` is 32 zero bytes and the null key is the Ed25519 public key made of 32 zero bytes, written `Ed25519PublicKey_ZERO` in the examples below. No one holds the secret key behind it, so the genesis channel receives the Genesis inscriptions and no other inscription ever after.
+These parameters are encoded in the Genesis block as an inscription sent to the genesis channel, signed by the null key. The genesis channel is the channel whose `ChannelId` is 32 zero bytes and the null key is the Ed25519 public key made of 32 zero bytes, written `Ed25519PublicKey_ZERO` in the examples below. No one holds the secret key behind it, so the genesis channel receives the Genesis inscriptions and no other inscription ever after.
 
 **Example**
 
@@ -364,7 +364,7 @@ Everything else is validated as it would be in any other block, against the stat
 
 ## Mantle Ledger Initialization
 
-Before Genesis, the Ledger holds three [note sets](bedrock-mantle.md#ledger), the ledger note set, the SDP note set and the note set of the genesis channel, of index `2`. Each is empty: its commitment MMR is empty and its root is the only commitment root of a recent block, and its [Nullifier Indexed Merkle Tree](bedrock-mantle.md#nullifier-indexed-merkle-tree) has a single leaf, the sentinel `NullifierLeaf(0, 0)`. The list of pending withdrawals is empty. The state also holds the [genesis channel](bedrock-mantle-channels.md#message-ordering), a channel whose only accredited key is the null key, whose `tip_hash` is `ZERO` and whose note set is the note set of index `2`, and no other channel or zone.
+Before Genesis, the Ledger holds three [note sets](bedrock-mantle.md#ledger), the ledger note set, the SDP note set and the note set of the genesis channel, of index `2`. Each is empty: its commitment MMR is empty and its root is the only commitment root of a recent block, and its [Nullifier Indexed Merkle Tree](bedrock-mantle.md#nullifier-indexed-merkle-tree) has a single leaf, the sentinel `NullifierLeaf(0, 0)`. The list of pending withdrawals is empty. The state also holds the [genesis channel](bedrock-mantle-channels.md#message-ordering), a channel whose only accredited key is the null key, whose `tip_hash` is `ZERO` and whose note set is the note set of index `2`, and no other channel.
 
 When the distribution inscription is executed, the commitment of each initial note, `derive_note_commitment(Note(value, derive_note_nonce(op_id, i, value, public_key), public_key, public_key))` for the value and public key published at index `i`, as both the public key and the staking key of the note, and the `op_id` of that inscription, is appended in order to the commitment MMR of the ledger note set, as `execute_adding` does ([Creating Output Notes Execution](bedrock-mantle.md#creating-output-notes-execution)). This step creates the initial notes, which no Operation could create without consuming notes.
 

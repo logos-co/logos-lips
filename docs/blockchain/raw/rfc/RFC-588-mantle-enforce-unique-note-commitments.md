@@ -63,7 +63,7 @@ The circuit leaves `reward_public_key` and `reward_randomness` free, and uniquen
 
 A staker whose `staking_sk` is held apart from the spending wallet, as [PR #553](https://github.com/logos-co/logos-lips/pull/553) allows, or a leader following another policy, keeps the openings of its reward notes, or the `staking_sk` it leads with, in its backup, as a receiver keeps the openings of its transfer notes.
 
-The recommendation pays the reward to the holder of the note that leads. A note held by `PK0`, such as a zone note, has no such holder: anyone who learns the opening of a reward paid to `PK0` spends it, outside the STF of the zone. A leader staking such a note chooses as `reward_public_key` a key whose spending secret key the intended recipient of the reward holds.
+The recommendation pays the reward to the holder of the note that leads. A note held by `PK0`, such as a ZK channel note, has no such holder: anyone who learns the opening of a reward paid to `PK0` spends it, outside the STF of the ZK channel. A leader staking such a note chooses as `reward_public_key` a key whose spending secret key the intended recipient of the reward holds.
 
 Received ZkTransfer notes are not found from the seed alone: their value and nonce are known to the sender and the receiver only, and the receiver keeps them in the backup of its notes.
 
