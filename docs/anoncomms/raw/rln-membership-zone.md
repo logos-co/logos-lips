@@ -368,7 +368,7 @@ The interface serves:
   public to anyone who asks;
 - the batches applied since the oldest root it serves, heartbeats included, so a Module can count its window;
 - the identity secret every `Slash` revealed, with the LEZ block that holds it,
-  for as long as a valid root it serves still holds the leaf;
+  for as long as a root that holds the leaf is in the valid-root window, so the list stays short;
 - for a leaf, its Merkle proof path at the newest valid root, with that root;
 - for an identity commitment, the membership state as the messages give it
   (live or removed, and how it was removed, `leaf_index`, `rate_limit`, its dates and its expiry,
@@ -848,6 +848,7 @@ one of them misread LEZ or Bedrock, or lies, and a majority can be wrong against
     and expiry alone removes leaves all the time.
   - What it costs: a removed leaf still proves against the earlier roots until the window has dropped them,
     which takes as many batches as the window is long: at most that many heartbeat intervals, on a quiet registry too.
+    A Zone that stops publishing does not stretch it: past the ready bound every Module answers `RLN_ERR_NOT_READY`.
     An expired membership gains that time, within its own `rate_limit`;
     a slashed one is refused by its revealed secret (Slashed before removed, below).
     A proof does not tell which leaf it was made for, so a validator cannot keep the earlier roots and exclude a removed leaf.
