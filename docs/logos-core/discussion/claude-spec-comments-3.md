@@ -2977,6 +2977,17 @@ that holds keys. A and B stand for other modules and are local to one item.
   whose keys repeat after it starts again is given the record of a route that has since closed, for as
   long as the Runtime keeps that record, since "Replay MUST NOT renew authority or revive a route"
   (l.3082).
+- CA l.393 against RUNTIME l.2465 and CA l.362: a profile "MUST define permission names and constraints
+  for every facility it exposes" (l.393), and the list that follows names "process creation, signaling,
+  and execution" (l.399). "Omitted permissions are denied, including when the array is empty" (RUNTIME
+  l.2465). Neither says what holds for a facility that the profile's mechanism cannot close on some
+  system and for which the profile defines no permission: for example a sandbox that confines files and
+  sockets but not signals to other processes of the same user. Under one reading the facility is exposed,
+  so l.393 asks for a permission that names it, and with none granted it must be denied. Under the other
+  the profile may leave it open and say so, as long as it claims no containment for it: "Runtime MUST
+  NOT claim containment against code that can access Runtime memory or unrestricted process resources"
+  (l.362). The first reading makes such a profile refuse to run where the second lets it run with a
+  stated limit.
 
 ---
 
