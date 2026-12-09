@@ -2963,6 +2963,20 @@ that holds keys. A and B stand for other modules and are local to one item.
   failed startup" (l.3942). A host written from Section 13.2 alone destroys the handle after a failed
   start, which l.3946 does not permit. Whether "has not started" means that no startup was attempted is
   not said.
+- RUNTIME l.3073-3074 against l.3497, l.3501-3502, l.3077, l.3072 and l.3082: for the route operations
+  "Idempotent replay retains successful route-operation results" (l.3073), and a reused key is answered
+  with the earlier result "while its successful result remains retained" (l.3074). How long that is
+  is not said. For `create_module` it is: "Runtime MUST retain a successful key-to-instance association
+  while the created instance remains known" (l.3497), "Retiring the created instance ends this required
+  retention period" (l.3501), and afterwards "a later request with the same key is then a new creation"
+  (l.3502). Two things are therefore open for a route operation. A consumer repeats a request because
+  "Loss of a response after a successful result was established does not turn that result into a failed
+  attempt" (l.3077), and it has no least time during which the repeat is sure to create no second
+  route. And nothing says when a key is free again. The key's scope is "the authenticated consumer and
+  Runtime instance" (l.3072), which a stop and start of the module instance does not change. A consumer
+  whose keys repeat after it starts again is given the record of a route that has since closed, for as
+  long as the Runtime keeps that record, since "Replay MUST NOT renew authority or revive a route"
+  (l.3082).
 
 ---
 
