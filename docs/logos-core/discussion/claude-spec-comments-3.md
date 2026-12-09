@@ -3056,6 +3056,16 @@ that holds keys. A and B stand for other modules and are local to one item.
   Runtime's inbound authentication fails. A `remote_enrollment_scope` names one `remote_runtime`
   (CA l.209), so authority to enroll one Runtime then suffices to cut off another. Whether
   provisioning must refuse the later record, or the effect is intended, is not said.
+- RUNTIME l.2661-2662 against l.2617, l.2634, l.2642-2643 and l.2659: "The baseline uses one
+  Runtime credential for the Runtime identity; ordinary modules and providers do not receive
+  separate long-lived certificates" (l.2661-2662). A record binds the identity "to the TLS public
+  keys accepted for one remote identity profile" (l.2634) and names one `trust_anchor` (l.2617),
+  and "Replacing a certificate without changing its public key does not require an enrollment
+  revision" (l.2659). Each verifying Runtime takes its records from its own protected input
+  (l.2642-2643), so two of them may enroll one Runtime's key under different trust anchors, and
+  that Runtime must then present a different certificate chain to each. Whether "one Runtime
+  credential" means one key, which allows this, or one certificate, which does not, is not said.
+  TRANSPORT l.1257 ("SNI guides credential selection") suggests a Runtime may select among several.
 
 ---
 
