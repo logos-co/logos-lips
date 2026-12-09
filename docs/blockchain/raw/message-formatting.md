@@ -30,6 +30,7 @@
 | 1.1.0 | Removed the `version` byte from the public header ([Bedrock Eras](bedrock-eras.md)). | 2026-09-04 |
 | 1.1.1 | Updated `Max_Payload_Length` to 18190 bytes, following the removal of the `bedrock_version` header field ([Bedrock Eras](bedrock-eras.md)). | 2026-09-04 |
 | 1.2.0 | Stated the byte order of the public header and blending header signature fields: the private header followed by the payload. | 2026-12-02 |
+| 1.3.0 | Added the `kem_ciphertext` field to the blending header ([Message Encapsulation Mechanism](message-encapsulation.md)). | 2026-12-08 |
 
 # Introduction
 
@@ -94,6 +95,7 @@ class BlendingHeader:
     signature: Signature,
     proof_of_selection: ProofOfSelection
     is_last: byte
+    kem_ciphertext: KemCiphertext
 ```
 
 Where:
@@ -103,6 +105,7 @@ Where:
 - `signature` is $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature over the bytes of the private header $`\mathbf h`$ followed by the bytes of the $`l`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by public key $`K^{n}_{l}`$.
 - `proof_of_selection` is $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming valid proof of quota $`\pi^{K^{n}_{l}}_{Q}`$.
 - `is_last` is $`\Omega`$, a flag that indicates that this is the last encapsulation.
+- `kem_ciphertext` is $`\mathbf c`$, the X-Wing ciphertext of the layer the `proof_of_selection` belongs to, 1120 bytes. The key stream of that layer does not cover it.
 
 ### Payload
 

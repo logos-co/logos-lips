@@ -26,6 +26,7 @@
 | 1.0.2 | Clarification of the Poseidon2 function Add test values | 2026-05-07 |
 | 1.1.0 | [RFC] Replace the BLAKE2b-Based PRNG with ChaCha20 (ChaCha20Rng) | 2026-08-28 |
 | 1.2.0 | Strict EdDSA verification: reject small-order public keys and small-order `R` | 2026-09-22 |
+| 1.3.0 | Added X-Wing, the hybrid key encapsulation mechanism of the Blend message layers | 2026-12-08 |
 
 # Introduction
 
@@ -43,6 +44,7 @@ The primitives span multiple domains:
 - The stream cipher (ChaCha20) provides deterministic pseudorandom byte generation and keystream encryption.
 - Signature schemes (EdDSA, ZkSignature) authenticate messages and participants, with ZkSignature designed specifically for ownership verification within zero-knowledge circuits.
 - Proof systems (Groth16) enable succinct and verifiable computation. Groth16 is used in hand-written circuits.
+- The key encapsulation mechanism (X-Wing) gives a sender and the holder of a published key a shared secret, and stays secure if either X25519 or ML-KEM-768 does.
 
 Each primitive is chosen for its suitability in a particular context, balancing efficiency, cryptographic strength, and developer usability.
 
@@ -56,6 +58,7 @@ The table below summarizes the recommended component for each context:
 | General Signatures | [EdDSA](#eddsa) |
 | ZK Signatures | [ZkSignature](#zksignature-zero-knowledge-signature) (see [Mantle - Zero Knowledge Signature Scheme (ZkSignature)](bedrock-v1.1-mantle-specification.md)) |
 | Proof System (SNARK) | [Groth16](#groth16-zk-snark) |
+| Key Encapsulation | [X-Wing](#x-wing) |
 
 # 1. Hash Functions
 
@@ -294,6 +297,47 @@ Security Considerations:
 ## References
 
 - Groth16: [https://eprint.iacr.org/2016/260.pdf](https://eprint.iacr.org/2016/260.pdf)
+
+# 4. Key Encapsulation Mechanisms
+
+## [X-Wing](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/11/)
+
+Description:
+
+X-Wing is a hybrid key encapsulation mechanism built on X25519 and ML-KEM-768. A sender encapsulates a shared secret to an encapsulation key, and the holder of the matching decapsulation key recovers it from the ciphertext.
+
+Technical Details:
+
+- Specification: revision 11 of the X-Wing Internet-Draft, Section 5, with ML-KEM-768 of FIPS 203 and X25519 of RFC 7748.
+- Encapsulation Key Size: 1216 bytes, the ML-KEM-768 encapsulation key (1184 bytes) followed by the X25519 public key (32 bytes).
+- Decapsulation Key Size: 32 bytes, a seed that both component keys are expanded from.
+- Ciphertext Size: 1120 bytes, the ML-KEM-768 ciphertext (1088 bytes) followed by the X25519 ephemeral public key (32 bytes).
+- Shared Secret Size: 32 bytes.
+- Operations: `GenerateKeyPair() -> (decapsulation_key, encapsulation_key)`, `Encapsulate(encapsulation_key) -> (shared_secret, ciphertext)` and `Decapsulate(ciphertext, decapsulation_key) -> shared_secret`.
+- Encapsulation key check, `CheckEncapsulationKey(encapsulation_key) -> bool`: the first 1184 bytes of the key pass the encapsulation key check of ML-KEM-768 (FIPS 203, Section 7.2). `Encapsulate` fails on a key that does not pass. The X25519 public key is not checked.
+- Decapsulation: `Decapsulate` returns a shared secret for every 1120-byte input. A ciphertext made for another key yields an unrelated shared secret, not an error.
+
+Use in the Logos Blockchain:
+
+- Blend message encapsulation: the shared key of each layer is derived from an X-Wing encapsulation to the KEM key of the selected node ([Message Encapsulation Mechanism](message-encapsulation.md)).
+
+Rationale for Use:
+
+- A layer recorded today stays confidential against an adversary that later breaks X25519, and against one that breaks ML-KEM-768.
+- One construction with fixed parameters and test vectors, built from two standardized components.
+
+Security Considerations:
+
+- X-Wing is IND-CCA secure if SHA-3 is modelled as a random oracle and either ML-KEM-768 is IND-CCA secure or the gap Diffie-Hellman problem is hard on Curve25519.
+- The Internet-Draft states that the shared secret binds the encapsulation key and the ciphertext.
+- X-Wing is an Internet-Draft. This specification fixes revision 11. A later revision does not apply until this document names it.
+
+## References
+
+- X-Wing Internet-Draft, revision 11: [https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/11/](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/11/)
+- X-Wing: The Hybrid KEM You've Been Looking For. Manuel Barbosa, Deirdre Connolly, João Diogo Duarte, Aaron Kaiser, Peter Schwabe, Karolin Varner, Bas Westerbaan. [https://eprint.iacr.org/2024/039](https://eprint.iacr.org/2024/039)
+- FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard: [https://csrc.nist.gov/pubs/fips/203/final](https://csrc.nist.gov/pubs/fips/203/final)
+- IETF RFC for X25519: [https://datatracker.ietf.org/doc/html/rfc7748](https://datatracker.ietf.org/doc/html/rfc7748)
 
 # Annex
 

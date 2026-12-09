@@ -37,6 +37,7 @@
 | 1.10.0 | Introduced a shared maximum operation data payload size for channel inscriptions and channel deposit metadata, retaining their `UINT32` length prefixes; corrected SDP activity metadata to use its tagged variant encoding without a generic length prefix | 2026-10-06 |
 | 1.11.0 | [RFC] `SDPWithdraw` drops the redundant `ServiceNoteId` | 2026-10-27 |
 | 1.12.0 | Added the `ForkDigest` as the first field of `MantleTx`, and derived `MAX_OPERATION_DATA_SIZE` from the `MAX_BLOCK_SIZE` of the era that validates the transaction ([Bedrock Eras](bedrock-eras.md)). | 2026-11-09 |
+| 1.13.0 | Added `KemKey` to `SDPDeclare` | 2026-12-08 |
 
 # Introduction
 
@@ -120,13 +121,14 @@ Inputs            = InputCount *NoteId
 ### SDP Operations
 
 ```schema
-SDPDeclare    = ServiceType Locators ProviderId ZkId ServiceNoteId
+SDPDeclare    = ServiceType Locators ProviderId ZkId KemKey ServiceNoteId
 ServiceType   = Byte          ; 0 = BN
 Locators      = LocatorCount *Locator
 LocatorCount  = Byte          ; Max 8
 Locator       = 2Byte *BYTE   ; Max 329 bytes, multiaddr binary form
 ProviderId    = Ed25519PublicKey
 ZkId          = ZkPublicKey
+KemKey        = 1216BYTE      ; X-Wing encapsulation key
 ServiceNoteId = NoteId
 
 SDPWithdraw   = DeclarationId Nonce

@@ -37,6 +37,7 @@
 | 1.7.0 | [RFC] The `declaration_id` is the hash of the service and the `zk_id`; a declaration covers one service, a note backs one declaration per service, and a `nonce` carries the `created` epoch of its declaration | 2026-10-01 |
 | 1.8.0 | The minimum stake is one `MinStake` of `threshold` and the block number `timestamp`, matching the implementation | 2026-10-27 |
 | 1.9.0 | The minimum stake and the service parameters are those of the era of a block's slot, and carry neither a `timestamp` nor an epoch; service-type bytes run from 0 without gaps ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
+| 1.10.0 | Added the `kem_key` to the declaration, and its check | 2026-12-08 |
 
 # Introduction
 
@@ -167,6 +168,7 @@ We define the following set of identifiers which are used for service-specific c
 
 - `provider_id`: used to sign the SDP messages and to establish secure links between validators; it is `Ed25519PublicKey`.
 - `zk_id`: used for zero-knowledge operations by the validator that includes rewarding ([Zero Knowledge Signature Scheme (ZkSignature)](bedrock-v1.1-mantle-specification.md#zero-knowledge-signature-scheme-zksignature)).
+- `kem_key`: used by a service to encrypt to the validator; it is an [X-Wing](common-cryptographic-components.md#x-wing) encapsulation key, 1216 bytes.
 
 ### **Locators**
 
@@ -190,6 +192,7 @@ class DeclarationMessage:
     locators: list[Locator]
     provider_id: Ed25519PublicKey
     zk_id: ZkPublicKey
+    kem_key: KemKey
     service_note_id: NoteId
 ```
 
@@ -200,6 +203,8 @@ The message must be signed by the `provider_id` key to prove ownership of the ke
 The `service_note_id` points to the service note the validator puts up as collateral.
 
 The message is also signed by the `zk_id` key.
+
+The `kem_key` must pass the encapsulation key check of [X-Wing](common-cryptographic-components.md#x-wing). A sender selects nodes without regard to their keys, and cannot encapsulate to a key that fails the check.
 
 ### **Declaration Storage**
 
@@ -212,6 +217,7 @@ class DeclarationInfo:
     service_note_id: NoteId
     locators: list[Locator]
     zk_id: ZkPublicKey
+    kem_key: KemKey
     created: EpochNumber
     active: EpochNumber
     withdraw_at: EpochNumber | None
@@ -225,6 +231,7 @@ Where:
 - `service_note_id` is the `NoteId` of the note that meets the minimum stake threshold;
 - `locators` is a copy of the `locators` from the `DeclarationMessage`;
 - `zk_id` is the `ZkPublicKey` of the validator, which signs its active and withdraw messages and receives its rewards;
+- `kem_key` is a copy of the `kem_key` from the `DeclarationMessage`;
 - `created` is the epoch of the block that contained the declaration;
 - `active` is the epoch of the block that contained the latest accepted active message, initialised to `created + 2` ([Message Timing](#message-timing));
 - `withdraw_at` is the epoch at which the node stops providing the service ([**Withdraw**](#withdraw)), and is `None` until the declaration is withdrawn;
@@ -357,6 +364,7 @@ The declaration message is considered valid when all of the following are met:
 - The `zk_id`, the `service_note_id` and the `provider_id` are each unbound in the `service_type` of the message ([Identifier Uniqueness](#identifier-uniqueness)).
 - The sender holds the private key corresponding to the `provider_id`.
 - The `locators` list is non-empty and not longer than 8 entries.
+- The `kem_key` passes the encapsulation key check of [X-Wing](common-cryptographic-components.md#x-wing).
 
 If all of the above conditions are fulfilled, then the declaration is stored on the ledger under its service and `declaration_id`; otherwise, the message is discarded.
 
