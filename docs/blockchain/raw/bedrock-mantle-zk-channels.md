@@ -57,7 +57,7 @@ Funds leave a ZK channel only through its [steps](#zk_channel_prove): a user exi
 
 ## ZK Channel State
 
-Validators keep the state of a ZK channel, of kind `ZK_CHANNEL`, in the `zk_channel_state` field of its [`ChannelState`](bedrock-mantle-channels.md#channel-operations), next to the sequencing fields and the note set that channels of both kinds share:
+Validators keep the state of a ZK channel, of kind `ZK_CHANNEL`, in the `zk_state` field of its [`ChannelState`](bedrock-mantle-channels.md#channel-operations), next to the sequencing fields and the note set that channels of both kinds share:
 
 ```python
 class ZkChannelState:
@@ -317,7 +317,7 @@ block_slot: Slot
   3. Queue the inscription for its step under its `op_id`, the ZK channel tip that step 2 set, with the slot of its block.
       ```python
       zk_channel = channels[msg.zk_channel]
-      zk_channel.zk_channel_state.unproven.append((zk_channel.tip_hash, block_slot))
+      zk_channel.zk_state.unproven.append((zk_channel.tip_hash, block_slot))
       ```
 
 The slot of the block is recorded with the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of the inscription because the STF proof of its step takes it as a public input: it is fixed once the inscription is in a block.
@@ -418,8 +418,8 @@ ledger: Ledger
   2. Record the deposit as pending under its `op_id`.
       ```python
       zk_channel = channels[deposit.zk_channel]
-      zk_channel.zk_channel_state.deposits[derive_op_id(deposit)] = PendingDeposit(value=deposit.value,
-                                                                                   intent=deposit.intent)
+      zk_channel.zk_state.deposits[derive_op_id(deposit)] = PendingDeposit(value=deposit.value,
+                                                                           intent=deposit.intent)
       ```
 
 ### ZK_CHANNEL_PROVE
@@ -490,9 +490,9 @@ block_slot: Slot
       assert prove.zk_channel in channels and prove.zk_channel != GENESIS_CHANNEL
       zk_channel = channels[prove.zk_channel]
       assert zk_channel.kind == ZK_CHANNEL
-      zk_channel_state = zk_channel.zk_channel_state
-      assert len(zk_channel_state.unproven) > 0
-      (k, slot_k) = zk_channel_state.unproven[0]
+      zk_state = zk_channel.zk_state
+      assert len(zk_state.unproven) > 0
+      (k, slot_k) = zk_state.unproven[0]
       assert prove.inscription_id == k
       msg = FiniteField(k, byte_order="little", modulus= p)
       ```
@@ -502,8 +502,8 @@ block_slot: Slot
       assert len(prove.deposits) == len(set(prove.deposits))
       minted = []
       for deposit_id in prove.deposits:
-          assert deposit_id in zk_channel_state.deposits
-          minted.append(zk_channel_state.deposits[deposit_id])
+          assert deposit_id in zk_state.deposits
+          minted.append(zk_state.deposits[deposit_id])
       total = checked_uint64(sum(deposit.value for deposit in minted))
       ```
 
@@ -557,9 +557,9 @@ block_slot: Slot
           for point in [key.beta, key.gamma, key.delta]:
               assert is_valid_g2(point)
           next_config_root = zk_channel_config_root(config)
-          assert next_config_root != zk_channel_state.config_root
+          assert next_config_root != zk_state.config_root
       else:
-          next_config_root = zk_channel_state.config_root
+          next_config_root = zk_state.config_root
       ```
 
   7. Ensure the block of the step is no earlier than its STF slot.
@@ -569,10 +569,10 @@ block_slot: Slot
 
   8. Verify the STF proof under the current key of the ZK channel, from its state root and config root to the next ones, for the inscription `k`, the slot of its block, the STF slot of the step and the transaction that carries the step.
       ```python
-      assert Groth16_verify(zk_channel_state.key,
-                            [zk_channel_state.state_root,
+      assert Groth16_verify(zk_state.key,
+                            [zk_state.state_root,
                              prove.state_root,
-                             zk_channel_state.config_root,
+                             zk_state.config_root,
                              next_config_root,
                              msg,
                              FiniteField(slot_k, byte_order="little", modulus= p),
@@ -604,12 +604,12 @@ block_slot: Slot
   1. Mint the deposits: remove them from the pending deposits, and add the deposit note to the ZK channel note set.
       ```python
       zk_channel = channels[prove.zk_channel]
-      zk_channel_state = zk_channel.zk_channel_state
+      zk_state = zk_channel.zk_state
       note_set = ledger.sets[zk_channel.note_set]
-      (k, _) = zk_channel_state.unproven[0]
-      total = sum(zk_channel_state.deposits[deposit_id].value for deposit_id in prove.deposits)
+      (k, _) = zk_state.unproven[0]
+      total = sum(zk_state.deposits[deposit_id].value for deposit_id in prove.deposits)
       for deposit_id in prove.deposits:
-          del zk_channel_state.deposits[deposit_id]
+          del zk_state.deposits[deposit_id]
       if total > 0:
           note_set.execute_adding([derive_note_commitment(Note(value=total,
                                                                nonce=derive_note_nonce(k, 0, total, PK0),
@@ -627,8 +627,8 @@ block_slot: Slot
 
   3. Remove the proven inscription, and set the next state root.
       ```python
-      zk_channel_state.unproven.pop(0)
-      zk_channel_state.state_root = prove.state_root
+      zk_state.unproven.pop(0)
+      zk_state.state_root = prove.state_root
       ```
 
   4. If the step carries a next configuration, set its accredited keys, its rotation parameters and its verification key, stored with its `alpha_beta`, and restart the round-robin. Set the config root of the ZK channel to the config root of that configuration, which is the `next_config_root` the STF proof takes.
@@ -643,8 +643,8 @@ block_slot: Slot
           zk_channel.posting_timeout = config.posting_timeout
           key = config.verification_key
           key.alpha_beta = pairing(key.alpha, key.beta)
-          zk_channel_state.key = key
-          zk_channel_state.config_root = zk_channel_config_root(config)
+          zk_state.key = key
+          zk_state.config_root = zk_channel_config_root(config)
       ```
 
 A step with no next configuration leaves the turn to the rotation of the sequencers, so the steps themselves never pin the turn to one sequencer. A change of configuration applies from the block of its step, not from the block of its inscription: the inscriptions after `k` that come before that step are signed under the current keys, and a sequencer a step removes stays accredited until that step is proven.

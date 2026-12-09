@@ -84,11 +84,11 @@ class ChannelState:
     posting_timeout: u32    # number of slots (0 = no timeout)
 
     # Kind and Bridging
-    kind: ChannelKind                       # CHANNEL or ZK_CHANNEL, fixed at creation
-    note_set: int                           # the index of the note set of the channel in ledger.sets
-    zk_channel_state: ZkChannelState | None # the state of a ZK channel, None for a channel of kind CHANNEL.
-                                            # ZkChannelState is specified in Mantle ZK Channels,
-                                            # bedrock-mantle-zk-channels.md
+    kind: ChannelKind               # CHANNEL or ZK_CHANNEL, fixed at creation
+    note_set: int                   # the index of the note set of the channel in ledger.sets
+    zk_state: ZkChannelState | None # the state of a ZK channel, None for a channel of kind CHANNEL.
+                                    # ZkChannelState is specified in Mantle ZK Channels,
+                                    # bedrock-mantle-zk-channels.md
 
 class ChannelKind(Enum):
     CHANNEL=0
@@ -98,7 +98,7 @@ def default_channel_state(block_slot: Slot,
                           keys: list[Ed25519PublicKey],
                           kind: ChannelKind,
                           note_set: int,
-                          zk_channel_state: ZkChannelState | None) -> ChannelState:
+                          zk_state: ZkChannelState | None) -> ChannelState:
     return ChannelState(
         tip_hash = ZERO,
         config_tip_hash = ZERO,
@@ -111,7 +111,7 @@ def default_channel_state(block_slot: Slot,
         configuration_threshold = 1,
         kind = kind,
         note_set = note_set,
-        zk_channel_state = zk_channel_state)
+        zk_state = zk_state)
 
 def create_channel(channel_id: ChannelId, block_slot: Slot, keys: list[Ed25519PublicKey]):
     # a new channel appends a new note set, so note sets of channels are ordered by creation

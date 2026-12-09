@@ -36,7 +36,7 @@ Read [Mantle ZK Channels](../bedrock-mantle-zk-channels.md) first, from `# Overv
 
 ## Channels of two kinds in one map
 
-Channels of both kinds live in one map, `channels: dict[ChannelId, ChannelState]`, and one id space, and `ChannelState` holds the sequencing fields they share next to its `kind`, a `ChannelKind`, `CHANNEL` or `ZK_CHANNEL`, fixed at creation, the index of its `note_set`, and `zk_channel_state`, a `ZkChannelState` for a ZK channel and `None` for a channel of kind `CHANNEL`. The round-robin and the parent and signer checks of an inscription are the same for both kinds, and every channel has a note set, so the Operations of both kinds read it the same way.
+Channels of both kinds live in one map, `channels: dict[ChannelId, ChannelState]`, and one id space, and `ChannelState` holds the sequencing fields they share next to its `kind`, a `ChannelKind`, `CHANNEL` or `ZK_CHANNEL`, fixed at creation, the index of its `note_set`, and `zk_state`, a `ZkChannelState` for a ZK channel and `None` for a channel of kind `CHANNEL`. The round-robin and the parent and signer checks of an inscription are the same for both kinds, and every channel has a note set, so the Operations of both kinds read it the same way.
 
 The tip of a channel of either kind, its `tip_hash`, is the `op_id` of its last message, and the config tip of a channel of kind `CHANNEL`, its `config_tip_hash`, is the `op_id` of its last configuration. An inscription payload holds up to `MAX_OPERATION_DATA_SIZE` bytes of data, and the ledger derives a single id from it: the tip of a ZK channel is the `op_id` the ZK channel queues in `unproven` for the step of the inscription. The id of a message is domain-separated: the `op_id` is a BLAKE2b-256 hash under the DST `OPERATION_ID_V1`.
 
@@ -165,7 +165,7 @@ A node that follows this PR and one that follows its base disagree on every note
 
 Version 1.0.0, a new document, published as `bedrock-mantle-zk-channels.md`. It specifies ZK channels and their four Operations, each with the sections Payload, Proof, Execution Gas, Validation and Execution. Its Overview, between the Introduction and the Operations as in Mantle and Mantle Channels, describes ZK channels and states what the ledger checks, why the sequencers can only delay, what it recommends to a ZK channel that wants any prover to prove it, and what it does not guarantee. The state of a ZK channel, its configuration with its config root, and the verification key of its STF have a section of their own, before the Operations.
 
-The state of a ZK channel is the `zk_channel_state` field of its `ChannelState`, whose `kind` is `ZK_CHANNEL`, and its key a `Groth16VerificationKey`, the points of a Groth16 verification key with `ic` of 9 points and `alpha_beta`, their pairing $`e(\alpha, \beta)`$, computed when the key is stored. Its configuration is a `ZkChannelConfig`, whose config root is a BLAKE2b-256 hash under the DST `ZK_CHANNEL_CONFIG_V1`, reduced modulo $`p`$:
+The state of a ZK channel is the `zk_state` field of its `ChannelState`, whose `kind` is `ZK_CHANNEL`, and its key a `Groth16VerificationKey`, the points of a Groth16 verification key with `ic` of 9 points and `alpha_beta`, their pairing $`e(\alpha, \beta)`$, computed when the key is stored. Its configuration is a `ZkChannelConfig`, whose config root is a BLAKE2b-256 hash under the DST `ZK_CHANNEL_CONFIG_V1`, reduced modulo $`p`$:
 
 ```python
 class ZkChannelState:
@@ -219,7 +219,7 @@ Version 2.1.0.
 
 Version 1.1.0.
 
-- Channels of both kinds share the map `channels: dict[ChannelId, ChannelState]`. `ChannelState` holds `kind: ChannelKind`, `CHANNEL` or `ZK_CHANNEL`, and `zk_channel_state: ZkChannelState | None` next to its `note_set`. `default_channel` becomes `default_channel_state`, which takes the kind, the note set and the ZK channel state.
+- Channels of both kinds share the map `channels: dict[ChannelId, ChannelState]`. `ChannelState` holds `kind: ChannelKind`, `CHANNEL` or `ZK_CHANNEL`, and `zk_state: ZkChannelState | None` next to its `note_set`. `default_channel` becomes `default_channel_state`, which takes the kind, the note set and the ZK channel state.
 - A channel of kind `CHANNEL` is created only by its first `CHANNEL_CONFIG`, whose `parent` is `ZERO`. `CHANNEL_INSCRIBE` creates no channel. `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` assert `chan.kind == CHANNEL`.
 - The genesis channel is a channel that exists before Genesis, with the null key, the note set of index `2` and the fields `default_channel_state` gives at slot `0`. Its `ChannelId` is `GENESIS_CHANNEL`, which every channel and ZK channel Operation rejects.
 - `UserStep` becomes `Step`, bound to `step_id`, a BLAKE2b-256 hash under the DST `STEP_V1`.
