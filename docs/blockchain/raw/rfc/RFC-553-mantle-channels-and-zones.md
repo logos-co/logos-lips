@@ -219,9 +219,9 @@ Version 2.1.0.
 
 Version 1.1.0.
 
-- Channels of both kinds share the map `channels: dict[ChannelId, ChannelState]`. `ChannelState` holds `kind: ChannelKind`, `CHANNEL` or `ZK_CHANNEL`, and `zk_state: ZkChannelState | None` next to its `note_set`. `default_channel` becomes `default_channel_state`, which takes the kind, the note set and the ZK channel state.
+- Channels of both kinds share the map `channels: dict[ChannelId, ChannelState]`. `ChannelState` holds `kind: ChannelKind`, `CHANNEL` or `ZK_CHANNEL`, and `zk_state: ZkChannelState | None` next to its `note_set`. `default_channel` takes the kind, the note set and the ZK channel state.
 - A channel of kind `CHANNEL` is created only by its first `CHANNEL_CONFIG`, whose `parent` is `ZERO`. `CHANNEL_INSCRIBE` creates no channel. `CHANNEL_CONFIG`, `CHANNEL_INSCRIBE`, `CHANNEL_DEPOSIT` and `CHANNEL_WITHDRAW` assert `chan.kind == CHANNEL`.
-- The genesis channel is a channel that exists before Genesis, with the null key, the note set of index `2` and the fields `default_channel_state` gives at slot `0`. Its `ChannelId` is `GENESIS_CHANNEL`, which every channel and ZK channel Operation rejects.
+- The genesis channel is a channel that exists before Genesis, with the null key, the note set of index `2` and the fields `default_channel` gives at slot `0`. Its `ChannelId` is `GENESIS_CHANNEL`, which every channel and ZK channel Operation rejects.
 - `UserStep` becomes `Step`, bound to `step_id`, a BLAKE2b-256 hash under the DST `STEP_V1`.
 - The tip and the config tip of a channel are the `op_id` of its last message and of its last configuration, `derive_op_id(msg)` and `derive_op_id(config)`.
 - The party table splits the roles: the spending secret key moves and withdraws a note, and the nullifier key with the staking secret key leads with it.
