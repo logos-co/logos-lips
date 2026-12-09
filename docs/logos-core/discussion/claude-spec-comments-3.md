@@ -2988,6 +2988,16 @@ that holds keys. A and B stand for other modules and are local to one item.
   NOT claim containment against code that can access Runtime memory or unrestricted process resources"
   (l.362). The first reading makes such a profile refuse to run where the second lets it run with a
   stated limit.
+- RUNTIME l.2680-2682: "After loss of the newest accepted enrollment or trust-anchor state, Runtime MUST
+  re-establish it from protected trust input or a profile-defined trusted checkpoint before accepting a
+  remote identity whose rollback status cannot otherwise be determined." Nothing says how a Runtime
+  tells loss from a first start: both find no retained state. And the protected trust input it is told
+  to re-establish from is the input it reads at every start, which can be older than the state that was
+  lost. Under one reading a Runtime that finds no retained state and accepts its configured input has
+  re-established it, so removing the retained state removes the protection of l.2675 ("Runtime MUST
+  reject a lower revision or a different set at the retained revision"). Under the other the Runtime
+  refuses until a separate protected act names the revision to resume from, which the text does not
+  define and which a first start would need as well.
 
 ---
 
