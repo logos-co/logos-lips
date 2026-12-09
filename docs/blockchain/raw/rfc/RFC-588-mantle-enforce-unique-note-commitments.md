@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-04 |
 | v2 | The Discussion proves uniqueness by induction over every way a note enters a note set, across all note sets, delayed `CHANNEL_WITHDRAW` and `SDP_WITHDRAW` outputs included, and states the assumptions of seed recovery for reward notes and the key a leader staking a note held by `PK0` pays its reward to. The `seed` DST is `NONCE_SEED_V1`. The Wallet Technical Standard words its recommendations more plainly | 2026-12-04 |
+| v3 | The Wallet Technical Standard finds reward notes from the seed alone when the seed derives `staking_sk`, and keeps their openings otherwise | 2026-12-09 |
 
 ## Reviewer Orientation
 
@@ -100,7 +101,7 @@ The [Wallet Technical Standard](../wallet-technical-standard.md#leader-reward-no
 
 - derives `reward_randomness = zkhash(REWARD_RANDOMNESS_V1, staking_sk, slot)` in hash mode;
 - takes as `reward_public_key` the `pk` of the note the leader leads with;
-- recovers reward notes from the seed;
+- recovers reward notes from the seed when the seed derives `staking_sk`, and keeps their openings otherwise;
 - in [Transfer Output Nonces](../wallet-technical-standard.md#transfer-output-nonces), draws `nonce_randomness` at random for each ZkTransfer and gives each receiver only its own nonce.
 
 ## Chores
@@ -113,7 +114,7 @@ The [Wallet Technical Standard](../wallet-technical-standard.md#leader-reward-no
 - [ ] ZkTransfer circuit: replace the `outputs_nonce` witnesses with `nonce_randomness`, derive `seed` and the output nonces; new proving and verification keys
 - [ ] Proof of Leadership circuit: replace the `reward_nonce` witness with `reward_randomness` and derive `reward_nonce` from `slot`; new proving and verification keys
 - [ ] Node prover inputs: pass `nonce_randomness` to the ZkTransfer prover and `reward_randomness` to the Proof of Leadership prover, and compute output and reward nonces with the same derivations
-- [ ] Wallet: draw `nonce_randomness` per ZkTransfer and send each receiver its own nonce; derive `reward_randomness` from `staking_sk` and the slot; pay the reward to the leading note's `pk`; scan blocks for reward notes on recovery
+- [ ] Wallet: draw `nonce_randomness` per ZkTransfer and send each receiver its own nonce; derive `reward_randomness` from `staking_sk` and the slot; pay the reward to the leading note's `pk`; scan blocks for reward notes on recovery, or keep their openings when `staking_sk` is not derived from the seed
 - [ ] Add or extend tests / test vectors that exercise the change
 - [ ] Verify the implementation matches this specification
 
