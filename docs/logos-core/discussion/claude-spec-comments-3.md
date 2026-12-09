@@ -3018,6 +3018,26 @@ that holds keys. A and B stand for other modules and are local to one item.
   the request for one call also asks for every event, and a scope that constrains both its methods and
   its events covers no call and no subscription, so calls and subscriptions need separate scopes. If
   they are empty, one scope covers both. The same grant decides differently under the two readings.
+- BCP l.393 against l.394 and l.524-526: "A complete-system deployment MUST realize the activated
+  application through its bound Module Loader before application code invokes Logos contracts" (l.393),
+  while "Arguments and presentation resources remain application input and MUST NOT establish consumer
+  identity or Runtime authority" (l.394), and a profile may supply a "graphical presentation surface,
+  or another presentation handoff" (l.525). "application code" is not defined. A presentation resource
+  may itself hold logic: a script that a renderer outside the module's realization runs, and whose
+  requests the realized instance carries out. Under one reading that logic is application input, and
+  l.393 is met once the instance is realized. Under the other it is application code that invokes
+  contracts from outside any Module Loader realization. The text names neither, and the conformance
+  of a deployment whose presentation surfaces run packaged scripts turns on it.
+- PM l.1581-1586 against l.1667 and BCP l.386: `inspect_package` "validates and reports package
+  material without installing it" (l.1667) and returns a `manifest_commitment` (l.850).
+  `install_package_request` carries `package`, `version`, `source` and `progress_key` (l.1582-1585)
+  and no commitment, and a source's `object` and `provenance_object` fields "are opaque byte locators"
+  (l.856). BCP l.386 asks an approval presentation to show "authenticated operation and scope
+  identifiers". An approval given on an inspection then cannot be bound to the install that follows:
+  if the selection or the locator resolves to other valid material in between, the install commits
+  that. Under one reading the caller compares the commitment in the returned record and removes the
+  package on a mismatch, after it was visible as installed. Under the other a locator is meant to
+  name fixed bytes, which l.856 does not say. The text names neither.
 
 ---
 
