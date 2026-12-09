@@ -2998,6 +2998,26 @@ that holds keys. A and B stand for other modules and are local to one item.
   reject a lower revision or a different set at the retained revision"). Under the other the Runtime
   refuses until a separate protected act names the revision to resume from, which the text does not
   define and which a first start would need as well.
+- CA l.207-212 and l.373 against l.125-126 and RUNTIME l.1713: `remote_enrollment_scope` "covers
+  enrolling, refreshing, or removing an identified remote Runtime" (l.373), its `remote_runtime` field
+  is required (l.209), and between a narrower and a broader scope "required identity fields MUST be
+  equal" (l.126). "A decision based on a grant MUST NOT exceed that grant's current scope" (l.125), so
+  a grant authorizes changes to the enrollment of one named Runtime. RUNTIME l.1713 keeps "An
+  authorized enrollment provisioning operation" "subject to protected input, authority, revision,
+  conflict, and rollback rules". A provisioning operation that admits Runtimes whose identifiers are
+  not known beforehand, such as a pairing exchange, can then hold no grant in advance. Under one
+  reading each admission needs a grant issued for that Runtime first; under the other the authority
+  may allow it from policy that is not a grant. The text names neither.
+- CA l.281-282 against l.129-131 and RUNTIME l.2935-2937: for an operation on a route "Runtime MUST
+  include that route and an `access` value containing the one method or event declaration being
+  checked" (l.282). An access value has three lists, and "An absent optional list is unconstrained,
+  while an empty method or event list permits none of that declaration kind" (l.129); a narrower scope
+  must "narrow its method and event lists under the Runtime rules" (l.131), where "An absent event
+  list permits every event declaration of that kind under the selected contract" (RUNTIME l.2936).
+  The text does not say what the two lists that do not hold the declaration are. If they are absent,
+  the request for one call also asks for every event, and a scope that constrains both its methods and
+  its events covers no call and no subscription, so calls and subscriptions need separate scopes. If
+  they are empty, one scope covers both. The same grant decides differently under the two readings.
 
 ---
 
