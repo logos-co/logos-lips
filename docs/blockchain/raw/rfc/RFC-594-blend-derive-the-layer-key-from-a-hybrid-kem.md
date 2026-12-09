@@ -1,6 +1,6 @@
 # [RFC] Blend: Derive the layer key from a hybrid KEM
 
-**Motivation and proposal:** PR #TBD
+**Motivation and proposal:** [PR #594](https://github.com/logos-co/logos-lips/pull/594)
 
 ## Change log
 
