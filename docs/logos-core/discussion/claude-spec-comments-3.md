@@ -3038,6 +3038,24 @@ that holds keys. A and B stand for other modules and are local to one item.
   that. Under one reading the caller compares the commitment in the returned record and removes the
   package on a mismatch, after it was visible as installed. Under the other a locator is meant to
   name fixed bytes, which l.856 does not say. The text names neither.
+- TRANSPORT l.1250: "Protected policy MUST define accepted current revocation evidence for every
+  non-anchor certificate and reject revoked or unknown required status; active protected enrollment
+  status suffices for the exact directly trusted leaf." An enrollment record lists the accepted keys
+  (RUNTIME l.2618), and "A `revoked` record supersedes lower active revisions and permits no new or
+  existing authenticated session" (l.2655), so a deployment can end any enrolled Runtime's sessions
+  through its record, whether or not that Runtime's certificate is the anchor. Under one reading
+  protected policy may name the record's active status as the evidence for a leaf issued under an
+  anchor. Under the other the second clause confines that evidence to the directly trusted leaf, and
+  a chained leaf needs evidence from its issuer. The text names neither.
+- TRANSPORT l.1235-1238 against RUNTIME l.2650-2654 and CA l.209: for an inbound caller "the
+  accepted public key MUST match exactly one active enrollment under this profile" (l.1236), and
+  "multiple Runtime identity matches" (l.1237) "MUST fail authentication and close the connection"
+  (l.1238). The conflict rules are per enrollment key, "the pair of `runtime_instance_id` and
+  `profile`" (RUNTIME l.2650), so a record for a second Runtime that lists a public key an active
+  record of a first Runtime already lists is no conflict under them. Once it is accepted, the first
+  Runtime's inbound authentication fails. A `remote_enrollment_scope` names one `remote_runtime`
+  (CA l.209), so authority to enroll one Runtime then suffices to cut off another. Whether
+  provisioning must refuse the later record, or the effect is intended, is not said.
 
 ---
 
