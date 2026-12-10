@@ -471,9 +471,11 @@ def encode(p: EraParameters) -> bytes:
 
 `FIELDS` maps each section of the table above, in table order, to its rows, as pairs of a field and its encoding. A ratio's parts are `num` and `den`, encoded as the record gives them, without reduction. `service_params` is an array with one entry per [`ServiceType`](bedrock-service-declaration-protocol.md#service-types): the entry at index `i` holds the `inactivity_period` of the service type whose byte is `i`. `min_stake` has `threshold`. A record that `encode` rejects is invalid.
 
-In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise `epoch_length(n)` or $`\textbf{slot}(t)`$ divides by zero.
+In every record, the slot length $`\Delta_n`$ is at least 1. Otherwise $`\textbf{slot}(t)`$ divides by zero.
 
-In every record, the first entry of `epoch_config` is at least 1 and the third at least 2. Otherwise `PERIOD` of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) or the epoch length $`L_n`$ can be 0, and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{epoch}(sl)`$ divides by zero, or the Lottery Constants Finalization phase is shorter than the $`2K - 1`$ slots that Epoch Schedule requires.
+In every record, the third entry of `epoch_config` is at least 2. Otherwise the Lottery Constants Finalization phase of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) is shorter than the $`2K - 1`$ slots that Epoch Schedule requires.
+
+In every record, the Stake Distribution Snapshot and Buffer phases of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) together last at least the $`\ell`$ that Epoch Schedule derives under the record's values. Otherwise a condition that Epoch Schedule sets on these phases can fail with a chance above $`\varepsilon`$.
 
 In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#circuit-public-inputs) take the logarithm of 0. It is also at least $`1/\text{PRECISION}`$, with `PRECISION` of [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm). Otherwise Total Stake Inference truncates $`f \cdot \text{PRECISION}`$ to 0.
 

@@ -157,7 +157,7 @@ An epoch is divided into 3 phases. A phase lasts its entry of `epoch_config` ([E
 | Buffer phase | 0 slots | A further wait before the next phase. |
 | Lottery Constants Finalization | $`2K`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
 
-The Stake Distribution Snapshot and Buffer phases together must meet two conditions. Each must hold except with the chance $`\varepsilon`$ of [Finality Floor](#finality-floor), under the coalition and the disturbances of the row of $`K`$ in [Constants](#constants):
+The Stake Distribution Snapshot and Buffer phases together must meet two conditions. Each must hold except with the chance $`\varepsilon`$, under the coalition and the states of [Finality Window](#finality-window):
 
 - The chain on which these phases become final holds a block of an honest leader in them. Otherwise a coalition that predicts the epoch nonce can grind its notes.
 - The snapshot is final at every honest node, by [Commit](#commit), before the slot of the last block of an honest leader in these phases. Otherwise a coalition can keep two branches with different snapshots and choose between their epoch nonces.
