@@ -1,8 +1,6 @@
 # Logos LIP Index
 
-An IETF-style index of Logos-managed LIPs across Storage, Messaging, Blockchain,
-AnonComms, and Research sections. Use the filters below to jump straight to a
-specification.
+Test
 
 <div class="landing-hero">
   <div class="filter-row">
