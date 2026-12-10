@@ -481,8 +481,6 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
 > The two fork choice rules and $`s_{gen}`$ are defined in [Cryptarchia Fork Choice Rule](fork-choice.md). The Bootstrap rule runs on every block, including one that extends $`c_{loc}`$.
 
-> Each fork is compared with $`c_{max}`$ under the $`K`$ and $`s_{gen}`$ of the era of the slot of their divergence block ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
-
   $`c \coloneqq \begin{cases} B &\text{if } \textbf{parent}(B) = c_{loc}\\ c_{loc} &\text{if } \textbf{parent}(B) \neq c_{loc} \end{cases}`$
 
   $`c_{loc}' \coloneqq \begin{cases} \textbf{bootstrap\_fork\_choice}(c, F_{T'}, K, s_{gen}, B_\text{imm}) &\text{if } \text{fork\_choice\_rule} = \text{BOOTSTRAP}\\ c &\text{if } \text{fork\_choice\_rule} = \text{ONLINE} \land \textbf{parent}(B) = c_{loc}\\ \textbf{online\_fork\_choice}(c_{loc}, F_{T'}, B_\text{imm}) &\text{if } \text{fork\_choice\_rule} = \text{ONLINE} \land \textbf{parent}(B) \neq c_{loc} \end{cases}`$
@@ -503,7 +501,7 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
   $`\textbf{assert } \text{fork\_choice\_rule} = \text{ONLINE}`$
 
-> Advance $`B`$ along the chain of $`c_{loc}`$, one block at a time. $`K_n`$ and $`\phi_n`$ are the $`K`$ and $`\phi`$ of the era $`n`$ of the slot of $`B`$ ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise a smaller $`K`$ in a later era makes blocks of an earlier era immutable while the fork choice rule, which compares two chains under the era of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), can still replace them.
+> Advance $`B`$ along the chain of $`c_{loc}`$, one block at a time. The condition below reads the $`K`$ and $`\phi`$ of the era of the slot of $`B`$ ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise a smaller $`K`$ in a later era makes blocks of an earlier era immutable while the fork choice rule, which compares two chains under the era of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), can still replace them.
 
   $`B \coloneqq B_\text{imm}`$
 

@@ -78,6 +78,7 @@ Nodes will remain on the honest chain if they reject forks that diverge before t
 - divergence block : the latest block that two chains share.
 - $`s_{gen}`$ : sufficient time measured in slots to measure the density of block production with enough statistical significance.
   *In practice, we say* $`s_{gen} = \lfloor\frac{k}{4f}\rfloor`$*, where* $`f`$ *is the active slot coefficient from the leader lottery. (see* [Theorem 2 of Badertscher et al., 2018 “Ouroboros Genesis”](https://eprint.iacr.org/2018/378.pdf)*)* $`2s_{gen}`$ *must not exceed* $`K`$*, or the Bootstrap rule compares densities before the two windows of* $`s_{gen}`$ *slots that the proof of that theorem reads after the divergence block have passed.*
+- $`K(sl)`$, $`s_{gen}(sl)`$ : $`K`$ and $`s_{gen}`$ in the era of the slot $`sl`$ ([Era Boundaries](bedrock-eras.md#era-boundaries)).
 
 - $`\textbf{common\_prefix\_depth}(b_1, b_2) \to (\mathbb{N},\mathbb{N})`$
   *Returns the minimum block depth at which the two branches converge to a common chain.*
@@ -124,7 +125,7 @@ def bootstrap_fork_choice(c_local, forks, K, s_gen, B_imm):
         # The divergence block is the depth_max-th grandparent of c_max.
         sl_div = grandparent(c_max, depth_max).slot
         sl_top = max(c_max.slot, c_fork.slot)
-        if sl_div + K > sl_top:
+        if sl_div + K(sl_div) > sl_top:
             # the fork diverged less than the finality window `K` ago. It's safe
             # to use longest chain to decide the fork choice.
             if depth_max < depth_fork:
@@ -134,8 +135,8 @@ def bootstrap_fork_choice(c_local, forks, K, s_gen, B_imm):
             # here the fork diverged at least `K` slots ago.
             # It's unsafe to use longest chain here, instead we check the density
             # of blocks immediately after the divergence.
-            d_max = density(c_max, depth_max, s_gen)
-            d_fork = density(c_fork, depth_fork, s_gen)
+            d_max = density(c_max, depth_max, s_gen(sl_div))
+            d_fork = density(c_fork, depth_fork, s_gen(sl_div))
             if d_max < d_fork or (d_max == d_fork and depth_max < depth_fork):
                 # The denser chain immediately after the divergence wins.
                 # On equal density the longer chain wins, and a tie keeps c_max.
