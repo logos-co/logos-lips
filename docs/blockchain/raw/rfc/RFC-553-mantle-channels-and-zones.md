@@ -14,7 +14,7 @@
 | v6 | Channels and zones share the map `l2s`. A step that carries a configuration must change the config root, so only the STF restarts the round-robin, and `stf_slot` serves timeouts, not expiries | 2026-12-07 |
 | v7 | The channel of the Genesis inscriptions is the genesis channel, `GENESIS_CHANNEL` | 2026-12-07 |
 | v8 | The tip of a channel or zone and the config tip of a channel are the `op_id` of the last message and of the last configuration | 2026-12-08 |
-| v9 | Zones are ZK channels, of kind `ZK_CHANNEL`, specified in Mantle ZK Channels, `bedrock-mantle-zk-channels.md`, and the generic L2 names are channel names: `ChannelId`, `ChannelState`, `ChannelKind` with `CHANNEL` and `ZK_CHANNEL`, and the map `channels`; the config root of a ZK channel is hashed under `ZK_CHANNEL_CONFIG_V1` | 2026-12-09 |
+| v9 | Zones are ZK channels, of kind `ZK_CHANNEL`, specified in Mantle ZK Channels, `bedrock-mantle-zk-channels.md`, and the generic L2 names are channel names: `ChannelId`, `ChannelState`, `ChannelKind` with `CHANNEL` and `ZK_CHANNEL`, and the map `channels`; the config root of a ZK channel is hashed under `ZK_CHANNEL_CONFIG_V1`, and the inscriptions of the ZK channel test vectors read `zk-channel` | 2026-12-09 |
 
 ## Reviewer Orientation
 
