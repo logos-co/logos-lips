@@ -3066,6 +3066,19 @@ that holds keys. A and B stand for other modules and are local to one item.
   that Runtime must then present a different certificate chain to each. Whether "one Runtime
   credential" means one key, which allows this, or one certificate, which does not, is not said.
   TRANSPORT l.1257 ("SNI guides credential selection") suggests a Runtime may select among several.
+- TRANSPORT l.1243 and l.1250-1252 against l.1261-1262 and RUNTIME l.2655: "The verifier MUST check
+  the presented end-entity certificate's validity period using accepted current time" (l.1243),
+  protected policy must "reject revoked or unknown required status" (l.1250), and "Authentication
+  MUST fail if the required time or status cannot be established" (l.1252). Each is stated for
+  authentication. For a connection already authenticated one cause to close it is named: "If an
+  accepted enrollment becomes revoked or conflicting, Runtime MUST close the affected authenticated
+  connections and provider sessions" (l.1261-1262), as a `revoked` record "permits no new or
+  existing authenticated session" (RUNTIME l.2655). A connection between two Runtimes can stay open
+  for as long as both run. Whether it may continue after the certificate that authenticated it
+  expires, after newly accepted revocation evidence lists that certificate, or after the accepted
+  evidence stops being current, is not said. Under one reading the checks apply once, when the
+  connection is made, and only a change of enrollment ends it. Under the other they are conditions
+  the connection keeps, and the verifier closes it when one stops holding. The text names neither.
 
 ---
 
