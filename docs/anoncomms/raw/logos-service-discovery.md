@@ -223,6 +223,16 @@ For advertisements, the namespace is determined by the [advertisement encoding](
 For tickets, we define a constant `TICKET_DOMAIN` as described in the [base message structure](#base-message-structure).
 `TICKET_DOMAIN` is the ASCII string `"logos-service-discovery-ticket-v1"` with no length prefix and no NUL terminator.
 
+The ticket signature also covers the IP of the advertiser's connection,
+so that waiting time accumulated behind a high [per-IP penalty](#per-ip-penalty)
+cannot be used from another IP.
+The IP is not sent in the ticket.
+It is 4 bytes for IPv4, including IPv4-mapped IPv6 addresses,
+and the 8-byte /64 prefix for IPv6
+(see [Waiting Time Calculation](#waiting-time-calculation)).
+When verifying a ticket, the registrar MUST use the IP of the connection
+the request is received on.
+
 ### Expiry Time `E`
 
 `E` is advertisement expiry time in seconds.
@@ -290,7 +300,7 @@ Implementations SHOULD modify them as needed based on specific requirements.
 | `C` | 1,000 | Advertisement cache capacity |
 | `P_occ` | 10 | Occupancy exponent for waiting time calculation |
 | `G` | 10⁻⁷ | Safety parameter for waiting time calculation |
-| `IP_free` | 5 | Number of `ad_cache` entries from one IP (one /64 for IPv6) admitted without the [per-IP penalty](#per-ip-penalty) |
+| `IP_free` | 5 | Number of cached advertisements from one IP (one /64 for IPv6) admitted without the [per-IP penalty](#per-ip-penalty) |
 | `δ` | 1 second | Registration window time |
 | `m`  | 16 | Number of buckets for service-specific tables |
 
@@ -374,10 +384,7 @@ message Register {
         uint32 t_wait_for = 4;
 
         // Ed25519 signature over (TICKET_DOMAIN || SHA256(ad) || IP || t_init || t_mod || t_wait_for)
-        // TICKET_DOMAIN = "logos-service-discovery-ticket-v1" (ASCII, no NUL)
-        // IP = IP of the advertiser's connection, not sent in the ticket:
-        //      4 bytes for IPv4, the 8-byte /64 prefix for IPv6
-        //      (see Waiting Time Calculation)
+        // See Signature for TICKET_DOMAIN and IP
         bytes signature = 5;
     }
 
@@ -694,8 +701,7 @@ Registrars MUST validate:
 2. `key` = 32 bytes (valid SHA-256)
 3. `register.advertisement` is present and non-empty
 4. If `register.ticket` present:
-   - Valid signature issued by this registrar,
-   for the IP of the connection the request is received on
+   - Valid signature issued by this registrar
    - `ticket.ad` matches `register.advertisement`
    - Retry within window: `ticket.t_mod + ticket.t_wait_for ≤ NOW() ≤ ticket.t_mod + ticket.t_wait_for + δ`
 5. Advertisement signature is valid
@@ -988,7 +994,6 @@ and return the signed `ticket` in a response with status `Wait`.
 validate the ticket and respond with the status `Rejected` if any of the following fails:
 
     - `ticket.signature` contains a valid signature, issued by this registrar
-    for the IP of the advertiser's connection
     - `ticket.ad` matches the current `ad`
     - calculate the expected time of ticket submission,
     `t_scheduled`, as `t_scheduled = ticket.t_mod + ticket.t_wait`
@@ -1170,10 +1175,10 @@ w(ad) = E × (1/(1 - c/C)^P_occ) × (c(ad.service_id_hash)/C + score(getIP(adver
 - `getIP(advertiser.addrs)` is a function to get the IP addresses
 from the multiaddresses of the advertiser's connection information.
 - `score(getIP(advertiser.addrs))`: IP similarity score (0 to 1),
-computed without the `ad_cache` entries that come from the advertiser's own IP.
+computed without the cached advertisements from the advertiser's own IP.
 Refer to the [IP Similarity Score section](#ip-similarity-score)
 - `penalty(getIP(advertiser.addrs))`: Per-IP penalty,
-based on the number of `ad_cache` entries from the advertiser's own IP.
+based on the number of cached advertisements from the advertiser's own IP.
 Refer to the [Per-IP Penalty section](#per-ip-penalty)
 
 An IP in the waiting time calculation, including the
@@ -1246,7 +1251,7 @@ by increasing their waiting time.
 The IP similarity mechanism MUST:
 
 - Calculate a score (0-1): higher scores indicate similar IP prefixes (potential Sybil attacks)
-- Exclude the `ad_cache` entries from the advertiser's own IP
+- Exclude the cached advertisements from the advertiser's own IP
 when calculating the score for that advertiser.
 These entries are limited by the [Per-IP Penalty](#per-ip-penalty) instead.
 - Track IP addresses as a multiset: each IP is counted once per
@@ -1347,7 +1352,7 @@ end procedure
 
 #### `COUNT_IP_ENTRIES()` algorithm
 
-The number of `ad_cache` entries from an IP is the counter of the last node on its path.
+The number of cached advertisements from an IP is the counter of the last node on its path.
 
 ```text
 procedure COUNT_IP_ENTRIES(tree, IP):
@@ -1394,7 +1399,7 @@ with 64 in place of 32 in the loops and in the score divisor.
 
 ### Per-IP Penalty
 
-The per-IP penalty allows a few `ad_cache` entries from the same IP without penalty,
+The per-IP penalty allows a few cached advertisements from the same IP without penalty,
 for example a node advertising several services,
 and grows exponentially for each additional entry.
 
@@ -1403,15 +1408,26 @@ penalty(IP) = 0                            if n < IP_free
 penalty(IP) = 2^((n - IP_free + 1)/2) - 1  if n ≥ IP_free
 ```
 
-- `n`: Number of `ad_cache` entries from the IP,
+- `n`: Number of cached advertisements from the IP,
 excluding the entry that the `ad` would replace
 (same `peer_id` and `service_id_hash`), if that entry is from the same IP
 - `IP_free`: Number of entries from the same IP admitted without penalty
 
 The penalty doubles with every two additional entries.
-With the default `IP_free` and a mostly empty `ad_cache`,
-the 6th, 7th, 9th and 11th entries wait about
-`0.4 × E`, `E`, `3 × E` and `7 × E` respectively.
+With the default `IP_free` and `E`, and a mostly empty `ad_cache`,
+the entries from one IP wait about:
+
+| Entry from the IP | `penalty` | Waiting time |
+| --- | --- | --- |
+| 1st to 5th | 0 | none |
+| 6th | 0.41 | `0.4 × E` (6 min) |
+| 7th | 1 | `E` (15 min) |
+| 8th | 1.83 | `1.8 × E` (27 min) |
+| 9th | 3 | `3 × E` (45 min) |
+| 11th | 7 | `7 × E` (1.75 h) |
+| 14th | 21.6 | `21.6 × E` (5.4 h) |
+| 18th | 89.5 | `89.5 × E` (22.4 h) |
+
 Since tickets for many `ads` can accumulate waiting time in parallel,
 the number of entries from an IP grows logarithmically with the waiting time,
 about 18 entries per registrar in a day.
@@ -1650,7 +1666,7 @@ based on their specific requirements for performance, security, and resilience.
 
 ### Per-IP Entry Tracking
 
-The number of `ad_cache` entries from an IP, `n`, is the `IP_counter`
+The number of cached advertisements from an IP, `n`, is the `IP_counter`
 of the last node on its path in the IP tree
 (see [`COUNT_IP_ENTRIES()`](#count_ip_entries-algorithm)),
 so no separate structure is needed.
