@@ -37,8 +37,8 @@
 | 1.2.5 | Required the slot of a referenced [uncle](#uncle-references) to exceed the slot of its parent. | 2026-10-06 |
 | 1.3.0 | Versioning and upgrade activation moved to eras, with uncles, epoch boundaries, the observation period, fork choice and the latest immutable block following the era that governs them ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
 | 1.4.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes and a signed header 360. | 2026-11-18 |
-| 1.5.0 | Counted finality in slots: [Commit](#commit) makes a block immutable once it lies the finality window `K` behind the tip and the finality floor `φ` of occupied slots follows it. `K` and `φ` are fields of the parameter record of each era. | 2026-12-10 |
-| 1.6.0 | Set the finality window `K` of the reference era to 36,000 slots, sized for one disturbance at a time under the sharper bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins. | 2026-12-10 |
+| 1.5.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. | 2026-12-10 |
+| 1.6.0 | Set the finality window `K` to 36,000 slots, sized for one disturbance at a time under the sharper bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins. | 2026-12-10 |
 | 1.7.0 | The phases of the [Epoch Schedule](#epoch-schedule) are multiples of `K`, at the reference (4, 0, 2): an epoch of 216,000 slots with an empty Buffer phase. The phases before the lottery constants finalization must hold a block of an honest leader with the snapshot final before it, and the last phase must last at least `2K − 1` slots. | 2026-12-10 |
 
 # Introduction
@@ -553,7 +553,7 @@ $`K`$ meets two conditions.
 - It meets the bounds stated for $`W`$ in [Constants](#constants), for $`T_\text{offline}`$ in [Constants](cryptarchia-v1-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
 - A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below.
 
-The $`K`$ of the reference era is the least whole number of hours that meets them.
+The value of $`K`$ in [Constants](#constants) is the least whole number of hours that meets them.
 
 A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery) with the rules below. [The sharper bound](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-533-cryptarchia-shorten-the-finality-window-to-10-hours.md#the-sharper-bound) gives their proofs.
 
