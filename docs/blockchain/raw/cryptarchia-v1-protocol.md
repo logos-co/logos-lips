@@ -37,7 +37,7 @@
 | 1.2.5 | Required the slot of a referenced [uncle](#uncle-references) to exceed the slot of its parent. | 2026-10-06 |
 | 1.3.0 | Versioning and upgrade activation moved to eras, with uncles, epoch boundaries, the observation period, fork choice and the latest immutable block following the era that governs them ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
 | 1.4.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes and a signed header 360. | 2026-11-18 |
-| 1.5.0 | Counted finality in slots: [Commit](#commit) makes a block immutable once it lies the finality window `K` behind the tip and the finality floor `φ` of occupied slots follows it. `K` replaces `s` and `⌊k/f⌋`. | 2026-12-08 |
+| 1.5.0 | Counted finality in slots: [Commit](#commit) makes a block immutable once it lies the finality window `K` behind the tip and the finality floor `φ` of occupied slots follows it. `K` and `φ` are fields of the parameter record of each era. | 2026-12-10 |
 
 # Introduction
 
@@ -102,8 +102,8 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | --- | --- | --- | --- |
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
 | $`k`$ | security parameter | A number of blocks from which other constants are derived, each at its definition. | 2160 blocks |
-| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. It also sets the [Epoch Schedule](#epoch-schedule). It must meet the conditions of [Finality Window](#finality-window). | $`\lfloor \frac{k}{f}\rfloor`$ = 64,800 slots (18 hours) |
-| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). A floor above what the chain holds in $`K`$ slots delays finality. | 1,238 occupied slots |
+| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). It must meet the conditions of [Finality Window](#finality-window). | 64,800 slots (18 hours) |
+| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). A floor above what the chain holds in $`K`$ slots delays finality. | 1,238 occupied slots |
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the block body (not including the header) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
@@ -151,15 +151,15 @@ An epoch is divided into 3 phases. A phase lasts its entry of `epoch_config` ([E
 
 | Epoch Phase | Phase Length | Description |
 | --- | --- | --- |
-| Stake Distribution Snapshot | $`3K`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
-| Buffer phase | $`3K`$ slots | After the stake distribution is finalized, we wait another $`3K`$ slots before entering the next phase. This is to further ensure that there is at least one honest leader contributing to the epoch nonce randomness. If an adversary can predict the nonce, they can grind their coin secret keys to gain an advantage. |
-| Lottery Constants Finalization | $`4K`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
+| Stake Distribution Snapshot | $`3\lfloor \frac{k}{f}\rfloor`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
+| Buffer phase | $`3\lfloor \frac{k}{f}\rfloor`$ slots | After the stake distribution is finalized, we wait another $`3\lfloor \frac{k}{f}\rfloor`$ slots before entering the next phase. This is to further ensure that there is at least one honest leader contributing to the epoch nonce randomness. If an adversary can predict the nonce, they can grind their coin secret keys to gain an advantage. |
+| Lottery Constants Finalization | $`4\lfloor \frac{k}{f}\rfloor`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
 
 Each phase that waits for a value to finalize must last longer than the finality window $`K`$, or [Commit](#commit) cannot make the value final within the phase.
 
-The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`3K + 3K + 4K = 10K`$ slots.
+The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f}\rfloor + 3\lfloor \frac{k}{f}\rfloor + 4\lfloor \frac{k}{f}\rfloor = 10\lfloor \frac{k}{f}\rfloor`$ slots.
 
-The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`3K + 3K = 6K`$ slots.
+The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f}\rfloor + 3\lfloor \frac{k}{f}\rfloor = 6\lfloor \frac{k}{f}\rfloor`$ slots.
 
 ### Epoch State
 
@@ -481,7 +481,7 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
 > The two fork choice rules and $`s_{gen}`$ are defined in [Cryptarchia Fork Choice Rule](fork-choice.md). The Bootstrap rule runs on every block, including one that extends $`c_{loc}`$.
 
-> Each fork is compared with $`c_{loc}`$ under the $`K`$ and $`s_{gen}`$ of the era of the slot of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
+> Each fork is compared with $`c_{max}`$ under the $`K`$ and $`s_{gen}`$ of the era of the slot of their divergence block ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
 
   $`c \coloneqq \begin{cases} B &\text{if } \textbf{parent}(B) = c_{loc}\\ c_{loc} &\text{if } \textbf{parent}(B) \neq c_{loc} \end{cases}`$
 

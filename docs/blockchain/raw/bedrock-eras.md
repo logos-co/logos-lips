@@ -21,6 +21,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
+| 1.2.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice, the latest immutable block and the uncle reference window read `K`. | 2026-12-10 |
 
 # Introduction
 
@@ -179,7 +180,7 @@ A schedule changes only under these rules ([Era Schedule](#era-schedule)):
 - a release may add or change an era only for an epoch that has not begun;
 - a release must not move a published era to an earlier first epoch;
 - a release must not change the rules of a published era, or the migration into it, without giving the era a new version;
-- an era must not change how the [Cryptarchia Fork Choice Rule](fork-choice.md) compares chains that diverge by at most $`k`$ blocks, where $`k`$ is the smaller of the security parameters ([Constants](cryptarchia-v1-protocol.md#constants)) of the era and the era before it.
+- an era must not change how the [Cryptarchia Fork Choice Rule](fork-choice.md) compares chains whose divergence block lies less than $`K`$ slots before the later of their tips, where $`K`$ is the smaller of the finality windows ([Constants](cryptarchia-v1-protocol.md#constants)) of the era and the era before it.
 
 ## Fork and Era Digests
 
@@ -220,7 +221,7 @@ A node interprets each piece of chain data under one era:
 
 - A node learns the era before it parses the rest. The slot comes first in the encoding of every block and proposal, and the fork digest comes first in every transaction, each in an encoding no era changes.
 - A block may include a transaction that carries the fork digest of the block's era or of an earlier era, unless an era has refused those of the eras before it.
-- The fork choice rule of every era reads only the block tree and the slots of its blocks. The latest immutable block moves to its child only once it lies deeper than the $`k`$ of its own era ([Commit](cryptarchia-v1-protocol.md#commit)).
+- The fork choice rule of every era reads only the block tree and the slots of its blocks. The latest immutable block moves to its child under the $`K`$ and $`\phi`$ of its own era ([Commit](cryptarchia-v1-protocol.md#commit)).
 - At startup and on checkpoint import ([Bootstrapping from Checkpoint](cryptarchia-v1-bootstr-sync.md#bootstrapping-from-checkpoint)), a node halts if its release lacks the rules of an era it must still apply, from the era of the latest immutable block to the era in force.
 
 ## Chain State
@@ -351,7 +352,7 @@ SCHEDULE: list[tuple[EpochNumber, EraParameters]] = [(0, P_0)]  # (E_n, P_n) of 
 
 The era schedule is embedded in each release and is not read from the chain. Each network has its own schedule. The schedule is a list of entries, each an epoch number and a [parameter record](#era-parameters). The epoch numbers strictly increase, and the first of them is 0. Every era lasts longer than the [Era Transition Period](#era-transition-period) into it. Otherwise the next era begins before that period ends, and a node holds the identifiers of three eras.
 
-An era must not change the comparison of chains that diverge by at most $`k`$ blocks ([Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule)), with $`k`$ the smaller of its own and the previous era's. Otherwise fork choice depends on the order in which forks were seen for the first $`k`$ blocks of the era.
+An era must not change the comparison of chains whose divergence block lies less than $`K`$ slots before the later of their tips ([Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule)), with $`K`$ the smaller of its own and the previous era's. Otherwise fork choice depends on the order in which forks were seen for the first $`K`$ slots of the era.
 
 The rules of an era decide which blocks, transactions and messages are valid under it, how they execute, how chains compare, and how the state migrates into it. An era is published once a release that schedules it is distributed.
 
@@ -383,6 +384,8 @@ A field holds the value of its source constant under the rules of the era. The E
 | `cryptarchia` | `epoch_config` | `phases` | The lengths of the three phases of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule), in multiples of $`\lfloor k/f \rfloor`$ |
 | `cryptarchia` | `security_param` | `UINT32` | $`k`$ of [Constants](cryptarchia-v1-protocol.md#constants) |
 | `cryptarchia` | `slot_activation_coeff` | `ratio` | $`f`$ of [Constants](cryptarchia-v1-protocol.md#constants) |
+| `cryptarchia` | `finality_window_in_slots` | `UINT64` | $`K`$ of [Constants](cryptarchia-v1-protocol.md#constants) |
+| `cryptarchia` | `finality_floor_in_slots` | `UINT64` | $`\phi`$ of [Constants](cryptarchia-v1-protocol.md#constants) |
 | `cryptarchia` | `learning_rate` | `binary64` | `beta` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
 | `cryptarchia` | `uncle_reference_window_in_block` | `UINT32` | $`W`$ of [Constants](cryptarchia-v1-protocol.md#constants) |
 | `cryptarchia` | `max_uncles` | `UINT8` | `MAX_UNCLES` of [Constants](cryptarchia-v1-protocol.md#constants) |
@@ -479,6 +482,10 @@ In every record, `slot_activation_coeff` is below 1. Otherwise the lottery const
 
 In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$ of [Fork Choice](fork-choice.md#definitions) is 0, and the density check of the bootstrap rule compares empty windows.
 
+In every record, `finality_window_in_slots` meets the conditions of [Finality Window](cryptarchia-v1-protocol.md#finality-window) under the record's values. Otherwise a bound that Finality Window lists breaks, or a block is displaced with a chance above $`\varepsilon`$.
+
+In every record, `finality_floor_in_slots` is the value that [Finality Floor](cryptarchia-v1-protocol.md#finality-floor) derives from `finality_window_in_slots`, `slot_activation_coeff` and $`T_M`$ ([Transition Period](blend-protocol.md#transition-period)) under the record's values. Otherwise the chain misses the floor with a chance above $`\varepsilon`$, or [Commit](cryptarchia-v1-protocol.md#commit) makes blocks immutable on a sparser chain than the derivation allows.
+
 In every record, `max_transactions` is at least 1. Otherwise no block can carry a transaction.
 
 In every record, the largest [Block Proposal](bedrock-v1.1-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and the `TRANSFER` that spends its note fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
@@ -499,7 +506,7 @@ In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` 
 
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
 
-Every era after the first keeps its uncle reference window within the finalization window of the era before it: $`\lfloor W_n \cdot f_n^{-1} \rfloor \le s_{n-1}/5`$, with $`W_n`$, $`f_n`$ and $`s_{n-1}`$ the $`W`$, $`f`$ and $`s`$ of [Constants](cryptarchia-v1-protocol.md#constants) of the era indicated. This adds to the bound of [Uncle Selection](cryptarchia-v1-protocol.md#uncle-selection) within each era. Otherwise, while the latest immutable block still lies in era $`n-1`$, a block of era $`n`$ can reference an uncle whose parent lies below the latest immutable block.
+Every era after the first keeps its uncle reference window within the finality window of the era before it: $`\lfloor W_n \cdot f_n^{-1} \rfloor \le K_{n-1}`$, with $`W_n`$, $`f_n`$ and $`K_{n-1}`$ the $`W`$, $`f`$ and $`K`$ of [Constants](cryptarchia-v1-protocol.md#constants) of the era indicated. This adds to the bound of [Uncle Selection](cryptarchia-v1-protocol.md#uncle-selection) within each era. Otherwise, while the latest immutable block still lies in era $`n-1`$, a block of era $`n`$ can reference an uncle whose parent lies below the latest immutable block.
 
 A release that changes anything a version names defines a new version, used by the eras that adopt it. Otherwise the nodes of two releases apply different rules under one fork digest.
 
