@@ -29,7 +29,7 @@
 | 1.1.1 | Introduced a discussion for when the value of a participating note is way higher than the total estimated stake | 2026-06-24 |
 | 1.2.0 | Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by `msg`, its block ID, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40 | 2026-11-06 |
 | 1.2.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
-| 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key | 2026-11-25 |
+| 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key. The threshold of the Taylor expansion of order 2 is written once, $`t := v(t_0 + t_1 \cdot v)`$ | 2026-11-25 |
 | 1.4.0 | The nonce of the leader reward note derives from the slot and the private witness `reward_randomness`, under the DST `REWARD_NONCE_V1`, so a chain never holds two reward notes with one commitment | 2026-12-04 |
 
 # Introduction
@@ -348,7 +348,7 @@ The `inferred_total_stake` parameter, which is derived from recent epoch snapsho
 A note with value $v$ could then satisfy $`v≫\text{inferred\_total\_stake}`$, placing it well outside the valid domain of the approximation.
 
 #### What happens
-The threshold $`t:=v(t0+t1⋅v)t := v(t_0 + t_1 \cdot v)`$ is a downward-opening parabola in the reals.
+The threshold $`t := v(t_0 + t_1 \cdot v)`$ is a downward-opening parabola in the reals.
 It peaks near $`v \approx 29 \cdot \text{inferred\_total\_stake}`$ and crosses zero again near 
 $`v \approx 59 \cdot \text{inferred\_total\_stake}`$.
 Past the second zero crossing, the real-valued threshold becomes negative.
