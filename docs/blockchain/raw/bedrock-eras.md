@@ -21,6 +21,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
+| 1.2.0 | Bounded the uncle reference window of each record by its Lottery Constants Finalization phase and by `T_M`, and of each era by the Lottery Constants Finalization phase of the era before it, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-12-10 |
 
 # Introduction
 
@@ -483,7 +484,9 @@ In every record, `max_transactions` is at least 1. Otherwise no block can carry 
 
 In every record, the largest [Block Proposal](bedrock-v1.1-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and the `TRANSFER` that spends its note fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
 
-In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-v1-bootstr-sync.md#downloading-blocks) it.
+In every record, the largest block, with `max_uncles` uncle entries and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-v1-bootstr-sync.md#downloading-blocks) it.
+
+In every record, $`\lfloor W\cdot f^{-1} \rfloor`$ is at most the length of the Lottery Constants Finalization phase ([Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule)) and greater than `T_M` of [Uncle Selection](cryptarchia-v1-protocol.md#uncle-selection). Otherwise the uncle of a valid entry can be won under an epoch state other than that of the chain that references it, or that selection finds no candidate.
 
 In every record, `replication_factor` is 0. Otherwise a core node's quota grows while no cover message is replicated.
 
@@ -499,7 +502,7 @@ In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` 
 
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
 
-Every era after the first keeps its uncle reference window within the finalization window of the era before it: $`\lfloor W_n \cdot f_n^{-1} \rfloor \le s_{n-1}/5`$, with $`W_n`$, $`f_n`$ and $`s_{n-1}`$ the $`W`$, $`f`$ and $`s`$ of [Constants](cryptarchia-v1-protocol.md#constants) of the era indicated. This adds to the bound of [Uncle Selection](cryptarchia-v1-protocol.md#uncle-selection) within each era. Otherwise, while the latest immutable block still lies in era $`n-1`$, a block of era $`n`$ can reference an uncle whose parent lies below the latest immutable block.
+Every era after the first keeps $`\lfloor W_n \cdot f_n^{-1} \rfloor`$ at most the length of the Lottery Constants Finalization phase of era $`n-1`$, with $`W_n`$ and $`f_n`$ the $`W`$ and $`f`$ of era $`n`$. The epoch state of the first epoch of era $`n`$ is fixed in that phase. Otherwise the uncle of a valid entry can be won under an epoch state other than that of the chain that references it.
 
 A release that changes anything a version names defines a new version, used by the eras that adopt it. Otherwise the nodes of two releases apply different rules under one fork digest.
 
@@ -572,7 +575,7 @@ def fork_digest(n: int) -> hash:
 
 ## Era of Chain Data
 
-A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, and an active message or reward claim, which is verified as [Era Migration](#era-migration) specifies. `slot` is the first field of the header ([Block Header](cryptarchia-v1-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-v1.1-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
+A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message or reward claim, which is verified as [Era Migration](#era-migration) specifies, and rule 7 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation), which reads $`\textbf{w}(B_\text{imm})`$ ([Notation](cryptarchia-v1-protocol.md#notation)). `slot` is the first field of the header ([Block Header](cryptarchia-v1-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-v1.1-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
 
 Every transaction begins with its fork digest ([Mantle Transaction](bedrock-v1.1-mantle-specification.md#mantle-transaction)), in the same encoding in every era. Otherwise a node cannot parse a transaction before it knows the transaction's era. The `MAX_OPERATION_DATA_SIZE` that parsing checks ([Channel Operations](mantle-transaction-encoding.md#channel-operations)) is that of the era that validates the transaction: the era of the slot of the block that carries it, or the era in force when the mempool admits it. A transaction that arrives on the [mempool topic](mempool.md#dissemination) of an era, or in a Blend data message on a connection of an era, must also meet that era's `MAX_OPERATION_DATA_SIZE`. A transaction is valid under era `n` only if `accepts_fork_digest` holds for `n` and the transaction's `fork_digest`:
 

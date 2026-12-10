@@ -28,7 +28,7 @@
 | 1.0.1 | Noted that a streamed `Block` carries the signed headers of the uncles it references, which is what lets a synchronizing node validate those blocks and reproduce the [Total Stake Inference](cryptarchia-v1-protocol.md#total-stake-inference) without ever seeing their proposals, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-08-06 |
 | 1.0.2 | Spread block download requests across connected and discovered peers instead of downloading only from the configured IBD peers, which now only provide the chain tips to catch up with. Added [Selecting Peers for Downloading](#selecting-peers-for-downloading) and the `GetTipRequest` message. | 2026-10-20 |
 | 1.1.0 | The sync protocol ID is `chainsync` and carries the fork digest in place of the version; blocks are parsed and validated under the era of their slot; the checkpoint state carries the recorded chain state, encoded under the era of the checkpoint block; a request dropped at the end of an Era Transition Period is not a download failure ([Bedrock Eras](bedrock-eras.md)). | 2026-10-21 |
-| 1.2.0 | Added [Downloading Uncles](#downloading-uncles), served blocks of forks, and bounded how recent a checkpoint may be, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-12-08 |
+| 1.2.0 | Added [Downloading Uncles](#downloading-uncles), served blocks of forks, and bounded how recent a checkpoint may be, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-12-10 |
 
 # Introduction
 
@@ -374,18 +374,21 @@ Sending one request to many peers costs some duplicate traffic, because peers th
 
 A node downloads the missing uncles of every chain that contains $`B_\text{imm}`$, is not [adoptable](cryptarchia-v1-protocol.md#adoptable-chains), and that the fork choice rule would prefer to $`c_{loc}`$ if it were adoptable. It downloads them as defined in [Downloading Blocks](#downloading-blocks), with these limits for an entry $`u`$ of a block $`A`$:
 
-- It skips $`u`$ if the slot of $`u`$ is not before the slot of $`A`$, or lies $`W\cdot f^{-1}`$ ([Constants](cryptarchia-v1-protocol.md#constants)) or more slots before it.
+- It skips $`u`$ if the slot of $`u`$ is not before the slot of $`A`$, or lies $`W\cdot f^{-1}`$ or more slots before it, with the $`W`$ and $`f`$ ([Constants](cryptarchia-v1-protocol.md#constants)) of the era of the slot of $`A`$.
 - It stops the download before it adds a block outside the window of $`u`$, as `outside_window` below defines.
 - It downloads the entries of the chain of `best_tip()` before any other.
 - Of the blocks of one lottery win, which share their slot and `entropy_contribution`, it downloads the missing uncles of one block at a time. After a failure, it moves to the next block of that win.
-- It repeats a failed download with newly selected peers. It waits $`T_\text{round}`$ before the first repetition, and twice the previous wait before each further one, but never more than $`f^{-1}`$ slots.
+- It repeats a failed download with newly selected peers. It waits $`T_\text{round}`$ before the first repetition, and twice the previous wait before each further one, but never more than $`f^{-1}`$ slots, with the $`f`$ of the [era in force](bedrock-eras.md#network-layer). The wait is kept per entry. A download fails if it ends without the uncle in $`T`$. The wait ends when `missing_uncles()` no longer returns the entry.
 
 ```python
 def download_missing_uncles(local_tree: Tree):
     for block, uncle in local_tree.missing_uncles():
         def outside_window(b: Block) -> bool:
-            # b is not in the tree yet, so its parent leads to its fork point with the block.
+            if not local_tree.has(b.parent_block):
+                return True
+            # b is not in the tree yet; with its parent in the tree, the parent leads to its fork point with the block.
             fork_point = local_tree.common_ancestor(b.parent_block, block.id)
+            # W and f of the era of the slot of block.
             return block.slot - fork_point.slot > W / f or (b.slot >= uncle.slot and b.id != uncle.block_id)
 
         # With the parent as a known block, the response starts after the fork point of the uncle.
@@ -402,7 +405,7 @@ Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start p
 
 Instead of bootstrapping from the Genesis block or from the local block tree, a node can choose to bootstrap the honest chain starting from a checkpoint block obtained from a trusted checkpoint provider. In this case, the node fully trusts the checkpoint provider and considers blocks deeper than the checkpoint block as immutable (including the checkpoint block itself).
 
-The checkpoint block must lie at least $`W\cdot f^{-1}`$ slots ([Constants](cryptarchia-v1-protocol.md#constants)) before the latest immutable block of the provider. Otherwise a block whose entries the node checks can reference an uncle whose fork point lies before the checkpoint block. The node cannot obtain such an uncle. A trusted checkpoint provider exposes a HTTP endpoint, allowing nodes to download the checkpoint block and the corresponding ledger state. The details are defined in [Checkpoint Provider HTTP API](#checkpoint-provider-http-api).
+The checkpoint block must lie at least $`\textbf{w}(B_\text{imm})`$ slots ([Notation](cryptarchia-v1-protocol.md#notation)) before the latest immutable block $`B_\text{imm}`$ of the provider. Otherwise a block whose entries the node checks can reference an uncle whose fork point lies before the checkpoint block. The node cannot obtain such an uncle. A trusted checkpoint provider exposes a HTTP endpoint, allowing nodes to download the checkpoint block and the corresponding ledger state. The details are defined in [Checkpoint Provider HTTP API](#checkpoint-provider-http-api).
 
 The bootstrapping node imports the downloaded checkpoint block and ledger state before starting bootstrapping. The `checkpoint_ledger_state` carries the recorded chain state defined in [Era Migration](bedrock-eras.md#era-migration), encoded under the era of the slot of the checkpoint block. The imported checkpoint block is used as the latest immutable block $`B_{imm}`$ and the local chain tip $`c_{loc}`$. Starting from the checkpoint block, the same [Initial Block Download](#initial-block-download) is used to downloads blocks up to the tip of the local chain of each peer. As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), the Bootstrap fork choice rule must be used upon startup.
 

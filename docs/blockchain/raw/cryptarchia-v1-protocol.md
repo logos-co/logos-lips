@@ -37,7 +37,7 @@
 | 1.2.5 | Required the slot of a referenced [uncle](#uncle-references) to exceed the slot of its parent. | 2026-10-06 |
 | 1.3.0 | Versioning and upgrade activation moved to eras, with uncles, epoch boundaries, the observation period, fork choice and the latest immutable block following the era that governs them ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
 | 1.4.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes and a signed header 360. | 2026-11-18 |
-| 1.5.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-08 |
+| 1.5.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-10 |
 
 # Introduction
 
@@ -105,7 +105,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the block body (not including the header) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
-| $`W`$ | uncle reference window | The width of the [uncle](#uncle-references) reference window, in expected block intervals of $`f^{-1}`$ slots each. $`W\cdot f^{-1}`$ must be at most $`4\lfloor\frac{k}{f}\rfloor`$, the length of the Lottery Constants Finalization phase ([Epoch Schedule](#epoch-schedule)). Then the uncle of every valid entry is won under the epoch state of the chain that references it. $`W\cdot f^{-1}`$ must exceed `T_M` of [Uncle Selection](#uncle-selection), or that selection finds no candidate. | 240 |
+| $`W`$ | uncle reference window | The width of the [uncle](#uncle-references) reference window, in expected block intervals of $`f^{-1}`$ slots each. Its bounds are in [Era Parameters](bedrock-eras.md#era-parameters). | 240 |
 | MAX_UNCLES | max uncle references | The maximum number of [uncles](#uncle-references) a block may reference. | 4 |
 
 ## Notation
@@ -118,6 +118,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | $`C_T`$ | adoptable tips of block tree $`T`$ | The blocks of $`T`$ whose chain is [adoptable](#adoptable-chains) and that have no child whose chain is. | $`C_T=\{b\in T:\textbf{adoptable}(b) \land \forall c \in T\space (\textbf{parent}(c) = b \Rightarrow \lnot \textbf{adoptable}(c)) \}`$ |
 | $`c_{loc}`$ | tip of local chain | The chain that a node considers to be the honest chain. | $`c_{loc} \in C_{T}`$ |
 | $`B_\text{imm}`$ | the latest immutable block | The latest block which was committed (finalized) by the chain maintenance. | $`B_\text{imm} \in \textbf{ancestors}(c_{loc})`$ |
+| $`\textbf{w}(B)`$ | widest uncle window | The largest $`\lfloor W\cdot f^{-1} \rfloor`$ among the era of $`sl_B`$ and the eras after it in the [Era Schedule](bedrock-eras.md#era-schedule), each with its own $`W`$ and $`f`$. |  |
 | $`sl`$ | slot number | Index of slot. $`sl=0`$ denotes the genesis slot. | $`sl=0,1,2,3,\dots`$ |
 | $`ep`$ | epoch number | Index of epoch. $`ep=0`$ denotes the genesis epoch. | $`ep=0,1,2,3,\dots`$ |
 
@@ -324,7 +325,6 @@ Let $`X`$ be the block that an entry $`u`$ of $`A`$ names, and let its **fork po
 - $`X`$ is not on the chain of $`A`$: $`X \neq G`$.
 - The entry holds the slot of $`X`$, and that slot precedes the slot of $`A`$: $`u.\text{slot} = sl_X \lt sl_A`$.
 - The fork point lies within the uncle reference window: $`sl_A - sl_G \le W\cdot f^{-1}`$.
-- $`X`$ lies in the same era as $`A`$: $`\textbf{era}(sl_X) = \textbf{era}(sl_A)`$ ([Era Boundaries](bedrock-eras.md#era-boundaries)).
 
 A referenced uncle earns no reward.
 
@@ -333,7 +333,7 @@ A referenced uncle earns no reward.
 The chain of a block $`b`$ is **adoptable**, written $`\textbf{adoptable}(b)`$, if and only if both of the following hold:
 
 - The chain contains $`B_\text{imm}`$.
-- Every entry is valid in each block of the chain after $`\textbf{common\_ancestor}(b, c_{loc})`$, except a block that has a descendant in $`T`$ $`k`$ or more blocks higher.
+- Every entry is valid in each block of the chain after $`\textbf{common\_ancestor}(b, c_{loc})`$, except a block that [Commit](#commit) would make immutable if a descendant of that block in $`T`$ were $`c_{loc}`$, whatever the fork choice rule.
 
 A node downloads missing uncles as [Downloading Uncles](cryptarchia-v1-bootstr-sync.md#downloading-uncles) defines.
 
@@ -354,7 +354,7 @@ def uncle_candidates(B) -> Set[Block]:
               and all(broadcast(Y) or block_id(Y) in referenced for Y in branch(X, B))}
 ```
 
-`branch(X, B)` is the blocks after the fork point of $`X`$ up to $`X`$, and `fork_point(X, B)` is its fork point. `T_M` is the message traversal time ([Global Parameters](blend-protocol.md#global-parameters)) in slots. `broadcast(Y)` holds if the node [reconstructed](bedrock-v1.1-block-construction.md#block-proposal-reconstruction) $`Y`$ from a proposal that it received on the broadcasting channel ([Broadcasting](blend-protocol.md#broadcasting-2)), or sent that proposal there.
+`branch(X, B)` is the blocks after the fork point of $`X`$ up to $`X`$, and `fork_point(X, B)` is its fork point. `T_M` is the message traversal time ([Global Parameters](blend-protocol.md#global-parameters)) in slots. `broadcast(Y)` holds once the node has received a proposal with the header of $`Y`$ on the broadcasting channel ([Broadcasting](blend-protocol.md#broadcasting-2)), or has sent one there.
 
 The proposer then takes at most `MAX_UNCLES` of these candidates, oldest fork point first, and sets `uncles` to the result:
 
@@ -413,8 +413,8 @@ We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constr
 6. $`header.\text{parent} \in T`$
   Ensure we have already accepted the block’s parent into the block tree.
 
-7. $`\textbf{is\_ancestor}(B_\text{imm}, B) \lor sl_{\textbf{common\_ancestor}(B, B_\text{imm})} + W\cdot f^{-1} \gt sl_{B_\text{imm}}`$
-  Ensure the block descends from the latest immutable block, or that its fork point with that block lies less than $`W\cdot f^{-1}`$ slots before it.
+7. $`\textbf{is\_ancestor}(B_\text{imm}, B) \lor sl_{\textbf{common\_ancestor}(B, B_\text{imm})} + \textbf{w}(B_\text{imm}) \gt sl_{B_\text{imm}}`$
+  Ensure the block descends from the latest immutable block, or that its fork point with that block lies less than $`\textbf{w}(B_\text{imm})`$ slots before it.
 
 8. Verify the leader’s right to propose and ensure it is the one proposing this block:
   Given leadership proof $`\pi_\text{LEAD} = (\pi_\text{PoL},P_\text{LEAD},\sigma)`$, where
@@ -477,13 +477,13 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
 > Prune all forks that step 7 of [Block Header Validation](#block-header-validation) admits no further block on.
 
-  $`T' \coloneqq \textbf{prune\_forks}(T, B_\text{imm}', c_{loc})`$
+  $`T' \coloneqq \textbf{prune\_forks}(T, B_\text{imm}')`$
 
   $`\textbf{return} \space (T', B_\text{imm}')`$
 
 ### Fork Pruning
 
-We define the fork pruning procedure that removes all blocks which are part of forks that can hold no uncle of a descendant of a certain block.
+We define the fork pruning procedure.
 
 $`\text{define } \textbf{prune\_forks}(T, B)\to T':`$
 
@@ -495,9 +495,9 @@ $`\text{define } \textbf{prune\_forks}(T, B)\to T':`$
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`B_{\text{div}} \coloneqq \textbf{common\_ancestor}(B_\text{tip}, B)`$
 
-&nbsp;&nbsp;&nbsp;&nbsp;$`\text{if } B_\text{div} \neq B \land sl_{B_\text{div}} + W\cdot f^{-1} \le sl_B:`$
+&nbsp;&nbsp;&nbsp;&nbsp;$`\text{if } B_\text{div} \neq B \land sl_{B_\text{div}} + \textbf{w}(B) \le sl_B:`$
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$`T' \coloneqq \textbf{prune\_blocks}(B_\text{tip}, B_\text{div}, T)`$
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$`T' \coloneqq \textbf{prune\_blocks}(B_\text{tip}, B_\text{div}, T')`$
 
   $`\textbf{return } T'`$
 
@@ -545,5 +545,5 @@ The vectors below give `merkle_root(transactions)` and `body_root` as defined in
 | empty block (no transaction) | `merkle_root(transactions)`: 0x0000000000000000000000000000000000000000000000000000000000000000 |
 | one transaction per operation kind, each carrying the `fork_digest` and that kind's operation from the transaction with one of each operation in Mantle's [Test Vectors](bedrock-v1.1-mantle-specification.md#test-vectors), with a `configuration_threshold` of 2 in ChannelConfig: <br />- `leaf[0]`: 0xdcd51bc455151d8c9928556f2c91892ba5485124b72f88130c0cab3c39c922f9 (Transfer)<br />- `leaf[1]`: 0xe50b96ba82e6a4aec03d3a7856fb17522e341a90d86ebc2968a0ab437360041f (ChannelConfig) <br />- `leaf[2]`: 0x0f3a666589ac2e6d77b18e261e47659dac7048b045c4d2e1cf1cf799ebc811c1 (ChannelInscribe)<br />- `leaf[3]`: 0xc6beafed536029b3275db03731c3a4bad91a3b717b692a2ff6d1a33e1e1d129e (ChannelDeposit)<br />- `leaf[4]`: 0xf187a0ea956243e8fde25f36551afef7a06f74b8a37b8ee30fdba9e6b03b71b3 (ChannelWithdraw)<br />- `leaf[5]`: 0xa265377e0251954fbeb0174cfd62826989eaa4838aa2c0be1020a27daab442e2 (ChannelTransfer)<br />- `leaf[6]`: 0x5105d0d1f429bbf97c75f5d7d67626a5ed419f27a4d1838f88ef032e45d98d3d (SDPDeclare)<br />- `leaf[7]`: 0x60f7cbe6d8e009b1eef795e00414fd2c6fe6daef4ecd2d05b8baed34474c1589 (SDPWithdraw)<br />- `leaf[8]`: 0x6c92ea8b434c2be4c6d4de85f1d846207600c2ee067c4e07a769902e61e37e88 (SDPActive)<br />- `leaf[9]`: 0x840433dae7248668c9903c300103c65881f2bd2c0406f1634ede6c58d281ec20 (LeaderClaim)<br />- `leaf[10]`: 0x011abe156f617eb11327c80ed40e0818255f6b77637538b7778b923d6b0ca734 (ClaimPowReward) | `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d |
 | `uncles`: empty list (encoded as the single byte 0x00)<br />- `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d | `body_root`: 0x12028e5779abd01f61a2dd76fbae0e9d10cee1019a7d145bdf958b9475ed451f |
-| `uncles`: 2 entries (encoded as the count byte 0x02 followed by the two 40-byte entries below, each a 32-byte block ID and an 8-byte slot)<br />- `uncles[0]`: 0xb2f930c300d68afb088795d2a07824af82c04e09b1205e9b850b8cd50a0839586600000000000000<br />- `uncles[1]`: 0x400b93774f94d2c64df0a623d7d12507b80976c0ab090ff2e1556297bf6a67237700000000000000<br />- `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d | `body_root`: 0xa65d07ed6eda611ac270fbf96090651d1ee887b283ea892df28a48d5ea05b057 |
+| `uncles`: 2 entries (encoded as the count byte 0x02 followed by the two 40-byte entries below, each a 32-byte block ID and an 8-byte slot)<br />- `uncles[0]`: 0x230edaf37b40e7014c135450c4722381d96a6e6eaf1347cde7cbc9abfafc22296600000000000000<br />- `uncles[1]`: 0x086fb1fcc2187d7c039da8ae90d11fc9112d1bad7dd7ce8a6a6742ca3fa457707700000000000000<br />- `merkle_root(transactions)`: 0xaa382ffaf21cb089a1f53cec361e61fe140bc6c06b13629a06027431cc8d802d | `body_root`: 0x1c46a67bef0fa1543b8d9ab95d5ee891c7939c5d5e0f9f44c72d00c0074c59a7 |
 | `Header`:<br />- `slot`: 42 (0x2a; encoded little-endian)<br />- `parent_block`: 0x1111111111111111111111111111111111111111111111111111111111111111<br />- `body_root`: 0x12028e5779abd01f61a2dd76fbae0e9d10cee1019a7d145bdf958b9475ed451f (the empty-`uncles` value above)<br />- `leader_voucher`: 0x4444000000000000000000000000000000000000000000000000000000000000<br />- `entropy_contribution`: 0x5555000000000000000000000000000000000000000000000000000000000000<br />- `proof`: 0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222<br />- `leader_key`: 0x17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce | `block_id`: 0x85006439fe9cf0f48527680bd04df7c163345defd6f14833d2422a3995d63e2a |
