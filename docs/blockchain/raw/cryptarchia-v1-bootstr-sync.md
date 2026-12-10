@@ -28,7 +28,7 @@
 | 1.0.1 | Noted that a streamed `Block` carries the signed headers of the uncles it references, which is what lets a synchronizing node validate those blocks and reproduce the [Total Stake Inference](cryptarchia-v1-protocol.md#total-stake-inference) without ever seeing their proposals, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (uncle references). | 2026-08-06 |
 | 1.0.2 | Spread block download requests across connected and discovered peers instead of downloading only from the configured IBD peers, which now only provide the chain tips to catch up with. Added [Selecting Peers for Downloading](#selecting-peers-for-downloading) and the `GetTipRequest` message. | 2026-10-20 |
 | 1.1.0 | The sync protocol ID is `chainsync` and carries the fork digest in place of the version; blocks are parsed and validated under the era of their slot; the checkpoint state carries the recorded chain state, encoded under the era of the checkpoint block; a request dropped at the end of an Era Transition Period is not a download failure ([Bedrock Eras](bedrock-eras.md)). | 2026-10-21 |
-| 1.2.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-v1-protocol.md#commit). Bounded `T_offline` by the finality window `K`. A node restarts with the Bootstrap rule if it stopped under it or cannot tell how long it was offline, and stores `c_loc`, `B_imm` and its fork choice rule together. A restart that loads the Online rule and a tip at most `K` behind its clock skips the Prolonged Bootstrap Period. A node that starts from Genesis before slot `K` uses the Online rule. | 2026-12-08 |
+| 1.2.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-v1-protocol.md#commit). Bounded `T_offline` by the finality window `K`. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule takes the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-10 |
 
 # Introduction
 
@@ -63,7 +63,7 @@ flowchart TD
         subgraph CheckBoostrap[Any condition true?]
             direction TB
             Cond1{{Starting from a checkpoint, or from Genesis at slot K or later?}}
-            Cond2{{Restarting after long or unknown time offline?}}
+            Cond2{{Tip and last switch to Online both more than T_offline old?}}
             Cond3{{Stopped under the Bootstrap rule?}}
             Cond4{{Bootstrap flag enabled?}}
         end
@@ -108,7 +108,7 @@ The node can **propose blocks** after switching to the Online fork choice rule.
 
 | Constant | Name | Description | Value |
 | --- | --- | --- | --- |
-| $`T_\text{offline}`$ | Offline Grace Period | A period during which a node can be restarted without switching to the Bootstrap rule. It also limits what the last round of [Switching to the Online Rule](#switching-to-the-online-rule) waits for. It must be shorter than the finality window $`K`$ ([Constants](cryptarchia-v1-protocol.md#constants)), or a fork built entirely while the node was offline can become immutable at the restart. | 20 minutes |
+| $`T_\text{offline}`$ | Offline Grace Period | A period during which a node can be restarted without switching to the Bootstrap rule. It also limits what the last round of [Switching to the Online Rule](#switching-to-the-online-rule) waits for. It must be shorter than the finality window $`K`$ ([Constants](cryptarchia-v1-protocol.md#constants)) at the slot length of every era ([Era Boundaries](bedrock-eras.md#era-boundaries)), or a fork built entirely while the node was offline can become immutable at the restart. | 20 minutes |
 | $`T_\text{boot}`$ | Prolonged Bootstrap Period | A period during which Bootstrap fork choice rule must be continuously used after Initial Block Download is completed. This gives nodes additional time to compare their synced chain with a broader set of peers. A restart after a short absence skips it, as [Prolonged Bootstrap Period](#prolonged-bootstrap-period) states. | 24 hours |
 | $`s_\text{gen}`$ | Density Check Slot Window | A number of slots used by density check of Bootstrap rule. This constant is defined in [Definitions](fork-choice.md#definitions). | $`\lfloor\frac{k}{4f}\rfloor`$ (=4h30m) |
 | $`T_\text{round}`$ | IBD Round Delay | A delay between rounds of [Initial Block Download](#initial-block-download), and between the repetitions of the steps of [Switching to the Online Rule](#switching-to-the-online-rule). Implementers can choose a different value. | 1 second (recommended) |
@@ -119,22 +119,17 @@ The node can **propose blocks** after switching to the Online fork choice rule.
 
 Upon startup, a node sets the fork choice rule to the **Bootstrap** rule in one of the following cases. Otherwise, the node uses the **Online** fork choice rule.
 
-- **A node is starting from a checkpoint block, or with** $`B_\text{imm}`$ **set to the Genesis block while the slot of its clock is at least** $`K`$**.**
+- **A node without a stored record is starting from a checkpoint block, or from the Genesis block while the slot of its clock is at least** $`K`$**.**
   The node is setting its latest immutable block $`B_\text{imm}`$ to the Genesis or a checkpoint, which clearly indicates that the node intends to catch up with the subsequent blocks. Regardless of how many subsequent blocks remain, the node should use the Bootstrap rule to mitigate long range attacks.
-
-- **A node is restarting after being offline longer than** $`T_\text{offline}`$ **(20 minutes), or cannot tell how long it was offline.**
-  Unlike starting from Genesis or checkpoint, in the case where a node is restarted while preserving its existing block tree, the node must choose a fork choice rule depending on how long it has been offline.
-
-  The node uses the Bootstrap rule upon startup unless it is certain that it has been offline for at most the offline grace period $`T_\text{offline}`$ since it last used the Online rule.
-
-  Details of $`T_\text{offline}`$ are described in [Offline Grace Period](#offline-grace-period). A recommended way how to measure the offline duration is introduced in [**Offline Duration Measurement**](#offline-duration-measurement).
 
 - **A node is restarting after it stopped under the Bootstrap rule.**
 
 - **A node operator set the Bootstrap rule explicitly (e.g., by** **`--bootstrap`** **flag).**
   In any case where the node operator is clearly aware that the tip of the node's local chain is more than the finality window $`K`$ old, they should be able to start the node with the Bootstrap rule. For example, the operator may obtain the slot of the latest block from another trusted operator and realize that their node has fallen significantly behind due to some issue.
 
-A node stores $`c_{loc}`$, $`B_\text{imm}`$ and the fork choice rule it uses together: after it sets the rule at startup, after each block it processes, and after it switches to the Online rule and has run Commit. A restart loads the three as last stored.
+A node stores $`c_{loc}`$, $`B_\text{imm}`$, the fork choice rule it uses and the slot at which it last switched to the Online rule together: after it sets the rule, after each block it processes, and after it switches to the Online rule and has run Commit. A restart is a start that loads them as last stored.
+
+A node under the Online rule takes the Bootstrap rule once the later of the slot of the tip of $`c_{loc}`$ and the slot at which it last switched to the Online rule lies more than $`T_\text{offline}`$ behind the slot of its clock ([Clocks](cryptarchia-v1-protocol.md#clocks)). It checks this when it starts, before it processes any block. It also checks this at every slot, and when its process resumes after a suspension. It then stops proposing, keeps its block tree, and continues as a restart that loaded the Online rule: [Initial Block Download](#initial-block-download), the [Prolonged Bootstrap Period](#prolonged-bootstrap-period) or its skip, and [Switching to the Online Rule](#switching-to-the-online-rule).
 
 ## Initial Block Download
 
@@ -198,7 +193,7 @@ A restarting node skips the period if all of the following hold:
 
 - the fork choice rule it loaded is the Online rule;
 - the operator did not set the Bootstrap rule;
-- the tip of the $`c_{loc}`$ it loaded lies at most $`K`$ slots behind the slot of its clock at startup ([Clocks](cryptarchia-v1-protocol.md#clocks)).
+- the tip of the $`c_{loc}`$ it loaded lies at most $`K`$ slots behind the slot of its clock when it took the Bootstrap rule ([Clocks](cryptarchia-v1-protocol.md#clocks)).
 
 The purpose of the Prolonged Bootstrap Period is giving a syncing node additional time to compare its synced chain with a broader set of peers. In other words, it provides the node with an opportunity to connect to different peers and verify whether they are on the same chain. If the syncing node has downloaded blocks only from peers within an isolated network, the result of [Initial Block Download](#initial-block-download) may not reflect the honest chain followed by the majority of the entire network. To resolve such situations, the node should continue using the Bootstrap rule while discovering additional peers, allowing it to switch to a better chain if one is found.
 
@@ -210,7 +205,7 @@ A timer must be started when [Listening for New Blocks](#listening-for-new-block
 
 Peers that fill the connections of a node can withhold the chain that the rest of the network follows, so that a fork the Bootstrap rule rejected wins after the switch. Before the switch, the node therefore runs a last round: it fetches the tip of every IBD peer and of every other connected peer, and the blocks up to each tip from the peer that returned it. The round waits for a peer that is not an IBD peer for a limited time only, so that such a peer cannot hold the node on the Bootstrap rule.
 
-The node runs the last round under the Bootstrap rule, and keeps [Listening for New Blocks](#listening-for-new-blocks) during it. It handles every IBD peer and every other connected peer in parallel. For each peer it repeats the following steps:
+The node runs the last round under the Bootstrap rule, and keeps [Listening for New Blocks](#listening-for-new-blocks) during it. It handles every IBD peer, and every other peer connected when the round starts, in parallel. For each peer it repeats the following steps:
 
 1. It requests the chain tip of the peer, using `GetTipRequest` defined in [Downloading Blocks](#downloading-blocks). If the request fails, it continues at step 4. The node is not terminated if no tip arrives.
 2. If the tip is in the local block tree, the handling of the peer ends.
@@ -457,7 +452,7 @@ This protocol configures $`T_\text{offline}`$ to 20 minutes. Here are the advant
 The following example explains why $`T_\text{offline}`$ should not be set too long.
 
 - A local node stopped under the Online rule in the following situation. A malicious peer is building a fork that diverged a little less than the finality window $`K`$ before the tip of the local chain. The fork is a little shorter than the local chain.
-- The local node has been offline shorter than $`T_\text{offline}`$ and just restarted. As defined in this protocol, the Online fork choice rule is used because the offline duration is short.
+- The local node just restarted, and the tip of its local chain lies at most $`T_\text{offline}`$ behind its clock. As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), the node keeps the Online fork choice rule.
 - During the offline duration, the malicious peer extended its fork. Now the fork is longer than the local chain, its first block lies at least $`K`$ slots behind the tip of the fork, and at least the finality floor $`\phi`$ of occupied slots follows that block.
 - If the malicious peer sends the fork to the restarted node faster than the honest peer, the restarted node will switch to the fork and [Commit](cryptarchia-v1-protocol.md#commit) will move $`B_\text{imm}`$ past the divergence block. Even if the node later receives the honest chain from the honest peer, it cannot revert blocks that are already immutable.
 - Even if the malicious peer made its fork long enough after $`T_\text{offline}`$, a node offline for longer than $`T_\text{offline}`$ uses the Bootstrap rule, and rejects the fork unless the fork is denser than the honest chain over the $`s_\text{gen}`$ slots after the divergence block.
@@ -484,14 +479,6 @@ gitGraph
 ```
 
 The fork is shorter than the local chain when the node stops. It passes the local chain while the node is offline. Lengths are not to scale.
-
-## **Offline Duration Measurement**
-
-As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), when a node is restarted, it should be able to choose a proper fork choice rule depending on how long it has been offline since it last used the Online rule.
-
-It is considered unsafe to rely on any external information (e.g. the slot or height of peer’s tip) to check how long the node has been offline, since such information could be manipulated as an attack vector. Instead, it is recommended to employ a local method to measure the offline duration.
-
-While the specific implementation is left to the discretion of implementers, one approach is for the node to periodically record the current time to a local file while it is running with the **Online** fork choice rule. Upon restart, it can use this timestamp to calculate how long it has been offline.
 
 ## Checkpoint Provider HTTP API
 

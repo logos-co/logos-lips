@@ -37,8 +37,8 @@
 | 1.2.5 | Required the slot of a referenced [uncle](#uncle-references) to exceed the slot of its parent. | 2026-10-06 |
 | 1.3.0 | Versioning and upgrade activation moved to eras, with uncles, epoch boundaries, the observation period, fork choice and the latest immutable block following the era that governs them ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
 | 1.4.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes and a signed header 360. | 2026-11-18 |
-| 1.5.0 | Counted finality in slots: [Commit](#commit) makes a block immutable once it lies the finality window `K` behind the tip and the finality floor `φ` of occupied slots follows it. `K` replaces `s` and `⌊k/f⌋`. | 2026-12-08 |
-| 1.6.0 | Shortened the finality window `K` to 36,000 slots, sized for one disturbance at a time with a sharper form of the bound, and derived the finality floor `φ` from every slot the stake wins. The [Epoch Schedule](#epoch-schedule) reads `⌊k/f⌋`, so its length does not change. | 2026-12-08 |
+| 1.5.0 | Counted finality in slots: [Commit](#commit) makes a block immutable once it lies the finality window `K` behind the tip and the finality floor `φ` of occupied slots follows it. `K` and `φ` are fields of the parameter record of each era. | 2026-12-10 |
+| 1.6.0 | Set the finality window `K` of the reference era to 36,000 slots, sized for one disturbance at a time under the sharper bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins. | 2026-12-10 |
 | 1.7.0 | The [Epoch Schedule](#epoch-schedule) has two phases, the snapshot of `4K` slots and the lottery constants finalization of `2K` slots, without the Buffer phase: an epoch of 216,000 slots. The snapshot phase must hold a block of an honest leader and have the snapshot final before it, and the last phase must last at least `2K − 1` slots. | 2026-12-08 |
 
 # Introduction
@@ -104,8 +104,8 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | --- | --- | --- | --- |
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
 | $`k`$ | security parameter | A number of blocks from which other constants are derived, each at its definition. | 2160 blocks |
-| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. It also sets the [Epoch Schedule](#epoch-schedule). It must meet the conditions of [Finality Window](#finality-window). | 36,000 slots (10 hours) |
-| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). A floor above what the chain holds in $`K`$ slots delays finality. | 1,001 occupied slots |
+| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). It also sets the [Epoch Schedule](#epoch-schedule). It must meet the conditions of [Finality Window](#finality-window). | 36,000 slots (10 hours) |
+| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). A floor above what the chain holds in $`K`$ slots delays finality. | 1,001 occupied slots |
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the block body (not including the header) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
@@ -487,7 +487,7 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
 > The two fork choice rules and $`s_{gen}`$ are defined in [Cryptarchia Fork Choice Rule](fork-choice.md). The Bootstrap rule runs on every block, including one that extends $`c_{loc}`$.
 
-> Each fork is compared with $`c_{loc}`$ under the $`K`$ and $`s_{gen}`$ of the era of the slot of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
+> Each fork is compared with $`c_{max}`$ under the $`K`$ and $`s_{gen}`$ of the era of the slot of their divergence block ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
 
   $`c \coloneqq \begin{cases} B &\text{if } \textbf{parent}(B) = c_{loc}\\ c_{loc} &\text{if } \textbf{parent}(B) \neq c_{loc} \end{cases}`$
 
@@ -533,12 +533,28 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
 #### Finality Window
 
-$`K`$ is the least whole number of hours that meets two conditions.
+$`K`$ meets two conditions.
 
 - It meets the bounds stated for $`W`$ in [Constants](#constants), for $`T_\text{offline}`$ in [Constants](cryptarchia-v1-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
 - A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below.
 
-A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery) with the rules for a phase of [The sharper bound](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-533-cryptarchia-shorten-the-finality-window-to-10-hours.md#the-sharper-bound).
+The $`K`$ of the reference era is the least whole number of hours that meets them.
+
+A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery) with the rules below. [The sharper bound](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-533-cryptarchia-shorten-the-finality-window-to-10-hours.md#the-sharper-bound) gives their proofs.
+
+The bound follows two quantities of Theorem 2 over the slots after $`s`$: the reach $`\rho`$ and the margin $`\mu`$. It takes the slots in steps:
+
+- A phase is a step. It starts at a slot with an honest leader and ends after as many slots in a row without one as the delay of the state. In a phase, $`a`$ is the number of slots the coalition wins, $`a^+`$ the number of those after its first slot, and $`a_b`$ the number of those before its last slot with an honest leader. $`h`$ is the number of slots of the phase with an honest leader that each lie more than the delay of the state after the last slot counted. The first slot of the phase counts.
+- A slot outside a phase is a step. Its $`a`$ is 1 if the coalition wins it and 0 otherwise. It adds $`a`$ to $`\rho`$ and to $`\mu`$.
+
+Before the step that contains slot $`s`$, $`\rho`$ follows the stationary distribution of its updates. That step is taken whole and it is exposed. It updates $`\rho`$ as a later step of its kind does, and it sets $`\mu' = \rho'`$. Each later phase updates $`\rho`$ and $`\mu`$ as follows:
+
+1. $`\rho' = \max(a^+, \rho + a - h)`$.
+2. If $`\mu \lt -a_b`$, then $`\mu' = \mu + a - h`$.
+3. If $`\mu \ge 0`$ and the phase has exactly one honest leader, then $`\mu' = \min(\rho', \max(\mu + a - 1, \min(a^+, \rho + a - 1)))`$.
+4. Otherwise, $`\mu' = \rho'`$.
+
+A later step is exposed if $`\mu + a \ge 0`$, with $`\mu`$ taken at the start of the step. The chance is that of an exposed step ending after slot $`s + K`$. The number of honest leaders of a slot is taken as Poisson, with mean $`-\ln(1 - f)`$ times the honest stake online as a share of $`D`$.
 
 The bound is taken against a coalition that holds a share $`\alpha_\text{max}`$ of the total active stake, counted while all of the honest stake is online. The coalition leads the slots its stake wins, delays each honest block up to the delay of the state, and wins every tie. A block of slot $`s`$ that is $`d`$ slots late may be missing at the leaders of slots $`s + 1`$ to $`s + d`$.
 
@@ -555,7 +571,7 @@ A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of th
 
 #### Finality Floor
 
-$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ occupied slots in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)), so each slot is won with chance $`f`$. Every slot won counts as occupied, through a block of the chain or an [uncle](#uncle-references). The last $`T_M`$ slots ([Global Parameters](blend-protocol.md#global-parameters)) do not count, because their blocks may not have arrived. A round of $`T_M`$ is one slot long ([Time](blend-protocol.md#time)).
+$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ occupied slots in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)), so each slot is won with chance $`f`$. The derivation counts every slot won as occupied, through a block of the chain or an [uncle](#uncle-references). The last $`T_M`$ slots ([Global Parameters](blend-protocol.md#global-parameters)) do not count, because their blocks may not have arrived. A round of $`T_M`$ is one slot long ([Time](blend-protocol.md#time)).
 
 ```python
 from math import exp, lgamma, log
