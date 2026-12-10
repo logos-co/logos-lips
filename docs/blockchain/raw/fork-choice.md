@@ -78,7 +78,8 @@ Nodes will remain on the honest chain if they reject forks that diverge before t
 - divergence block : the latest block that two chains share.
 - $`s_{gen}`$ : sufficient time measured in slots to measure the density of block production with enough statistical significance.
   *In practice, we say* $`s_{gen} = \lfloor\frac{k}{4f}\rfloor`$*, where* $`f`$ *is the active slot coefficient from the leader lottery. (see* [Theorem 2 of Badertscher et al., 2018 “Ouroboros Genesis”](https://eprint.iacr.org/2018/378.pdf)*)* $`2s_{gen}`$ *must not exceed* $`K`$*, or the Bootstrap rule compares densities before the two windows of* $`s_{gen}`$ *slots that the proof of that theorem reads after the divergence block have passed.*
-- $`\textbf{era}(sl)`$ : the era of a slot, from [Era Boundaries](bedrock-eras.md#era-boundaries)
+- $`\textbf{era}(sl)`$ : the era of a slot, `era_of_slot(sl)` of [Era Boundaries](bedrock-eras.md#era-boundaries)
+- $`K[n]`$, $`s_{gen}[n]`$ : $`K`$ and $`s_{gen}`$ under the parameter record of era $`n`$ ([Era Parameters](bedrock-eras.md#era-parameters))
 
 - $`\textbf{common\_prefix\_depth}(b_1, b_2) \to (\mathbb{N},\mathbb{N})`$
   *Returns the minimum block depth at which the two branches converge to a common chain.*
