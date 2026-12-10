@@ -115,6 +115,8 @@ The node can **propose blocks** after switching to the Online fork choice rule.
 | $`N_\text{conn}`$ | Connected Peers per Download | The maximum number of connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 | $`N_\text{disc}`$ | Discovered Peers per Download | The maximum number of discovered but not connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 
+Where this document measures $`K`$ or $`s_\text{gen}`$ slots between two slots, it uses the $`K`$ or $`s_\text{gen}`$ of the era of the earlier slot: the Genesis block, the tip, or the block the rule names ([Era Boundaries](bedrock-eras.md#era-boundaries)).
+
 ## Setting the Fork Choice Rule
 
 Upon startup, a node sets the fork choice rule to the **Bootstrap** rule in one of the following cases. Otherwise, the node uses the **Online** fork choice rule.
@@ -127,7 +129,7 @@ Upon startup, a node sets the fork choice rule to the **Bootstrap** rule in one 
 - **A node operator set the Bootstrap rule explicitly (e.g., by** **`--bootstrap`** **flag).**
   In any case where the node operator is clearly aware that the tip of the node's local chain is more than the finality window $`K`$ old, they should be able to start the node with the Bootstrap rule. For example, the operator may obtain the slot of the latest block from another trusted operator and realize that their node has fallen significantly behind due to some issue.
 
-A node stores $`c_{loc}`$, $`B_\text{imm}`$, the fork choice rule it uses and the slot at which it last switched to the Online rule together: after it sets the rule, after each block it processes, and after it switches to the Online rule and has run Commit. A restart is a start that loads them as last stored.
+A node stores $`c_{loc}`$, $`B_\text{imm}`$, the fork choice rule it uses and the slot at which it last switched to the Online rule together: after it sets the rule, after each block it processes, and after it switches to the Online rule and has run Commit. A restart is a start that loads them as last stored. A node that sets the Online rule at a start without a stored record has switched to it at the slot of its clock.
 
 A node under the Online rule takes the Bootstrap rule once the later of the slot of the tip of $`c_{loc}`$ and the slot at which it last switched to the Online rule lies more than $`T_\text{offline}`$ behind the slot of its clock ([Clocks](cryptarchia-v1-protocol.md#clocks)). It checks this when it starts, before it processes any block. It also checks this at every slot, and when its process resumes after a suspension. It then stops proposing, keeps its block tree, and continues as a restart that loaded the Online rule: [Initial Block Download](#initial-block-download), the [Prolonged Bootstrap Period](#prolonged-bootstrap-period) or its skip, and [Switching to the Online Rule](#switching-to-the-online-rule).
 
@@ -239,6 +241,7 @@ def last_round(ibd_peers: List[Node], local_tree: Tree, recorded: BlockId):
                 last = last_delivered(peer)
                 known = [recorded] + ([last] if last is not None else
                                       local_tree.blocks_behind_tip([T_offline, s_gen, K]))
+                known = list(dict.fromkeys(known))
                 download_blocks(local_tree, target_block=tip, peers=[peer], known=known)
             sleep(T_round)
 
