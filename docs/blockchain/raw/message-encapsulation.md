@@ -32,7 +32,7 @@
 | 1.4.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-02 |
 | 1.5.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-02 |
 | 1.5.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-02 |
-| 1.6.0 | Derived the shared key of a layer from an X-Wing encapsulation to the KEM key of the node, in place of X25519 between keys converted from Ed25519, and carried the ciphertext as the last field of the blending header | 2026-12-08 |
+| 1.6.0 | Derived the shared key of a layer from an X-Wing encapsulation to the KEM key of the node, in place of X25519 between keys converted from Ed25519, carried the ciphertext as the last field of the blending header, and added a test vector of the layer key | 2026-12-08 |
 
 # Introduction
 
@@ -816,3 +816,15 @@ Node $`l_{1}`$ reveals $`\mathbf B_{1}`$ at position $`1`$ and reconstructs $`\m
 | $`4`$ | $`\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})`$ |
 
 The last table is the state of step 4, which is $`\mathbf h_{E_0}`$. Each hop's reconstruction is the state the sender signed for that layer, which step 10 verifies.
+
+## Test Vector
+
+### Layer Key
+
+`shared_secret` is the shared secret of the first test vector of the [X-Wing](common-cryptographic-components.md#x-wing) Internet-Draft, Appendix C.
+
+| Name | Value |
+| --- | --- |
+| `shared_secret` | 0xd2df0522128f09dd8e2c92b1e905c793d8f57a54c3da25861f10bf4ca613e384 |
+| `signing_public_key` | 0xd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a |
+| `layer_key(shared_secret, signing_public_key)` | 0x6fd77dda66773c7401a1668f3a746527b0042a0b01b4c01c1cb368e09ee42b98 |

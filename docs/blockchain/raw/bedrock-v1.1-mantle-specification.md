@@ -50,7 +50,7 @@
 | 1.18.0 | [RFC] The `declaration_id` is the hash of the service and the `zk_id`; a note backs one declaration per service, `SDP_WITHDRAW` no longer names the note, and a `nonce` carries the `created` epoch of its declaration | 2026-10-27 |
 | 1.19.0 | `MinStake` holds `threshold` and the block number `timestamp`, following the Service Declaration Protocol | 2026-10-27 |
 | 1.20.0 | Added the `fork_digest` field to the Mantle Transaction, accepted as defined in [Bedrock Eras](bedrock-eras.md), took `WINDOW` from the era of the claim's referenced block ([Acceptance Window](proof-of-work.md#acceptance-window)), dropped the `timestamp` of `MinStake` and the `epoch` of `ServiceParameters`, whose values are those of the era, and made the Execution Gas constants era parameters. | 2026-11-05 |
-| 1.21.0 | Added the `kem_key` to the `SDP_DECLARE` payload and to its validation, and regenerated the test vectors that carry the payload | 2026-12-08 |
+| 1.21.0 | Added the `kem_key` to the `SDP_DECLARE` payload, to its validation and to `DeclarationInfo`, and regenerated the test vectors that carry the payload | 2026-12-08 |
 
 # Introduction
 
@@ -1099,6 +1099,7 @@ class DeclarationInfo:
     service_note_id: NoteId
     locators: list[Locator]
     zk_id: ZkPublicKey
+    kem_key: KemKey
     created: EpochNumber
     active: EpochNumber
     withdraw_at: EpochNumber | None
@@ -1223,6 +1224,7 @@ providers: dict[ServiceType, dict[Ed25519PublicKey, DeclarationId]]
           service_note_id=declaration.service_note_id,
           locators=declaration.locators,
           zk_id=declaration.zk_id,
+          kem_key=declaration.kem_key,
           created=current_epoch,
           active=current_epoch + 2,
           withdraw_at=None,

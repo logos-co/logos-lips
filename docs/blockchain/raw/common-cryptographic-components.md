@@ -310,7 +310,7 @@ Technical Details:
 
 - Specification: revision 11 of the X-Wing Internet-Draft, Section 5, with ML-KEM-768 of FIPS 203 and X25519 of RFC 7748.
 - Encapsulation Key Size: 1216 bytes, the ML-KEM-768 encapsulation key (1184 bytes) followed by the X25519 public key (32 bytes).
-- Decapsulation Key Size: 32 bytes, a seed that both component keys are expanded from.
+- Decapsulation Key Size: 32 bytes, a seed that both component keys are expanded from. An implementation may keep the expanded keys in memory between decapsulations (Section 5.5.1 of the Internet-Draft). The expanded keys are not transmitted between implementations.
 - Ciphertext Size: 1120 bytes, the ML-KEM-768 ciphertext (1088 bytes) followed by the X25519 ephemeral public key (32 bytes).
 - Shared Secret Size: 32 bytes.
 - Operations: `GenerateKeyPair() -> (decapsulation_key, encapsulation_key)`, `Encapsulate(encapsulation_key) -> (shared_secret, ciphertext)` and `Decapsulate(ciphertext, decapsulation_key) -> shared_secret`.
