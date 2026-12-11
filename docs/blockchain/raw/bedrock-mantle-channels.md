@@ -22,6 +22,7 @@
 | 1.0.0 | Initial revision: the channel Operations moved from [Mantle](bedrock-mantle.md). | 2026-11-25 |
 | 1.1.0 | The ledger map `channels: dict[ChannelId, ChannelState]` holds channels of two kinds, each with a `ChannelKind` fixed at its creation, `CHANNEL` or `ZK_CHANNEL`: a channel of kind `CHANNEL` is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels of that kind, ZK channels being specified in [Mantle ZK Channels](bedrock-mantle-zk-channels.md). The genesis channel, `GENESIS_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and ZK channel Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key. The tip and the configuration tip of a channel are the `op_id` of its last message and of its last configuration | 2026-11-25 |
 | 1.1.1 | The holder of each deposit output withdraws it alone, and a channel cannot link the nullifier a withdrawal shows to a commitment without the key of the holder | 2026-12-03 |
+| 1.2.0 | When both are non-zero, the `posting_timeout` of a configuration is at most its `posting_timeframe`, which `CHANNEL_CONFIG` checks, so the round-robin only moves the turn forward. [Decentralized Sequencing](#decentralized-sequencing) states what the two parameters do | 2026-12-03 |
 
 # Introduction
 
@@ -399,6 +400,11 @@ assert len(config.keys) < 2**16
 # The configuration threshold must be reachable with the accredited keys,
 # otherwise the channel would be locked out of any future reconfiguration
 assert config.configuration_threshold <= len(config.keys)
+# The timeout must not exceed the timeframe when both are non-zero, otherwise
+# the turn would move back to an earlier key (see Decentralized Sequencing)
+assert (config.posting_timeout <= config.posting_timeframe
+        or config.posting_timeout == 0
+        or config.posting_timeframe == 0)
 
 # Ensure the channel is not the genesis channel
 assert config.channel != GENESIS_CHANNEL
