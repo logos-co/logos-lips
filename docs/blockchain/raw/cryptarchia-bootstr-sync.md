@@ -32,6 +32,7 @@
 | 1.1.1 | The document is published as `cryptarchia-bootstr-sync.md`, with its images under `cryptarchia-bootstr-sync/`. Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` and links to Block Construction to `bedrock-block-construction.md` | 2026-11-25 |
 | 1.1.2 | The checkpoint provider serves its API over HTTPS, and the node rejects a checkpoint response whose certificate does not validate | 2026-12-03 |
 | 1.2.0 | A restarting node starts with the Online rule only if it establishes that it has been offline for at most $`T_\text{offline}`$ since it last used the Online rule, and with the Bootstrap rule in every other case, including when it cannot measure how long it has been offline. | 2026-12-03 |
+| 1.3.0 | Added [Downloading Uncles](#downloading-uncles), served blocks of forks, and bounded how recent a checkpoint may be, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-11 |
 | 1.4.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` by the finality window `K`. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule takes the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-11 |
 
 # Introduction
@@ -115,7 +116,7 @@ The node can **propose blocks** after switching to the Online fork choice rule.
 | $`T_\text{offline}`$ | Offline Grace Period | A period during which a node can be restarted without switching to the Bootstrap rule. It also limits what the last round of [Switching to the Online Rule](#switching-to-the-online-rule) waits for. It must be shorter than the finality window $`K`$ ([Constants](cryptarchia-protocol.md#constants)) at the slot length of every era ([Era Boundaries](bedrock-eras.md#era-boundaries)), or a fork built entirely while the node was offline can become immutable at the restart. | 20 minutes |
 | $`T_\text{boot}`$ | Prolonged Bootstrap Period | A period during which Bootstrap fork choice rule must be continuously used after Initial Block Download is completed. This gives nodes additional time to compare their synced chain with a broader set of peers. A restart after a short absence skips it, as [Prolonged Bootstrap Period](#prolonged-bootstrap-period) states. | 24 hours |
 | $`s_\text{gen}`$ | Density Check Slot Window | A number of slots used by density check of Bootstrap rule. This constant is defined in [Definitions](fork-choice.md#definitions). | $`\lfloor\frac{k}{4f}\rfloor`$ (=4h30m) |
-| $`T_\text{round}`$ | IBD Round Delay | A delay between rounds of [Initial Block Download](#initial-block-download), and between the repetitions of the steps of [Switching to the Online Rule](#switching-to-the-online-rule). Implementers can choose a different value. | 1 second (recommended) |
+| $`T_\text{round}`$ | IBD Round Delay | A delay between rounds of [Initial Block Download](#initial-block-download), between the repetitions of the steps of [Switching to the Online Rule](#switching-to-the-online-rule), and the first wait before a failed download of an uncle is repeated ([Downloading Uncles](#downloading-uncles)). Implementers can choose a different value. | 1 second (recommended) |
 | $`N_\text{conn}`$ | Connected Peers per Download | The maximum number of connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 | $`N_\text{disc}`$ | Discovered Peers per Download | The maximum number of discovered but not connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 
@@ -151,7 +152,8 @@ IBD runs in rounds. In each round, the node:
 
 1. Requests the chain tip from every IBD peer in parallel, using `GetTipRequest` defined in [Downloading Blocks](#downloading-blocks).
 2. Downloads the blocks up to each fetched tip that is not yet in the local block tree, from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading).
-3. Waits for a short delay $`T_\text{round}`$ before starting the next round. The delay keeps the node from flooding the IBD peers with tip requests when downloads fail immediately, and gives the node time to discover more peers.
+3. Downloads the uncles that the node lacks, as defined in [Downloading Uncles](#downloading-uncles).
+4. Waits for a short delay $`T_\text{round}`$ before starting the next round. The delay keeps the node from flooding the IBD peers with tip requests when downloads fail immediately, and gives the node time to discover more peers.
 
 IBD completes when every tip fetched in a round is already in the local block tree. Because tips are fetched again in every round, the node also catches up with the blocks that the IBD peers added while the node was downloading.
 
@@ -182,6 +184,7 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
         for tip in unsynced_tips:
             download_blocks(local_tree, target_block=tip)
 
+        download_missing_uncles(local_tree)
         sleep(T_round)
 ```
 
@@ -262,7 +265,7 @@ When the round ends, the node switches the fork choice rule to the Online rule a
 
 Once [Initial Block Download](#initial-block-download) is complete and [Prolonged Bootstrap Period](#prolonged-bootstrap-period) is started, a node starts listening for new blocks relayed by its peers.
 
-Upon receiving a new block, the node tries to validate and add it to its local block tree, as defined in [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance).
+Upon receiving a new block, the node tries to validate and add it to its local block tree, as defined in [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance). It then downloads the uncles that it lacks, as defined in [Downloading Uncles](#downloading-uncles).
 
 If the parent of the block is missing from the local block tree, the block cannot be fully validated and added. These blocks are called *orphan blocks*. To handle an orphan block, the node downloads missing blocks as described in [Downloading Blocks](#downloading-blocks), from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). If the download fails, the node may retry with newly selected peers before abandoning the orphan block. The retry policy can be configured by implementers.
 
@@ -286,6 +289,7 @@ def listen_and_process_new_blocks(fork_choice: ForkChoice, local_tree: Tree):
                 continue
             # In real implemention, downloading can be run in background with the retry policy.
             download_blocks(local_tree, target_block=block.id)
+        download_missing_uncles(local_tree)
 ```
 
 ## Downloading Blocks
@@ -328,7 +332,7 @@ class GetTipResponse:
 
 A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them. The requesting node treats the rejection as a failed request.
 
-Each streamed `Block` carries the headers of the uncles it references, in its `uncle_headers` field ([Block Construction, Validation and Execution](bedrock-block-construction.md#block)). This is what lets a synchronizing node apply the validity rules of [Uncle References](cryptarchia-protocol.md#uncle-references) to every downloaded block, and then reproduce the [Total Stake Inference](cryptarchia-protocol.md#total-stake-inference) of every past epoch and the finality floor of [Commit](cryptarchia-protocol.md#commit) from the uncles those blocks carry, even though it never receives the proposals the blocks were reconstructed from.
+The target block can be on a fork. A peer answers from its whole block tree, not only from its local chain.
 
 The responding peer uses `KnownBlocks` to determine the optimal starting block for the response stream, aiming to minimize the number of blocks to be returned. The requesting node can include any block it believes could assist in this process to the `KnownBlocks.additional_blocks`. To avoid spamming responders, the size of `KnownBlocks.additional_blocks` is limited to 5.
 
@@ -340,7 +344,8 @@ The requesting node should repeat `DownloadBlocksRequest`s by updating the `Know
 
 ```python
 def download_blocks(local_tree: Tree, target_block: BlockId,
-                    peers: Optional[List[Node]] = None, known: Optional[List[BlockId]] = None):
+                    peers: Optional[List[Node]] = None, known: List[BlockId] = [],
+                    stop: Callable[[Block], bool] = lambda block: False):
     latest_downloaded: Optional[Block] = None
     while True:
         # Don't start downloading if target is already in local.
@@ -350,12 +355,11 @@ def download_blocks(local_tree: Tree, target_block: BlockId,
         req = DownloadBlocksRequest(
             target_block=target_block,
             known_blocks=KnownBlocks(
-                local_tip=local_tree.tip().id,
+                local_tip=local_tree.best_tip().id,
                 latest_immutable_block=local_tree.latest_immutable_block().id,
                 # Provide the latest downloaded block as well
                 # to avoid downloading duplicate blocks
-                additional_blocks=(known or [])
-                    + ([latest_downloaded.id] if latest_downloaded is not None else []),
+                additional_blocks=known + ([latest_downloaded.id] if latest_downloaded is not None else []),
             )
         )
 
@@ -371,6 +375,8 @@ def download_blocks(local_tree: Tree, target_block: BlockId,
         for block in resp.blocks():
             num_received += 1
             latest_downloaded = block
+            if not local_tree.has(block.id) and stop(block):
+                return
             try:
                 # Run the chain maintenance defined in the Cryptarchia spec.
                 local_tree.on_block(block)
@@ -384,6 +390,8 @@ def download_blocks(local_tree: Tree, target_block: BlockId,
         if num_received == 0:
             return
 ```
+
+`best_tip()` is the block that the fork choice rule would select if every chain that contains $`B_\text{imm}`$ were [adoptable](cryptarchia-protocol.md#adoptable-chains).
 
 If the node is continuing from a previous `DownloadBlocksRequest`, it is important to include the latest downloaded block to the `KnownBlocks.additional_blocks` to avoid downloading duplicate blocks. This also lets the next request be answered correctly by a different peer from the one that answered the previous request.
 
@@ -426,6 +434,33 @@ def send_request_to_peers(peers: List[Node], req: DownloadBlocksRequest) -> Opti
 
 Sending one request to many peers costs some duplicate traffic, because peers that respond later have their responses dropped. Implementers can limit this cost by lowering $`N_\text{conn}`$ and $`N_\text{disc}`$, or by closing the dropped streams as early as possible.
 
+### Downloading Uncles
+
+A node downloads the missing uncles of every chain that contains $`B_\text{imm}`$, is not [adoptable](cryptarchia-protocol.md#adoptable-chains), and that the fork choice rule would prefer to $`c_{loc}`$ if it were adoptable. It downloads them as defined in [Downloading Blocks](#downloading-blocks), with these limits for an entry $`u`$ of a block $`A`$:
+
+- It skips $`u`$ if the slot of $`u`$ is not before the slot of $`A`$, or lies $`W\cdot f^{-1}`$ or more slots before it, with the $`W`$ and $`f`$ ([Constants](cryptarchia-protocol.md#constants)) of the era of the slot of $`A`$.
+- It stops the download before it adds a block outside the window of $`u`$, as `outside_window` below defines.
+- It downloads the entries of the chain of `best_tip()` before any other.
+- Of the blocks of one lottery win, which share their slot and `entropy_contribution`, it downloads the missing uncles of one block at a time. After a failure, it moves to the next block of that win.
+- It repeats a failed download with newly selected peers. It waits $`T_\text{round}`$ before the first repetition, and twice the previous wait before each further one, but never more than $`f^{-1}`$ slots, with the $`f`$ of the [era in force](bedrock-eras.md#network-layer). The wait is kept per entry. A download fails if it ends without the uncle in $`T`$. The wait ends when `missing_uncles()` no longer returns the entry.
+
+```python
+def download_missing_uncles(local_tree: Tree):
+    for block, uncle in local_tree.missing_uncles():
+        def outside_window(b: Block) -> bool:
+            if not local_tree.has(b.parent_block):
+                return True
+            # b is not in the tree yet; with its parent in the tree, the parent leads to its fork point with the block.
+            fork_point = local_tree.common_ancestor(b.parent_block, block.id)
+            # W and f of the era of the slot of block.
+            return block.slot - fork_point.slot > W / f or (b.slot >= uncle.slot and b.id != uncle.block_id)
+
+        # With the parent as a known block, the response starts after the fork point of the uncle.
+        download_blocks(local_tree, target_block=uncle.block_id, known=[block.parent_block], stop=outside_window)
+```
+
+`missing_uncles()` returns the entries of these chains that keep them from being adoptable and whose uncles are missing, each with the block that holds it, in the order and with the exclusions that the limits above set.
+
 ## Proposing New Blocks
 
 Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start proposing blocks only once it has switched to the Online fork choice rule ([Switching to the Online Rule](#switching-to-the-online-rule)).
@@ -435,6 +470,8 @@ Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start p
 Instead of bootstrapping from the Genesis block or from the local block tree, a node can choose to bootstrap the honest chain starting from a checkpoint block obtained from a trusted checkpoint provider. In this case, the node fully trusts the checkpoint provider and considers blocks deeper than the checkpoint block as immutable (including the checkpoint block itself).
 
 A trusted checkpoint provider exposes an HTTPS endpoint, at an address the node operator configures, allowing nodes to download the checkpoint block and the corresponding ledger state. The details are defined in [Checkpoint Provider HTTPS API](#checkpoint-provider-https-api). The node fetches the checkpoint only over HTTPS and rejects the response if the certificate of the provider does not validate: no block header commits to the ledger state, so only the authenticated channel keeps a party on the network path from altering it.
+
+The checkpoint block must lie at least $`\textbf{w}(B_\text{imm})`$ slots ([Notation](cryptarchia-protocol.md#notation)) before the latest immutable block $`B_\text{imm}`$ of the provider. Otherwise a block whose entries the node checks can reference an uncle whose fork point lies before the checkpoint block. The node cannot obtain such an uncle.
 
 The bootstrapping node imports the downloaded checkpoint block and ledger state before starting bootstrapping. The `checkpoint_ledger_state` carries the recorded chain state defined in [Era Migration](bedrock-eras.md#era-migration), encoded under the era of the slot of the checkpoint block. The imported checkpoint block is used as the latest immutable block $`B_{imm}`$ and the local chain tip $`c_{loc}`$. Starting from the checkpoint block, the same [Initial Block Download](#initial-block-download) is used to downloads blocks up to the tip of the local chain of each peer. As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), the Bootstrap fork choice rule must be used upon startup.
 

@@ -217,7 +217,7 @@ class Message:
     ```python
     EncryptedPayload = bytes
 
-    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 17747 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
+    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 16819 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
 
     class Payload:
         header: PayloadHeader

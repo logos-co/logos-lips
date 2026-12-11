@@ -38,6 +38,7 @@
 | 1.4.1 | Links to Mantle point to `bedrock-mantle.md`, links to `SDP_DECLARE` to `bedrock-service-declaration-protocol.md`, links to Block Construction to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.5.0 | The public key of each initial note is also its staking key, and each initial declaration names the staking key `note_stake_pk` of its service note. The genesis channel, a channel whose only accredited key is the null key, exists before Genesis with the note set of index `2`, a third empty note set of the Ledger, and the inscription of the Genesis Parameters extends it from its `tip_hash`, `ZERO`. The Genesis inscriptions are exempt from the rejection of the genesis channel by every channel Operation. The null proof of leadership is 128 zero bytes. The distribution inscription names the `op_id` of the inscription of the Genesis Parameters as its parent | 2026-11-25 |
 | 1.5.1 | Renamed the token LGO to LOGOS | 2026-12-02 |
+| 1.5.2 | Renamed the `uncle_headers` list that `body_root` covers to `uncles`, due to updated [Block Construction, Validation and Execution](bedrock-block-construction.md). | 2026-12-11 |
 | 1.5.3 | Removed the reading of finality as a block depth, and stated the snapshot from which Blend takes its provider set. | 2026-12-11 |
 
 # Introduction
@@ -240,7 +241,7 @@ The Genesis Block header fields are set to the following values:
 
 - `slot`: 0 (the Genesis slot).
 - `parent_block`: 0 (as this is the first block).
-- `body_root`: the body commitment over an empty `uncle_headers` list (as the Genesis Block references no uncle, it encodes as a zero element count) and the Merkle root over the (single) initial transaction.
+- `body_root`: the body commitment over an empty `uncles` list (as the Genesis Block references no uncle, it encodes as a zero element count) and the Merkle root over the (single) initial transaction.
 - `proof_of_leadership`: Stubbed leadership proof.
   - `reward_commitment` and `reward_value`: 0 (as there is no leader block reward for the initial block).
   - `entropy_contribution`: 0 (no entropy is provided through the initial PoL).
