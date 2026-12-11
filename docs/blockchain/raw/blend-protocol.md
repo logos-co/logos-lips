@@ -45,6 +45,7 @@
 | 1.9.1 | Updated `Max_Payload_Length` to 18190 bytes in the overhead calculation, and an encapsulated message to 19313 bytes, following the removal of the `bedrock_version` header field ([Bedrock Eras](bedrock-eras.md)). | 2026-11-02 |
 | 1.9.2 | Updated `Max_Payload_Length` to 17750 bytes in the overhead calculation, and an encapsulated message to 18873 bytes, following both the removal of the `bedrock_version` header field and that of the leader key and of the signatures from block proposals. Links to Block Construction point to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.9.3 | A node generates one less cover message for every data message carrying a block proposal | 2026-12-03 |
+| 1.9.4 | The [epoch randomness](#epoch-randomness) $`R_{e+1}`$ is the epoch nonce of epoch $`e+1`$, fixed during epoch $`e`$ and hashed in its 32-byte little-endian encoding | 2026-12-01 |
 
 # Introduction
 
@@ -1002,7 +1003,9 @@ To better understand the context of the constructions defined in this section re
 
 ### Epoch Randomness
 
-The rewarding protocol requires a common and unbiased randomness. We assume that it is provided by the consensus once per epoch.
+The rewarding protocol requires a common and unbiased randomness. It is provided by the consensus once per epoch: the epoch randomness $`R_{e}`$ of an epoch $`e`$ is the [epoch nonce](cryptarchia-protocol.md#epoch-nonce) $`\eta^{e}`$ of that epoch, an $`\mathbb{F}_p`$ element. Every node derives it from its chain, and the leadership lottery requires it to be unpredictable, so the rewarding protocol needs no randomness of its own.
+
+The [activity proofs](#activity-proof) of epoch $`e`$ are tested against $`R_{e+1}`$, the epoch nonce of epoch $`e+1`$. It is fixed during epoch $`e`$, by the last block before the Lottery Constants Finalization phase of that epoch, and final by the end of epoch $`e`$ (see [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)). Wherever it is hashed, $`R_{e+1}`$ is encoded as 32 bytes using the little-endian [field-element encoding](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function).
 
 ### Activity Proof
 
@@ -1022,6 +1025,7 @@ $$
 
   Where:
 
+  - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
   - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
   - $`\epsilon`$ is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the `blake2b` hash algorithm:
 
@@ -1100,7 +1104,7 @@ The active message is stored on the ledger.
 
 The active message is used for calculating the node reward.
 
-The active message is constructed after the current epoch, when the next epoch randomness is known.
+The active message is constructed after the current epoch, once its blending tokens are collected and the next epoch randomness, fixed during the epoch, is final (see [Epoch Randomness](#epoch-randomness)).
 
 The active message for epoch $`e`$ must be included in a block of epoch $`e+1`$; otherwise, it must be rejected.
 
