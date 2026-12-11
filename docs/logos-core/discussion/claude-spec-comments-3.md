@@ -3079,6 +3079,22 @@ that holds keys. A and B stand for other modules and are local to one item.
   evidence stops being current, is not said. Under one reading the checks apply once, when the
   connection is made, and only a change of enrollment ends it. Under the other they are conditions
   the connection keeps, and the verifier closes it when one stops holding. The text names neither.
+- INTERFACE l.1894-1896 and l.3341 against RUNTIME l.1018-1019 and l.969: "Distinct `_MODULE_init()`
+  calls for the same implementation binding MAY execute concurrently. Each successful call creates
+  an independent context. The implementation MUST synchronize state shared across contexts"
+  (l.1894-1896), and "The module creates one distinct live context during each successful
+  `_MODULE_init()` call" (l.3341). In one process, "Each successful initialization still creates
+  one distinct context and logical module instance. Sharing a containing process or implementation
+  binding does not merge their identity, lifecycle, state, routes, or authority" (RUNTIME
+  l.1018-1019). Each sentence speaks of a successful call. An implementation built on a library
+  with process-wide state cannot give two independent contexts in one process. Whether it may
+  instead fail every `_MODULE_init()` made while one of its contexts is live is not said, nor is
+  the result code of that failure. Under one reading it is an ordinary initialization failure and
+  the implementation conforms. Under the other, the permission for concurrent calls means an
+  implementation must serve several instances in one process. No package or binding field states
+  such a limit, and realization uses "the placement and mechanism selected by Runtime or deployment
+  policy" (RUNTIME l.969). So a Runtime that places two instances of one implementation in one
+  process learns of the limit only when the second initialization fails.
 
 ---
 
