@@ -97,7 +97,7 @@ No specification defines a validation of the peer lists a bootstrap node returns
 
 ## 2. Groth16 proof points
 
-[Mantle Transaction Encoding, Common Structures](../bedrock-mantle-encoding.md#common-structures), after "A `Groth16Proof` is decompressed only when it is verified": every decompressed point of the proof, `pi_a`, `pi_b` and `pi_c`, MUST lie on its curve and in its prime-order subgroup, as the points of a verification key must ([ZONE_CREATE](../bedrock-mantle-zones.md#zone_create)), and a proof failing this check is invalid. $`\mathbb{G}_1`$ has cofactor 1, so the curve check suffices for `pi_a` and `pi_c`, while `pi_b` must also lie in $`\mathbb{G}_2`$.
+[Mantle Transaction Encoding, Common Structures](../bedrock-mantle-encoding.md#common-structures), after "A `Groth16Proof` is decompressed only when it is verified": every decompressed point of the proof, `pi_a`, `pi_b` and `pi_c`, MUST lie on its curve and in its prime-order subgroup, as the points of a verification key must ([ZK_CHANNEL_CREATE](../bedrock-mantle-zk-channels.md#zk_channel_create)), and a proof failing this check is invalid. $`\mathbb{G}_1`$ has cofactor 1, so the curve check suffices for `pi_a` and `pi_c`, while `pi_b` must also lie in $`\mathbb{G}_2`$.
 
 ## 3. Epoch nonce
 

@@ -20,7 +20,7 @@
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
 | 1.0.0 | Initial revision: the channel Operations moved from [Mantle](bedrock-mantle.md). | 2026-11-25 |
-| 1.1.0 | The ledger map `channels_and_zones: dict[L2Id, L2State]` holds channels and zones, each with an `L2Kind` fixed at its creation: a channel is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels, zones being specified in [Mantle Zones](bedrock-mantle-zones.md). The null channel, `NULL_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and zone Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key | 2026-11-25 |
+| 1.1.0 | The ledger map `channels: dict[ChannelId, ChannelState]` holds channels of two kinds, each with a `ChannelKind` fixed at its creation, `CHANNEL` or `ZK_CHANNEL`: a channel of kind `CHANNEL` is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels of that kind, ZK channels being specified in [Mantle ZK Channels](bedrock-mantle-zk-channels.md). The genesis channel, `GENESIS_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and ZK channel Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key. The tip and the configuration tip of a channel are the `op_id` of its last message and of its last configuration | 2026-11-25 |
 | 1.1.1 | The holder of each deposit output withdraws it alone, and a channel cannot link the nullifier a withdrawal shows to a commitment without the key of the holder | 2026-12-03 |
 
 # Introduction
@@ -33,7 +33,7 @@ Channels let Zones post their updates on chain and bridge notes between Zones an
 
 A [channel](#channel-operations) is a virtual chain of [messages](#channel_inscribe) that overlays the [Cryptarchia](cryptarchia-protocol.md) blockchain, and the Clients and Followers of a [Zone](bedrock-architecture-overview.md#sovereign-zones) watch its channel to learn the state of that Zone. Each message references its parent through a parent hash, so the [sequencers](#decentralized-sequencing) of a Zone post new updates without waiting for [finality](cryptarchia-protocol.md#latest-immutable-block), and each [configuration](#channel_config) names the configuration it supersedes. See [Message Ordering](#message-ordering).
 
-The `channels_and_zones` map holds [channels](#message-ordering) and [zones](bedrock-mantle-zones.md#zone-operations), each with a kind fixed at its creation. This document specifies channels, and [Mantle Zones](bedrock-mantle-zones.md) specifies zones. The [null channel](#message-ordering) is a channel that exists before [Genesis](bedrock-genesis-block.md).
+The `channels` map holds [channels](#message-ordering) of two kinds, the kind of each fixed at its creation: `CHANNEL`, which this document specifies, and `ZK_CHANNEL`, the [ZK channels](bedrock-mantle-zk-channels.md#zk-channel-operations) that [Mantle ZK Channels](bedrock-mantle-zk-channels.md) specifies. In this document a channel is of kind `CHANNEL` unless the text names both kinds, and the [channel state](#message-ordering) and the [round-robin](#decentralized-sequencing) serve both kinds. The [genesis channel](#message-ordering) is a channel that exists before [Genesis](bedrock-genesis-block.md).
 
 ## Sequencers
 
@@ -64,9 +64,9 @@ A channel is created by its first configuration, a [`CHANNEL_CONFIG`](#channel_c
 Validators must maintain the following state to process channel Operations:
 
 ```python
-channels_and_zones: dict[L2Id, L2State] # L2Id is 32 bytes
+channels: dict[ChannelId, ChannelState] # ChannelId is 32 bytes
 
-class L2State:
+class ChannelState:
     # Channel Configuration
     accredited_keys: list[Ed25519PublicKey]  # limited to 65 535 keys
     configuration_threshold: u16  # indicating how many keys are
@@ -85,22 +85,22 @@ class L2State:
     posting_timeout: u32    # number of slots (0 = no timeout)
 
     # Kind and Bridging
-    kind: L2Kind                 # CHANNEL or ZONE, fixed at creation
-    note_set: int                # the index of the note set of the channel or zone in ledger.sets
-    zone_state: ZoneState | None # the state of a zone, None for a channel.
-                                 # ZoneState is specified in Mantle Zones,
-                                 # bedrock-mantle-zones.md
+    kind: ChannelKind               # CHANNEL or ZK_CHANNEL, fixed at creation
+    note_set: int                   # the index of the note set of the channel in ledger.sets
+    zk_state: ZkChannelState | None # the state of a ZK channel, None for a channel of kind CHANNEL.
+                                    # ZkChannelState is specified in Mantle ZK Channels,
+                                    # bedrock-mantle-zk-channels.md
 
-class L2Kind(Enum):
+class ChannelKind(Enum):
     CHANNEL=0
-    ZONE=1
+    ZK_CHANNEL=1
 
-def default_l2_state(block_slot: Slot,
-                     keys: list[Ed25519PublicKey],
-                     kind: L2Kind,
-                     note_set: int,
-                     zone_state: ZoneState | None) -> L2State:
-    return L2State(
+def default_channel(block_slot: Slot,
+                    keys: list[Ed25519PublicKey],
+                    kind: ChannelKind,
+                    note_set: int,
+                    zk_state: ZkChannelState | None) -> ChannelState:
+    return ChannelState(
         tip_hash = ZERO,
         config_tip_hash = ZERO,
         tip_slot = block_slot,
@@ -112,19 +112,19 @@ def default_l2_state(block_slot: Slot,
         configuration_threshold = 1,
         kind = kind,
         note_set = note_set,
-        zone_state = zone_state)
+        zk_state = zk_state)
 
-def create_channel(channel_id: L2Id, block_slot: Slot, keys: list[Ed25519PublicKey]):
+def create_channel(channel_id: ChannelId, block_slot: Slot, keys: list[Ed25519PublicKey]):
     # a new channel appends a new note set, so note sets of channels are ordered by creation
     ledger.sets.append(empty_note_set())
-    channels_and_zones[channel_id] = default_l2_state(block_slot, keys, CHANNEL, len(ledger.sets) - 1, None)
+    channels[channel_id] = default_channel(block_slot, keys, CHANNEL, len(ledger.sets) - 1, None)
 ```
 
-A channel, of kind `CHANNEL`, carries the messages its sequencers inscribe and holds the notes of its users in its note set, which the steps of its inscriptions and the withdrawals of their holders spend. Each Operation of this document checks that the channel it acts on is of kind `CHANNEL`.
+A channel of kind `CHANNEL` carries the messages its sequencers inscribe and holds the notes of its users in its note set, which the steps of its inscriptions and the withdrawals of their holders spend. Each Operation of this document checks that the channel it acts on is of kind `CHANNEL`.
 
-The null channel, whose `L2Id` `NULL_CHANNEL` is 32 zero bytes, is a channel that exists before Genesis. Its only accredited key is the null key, the Ed25519 public key made of 32 zero bytes, its note set is the note set of index `2` ([Ledger](bedrock-mantle.md#ledger)), and its other fields are those `default_l2_state` gives at the Genesis slot `0`, its `tip_hash` and `config_tip_hash` being `ZERO`. It exists from the start so that the Cryptarchia inscription of the [Genesis block](bedrock-genesis-block.md) extends it as any inscription extends its channel, with a `parent` of `ZERO`. Every channel and zone Operation rejects the null channel, since its inscriptions are those of the Genesis block.
+The genesis channel, whose `ChannelId` `GENESIS_CHANNEL` is 32 zero bytes, is a channel that exists before Genesis. Its only accredited key is the null key, the Ed25519 public key made of 32 zero bytes, its note set is the note set of index `2` ([Ledger](bedrock-mantle.md#ledger)), and its other fields are those `default_channel` gives at the Genesis slot `0`, its `tip_hash` and `config_tip_hash` being `ZERO`. It exists from the start so that the Cryptarchia inscription of the [Genesis block](bedrock-genesis-block.md) extends it as any inscription extends its channel, with a `parent` of `ZERO`. Every channel and ZK channel Operation rejects the genesis channel, since its inscriptions are those of the Genesis block.
 
-Note that the user chooses the L2Id mapping to the L2State (but it’s restricted to 32 bytes). We don't currently impose restrictions on it, but we may do so in the future to prevent undesirable behaviors.
+Note that the user chooses the ChannelId mapping to the ChannelState (but it’s restricted to 32 bytes). We don't currently impose restrictions on it, but we may do so in the future to prevent undesirable behaviors.
 
 ### Decentralized Sequencing
 
@@ -133,33 +133,33 @@ To determine which sequencer is currently authorized to send messages, we use a 
 ```python
 # Round Robin algorithm determining the new sequencer index and the
 # new sequencer starting slot
-def round_robin(block_slot: Slot, l2_state: L2State) -> (u16, u64):
-    elapsed_slots = block_slot - l2_state.tip_slot
-    if elapsed_slots >= l2_state.posting_timeout and l2_state.posting_timeout != 0:
+def round_robin(block_slot: Slot, channel: ChannelState) -> (u16, u64):
+    elapsed_slots = block_slot - channel.tip_slot
+    if elapsed_slots >= channel.posting_timeout and channel.posting_timeout != 0:
         # Get the number of sequencers that get timed out
-        sequencers_timed_out = elapsed_slots // l2_state.posting_timeout
+        sequencers_timed_out = elapsed_slots // channel.posting_timeout
         index = (
-            (l2_state.tip_sequencer + sequencers_timed_out)
-            % len(l2_state.accredited_keys)
+            (channel.tip_sequencer + sequencers_timed_out)
+            % len(channel.accredited_keys)
         )
         starting_slot = (
-            l2_state.tip_slot
-            + sequencers_timed_out * l2_state.posting_timeout
+            channel.tip_slot
+            + sequencers_timed_out * channel.posting_timeout
         )
-    elif l2_state.posting_timeframe == 0:
+    elif channel.posting_timeframe == 0:
         # An infinite timeframe never rotates: the tip sequencer keeps its turn
-        index = l2_state.tip_sequencer
-        starting_slot = l2_state.tip_sequencer_starting_slot
+        index = channel.tip_sequencer
+        starting_slot = channel.tip_sequencer_starting_slot
     else:
         # Get the number of timeframes elapsed to get who is the sequencer
-        tip_sequencer_duration = block_slot - l2_state.tip_sequencer_starting_slot
+        tip_sequencer_duration = block_slot - channel.tip_sequencer_starting_slot
         index = (
-            (l2_state.tip_sequencer + (tip_sequencer_duration // l2_state.posting_timeframe))
-            % len(l2_state.accredited_keys)
+            (channel.tip_sequencer + (tip_sequencer_duration // channel.posting_timeframe))
+            % len(channel.accredited_keys)
         )
         starting_slot = (
-            l2_state.tip_sequencer_starting_slot
-            + (tip_sequencer_duration // l2_state.posting_timeframe) * l2_state.posting_timeframe
+            channel.tip_sequencer_starting_slot
+            + (tip_sequencer_duration // channel.posting_timeframe) * channel.posting_timeframe
         )
     return (index, starting_slot)
 ```
@@ -200,7 +200,7 @@ class Step:
     inscription: bytes             # the zone message of this step, signed by its holder
 
 class Inscribe:
-    channel: L2Id            # 32 bytes Channel being written to
+    channel: ChannelId       # 32 bytes Channel being written to
     inscription : bytes      # Message to be written on the blockchain
     parent: hash             # Previous message in the channel
     signer: Ed25519PublicKey # Identity of message sender
@@ -224,7 +224,7 @@ The mini-block of a step is public, so a step of a later mini-block reveals that
 The ZkTransfer of a step is bound to `step_id`, a BLAKE2b-256 hash, under the DST `STEP_V1`, of the channel and of the encoded step, its inputs, outputs, root and inscription included, reduced modulo $`p`$ as `op_id` is. It is a classic hash because it is only the public `msg` of the ZkTransfer of the holder, which no circuit recomputes.
 
 ```python
-def step_id(channel: L2Id, step: Step) -> zkhash:
+def step_id(channel: ChannelId, step: Step) -> zkhash:
     h = Hasher() # /!\ This is a classic hash not a zkhash /!\
     h.update(b"STEP_V1")
     h.update(channel)
@@ -253,7 +253,7 @@ txhash: hash
 msg: Inscribe
 proof: ChannelInscribeOpProof
 
-channels_and_zones: dict[L2Id, L2State]
+channels: dict[ChannelId, ChannelState]
 ledger: Ledger
 block_slot: Slot
 ```
@@ -265,9 +265,9 @@ block_slot: Slot
 steps = [step for mini_block in msg.mini_blocks for step in mini_block]
 assert len(msg.inscription) + sum(len(step.inscription) for step in steps) <= MAX_OPERATION_DATA_SIZE
 
-# Ensure the channel exists, is not the null channel and is of kind CHANNEL
-assert msg.channel in channels_and_zones and msg.channel != NULL_CHANNEL
-chan = channels_and_zones[msg.channel]
+# Ensure the channel exists, is not the genesis channel and is of kind CHANNEL
+assert msg.channel in channels and msg.channel != GENESIS_CHANNEL
+chan = channels[msg.channel]
 assert chan.kind == CHANNEL
 
 current_sequencer_index = round_robin(block_slot, chan)[0]
@@ -316,7 +316,7 @@ for mini_block in msg.mini_blocks:
 ```python
 msg: Inscribe
 
-channels_and_zones: dict[L2Id, L2State]
+channels: dict[ChannelId, ChannelState]
 ledger: Ledger
 block_slot: Slot
 ```
@@ -326,24 +326,24 @@ block_slot: Slot
   1. Apply the steps, in their order.
       ```python
       for step in [step for mini_block in msg.mini_blocks for step in mini_block]:
-          note_set = ledger.sets[channels_and_zones[msg.channel].note_set]
+          note_set = ledger.sets[channels[msg.channel].note_set]
           note_set.execute_spending(step.inputs)
           note_set.execute_adding(step.outputs)
       ```
 
   2. Update the channel sequencer.
       ```python
-      chan = channels_and_zones[msg.channel]
+      chan = channels[msg.channel]
       (new_sequencer_index, new_sequencer_starting_slot) = round_robin(block_slot, chan)
 
       chan.tip_sequencer_starting_slot = new_sequencer_starting_slot
       chan.tip_sequencer = new_sequencer_index
       ```
 
-  3. Update the channel tip.
+  3. Update the channel tip to the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of the message.
       ```python
-      chan = channels_and_zones[msg.channel]
-      chan.tip_hash = hash(encode(msg))
+      chan = channels[msg.channel]
+      chan.tip_hash = derive_op_id(msg)
       chan.tip_slot = block_slot
       ```
 
@@ -355,7 +355,7 @@ Create a channel, or overwrite the configuration of a channel.
 
 ```python
 class ChannelConfig:
-    channel: L2Id
+    channel: ChannelId
     parent: hash             # Previous configuration of the channel
     keys: list[Ed25519PublicKey]
     posting_timeframe: u32
@@ -387,7 +387,7 @@ class ChannelConfigOpProof:
 txhash: hash
 config: ChannelConfig
 proof: ChannelConfigOpProof
-channels_and_zones: dict[L2Id, L2State]
+channels: dict[ChannelId, ChannelState]
 ```
 
   *Validate*
@@ -400,11 +400,11 @@ assert len(config.keys) < 2**16
 # otherwise the channel would be locked out of any future reconfiguration
 assert config.configuration_threshold <= len(config.keys)
 
-# Ensure the channel is not the null channel
-assert config.channel != NULL_CHANNEL
+# Ensure the channel is not the genesis channel
+assert config.channel != GENESIS_CHANNEL
 
-if config.channel in channels_and_zones:
-    chan = channels_and_zones[config.channel]
+if config.channel in channels:
+    chan = channels[config.channel]
 
     # Ensure the channel is of kind CHANNEL
     assert chan.kind == CHANNEL
@@ -440,7 +440,7 @@ else:
 ```python
 config: ChannelConfig
 
-channels_and_zones: dict[L2Id, L2State]
+channels: dict[ChannelId, ChannelState]
 ledger: Ledger
 block_slot: Slot
 ```
@@ -450,14 +450,14 @@ block_slot: Slot
   1. If the channel does not exist, create it, of kind `CHANNEL`.
 
       ```python
-      if config.channel not in channels_and_zones:
+      if config.channel not in channels:
           create_channel(config.channel, block_slot, config.keys)
       ```
 
   2. Update the configuration.
 
       ```python
-      chan = channels_and_zones[config.channel]
+      chan = channels[config.channel]
 
       # Update Channel Configuration Parameters
       chan.accredited_keys = config.keys
@@ -471,11 +471,11 @@ block_slot: Slot
       chan.posting_timeout = config.posting_timeout
       ```
 
-  3. Update the configuration tip.
+  3. Update the configuration tip to the `op_id` of the configuration.
 
       ```python
-      chan = channels_and_zones[config.channel]
-      chan.config_tip_hash = hash(encode(config))
+      chan = channels[config.channel]
+      chan.config_tip_hash = derive_op_id(config)
       ```
 
 ### CHANNEL_DEPOSIT
@@ -493,7 +493,7 @@ A Zone that credits a deposit in its own state must be sure the deposit really l
 
 ```python
 class ChannelDeposit:
-    channel: L2Id
+    channel: ChannelId
     inputs: list[NoteNullifier]    # nullifiers of the consumed notes of the ledger note set
     outputs: list[NoteCommitment]  # commitments of the created notes of the channel note set
     commitment_root: MerkleRoot    # the MMR root of the ledger note set at the end of one of the last ROOT_WINDOW blocks
@@ -522,7 +522,7 @@ mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, re
 deposit: ChannelDeposit
 deposit_proof: ZkTransfer
 
-channels_and_zones: dict[L2Id, L2State]
+channels: dict[ChannelId, ChannelState]
 
 ledger: Ledger
 ```
@@ -534,10 +534,10 @@ ledger: Ledger
       assert len(deposit.inscription) <= MAX_OPERATION_DATA_SIZE
       ```
 
-  2. Verify that the channel exists, is not the null channel and is of kind `CHANNEL`.
+  2. Verify that the channel exists, is not the genesis channel and is of kind `CHANNEL`.
       ```python
-      assert deposit.channel in channels_and_zones and deposit.channel != NULL_CHANNEL
-      chan = channels_and_zones[deposit.channel]
+      assert deposit.channel in channels and deposit.channel != GENESIS_CHANNEL
+      chan = channels[deposit.channel]
       assert chan.kind == CHANNEL
       ```
 
@@ -568,7 +568,7 @@ ledger: Ledger
 ```python
 deposit: ChannelDeposit
 
-channels_and_zones: dict[L2Id, L2State]
+channels: dict[ChannelId, ChannelState]
 
 ledger: Ledger
 ```
@@ -579,7 +579,7 @@ Consume the inputs in the ledger note set and create the outputs in the channel 
 
 ```python
 ledger.sets[LEDGER_SET].execute_spending(deposit.inputs)
-ledger.sets[channels_and_zones[deposit.channel].note_set].execute_adding(deposit.outputs)
+ledger.sets[channels[deposit.channel].note_set].execute_adding(deposit.outputs)
 ```
 
 ### CHANNEL_WITHDRAW
@@ -596,7 +596,7 @@ WITHDRAW_DELAY: Slot = 86_400  # 1 day
 
 ```python
 class ChannelWithdraw:
-    channel: L2Id
+    channel: ChannelId
     inputs: list[NoteNullifier]    # nullifiers of the consumed notes of the channel note set
     outputs: list[NoteCommitment]  # commitments of the notes created in the ledger note set
     commitment_root: MerkleRoot    # the MMR root of the channel note set at the end of one of the last ROOT_WINDOW blocks
@@ -625,16 +625,16 @@ mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, re
 withdrawal: ChannelWithdraw
 proof: ZkTransfer
 
-channels_and_zones: dict[L2Id, L2State]
+channels: dict[ChannelId, ChannelState]
 ledger: Ledger
 ```
 
   *Validate*
 
-  1. Check that the channel exists, is not the null channel and is of kind `CHANNEL`.
+  1. Check that the channel exists, is not the genesis channel and is of kind `CHANNEL`.
       ```python
-      assert withdrawal.channel in channels_and_zones and withdrawal.channel != NULL_CHANNEL
-      chan = channels_and_zones[withdrawal.channel]
+      assert withdrawal.channel in channels and withdrawal.channel != GENESIS_CHANNEL
+      chan = channels[withdrawal.channel]
       assert chan.kind == CHANNEL
       ```
 
@@ -660,7 +660,7 @@ ledger: Ledger
 ```python
 withdrawal: ChannelWithdraw
 
-channels_and_zones: dict[L2Id, L2State]
+channels: dict[ChannelId, ChannelState]
 ledger: Ledger
 block_slot: Slot
 ```
@@ -671,7 +671,7 @@ Keep the withdrawal in the [`pending_withdrawals`](bedrock-mantle.md#ledger) of 
 
 ```python
 ledger.pending_withdrawals.append((block_slot + WITHDRAW_DELAY,
-                                   channels_and_zones[withdrawal.channel].note_set,
+                                   channels[withdrawal.channel].note_set,
                                    withdrawal.inputs,
                                    withdrawal.outputs))
 ```
