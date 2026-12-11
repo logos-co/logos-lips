@@ -67,7 +67,7 @@ flowchart TD
         subgraph CheckBoostrap[Any condition true?]
             direction TB
             Cond1{{Starting from a checkpoint, or from Genesis at slot K or later?}}
-            Cond2{{Tip and last switch to Online both more than T_offline old?}}
+            Cond2{{Tip and last switch to Online both more than T_offline old, or either after the clock?}}
             Cond3{{Stopped under the Bootstrap rule?}}
             Cond4{{Bootstrap flag enabled?}}
         end
@@ -130,10 +130,12 @@ Upon startup, a node sets the fork choice rule to the **Bootstrap** rule in one 
 
 - **A node is restarting after it stopped under the Bootstrap rule.**
 
+- **A node is restarting while the slot of its clock is earlier than the slot of the tip of the** $`c_{loc}`$ **it loaded or than the slot at which it last switched to the Online rule.**
+
 - **A node operator set the Bootstrap rule explicitly (e.g., by** **`--bootstrap`** **flag).**
   In any case where the node operator is clearly aware that the tip of the node's local chain is more than the finality window $`K`$ old, they should be able to start the node with the Bootstrap rule. For example, the operator may obtain the slot of the latest block from another trusted operator and realize that their node has fallen significantly behind due to some issue.
 
-A node stores $`c_{loc}`$, $`B_\text{imm}`$, the fork choice rule it uses and the slot at which it last switched to the Online rule together: after it sets the rule, after each block it processes, and after it switches to the Online rule and has run Commit. A restart is a start that loads them as last stored. A node that sets the Online rule at a start without a stored record has switched to it at the slot of its clock.
+A node stores $`c_{loc}`$, $`B_\text{imm}`$, the fork choice rule it uses and the slot at which it last switched to the Online rule together: after it sets the rule, after each block it processes, and after it switches to the Online rule and has run Commit. A restart is a start that loads them as last stored. A start that cannot read them is a start without a stored record. A node that sets the Online rule at a start without a stored record has switched to it at the slot of its clock.
 
 A node under the Online rule takes the Bootstrap rule once the later of the slot of the tip of $`c_{loc}`$ and the slot at which it last switched to the Online rule lies more than $`T_\text{offline}`$ behind the slot of its clock ([Clocks](cryptarchia-protocol.md#clocks)). It checks this when it starts, before it processes any block. It also checks this at every slot, and when its process resumes after a suspension. It then stops proposing, keeps its block tree, and continues as a restart that loaded the Online rule: [Initial Block Download](#initial-block-download), the [Prolonged Bootstrap Period](#prolonged-bootstrap-period) or its skip, and [Switching to the Online Rule](#switching-to-the-online-rule).
 
@@ -199,7 +201,8 @@ A restarting node skips the period if all of the following hold:
 
 - the fork choice rule it loaded is the Online rule;
 - the operator did not set the Bootstrap rule;
-- the tip of the $`c_{loc}`$ it loaded lies at most $`K`$ slots behind the slot of its clock when it took the Bootstrap rule ([Clocks](cryptarchia-protocol.md#clocks)).
+- the tip of the $`c_{loc}`$ it loaded lies at most $`K`$ slots behind the slot of its clock when it took the Bootstrap rule ([Clocks](cryptarchia-protocol.md#clocks));
+- the slot of its clock when it took the Bootstrap rule is not earlier than the slot of that tip or than the slot at which it last switched to the Online rule.
 
 The purpose of the Prolonged Bootstrap Period is giving a syncing node additional time to compare its synced chain with a broader set of peers. In other words, it provides the node with an opportunity to connect to different peers and verify whether they are on the same chain. If the syncing node has downloaded blocks only from peers within an isolated network, the result of [Initial Block Download](#initial-block-download) may not reflect the honest chain followed by the majority of the entire network. To resolve such situations, the node should continue using the Bootstrap rule while discovering additional peers, allowing it to switch to a better chain if one is found.
 
