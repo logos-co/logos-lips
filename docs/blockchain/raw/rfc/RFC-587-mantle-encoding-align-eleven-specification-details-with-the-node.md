@@ -174,14 +174,14 @@ Phase 3 restarts a Public node when an AutoNAT probe of its confirmed address fa
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | Revision 1.4.2 |
-| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.1.1 |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.3.3 |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.5.1 |
+| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.2.1 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.5.3 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.8.1 |
 | [Key Types and Generation](../key-types-and-generation.md) | Modified | Revision 1.1.3 |
-| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | Revision 1.3.1 |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.0.5 |
+| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | Revision 1.4.1 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.1.2 |
 | [Network Wire Format](../network-wire-format.md) | Modified | Revision 1.0.3 |
 | [P2P Nat Solution](../p2p-nat-solution.md) | Modified | Revision 1.0.2 |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.8.3 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.9.3 |
 | [Mantle Channels](../bedrock-mantle-channels.md) | Modified | Revision 1.1.1 |
 | [P2P Network Bootstrapping](../p2p-network-bootstrapping.md) | Modified | Revision 1.0.2 |

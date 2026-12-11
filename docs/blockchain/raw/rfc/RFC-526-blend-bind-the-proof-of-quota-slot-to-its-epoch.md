@@ -121,4 +121,4 @@ The core and proof of work cases of the [Proof of Quota generation](../message-e
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Proof of Quota](../proof-of-quota.md) | Modified | Revision 1.3.0 |
-| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | Revision 1.3.0 |
+| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | Revision 1.4.0 |

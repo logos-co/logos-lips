@@ -57,7 +57,7 @@ The restart case of [Setting the Fork Choice Rule](../cryptarchia-bootstr-sync.m
 - In [Offline Grace Period](../cryptarchia-bootstr-sync.md#offline-grace-period), the syncing node of the example uses the Bootstrap rule unless it establishes an absence of at most `T_offline`, and the disadvantage of the Prolonged Bootstrap Period applies to a node that was offline longer than `T_offline` or cannot establish how long it was offline.
 - [Offline Duration Measurement](../cryptarchia-bootstr-sync.md#offline-duration-measurement) states that a node whose timestamp is missing or unreadable, or whose current time is earlier than the recorded one, cannot establish how long it has been offline and uses the Bootstrap rule.
 
-The Cryptarchia Bootstrapping & Synchronization revision is 1.1.0.
+The Cryptarchia Bootstrapping & Synchronization revision is 1.2.0.
 
 # Implementation
 
@@ -69,4 +69,4 @@ The Cryptarchia Bootstrapping & Synchronization revision is 1.1.0.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.1.0 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.2.0 |

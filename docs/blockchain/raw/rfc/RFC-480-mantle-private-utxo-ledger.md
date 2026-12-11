@@ -217,9 +217,9 @@ The circuit fixes the order of the public signals: `entropy_contribution`, `rewa
 +    reward_value: TokenValue
 ```
 
-The `ProofOfLeadership` is 200 bytes on the wire, `proof`, `entropy_contribution`, `reward_commitment`, then `reward_value` as a little-endian `UINT64`, and the header 273 bytes. `block_id`, and with it `msg`, covers both new fields, uncle headers carry them, and the `reward_value` of an uncle is compared with nothing since an uncle is not executed. Genesis holds `0` in both.
+The `ProofOfLeadership` is 200 bytes on the wire, `proof`, `entropy_contribution`, `reward_commitment`, then `reward_value` as a little-endian `UINT64`, and the header 272 bytes. `block_id`, and with it `msg`, covers both new fields, uncle headers carry them, and the `reward_value` of an uncle is compared with nothing since an uncle is not executed. Genesis holds `0` in both.
 
-Block Execution runs the service rewards and removes the withdrawn declarations, releases the due channel and SDP withdrawals, runs the transactions, then updates the fee window, the reserve, the pool, the pending Blend share and the proof of work reward pool and appends `reward_commitment` to the ledger set, and finally records the commitment MMR root of every note set the block appended to, forgetting the roots that have left the 1024-block window, and the eligible root, which validating an uncle or a fork block reads. Block Proposal Validation verifies the proof at step 2, before the mempool scan, with the `reward_value` and `reward_commitment` of the header, and compares `reward_value` with `get_leader_reward(block)` at a new step 7, after the transactions have run. A difference condemns the block. The leader chooses `reward_public_key` and `reward_nonce` freely. Block Proposal Validation confirms the body root before verifying the uncles, a copy with substituted uncle entries then costing one Groth16 verification, so an invalid uncle entry condemns the block. It also rejects a block whose transactions sum to more than $`G_\text{max}`$ Execution Gas. Block Construction is revision 1.4.0. The [Anonymous Leaders Reward](../../deprecated/bedrock-anonymous-leaders-reward.md) specification is deprecated.
+Block Execution runs the service rewards and removes the withdrawn declarations, releases the due channel and SDP withdrawals, runs the transactions, then updates the fee window, the reserve, the pool, the pending Blend share and the proof of work reward pool and appends `reward_commitment` to the ledger set, and finally records the commitment MMR root of every note set the block appended to, forgetting the roots that have left the 1024-block window, and the eligible root, which validating an uncle or a fork block reads. Block Proposal Validation verifies the proof at step 2, before the mempool scan, with the `reward_value` and `reward_commitment` of the header, and compares `reward_value` with `get_leader_reward(block)` at a new step 6, after the transactions have run. A difference condemns the block. The leader chooses `reward_public_key` and `reward_nonce` freely. Block Proposal Validation confirms the body root before verifying the uncles, a copy with substituted uncle entries then costing one Groth16 verification, so an invalid uncle entry condemns the block. It also rejects a block whose transactions sum to more than $`G_\text{max}`$ Execution Gas. Block Construction is revision 1.5.0. The [Anonymous Leaders Reward](../../deprecated/bedrock-anonymous-leaders-reward.md) specification is deprecated.
 
 ## 6. Block reward state and supply projection
 
@@ -262,9 +262,10 @@ A wallet should draw the nonce of each reward note at random, and keeps the note
 - Block Construction: the batch verification annex covers ZkTransfer and pairs each `pi_A` with its own `pi_B`, and a note cannot be spent by a later transaction of the block that creates it.
 - The cross-channel messaging template is deprecated and moved to `deprecated/`.
 - The Execution Market and Blend follow the in-block leader reward, and the Execution Market and Cryptoeconomics overview figures are redrawn from Graphviz sources. The Architecture Overview has Transfer Operations over private notes pay the fees and every channel hold a note set.
-- Payload Formatting and Message Formatting follow the smaller block proposal: `Max_Body_Length` is 17,752 bytes and `Max_Payload_Length` 17,755 bytes, and the Blend message 18,878 bytes. Bootstrapping and Total Stake Inference carry the uncle headers without signatures.
+- Payload Formatting and Message Formatting follow the smaller block proposal: `Max_Body_Length` is 17,747 bytes and `Max_Payload_Length` 17,750 bytes, and the Blend message 18,873 bytes. Bootstrapping and Total Stake Inference carry the uncle headers without signatures.
 - Common Cryptographic Components states the hash mode of the three-element nullifier and the compression mode of the Proof of Quota key nullifier, and the Service Declaration Protocol types the stake threshold as a `TokenValue`.
 - The Gas Cost Determination analysis follows the new Operations and drops the Proof of Claim measures and images. The ZkTransfer (27 public inputs) is priced from the measured batch verification of Groth16 proofs, `cycles(n, N) = A(N) + n * P`: each proof costs `P = 618,797` cycles, so `EXECUTION_TRANSFER_GAS`, `EXECUTION_CHANNEL_DEPOSIT_GAS` and `EXECUTION_CHANNEL_WITHDRAW_GAS` are 619 and the SDP declaration and withdrawal 678. The fixed part `A(27) = 3,540,612` cycles is deducted from the block limit: `limit_Ex = G_max = 3,196,459` and `G_target = 1,598,229`.
+- Bedrock Eras and Mempool follow the private ledger: the `gas_profile` of an era holds no `channel_transfer` or `leader_claim`, its `block_rewards` fields name the constants of the integer block reward, `preverify` checks no output value, and block building checks no signature of a reward claim.
 - The PoL circuit diagram and the Example sections of the Mantle Operations are removed. The Mantle and Cryptarchia test vectors are derived from the specification, for the implementation to reproduce.
 
 # Implementation
@@ -296,17 +297,17 @@ A wallet should draw the nonce of each reward note at random, and keeps the note
 | --- | --- | --- |
 | [Mantle](../bedrock-mantle.md) | Modified | Revision 2.0.0 |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | Revision 1.2.0 |
-| [Block Construction](../bedrock-block-construction.md) | Modified | Revision 1.4.0 |
+| [Block Construction](../bedrock-block-construction.md) | Modified | Revision 1.5.0 |
 | [Block Rewards](../block-rewards.md) | Modified | Revision 1.4.0 |
 | [Cryptoeconomics Overview](../overview-cryptoeconomics.md) | Modified | Revision 1.5.0 |
 | [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.0.0 |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.3.0 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.4.0 |
 | [Proof of Quota](../proof-of-quota.md) | Modified | Revision 1.3.0 |
 | [Message Encapsulation](../message-encapsulation.md) | Modified | Revision 1.2.1 |
-| [Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.3.0 |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.9.0 |
+| [Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.4.0 |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.10.0 |
 | [Service Reward Distribution](../bedrock-service-reward-distribution.md) | Modified | Revision 1.4.0 |
-| [Proof of Work](../proof-of-work.md) | Modified | Revision 1.2.0 |
+| [Proof of Work](../proof-of-work.md) | Modified | Revision 1.3.0 |
 | [Wallet Technical Standard](../wallet-technical-standard.md) | Modified | Revision 1.2.0 |
 | [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | Revision 1.3.0 |
 | [Key Types and Generation](../key-types-and-generation.md) | Modified | Revision 1.1.1 |
@@ -316,8 +317,10 @@ A wallet should draw the nonce of each reward note at random, and keeps the note
 | [Architecture Overview](../bedrock-architecture-overview.md) | Modified | Revision 1.2.0 |
 | [Blend Protocol](../blend-protocol.md) | Modified | leader reward reference, encapsulation overhead and rounding of the base reward, Revision 1.8.1 |
 | [Payload Formatting](../payload-formatting.md) | Modified | Revision 1.2.1 |
-| [Message Formatting](../message-formatting.md) | Modified | Revision 1.0.3 |
+| [Message Formatting](../message-formatting.md) | Modified | Revision 1.1.2 |
 | [Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.0.3 |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.1.2 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.2.0 |
+| [Mempool](../mempool.md) | Modified | Revision 1.4.0 |
 | [Cross-Channel Messaging Template](../../deprecated/template-cross-channel-messaging.md) | Deprecated | moved to `deprecated/` |
 | [Anonymous Leaders Reward](../../deprecated/bedrock-anonymous-leaders-reward.md) | Deprecated | moved to `deprecated/` |

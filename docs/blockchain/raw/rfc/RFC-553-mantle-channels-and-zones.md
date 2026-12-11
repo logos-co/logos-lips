@@ -228,7 +228,7 @@ Version 1.1.0.
 
 ## Mantle Transaction Encoding
 
-Version 2.1.0.
+Version 2.2.0.
 
 - `ZkChannelCreate`, `ZkChannelInscribe`, `ZkChannelDeposit` and `ZkChannelProve` under `### ZK Channel Operations`, and `ZkChannelProveOpProof` among the proofs. `ZkChannelCreate = ChannelId Parent ZkChannelConfig StateRoot`. `ZkChannelProve = ChannelId InscriptionId DepositIds ZkChannelTransfers StateRoot StfSlot OptionalConfig`, with `InscriptionId` the `op_id` of the inscription the step proves, `StfSlot` a `UINT64` and `OptionalConfig` `%x00` to keep the current configuration, or `%x01` and a `ZkChannelConfig`.
 - `ZkChannelConfig = KeyCount *Signer PostingTimeframe PostingTimeout Groth16VerificationKey`, the bytes its config root hashes, its verification key always included.
@@ -256,15 +256,15 @@ Version 1.4.0. The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` use
 
 ## Block Construction, Validation and Execution
 
-Version 1.5.0. The leader reward note has `reward_public_key` as both its keys. The ZkTransfers of a `ZK_CHANNEL_PROVE` join the batch of the block, and each STF proof is verified alone under the current key of its ZK channel, since keys differ between ZK channels and can change with each step. The proof of leadership is a `Groth16Proof`.
+Version 1.7.0. The leader reward note has `reward_public_key` as both its keys. The ZkTransfers of a `ZK_CHANNEL_PROVE` join the batch of the block, and each STF proof is verified alone under the current key of its ZK channel, since keys differ between ZK channels and can change with each step. The proof of leadership is a `Groth16Proof`.
 
 ## Bedrock Genesis Block
 
-Version 1.4.0. The public key of each initial note is also its staking key, and each initial declaration names `note_stake_pk`. The genesis channel exists before Genesis with the note set of index `2`, a third empty note set, and the Cryptarchia inscription extends it from its `tip_hash`, `ZERO`. A fourth Genesis Validation Exemption lifts the rejection of the genesis channel for the two Genesis inscriptions. The null proof of leadership is 128 zero bytes, which encode no point. The distribution inscription names the `op_id` of the Cryptarchia inscription as its parent.
+Version 1.5.0. The public key of each initial note is also its staking key, and each initial declaration names `note_stake_pk`. The genesis channel exists before Genesis with the note set of index `2`, a third empty note set, and the Cryptarchia inscription extends it from its `tip_hash`, `ZERO`. A fourth Genesis Validation Exemption lifts the rejection of the genesis channel for the two Genesis inscriptions. The null proof of leadership is 128 zero bytes, which encode no point. The distribution inscription names the `op_id` of the Cryptarchia inscription as its parent.
 
 ## Service Declaration Protocol
 
-Version 1.10.0. `DeclarationMessage` and `DeclarationInfo` carry `note_stake_pk` next to `note_pk`, the keys of the service note and of the rewards of the validator. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds.
+Version 1.11.0. `DeclarationMessage` and `DeclarationInfo` carry `note_stake_pk` next to `note_pk`, the keys of the service note and of the rewards of the validator. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds.
 
 ## Service Reward Distribution Protocol
 
@@ -272,7 +272,7 @@ Version 1.5.0. The reward note of a `zk_id` is created under the `note_pk` and `
 
 ## Proof of Work
 
-Version 1.3.0. The note a reward claim creates has the public key of the claim as both its public key and its staking key.
+Version 1.4.0. The note a reward claim creates has the public key of the claim as both its public key and its staking key.
 
 ## Wallet Technical Standard
 
@@ -280,15 +280,15 @@ Version 1.3.0. $`k_{\text{logos}}`$ is the spending secret key, which derives `n
 
 ## Cryptarchia Protocol
 
-Version 1.3.2. The transaction Merkle root, body root and block ID test vectors cover the ZK channel Operations and follow the encoding of `ChannelInscribe` and `SDPDeclare`.
+Version 1.5.2. The transaction Merkle root, body root and block ID test vectors cover the ZK channel Operations and follow the encoding of `ChannelInscribe` and `SDPDeclare`.
 
 ## Message Encapsulation
 
-Version 1.3.0, from [#526](#chores). The Proof of Quota public values hold the first and last slots of the epoch, and `pol_sl` is a slot of the epoch in the core and proof of work cases.
+Version 1.4.0, from [#526](#chores). The Proof of Quota public values hold the first and last slots of the epoch, and `pol_sl` is a slot of the epoch in the core and proof of work cases.
 
 ## Chores
 
-- [PR #526](https://github.com/logos-co/logos-lips/pull/526), which binds the slot of the Proof of Quota to its epoch, is carried in with its own revision rows and its RFC document, [RFC-526](RFC-526-blend-bind-the-proof-of-quota-slot-to-its-epoch.md). So Proof of Quota has two rows from this PR, 1.4.0 from #526 and 1.5.0, and Message Encapsulation has the 1.3.0 row of #526.
+- [PR #526](https://github.com/logos-co/logos-lips/pull/526), which binds the slot of the Proof of Quota to its epoch, is carried in with its own revision rows and its RFC document, [RFC-526](RFC-526-blend-bind-the-proof-of-quota-slot-to-its-epoch.md). So Proof of Quota has two rows from this PR, 1.4.0 from #526 and 1.5.0, and Message Encapsulation has the 1.4.0 row of #526.
 - RFC-526 names the public inputs `pol_window_first_slot` and `pol_window_last_slot`, as Proof of Quota and Message Encapsulation do, and states once that the window they bound is the epoch.
 - `scripts/blockchain_structure.py` maps Mantle ZK Channels under Mantle in the generated summary, next to Mantle Channels.
 - [Gas Cost Determination](../analysis-gas-cost-determination.md), version 1.8.2: the execution of a channel inscription applies its steps to the note set of an existing channel and creates no channel record.
@@ -316,16 +316,16 @@ Version 1.3.0, from [#526](#chores). The Proof of Quota public values hold the f
 | [Mantle ZK Channels](../bedrock-mantle-zk-channels.md) | Created | 1.0.0 |
 | [Mantle](../bedrock-mantle.md) | Modified | 2.1.0 |
 | [Mantle Channels](../bedrock-mantle-channels.md) | Modified | 1.1.0 |
-| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | 2.1.0 |
+| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | 2.2.0 |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | 1.3.0 |
 | [Proof of Quota](../proof-of-quota.md) | Modified | 1.4.0 (#526) and 1.5.0 |
 | [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | 1.4.0 |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.5.0 |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.4.0 |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.10.0 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.7.0 |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.5.0 |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.11.0 |
 | [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) | Modified | 1.5.0 |
-| [Proof of Work](../proof-of-work.md) | Modified | 1.3.0 |
+| [Proof of Work](../proof-of-work.md) | Modified | 1.4.0 |
 | [Wallet Technical Standard](../wallet-technical-standard.md) | Modified | 1.3.0 |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.3.2, test vectors only |
-| [Message Encapsulation](../message-encapsulation.md) | Modified | 1.3.0 (#526) |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.5.2, test vectors only |
+| [Message Encapsulation](../message-encapsulation.md) | Modified | 1.4.0 (#526) |
 | [Gas Cost Determination](../analysis-gas-cost-determination.md) | Modified | 1.8.2, wording only |

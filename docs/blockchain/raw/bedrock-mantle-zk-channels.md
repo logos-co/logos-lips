@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Name | Mantle ZK Channels |
-| Slug | 247 |
+| Slug | 252 |
 | Status | raw |
 | Category | Informational |
 | Editor | Thomas Lavaur <thomas@logos.co> |
