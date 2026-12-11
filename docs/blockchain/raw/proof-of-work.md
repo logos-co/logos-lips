@@ -21,10 +21,11 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-09-09 |
 | 1.1.0 | Set the reference load of the Blend difficulty to the transaction rate the Blend network carries, `F_T / F_D = 130` transactions per block | 2026-09-11 |
-| 1.2.0 | A reward claim searches a nonce for the public key to be paid, carries no signature and hashes no epoch nonce. Each block credits its fee share to the pool, and the reward per claim stays fixed for the epoch | 2026-11-06 |
-| 1.2.1 | The claim of proof of work rewards, `CLAIM_POW_REWARD`, is specified in this document. Links to Mantle point to `bedrock-mantle.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
-| 1.3.0 | The note a reward claim creates has the public key of the claim as both its public key and its staking key | 2026-11-25 |
-| 1.3.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
+| 1.2.0 | The acceptance window is the parameter `WINDOW`, in slots, of the era of the referenced block, in place of `EXPECTED_BLOCKS_PER_WINDOW` ([Bedrock Eras](bedrock-eras.md)), and the pool seed is one of the Genesis Parameters. `N_b` rounds down, the refill uses the era of the epoch that ended, and `difficulty_blend` carries over a gap in the chain. | 2026-11-05 |
+| 1.3.0 | A reward claim searches a nonce for the public key to be paid, carries no signature and hashes no epoch nonce. Each block credits its fee share to the pool, and the reward per claim stays fixed for the epoch | 2026-11-06 |
+| 1.3.1 | The claim of proof of work rewards, `CLAIM_POW_REWARD`, is specified in this document. Links to Mantle point to `bedrock-mantle.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.4.0 | The note a reward claim creates has the public key of the claim as both its public key and its staking key | 2026-11-25 |
+| 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
 
 # Introduction
 
@@ -114,7 +115,7 @@ A validator checks a claim against the `difficulty_reward` the previous block pr
 
 A node computes five values from the chain. `pow_reward_pool` and the set of spent tickets change when a claim is accepted. `difficulty_reward` is recomputed after every block, from the number of claims in that block. Each block credits `pow_reward_pool` with a share of its fees, and `epoch_pow_reward` is recomputed from the pool at each epoch boundary. `difficulty_blend` is recomputed once per epoch, from the transactions of the epoch before last, at the snapshot that fixes the epoch nonce. [Reward Difficulty](#reward-difficulty), [Reward Pool](#reward-pool) and [Blend Difficulty](#blend-difficulty) specify the three computations.
 
-A node keeps a spent ticket only while its referenced block is inside the window, so the set stays small. [Acceptance Window](#acceptance-window) gives the window in slots.
+A node keeps a spent ticket only while its referenced block is inside the window, so the set stays small. The window is `WINDOW` slots ([Acceptance Window](#acceptance-window)).
 
 ## Proof of Work Operations
 
@@ -169,7 +170,7 @@ pow_reward_pool: TokenValue
 epoch_pow_reward: TokenValue
 ```
 
-  `WINDOW` is derived in [Acceptance Window](#acceptance-window). The ticket hashes no epoch nonce: the referenced block is at most `WINDOW` slots old, so its hash already binds the claim to the chain and makes the ticket unpredictable before that block exists.
+  `WINDOW` is that of the era of the referenced block's slot ([Acceptance Window](#acceptance-window)). The ticket hashes no epoch nonce: the referenced block is at most `WINDOW` slots old, so its hash already binds the claim to the chain and makes the ticket unpredictable before that block exists.
 
   *Validate*
 
@@ -244,23 +245,20 @@ pow_nullifiers: set[zkhash]
 | $`p`$ | field modulus | Modulus of the scalar field $`\mathbb{F}_p`$ of [Poseidon2](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function); tickets and thresholds are its elements. |
 | $`T`$ | target claims per block | `TARGET_CLAIMS_PER_BLOCK`, the accepted rate the reward threshold steers toward. |
 | $`\rho`$ | distribution rate | `EPOCH_POW_DISTRIBUTION_RATE_NUM / EPOCH_POW_DISTRIBUTION_RATE_DEN`, the fraction of the pool an epoch distributes at the target rate. |
-| $`N_b`$ | expected blocks per epoch | `EXPECTED_BLOCKS_PER_EPOCH`, the epoch length in slots of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) times $`f`$. |
-| $`W_b`$ | window depth | `EXPECTED_BLOCKS_PER_WINDOW`, the acceptance window in expected blocks. |
+| $`N_b`$ | expected blocks per epoch | `EXPECTED_BLOCKS_PER_EPOCH`, the epoch length in slots of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) times $`f`$, rounded down. |
 | $`F`$, $`P`$ | smoothing factor and precision | `EMA_SMOOTHING_FACTOR` and `EMA_SMOOTHING_PRECISION`; the reward update weighs the previous estimate $`F`$ out of $`P`$. |
 | $`\alpha = a / b`$ | damping exponent | `BLEND_DAMPING_NUM / BLEND_DAMPING_DEN`, the Blend update's response to the load ratio. |
-| $`S_{cap}`$ | maximum supply | The hard cap of [Block Rewards](block-rewards.md). |
 | $`f`$ | slot activation coefficient | The probability that a slot has a leader, $`1/30`$, from [Constants](cryptarchia-protocol.md#constants). |
 | $`k`$ | security parameter | $`2160`$, from [Constants](cryptarchia-protocol.md#constants). |
 
 ## Parameters
 
 ```python
-POW_REWARD_POOL_GENESIS: TokenValue             # 5/1000 of S_cap, set in the Genesis Block
 EPOCH_POW_DISTRIBUTION_RATE_NUM: uint64 = 1     # rho, as a fraction NUM / DEN
 EPOCH_POW_DISTRIBUTION_RATE_DEN: uint64 = 200
 TARGET_CLAIMS_PER_BLOCK: uint64 = 10            # T
-EXPECTED_BLOCKS_PER_EPOCH: uint64 = 21_600      # N_b = 10 k
-EXPECTED_BLOCKS_PER_WINDOW: uint64 = 10         # W_b
+EXPECTED_BLOCKS_PER_EPOCH: uint64 = 21_600      # N_b, 10 k at the reference phases
+WINDOW: uint64 = 300                            # acceptance window, in slots
 POW_SHARE: uint64 = 10                          # beta, as the fraction POW_SHARE / SHARE_DEN
 SHARE_DEN: uint64 = 100
 EMA_SMOOTHING_FACTOR: uint64 = 9                # F, the weight given to the previous estimate
@@ -288,7 +286,7 @@ The two updates below multiply and divide targets as integers rather than in the
 
 ## Reward Pool
 
-The pool is seeded once, at genesis, with `POW_REWARD_POOL_GENESIS`, five thousandths of $`S_{cap}`$, as specified in [Bedrock Genesis Block](bedrock-genesis-block.md). After that it changes through the fee share each block credits and through claims.
+The pool is seeded once, at genesis, with the `pow_reward_pool` of the [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). After that it changes through the fee share each block credits and through claims.
 
 ```python
 def compute_epoch_pow_reward(pow_reward_pool: TokenValue) -> TokenValue:
@@ -298,7 +296,7 @@ def compute_epoch_pow_reward(pow_reward_pool: TokenValue) -> TokenValue:
     return (pow_reward_pool * EPOCH_POW_DISTRIBUTION_RATE_NUM) // denominator
 ```
 
-Each block, once its transactions have run, credits the pool with its share `POW_SHARE / SHARE_DEN` of the fees it collected ([Block Rewards](block-rewards.md#deterministic-implementation)), so the claims of a block draw on what the blocks before it paid. At each epoch boundary, before any block of the new epoch is processed, `epoch_pow_reward` is set to `compute_epoch_pow_reward(pow_reward_pool)` and held for the epoch, so every claim of an epoch pays the same whatever the fees of its blocks. The division rounds down, and the remainder stays in the pow reward pool. All arithmetic here is checked, in accordance with [Arithmetic](bedrock-mantle.md#arithmetic).
+Each block, once its transactions have run, credits the pool with its share `POW_SHARE / SHARE_DEN` of the fees it collected, with the `POW_SHARE` and `SHARE_DEN` of the era of its slot ([Block Rewards](block-rewards.md#deterministic-implementation)), so the claims of a block draw on what the blocks before it paid. At each epoch boundary, before any block of the new epoch is processed, `epoch_pow_reward` is set to `compute_epoch_pow_reward(pow_reward_pool)` and held for the epoch, so every claim of an epoch pays the same whatever the fees of its blocks. The division rounds down, and the remainder stays in the pow reward pool. All arithmetic here is checked, in accordance with [Arithmetic](bedrock-mantle.md#arithmetic).
 
 ### Exhaustion within an epoch
 
@@ -306,11 +304,7 @@ The reward is fixed for the epoch while every claim draws on the pool and every 
 
 ## Acceptance Window
 
-$$
-\mathrm{WINDOW} = \left\lfloor \frac{W_b}{f} \right\rfloor
-$$
-
-With $`W_b = 10`$ and $`f = 1/30`$, `WINDOW` is $`300`$ slots. A claim's referenced block must be on the chain the block including the claim extends (the ancestors of that block) and at most `WINDOW` slots older than the block including the claim; the check is step 2 of [CLAIM_POW_REWARD](#claim_pow_reward) validation. The check reads only the block and the chain it extends, so every node reaches the same verdict on the block whichever fork it follows, and a claim is valid only in the blocks that descend from the block it references. A nullifier may be discarded once the block its claim referenced has left the window.
+A claim's referenced block must be on the chain the block including the claim extends (the ancestors of that block) and at most `WINDOW` slots older than the block including the claim; the check is step 2 of [CLAIM_POW_REWARD](#claim_pow_reward) validation. The check reads only the block and the chain it extends, so every node reaches the same verdict on the block whichever fork it follows, and a claim is valid only in the blocks that descend from the block it references. A nullifier may be discarded once the block its claim referenced has left the window. Both the check and the discarding use the `WINDOW` of the era of the referenced block's slot ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise an era that changes `WINDOW` lets a discarded nullifier be claimed again.
 
 ## Reward Difficulty
 
@@ -333,7 +327,7 @@ The update is multiplicative in the current target, so a target of zero never re
 
 ## Blend Difficulty
 
-`difficulty_blend` for epoch $`N`$ is computed at the lottery-constants snapshot of epoch $`N-1`$ specified in [Epoch](cryptarchia-protocol.md#epoch), the moment epoch $`N`$'s nonce is fixed, from the blocks of epoch $`N-2`$, and is the public input `pow_blend_difficulty` of [Proof of Quota](proof-of-quota.md) for the whole of epoch $`N`$. For epochs 0 and 1 it is `BLEND_DIFFICULTY_BASE`; the schedule begins with epoch 2, computed during epoch 1 from epoch 0's blocks.
+`difficulty_blend` for epoch $`N`$ is computed at the lottery-constants snapshot of epoch $`N-1`$ specified in [Epoch](cryptarchia-protocol.md#epoch), the moment epoch $`N`$'s nonce is fixed, from the blocks of epoch $`N-2`$, and is the public input `pow_blend_difficulty` of [Proof of Quota](proof-of-quota.md) for the whole of epoch $`N`$. For epochs 0 and 1 it is `BLEND_DIFFICULTY_BASE`; the schedule begins with epoch 2, computed during epoch 1 from epoch 0's blocks. If no block of the chain lies in the first `PERIOD` slots of epoch $`N-1`$ ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)), `difficulty_blend` of epoch $`N`$ is that of the latest earlier epoch that holds a block.
 
 ```python
 def compute_epoch_blend_difficulty(epoch_blocks: list[Block],   # the blocks of epoch N-2

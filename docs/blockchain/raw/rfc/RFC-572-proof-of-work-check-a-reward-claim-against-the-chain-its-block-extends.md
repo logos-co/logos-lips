@@ -52,11 +52,11 @@ The same rule replaces "canonical" in the list of claim checks of the Protocol s
 
 The validator state `block_slots` holds the slots of the recent blocks of the chain the validated block extends, and the payload comment of `block_hash` names the recent block the solution is anchored to.
 
-The Proof of Work revision is 1.3.1.
+The Proof of Work revision is 1.4.1.
 
 ## Chores
 
-- [Mantle Transaction Encoding](../bedrock-mantle-encoding.md#proof-of-work-operations): the comment of `BlockHash` in `ClaimPowReward` reads "Block ID of the recent block the solution is anchored to", as the payload comment of Proof of Work. Revision 2.1.1.
+- [Mantle Transaction Encoding](../bedrock-mantle-encoding.md#proof-of-work-operations): the comment of `BlockHash` in `ClaimPowReward` reads "Block ID of the recent block the solution is anchored to", as the payload comment of Proof of Work. Revision 2.2.2.
 - [Gas Cost Determination](../analysis-gas-cost-determination.md#claim-pow-reward): the Execution Gas of `CLAIM_POW_REWARD` covers "the lookup confirming the referenced block is on the chain the including block extends and within the acceptance window". The gas value does not move. Revision 1.8.3.
 
 # Implementation
@@ -68,6 +68,6 @@ The Proof of Work revision is 1.3.1.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Proof of Work](../proof-of-work.md) | Modified | Revision 1.3.1 |
-| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.1.1 |
+| [Proof of Work](../proof-of-work.md) | Modified | Revision 1.4.1 |
+| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.2.2 |
 | [Gas Cost Determination](../analysis-gas-cost-determination.md) | Modified | Revision 1.8.3 |
