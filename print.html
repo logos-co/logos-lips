@@ -20181,6 +20181,7 @@ No circuit-level mitigation is strictly necessary given the above.</p>
 </div><!-- timeline:start -->
 <h2 id="timeline-78"><a class="header" href="#timeline-78">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-08-19</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a2a85cbe444e9727ae7f42b2f6d6f4c6bf8d63e9/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>a2a85cb</code></a> — RFC Bedrock: Cryptarchia with uncle references (#385)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
@@ -20195,6 +20196,7 @@ No circuit-level mitigation is strictly necessary given the above.</p>
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-01-20</td></tr>
 <tr><td>1.1.0</td><td>Changed <code>density_over_slots</code> to count <strong>distinct occupied slots</strong> instead of blocks, including the slots of the <a href="blockchain/raw/cryptarchia-v1-protocol.html#uncle-references">uncles</a> referenced by the honest chain's in-period blocks, due to updated <a href="blockchain/raw/cryptarchia-v1-protocol.html">Cryptarchia Protocol</a>.</td><td>2026-08-06</td></tr>
 <tr><td>1.2.0</td><td><code>beta</code> and <code>f</code> are double-precision values, their products with <code>PRECISION</code> are double-precision products, and <code>PERIOD</code> is that of the epoch schedule (<a href="blockchain/raw/bedrock-eras.html">Bedrock Eras</a>).</td><td>2026-11-05</td></tr>
+<tr><td>1.2.1</td><td>Changed <code>tse_p</code> to a signed 128-bit integer, as the stake estimate counts <a href="blockchain/raw/overview-cryptoeconomics.html#token-units-and-precision">LEPTA</a>.</td><td>2026-12-02</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-14"><a class="header" href="#introduction-14">Introduction</a></h1>
@@ -20230,7 +20232,7 @@ fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -&gt; u64 {
 
     let beta_p: u64 = truncate(beta * PRECISION)
     let f_p: u64 = truncate(f * PRECISION)
-    let tse_p: u64 = total_stake_estimate * PRECISION
+    let tse_p: i128 = (total_stake_estimate as i128) * (PRECISION as i128)
 
     let measured_density_p: u64 = density_over_slots(epoch_slot, PERIOD) * PRECISION
     let expected_density_p: u64 = PERIOD * f_p
@@ -22546,6 +22548,7 @@ def fork_digest(n: int) -&gt; hash:
 </div><!-- timeline:start -->
 <h2 id="timeline-86"><a class="header" href="#timeline-86">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/bedrock-genesis-block.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/bedrock-genesis-block.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-10-27</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6b84187f0ae37a0e8c28c32d3bb1e6f619cec147/docs/blockchain/raw/bedrock-genesis-block.md"><code>6b84187</code></a> — [RFC] SDP: Identify declarations by service and <code>zk_id</code> (#407)</li>
 <li><strong>2026-10-01</strong> — <a href="https://github.com/logos-co/logos-lips/blob/760f5ee6f27cdb0b7b4d2fc1c79a49831dfcba6a/docs/blockchain/raw/bedrock-genesis-block.md"><code>760f5ee</code></a> — [RFC] Mantle: EmPoWering — retarget bounds and pool funding (#443)</li>
@@ -22573,10 +22576,11 @@ def fork_digest(n: int) -&gt; hash:
 <tr><td>1.2.0</td><td>Seed the pow reward pool at genesis from the initial token distribution</td><td>2026-09-08</td></tr>
 <tr><td>1.2.1</td><td>Align the initial service declarations with the Service Declaration Protocol: the <code>BN</code> service type, the full <code>DeclarationMessage</code> shape, and multiaddr locators</td><td>2026-10-01</td></tr>
 <tr><td>1.3.0</td><td>Removed the <code>bedrock_version</code> header field and moved <code>slot</code> first, and set the <code>fork_digest</code> of the Genesis Mantle Transaction to zero, parsing it under era 0 (<a href="blockchain/raw/bedrock-eras.html">Bedrock Eras</a>); the inscription, renamed Genesis Parameters with field names that drop the genesis prefix, also carries the pow reward pool seed and the consensus-excluded keys; the Genesis block is counted neither as an occupied slot nor as a block of epoch 0.</td><td>2026-11-05</td></tr>
+<tr><td>1.3.1</td><td>Renamed the token LGO to LOGOS</td><td>2026-12-02</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-22"><a class="header" href="#introduction-22">Introduction</a></h1>
-<p>The Genesis Block defines the starting state for the Bedrock chain, including the initial bedrock service providers, LGO token distribution and protocol parameters. Its design draws from best practices in the Ouroboros family of protocols (notably Praos and Genesis), as well as privacy and resilience advances from Cryptarchia and related research. The Genesis Block is the <strong>root of trust</strong> for all subsequent protocol operations and must be constructed in a way that is deterministic, verifiable, and robust against long-range or bootstrap attacks.</p>
+<p>The Genesis Block defines the starting state for the Bedrock chain, including the initial bedrock service providers, LOGOS token distribution and protocol parameters. Its design draws from best practices in the Ouroboros family of protocols (notably Praos and Genesis), as well as privacy and resilience advances from Cryptarchia and related research. The Genesis Block is the <strong>root of trust</strong> for all subsequent protocol operations and must be constructed in a way that is deterministic, verifiable, and robust against long-range or bootstrap attacks.</p>
 <h1 id="overview-20"><a class="header" href="#overview-20">Overview</a></h1>
 <p>The Genesis Block establishes the initializing values for the various protocols and services. This includes the initial token distribution, initial nodes participating in Blend Network and the result of running the epoch nonce ceremony.</p>
 <p>The block body is a single Mantle Transaction (see <a href="blockchain/raw/bedrock-v1.1-mantle-specification.html">Mantle</a>) containing a Transfer Operation distributing the notes to initial token holders. The bedrock services are initialized through <code>SDP_DECLARE</code> Operations embedded in the Mantle Transaction’s Operations list and protocol initializing constants are encoded through a <code>CHANNEL_INSCRIBE</code> Operation also embedded in the Operations list.</p>
@@ -38628,6 +38632,7 @@ LEADER_CLAIM_GAS       = 580
 </div><!-- timeline:start -->
 <h2 id="timeline-120"><a class="header" href="#timeline-120">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/analysis-block-reward-parameter-calibration.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/analysis-block-reward-parameter-calibration.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
 <li><strong>2026-05-28</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d45eed23b04b2375a566bfa406bc621e7b7899c5/docs/blockchain/raw/analysis-block-reward-parameter-calibration.md"><code>d45eed2</code></a> — Chore: mirror blochain specs into github/mdbook (#347)</li>
 </ul>
@@ -38635,6 +38640,7 @@ LEADER_CLAIM_GAS       = 580
 <h1 id="revisions-history-11"><a class="header" href="#revisions-history-11">Revisions History</a></h1>
 <div class="table-wrapper"><table><thead><tr><th>Version</th><th>Changes</th><th>Date</th></tr></thead><tbody>
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-04-24</td></tr>
+<tr><td>1.0.1</td><td>Renamed the token LGO to LOGOS</td><td>2026-10-26</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -38699,7 +38705,7 @@ This material, including any linked pages or documents, is provided for informat
 </blockquote>
 <h2 id="the-inferred-total-stake-"><a class="header" href="#the-inferred-total-stake-">The Inferred Total Stake (<span class="math-inline" data-tex="D_{0,target}"></span>)</a></h2>
 <p>This section explains the rationale for defining the target <span class="math-inline" data-tex="\text{Security Level}"></span> as <span class="math-inline" data-tex="30\%"></span> of the TGE supply.</p>
-<p>The TGE supply of the LGO token has to account for:</p>
+<p>The TGE supply of the LOGOS token has to account for:</p>
 <ul>
 <li>The tokens disbursed as rewards to team, investors, ecosystem, etc. (subject to different vesting schemes),</li>
 <li>The security of the blockchain.</li>
@@ -38747,6 +38753,7 @@ This material, including any linked pages or documents, is provided for informat
 </div><!-- timeline:start -->
 <h2 id="timeline-121"><a class="header" href="#timeline-121">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/analysis-block-rewards.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/analysis-block-rewards.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
 <li><strong>2026-06-12</strong> — <a href="https://github.com/logos-co/logos-lips/blob/124f8957915f349347532d802d9e4bb5cc2a5ce7/docs/blockchain/raw/analysis-block-rewards.md"><code>124f895</code></a> — chore: fix broken links (#357)</li>
 <li><strong>2026-05-29</strong> — <a href="https://github.com/logos-co/logos-lips/blob/67e498e2d65e447d954e213ea89bbe3b9b285a8a/docs/blockchain/raw/analysis-block-rewards.md"><code>67e498e</code></a> — chore: fix math issues (#350)</li>
@@ -38756,6 +38763,7 @@ This material, including any linked pages or documents, is provided for informat
 <h1 id="revisions-history-12"><a class="header" href="#revisions-history-12">Revisions History</a></h1>
 <div class="table-wrapper"><table><thead><tr><th>Version</th><th>Changes</th><th>Date</th></tr></thead><tbody>
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-04-24</td></tr>
+<tr><td>1.0.1</td><td>Renamed the token LGO to LOGOS</td><td>2026-10-26</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -38770,7 +38778,7 @@ This material, including any linked pages or documents, is provided for informat
 <p>The analysis seeks to:</p>
 <ul>
 <li>Model how a KPI-based emission system behaves under different assumptions.</li>
-<li>Quantify the long-term supply curve and inflation path for LGO.</li>
+<li>Quantify the long-term supply curve and inflation path for LOGOS.</li>
 <li>Assess how quickly the system converges to equilibrium once network participation and fee burning stabilize.</li>
 <li>Identify risks related to delayed convergence, volatility, or adversarial manipulation of inputs.</li>
 </ul>
@@ -38806,7 +38814,7 @@ This material, including any linked pages or documents, is provided for informat
 <h2 id="token-supply-curve-baseline-simulation"><a class="header" href="#token-supply-curve-baseline-simulation">Token Supply Curve (Baseline Simulation)</a></h2>
 <p>Assume the following parameters for the model:</p>
 <ul>
-<li><span class="math-inline" data-tex="S_{tge}=1"></span> LGO (this allows us to understand the system behavior in <span class="math-inline" data-tex="\%"></span> terms)</li>
+<li><span class="math-inline" data-tex="S_{tge}=1"></span> LOGOS (this allows us to understand the system behavior in <span class="math-inline" data-tex="\%"></span> terms)</li>
 <li><span class="math-inline" data-tex="S_{cap} = \infty"></span></li>
 <li><span class="math-inline" data-tex="\Delta_t = 1/365"></span> (1 day)</li>
 <li><span class="math-inline" data-tex="f=2880"></span> (the number of 30 seconds intervals in 1 day)</li>
@@ -38889,7 +38897,7 @@ This material, including any linked pages or documents, is provided for informat
 <blockquote>
 <p>After certain level of usage, service providers are being overloaded but do not receive payment at the 1:1 ratio. This is done for a few reasons:</p>
 <ul>
-<li>This is equivalent to being paid in two different methods: actual LGO tokens (until <span class="math-inline" data-tex="I_{max}"></span> is fulfilled) plus larger stake of the supply (which is decreased more than it is increased).</li>
+<li>This is equivalent to being paid in two different methods: actual LOGOS tokens (until <span class="math-inline" data-tex="I_{max}"></span> is fulfilled) plus larger stake of the supply (which is decreased more than it is increased).</li>
 <li>In the beginning, when the network usage is very small and not many nodes participate in PoS, nodes are also paid at the maximum rate of <span class="math-inline" data-tex="I_{max}"></span>.</li>
 </ul>
 </blockquote>
@@ -38983,6 +38991,7 @@ This material, including any linked pages or documents, is provided for informat
 </div><!-- timeline:start -->
 <h2 id="timeline-123"><a class="header" href="#timeline-123">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
 <li><strong>2026-05-28</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d45eed23b04b2375a566bfa406bc621e7b7899c5/docs/blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md"><code>d45eed2</code></a> — Chore: mirror blochain specs into github/mdbook (#347)</li>
 </ul>
@@ -38991,6 +39000,7 @@ This material, including any linked pages or documents, is provided for informat
 <div class="table-wrapper"><table><thead><tr><th>Version</th><th>Changes</th><th>Date</th></tr></thead><tbody>
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-04-24</td></tr>
 <tr><td>1.0.1</td><td>[RFC] Remove Concept of a Session</td><td>2026-06-22</td></tr>
+<tr><td>1.0.2</td><td>Renamed the token LGO to LOGOS</td><td>2026-10-26</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -39006,42 +39016,42 @@ This material, including any linked pages or documents, is provided for informat
 <ul>
 <li>Estimating Logos Blockchain's Fully Diluted Valuation (FDV) using internal valuation models and comparable projects.</li>
 <li>Defining key variables influencing staking mechanics, such as token supply at TGE, staking ratio, and target number of service providers.</li>
-<li>Deriving a simple and transparent formula to calculate the required stake per service provider, both in LGO and stablecoins or fiat terms.</li>
+<li>Deriving a simple and transparent formula to calculate the required stake per service provider, both in LOGOS and stablecoins or fiat terms.</li>
 </ul>
 <h1 id="overview-56"><a class="header" href="#overview-56">Overview</a></h1>
-<p>The SDP is a staking-based registration mechanism designed for decentralized services in the Logos Blockchain ecosystem. Its primary purpose is to assign nodes to public service registries by requiring them to lock a predefined amount of LGO tokens as stake. Only nodes who stake the required amount are allowed to offer the service they declare, thereby creating a natural filter that promotes honest behavior and sybil resistance.</p>
+<p>The SDP is a staking-based registration mechanism designed for decentralized services in the Logos Blockchain ecosystem. Its primary purpose is to assign nodes to public service registries by requiring them to lock a predefined amount of LOGOS tokens as stake. Only nodes who stake the required amount are allowed to offer the service they declare, thereby creating a natural filter that promotes honest behavior and sybil resistance.</p>
 <p>This protocol is parameterized by a single stake value that is:</p>
 <ul>
 <li>Constant across all services and epochs, to ensure predictability and fairness.</li>
 <li>Calibrated to balance security and accessibility, based on Logos Blockchains economic assumptions.</li>
 </ul>
 <p>Using the model specified <a href="blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html#generic-model">below</a>, the protocol ensures that the stake requirement scales proportionally with Logos Blockchains market valuation and design goals, while remaining robust to economic fluctuations.</p>
-<p>Under the assumptions explained below, we define the <a href="blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html#minimum-stake-textstakelgo">minimum stake</a> value in LGO as</p>
-<div class="math-block" data-tex="\text{Stake}_{\text{LGO}} = 0.001\% \cdot S_{\text{TGE}}."></div>
+<p>Under the assumptions explained below, we define the <a href="blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html#minimum-stake-textstakelgo">minimum stake</a> value in LOGOS as</p>
+<div class="math-block" data-tex="\text{Stake}_{\text{LOGOS}} = 0.001\% \cdot S_{\text{TGE}}."></div>
 <p>Assuming a fully diluted valuation of <span class="math-inline" data-tex="100"></span> million FIAT, and <span class="math-inline" data-tex="S_{\text{TGE}}=S_{\text{max}}"></span>, then the <a href="blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html#minimum-stake-in-fiat-terms-textstaketextfiat">minimum stake would be valued</a> at</p>
 <div class="math-block" data-tex="\text{Stake}_{\text{FIAT}} = 1,000 \text{ FIAT}."></div>
 <h1 id="construction-4"><a class="header" href="#construction-4">Construction</a></h1>
 <h2 id="generic-model"><a class="header" href="#generic-model">Generic Model</a></h2>
 <p>Let</p>
 <ul>
-<li><span class="math-inline" data-tex="S_{\text{max}}"></span> denote the maximum supply of LGO (e.g., 10 million LGO).</li>
+<li><span class="math-inline" data-tex="S_{\text{max}}"></span> denote the maximum supply of LOGOS (e.g., 10 million LOGOS).</li>
 <li><span class="math-inline" data-tex="\text{FDV}"></span> denote the expected fully diluted valuation in FIAT (e.g., $100 million).</li>
-<li><span class="math-inline" data-tex="S_{\text{TGE}}"></span> denote the supply at token generation event (e.g., 1 million LGO).</li>
+<li><span class="math-inline" data-tex="S_{\text{TGE}}"></span> denote the supply at token generation event (e.g., 1 million LOGOS).</li>
 <li><span class="math-inline" data-tex="M_{\text{cap}}"></span> denote the market cap at TGE in FIAT: <span class="math-inline" data-tex="M_{\text{cap}} = \dfrac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}"></span></li>
-<li><span class="math-inline" data-tex="P_{\text{LGO}}"></span> denote the Price per LGO in FIAT: <span class="math-inline" data-tex="P_{\text{LGO}} = \dfrac{M_{\text{cap}}}{S_{\text{TGE}}}"></span></li>
+<li><span class="math-inline" data-tex="P_{\text{LOGOS}}"></span> denote the Price per LOGOS in FIAT: <span class="math-inline" data-tex="P_{\text{LOGOS}} = \dfrac{M_{\text{cap}}}{S_{\text{TGE}}}"></span></li>
 <li><span class="math-inline" data-tex="r_{\text{stake}}"></span> denote the fraction of TGE supply expected to be staked by a service (e.g., 15%).</li>
 <li><span class="math-inline" data-tex="N_{\text{stakers}}"></span> denote the expected initial number of stakers (e.g., 1,000).</li>
 </ul>
 <p>The following quantities are derived from the definitions above:</p>
 <ul>
 <li>
-<p>Total LGO to be staked: <span class="math-inline" data-tex="S_{\text{staked}} = r_{\text{stake}} \times S_{\text{TGE}}"></span></p>
+<p>Total LOGOS to be staked: <span class="math-inline" data-tex="S_{\text{staked}} = r_{\text{stake}} \times S_{\text{TGE}}"></span></p>
 </li>
 <li>
-<p>Amount of stake per staker in LGO: <span class="math-inline" data-tex="\text{Stake}_{LGO} = \frac{S_{\text{staked}}}{N_{\text{stakers}}} = r_{\text{stake}} \times \frac{S_{\text{TGE}}}{N_{\text{stakers}}}"></span></p>
+<p>Amount of stake per staker in LOGOS: <span class="math-inline" data-tex="\text{Stake}_{LOGOS} = \frac{S_{\text{staked}}}{N_{\text{stakers}}} = r_{\text{stake}} \times \frac{S_{\text{TGE}}}{N_{\text{stakers}}}"></span></p>
 </li>
 <li>
-<p>Amount of stake per staker in FIAT: <span class="math-inline" data-tex="\text{Stake}_{\text{FIAT}} = \text{Stake}_{LGO} \times P_{\text{LGO}} = \dfrac{r_{\text{stake}}}{N_{\text{stakers}}} \times\frac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}"></span></p>
+<p>Amount of stake per staker in FIAT: <span class="math-inline" data-tex="\text{Stake}_{\text{FIAT}} = \text{Stake}_{LOGOS} \times P_{\text{LOGOS}} = \dfrac{r_{\text{stake}}}{N_{\text{stakers}}} \times\frac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}"></span></p>
 </li>
 </ul>
 <h2 id="staking-ratio-"><a class="header" href="#staking-ratio-">Staking Ratio (<span class="math-inline" data-tex="r_{\text{stake}}"></span>)</a></h2>
@@ -39049,7 +39059,7 @@ This material, including any linked pages or documents, is provided for informat
 <h2 id="number-of-service-providers-"><a class="header" href="#number-of-service-providers-">Number of Service Providers (<span class="math-inline" data-tex="N_{\text{stakers}}"></span>)</a></h2>
 <p>A network size that is considered small has 1000 nodes. Therefore,  <span class="math-inline" data-tex="N_{\text{stakers}}=1000"></span>.</p>
 <p><a id="minimum-stake-textstakelgo"></a></p>
-<h2 id="minimum-stake-"><a class="header" href="#minimum-stake-">Minimum Stake (<span class="math-inline" data-tex="\text{Stake}_{LGO}"></span>)</a></h2>
+<h2 id="minimum-stake-"><a class="header" href="#minimum-stake-">Minimum Stake (<span class="math-inline" data-tex="\text{Stake}_{LOGOS}"></span>)</a></h2>
 <p>The stake value for the <a href="blockchain/raw/bedrock-service-declaration-protocol.html">Service Declaration Protocol</a> (SDP) must satisfy the following requirements:</p>
 <ul>
 <li>The stake value for all services should be the same and remain constant across epochs.</li>
@@ -39061,9 +39071,9 @@ This material, including any linked pages or documents, is provided for informat
 <li>There is no cap to the amount of validators that can register to a specific service.</li>
 </ul>
 <p>Therefore, the size of the stake should facilitate at least <span class="math-inline" data-tex="N_{\text{stakers}}=1000"></span> nodes to acquire at least <span class="math-inline" data-tex="r_{\text{stake}}=15\%"></span> of TGE supply. This implies the following cap to the stake value (per staker):</p>
-<div class="math-block" data-tex="\text{Stake}_{\text{LGO}} \leq 0.015\% \cdot S_{\text{TGE}}."></div>
+<div class="math-block" data-tex="\text{Stake}_{\text{LOGOS}} \leq 0.015\% \cdot S_{\text{TGE}}."></div>
 <p>In order to lower even further any barriers to enter and promote decentralization, we set the minimum stake as:</p>
-<div class="math-block" data-tex="\text{Stake}_{\text{LGO}} = 0.001\% \cdot S_{\text{TGE}}."></div>
+<div class="math-block" data-tex="\text{Stake}_{\text{LOGOS}} = 0.001\% \cdot S_{\text{TGE}}."></div>
 <h1 id="analysis-2"><a class="header" href="#analysis-2">Analysis</a></h1>
 <p>In what follows, this document defines Logos Blockchain valuation based on comparable projects, and then applies it to derive the minimal stake size in FIAT terms using the equation <a href="blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html#generic-model">(1)</a> above. FIAT, in this particular section, is USD.</p>
 <h2 id="logos-blockchain-valuation-"><a class="header" href="#logos-blockchain-valuation-">Logos Blockchain Valuation (<span class="math-inline" data-tex="\text{FDV}"></span>)</a></h2>
@@ -39083,16 +39093,16 @@ This material, including any linked pages or documents, is provided for informat
 <p>For the sake of this analysis, suppose that</p>
 <ul>
 <li><span class="math-inline" data-tex="\text{FDV}= \$100"></span> million.</li>
-<li><span class="math-inline" data-tex="S_{\text{max}} = 100,000,000"></span> LGO.</li>
-<li><span class="math-inline" data-tex="S_{\text{TGE}} = S_{\text{max}} = 100,000,000"></span> LGO.</li>
-<li><span class="math-inline" data-tex="\text{Stake}_{\text{LGO}} = 0.001\% \cdot S_{\text{TGE}}."></span></li>
+<li><span class="math-inline" data-tex="S_{\text{max}} = 100,000,000"></span> LOGOS.</li>
+<li><span class="math-inline" data-tex="S_{\text{TGE}} = S_{\text{max}} = 100,000,000"></span> LOGOS.</li>
+<li><span class="math-inline" data-tex="\text{Stake}_{\text{LOGOS}} = 0.001\% \cdot S_{\text{TGE}}."></span></li>
 <li><span class="math-inline" data-tex="N_{\text{stakers}}=1000"></span>.</li>
 </ul>
 <p>From the Construction section,</p>
-<div class="math-block" data-tex="\begin{array}{rclrclrclrcl}&#10;\text{Stake}_{\text{FIAT}} &amp; = &amp; \text{Stake}_{\text{LGO}} \times P_{\text{LGO}} = \text{Stake}_{\text{LGO}} \times \dfrac{M_{\text{cap}}}{S_{\text{TGE}}} \\\\&#10;&amp; = &amp; \text{Stake}_{\text{LGO}} \times \dfrac{\dfrac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}}{S_{\text{TGE}}} = \text{Stake}_{\text{LGO}} \times \dfrac{\text{FDV}}{S_{\text{TGE}}} \\\\\\&#10;&amp; = &amp; 0.001\% \cdot S_{\text{TGE}} \times \dfrac{\text{FDV}}{S_{\text{TGE}}} = 0.001\% \cdot \text{FDV}&#10;\end{array}"></div>
+<div class="math-block" data-tex="\begin{array}{rclrclrclrcl}&#10;\text{Stake}_{\text{FIAT}} &amp; = &amp; \text{Stake}_{\text{LOGOS}} \times P_{\text{LOGOS}} = \text{Stake}_{\text{LOGOS}} \times \dfrac{M_{\text{cap}}}{S_{\text{TGE}}} \\\\&#10;&amp; = &amp; \text{Stake}_{\text{LOGOS}} \times \dfrac{\dfrac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}}{S_{\text{TGE}}} = \text{Stake}_{\text{LOGOS}} \times \dfrac{\text{FDV}}{S_{\text{TGE}}} \\\\\\&#10;&amp; = &amp; 0.001\% \cdot S_{\text{TGE}} \times \dfrac{\text{FDV}}{S_{\text{TGE}}} = 0.001\% \cdot \text{FDV}&#10;\end{array}"></div>
 <p>(In the second row, <span class="math-inline" data-tex="S_{\text{TGE}}"></span> and <span class="math-inline" data-tex="S_{\text{max}}"></span> cancel each other because they are assumed to be equal.)</p>
 <p>By plugging the numbers, and considering the above-mentioned assumptions, the single stake value for the SDP would be</p>
-<div class="math-block" data-tex="\text{Stake}_{\text{LGO}} = 1,000 \text{ LGO},"></div>
+<div class="math-block" data-tex="\text{Stake}_{\text{LOGOS}} = 1,000 \text{ LOGOS},"></div>
 <p>which would be valued at</p>
 <div class="math-block" data-tex="\text{Stake}_{\text{FIAT}} = \$1,000."></div>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="analysis-storage-market"><a class="header" href="#analysis-storage-market">ANALYSIS-STORAGE-MARKET</a></h1>
@@ -39178,6 +39188,7 @@ This material, including any linked pages or documents, is provided for informat
 </div><!-- timeline:start -->
 <h2 id="timeline-125"><a class="header" href="#timeline-125">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/overview-cryptoeconomics.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-10-01</strong> — <a href="https://github.com/logos-co/logos-lips/blob/760f5ee6f27cdb0b7b4d2fc1c79a49831dfcba6a/docs/blockchain/raw/overview-cryptoeconomics.md"><code>760f5ee</code></a> — [RFC] Mantle: EmPoWering — retarget bounds and pool funding (#443)</li>
 <li><strong>2026-09-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b7301a67b5364a8dbe719f8b67b96b7f198d0a13/docs/blockchain/raw/overview-cryptoeconomics.md"><code>b7301a6</code></a> — [RFC] Mantle: Enable basic EmPoWering machinery (#400)</li>
 <li><strong>2026-08-31</strong> — <a href="https://github.com/logos-co/logos-lips/blob/3cac48f3f3c7db46eddf3bbb70c1567d96e2b213/docs/blockchain/raw/overview-cryptoeconomics.md"><code>3cac48f</code></a> — docs(blockchain): rename locked notes to service notes (#423)</li>
@@ -39197,6 +39208,7 @@ This material, including any linked pages or documents, is provided for informat
 <tr><td>1.2.1</td><td>Changing from burning/minting to pooling/distributing/releasing</td><td>2026-08-25</td></tr>
 <tr><td>1.2.2</td><td>Stated that the minimum stake of a service is locked in a service note</td><td>2026-08-27</td></tr>
 <tr><td>1.3.0</td><td>Add the proof of work reward pool, funded by diverting a share of the collected fees before they reach the rewards pool</td><td>2026-08-31</td></tr>
+<tr><td>1.4.0</td><td>Define the LEPTON as the indivisible token unit, with one LOGOS equal to <span class="math-inline" data-tex="10^{9}"></span> LEPTA</td><td>2026-10-26</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -39240,6 +39252,22 @@ When an epoch <span class="math-inline" data-tex="e"></span>  ends, Blend valida
 <li>Individual leaders claim their rewards through a <a href="blockchain/raw/bedrock-v1.1-mantle-specification.html">Leader Claim Operation</a> (on-chain transaction) that preserves privacy by separating the leader reward from the proposed block.</li>
 </ul>
 <h1 id="constructions-4"><a class="header" href="#constructions-4">Constructions</a></h1>
+<h2 id="token-units-and-precision"><a class="header" href="#token-units-and-precision">Token Units and Precision</a></h2>
+<p>The <strong>LEPTON</strong>, plural LEPTA, is the indivisible unit of the native token. One LOGOS is <span class="math-inline" data-tex="10^{9}"></span> LEPTA. Every token amount is an integer count of LEPTA, and every gas price is an integer count of LEPTA per gas unit.</p>
+<p>The hard cap <span class="math-inline" data-tex="S_{cap}"></span> of <a href="blockchain/raw/block-rewards.html">Block Rewards</a>, <span class="math-inline" data-tex="10^{10}"></span> LOGOS, is <span class="math-inline" data-tex="10^{19}"></span> LEPTA. Counted in LEPTA, the hard cap must not exceed <span class="math-inline" data-tex="2^{64}-1"></span>, the largest <code>TokenValue</code> of <a href="blockchain/raw/bedrock-v1.1-mantle-specification.html#notes">Mantle</a>, or no note could hold the whole supply. At <span class="math-inline" data-tex="10^{9}"></span> LEPTA per LOGOS, this bounds the hard cap at <span class="math-inline" data-tex="\lfloor (2^{64}-1)/10^{9} \rfloor = 18{,}446{,}744{,}073"></span> LOGOS.</p>
+<div class="table-wrapper"><table><thead><tr><th>Unit (singular / plural)</th><th>Symbol</th><th>In LEPTA</th><th>In LOGOS</th></tr></thead><tbody>
+<tr><td>lepton / lepta</td><td><code>LEPTON</code></td><td><span class="math-inline" data-tex="1"></span></td><td><span class="math-inline" data-tex="10^{-9}"></span></td></tr>
+<tr><td>kilolepton / kilolepta</td><td><code>kLEPTON</code></td><td><span class="math-inline" data-tex="10^{3}"></span></td><td><span class="math-inline" data-tex="10^{-6}"></span></td></tr>
+<tr><td>megalepton / megalepta</td><td><code>MLEPTON</code></td><td><span class="math-inline" data-tex="10^{6}"></span></td><td><span class="math-inline" data-tex="10^{-3}"></span></td></tr>
+<tr><td>logos</td><td><code>LOGOS</code></td><td><span class="math-inline" data-tex="10^{9}"></span></td><td><span class="math-inline" data-tex="1"></span></td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>A symbol is never pluralized: <code>500 LEPTON</code> is correct and <code>500 LEPTA</code> is not.</li>
+<li><span class="math-inline" data-tex="\mu\text{LOGOS}"></span> and mLOGOS are display aliases of <code>kLEPTON</code> and <code>MLEPTON</code>. They must not appear in protocol interfaces, RPC payloads or specification text.</li>
+<li><code>GLEPTON</code> is invalid, because it would denote the LOGOS.</li>
+<li>A decimal LOGOS amount has at most nine fractional digits. A parser must reject a tenth fractional digit and any amount above <span class="math-inline" data-tex="2^{64}-1"></span> LEPTA, and must convert the amount with integer arithmetic only.</li>
+</ul>
 <h2 id="minimum-stake-1"><a class="header" href="#minimum-stake-1">Minimum Stake</a></h2>
 <p>To provide a service, a node must lock in a service note a minimum number of tokens to be considered valid. This stake is locked through the <a href="blockchain/raw/bedrock-service-declaration-protocol.html">Service Declaration Protocol</a> and can be withdrawn after the node stops providing the service. The minimum stake enhances economic security by increasing the cost of connecting to the network, which makes Sybil attacks more expensive. While the stake value must be sufficiently high for security, it also raises the barrier to network participation, potentially reducing decentralization. We therefore aim to balance security needs with decentralization goals. The <a href="blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html">[Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a> defines the methodology on how to calculate the minimum stake value.</p>
 <h2 id="gas"><a class="header" href="#gas">Gas</a></h2>
@@ -39256,7 +39284,7 @@ When an epoch <span class="math-inline" data-tex="e"></span>  ends, Blend valida
 <li>The Execution fee market covers the validation and execution of Mantle Transactions. The consensus does not directly limit the number of CPU cycles or Execution Gas per block but a fee regulating mechanism is necessary to be compliant with minimum hardware requirements of a node. The fees must regulate the use of CPU cycles for validation and execution of the blockchain.</li>
 <li>The Permanent Storage fee market covers the permanent storage of encoded Mantle Transactions. Blocks are limited to 1MiB with a maximum of 1024 Mantle Transactions per block. However, the fees must reduce the maximum amount of Storage to meet the minimum hardware requirements.</li>
 </ul>
-<p>Both markets recompute their price with integer arithmetic, so that the result is identical on every node, and both round the updated price upwards. Each update multiplies the current price by an adjustment factor, so a price rounded downwards would reach 0 at the bottom of its range and remain there, leaving the resource permanently free. Rounding upwards keeps one unit as the effective floor of each price. The usage signals driving these updates measure consumption rather than price and are rounded downwards.</p>
+<p>Both markets recompute their price with integer arithmetic, so that the result is identical on every node, and both round the updated price upwards. Each update multiplies the current price by an adjustment factor, so a price rounded downwards would reach 0 at the bottom of its range and remain there, leaving the resource permanently free. With upward rounding, each price has a floor, 7 LEPTA per gas unit while an update lowers a price by at most one eighth. A price at or below the floor is never lowered, and a higher price never falls below it. The usage signals driving these updates measure consumption rather than price and are rounded downwards.</p>
 <p>All fee markets aim to ensure fair compensation, sustainability, proper incentives, and to address specific market needs. Because every Operation (except the Channel Inscribe and the Channel Config Operations), whether it involves computation, or permanent storage, requires some execution to be validated and processed, reaching the execution limit effectively constrains the Permanent Storage market (except for Channel Inscribe and Channel Config). In practice, this means that the Permanent Storage market is limited in the number of transactions it can process per block except for Channel Inscribe and Channel Config Operations.</p>
 <h3 id="execution-fee-market"><a class="header" href="#execution-fee-market">Execution Fee Market</a></h3>
 <p>Execution fees cover the validation and execution of Mantle Transactions. The protocol does not directly cap the number of CPU cycles per block, but fees must enforce an Execution Gas limit to ensure compliance with the minimum hardware requirements of a node. The execution limit ( <span class="math-inline" data-tex="\text{limit}_{\text{Ex}}"></span> ) represents the maximum acceptable number of Execution Gas per block that a node with the minimum-specification CPU can process to validate and execute the block in a reasonable time.</p>
@@ -39377,6 +39405,7 @@ When an epoch <span class="math-inline" data-tex="e"></span>  ends, Blend valida
 </div><!-- timeline:start -->
 <h2 id="timeline-126"><a class="header" href="#timeline-126">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/block-rewards.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/block-rewards.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-10-01</strong> — <a href="https://github.com/logos-co/logos-lips/blob/760f5ee6f27cdb0b7b4d2fc1c79a49831dfcba6a/docs/blockchain/raw/block-rewards.md"><code>760f5ee</code></a> — [RFC] Mantle: EmPoWering — retarget bounds and pool funding (#443)</li>
 <li><strong>2026-08-26</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b655e4b0285d2e0bc09a19b5292d46bacc44019b/docs/blockchain/raw/block-rewards.md"><code>b655e4b</code></a> — [RFC] Block Rewards: Replace Burning/Minting with Pooling/Distributing/Releasing (#375)</li>
@@ -39391,6 +39420,7 @@ When an epoch <span class="math-inline" data-tex="e"></span>  ends, Blend valida
 <tr><td>1.1.0</td><td>Changing from burning/minting to pooling/distributing/releasing, removing <span class="math-inline" data-tex="S_{tge}"></span></td><td>2026-08-25</td></tr>
 <tr><td>1.2.0</td><td>Count the proof of work reward pool as a fourth controlled stock, bound net circulating growth by the two stocks that drain, and state that the pooled fee is net of the share diverted to that pool</td><td>2026-08-31</td></tr>
 <tr><td>1.3.0</td><td>Computed the reward in exact integers and named the Blend share, the era and the stake it reads (<a href="blockchain/raw/bedrock-eras.html">Bedrock Eras</a>)</td><td>2026-11-05</td></tr>
+<tr><td>1.3.1</td><td>Count every amount in LEPTA, which scales three constants of the integer rule by <span class="math-inline" data-tex="10^{9}"></span></td><td>2026-12-02</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -39402,7 +39432,7 @@ This material, including any linked pages or documents, is provided for informat
 <h1 id="introduction-62"><a class="header" href="#introduction-62">Introduction</a></h1>
 <p>This document outlines the specifications for Logos Blockchain's block rewards mechanism, a critical component of the network's economic model. The mechanism is designed to create a sustainable economic framework that incentivizes network participation while maintaining long-term stability.</p>
 <p>The objective is to develop a block rewards system that addresses key challenges specific to Logos Blockchain's architecture, including the unlinkability between block proposal and reward collection, and the inability to directly allocate transaction fees to specific block proposers. These constraints necessitate a carefully designed economic incentive structure.</p>
-<p>Building on previous work in blockchain economics, this specification proposes a dynamic token emission system that calibrates the release of the LGO genesis minted reserve according to network Key Performance Indicators (KPIs). The system uses two primary metrics: inferred total stake (as a security indicator) and average pooling rate (to maintain supply equilibrium).</p>
+<p>Building on previous work in blockchain economics, this specification proposes a dynamic token emission system that calibrates the release of the LOGOS genesis minted reserve according to network Key Performance Indicators (KPIs). The system uses two primary metrics: inferred total stake (as a security indicator) and average pooling rate (to maintain supply equilibrium).</p>
 <p>The document references internal mathematical models and simulations that demonstrate how the proposed mechanism would behave under various conditions. Key parameters include maximum annual emission rate (<span class="math-inline" data-tex="1\%"></span>), control responsiveness factors, and target metrics for network security.</p>
 <p>The conclusion of our analysis indicates that this KPI-based emission model should achieve several important outcomes:</p>
 <ul>
@@ -39468,7 +39498,7 @@ This material, including any linked pages or documents, is provided for informat
 </ul>
 <p>The overall design creates a robust economic foundation for the Logos Blockchain blockchain that effectively balances the need for strong security incentives with long-term token supply stability.</p>
 <h1 id="construction-5"><a class="header" href="#construction-5">Construction</a></h1>
-<p>The proposed mechanism implements a dynamic token emission system that precisely calibrates the LGO reserve release according to network performance metrics (KPIs). This adaptive model adjusts release rates based on how KPIs perform relative to their predetermined targets, while maintaining strict adherence to supply parameters and economic boundaries.</p>
+<p>The proposed mechanism implements a dynamic token emission system that precisely calibrates the LOGOS reserve release according to network performance metrics (KPIs). This adaptive model adjusts release rates based on how KPIs perform relative to their predetermined targets, while maintaining strict adherence to supply parameters and economic boundaries.</p>
 <h2 id="core-variables"><a class="header" href="#core-variables">Core Variables</a></h2>
 <p>The following variables are input to the model:</p>
 <ul>
@@ -39511,7 +39541,7 @@ This material, including any linked pages or documents, is provided for informat
 </ul>
 <h2 id="parametrization"><a class="header" href="#parametrization">Parametrization</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Symbol</th><th>Definition</th><th>Default Value</th><th>Explanation</th></tr></thead><tbody>
-<tr><td><span class="math-inline" data-tex="S_{cap}"></span>​</td><td>Maximum token supply (hard cap)</td><td>10 billion LGO</td><td>N.A.</td></tr>
+<tr><td><span class="math-inline" data-tex="S_{cap}"></span>​</td><td>Maximum token supply (hard cap)</td><td>10 billion LOGOS</td><td>Bounded above by <a href="blockchain/raw/overview-cryptoeconomics.html#token-units-and-precision">Token Units and Precision</a>.</td></tr>
 <tr><td><span class="math-inline" data-tex="T"></span>​</td><td>The number of periods in the look-back window for the moving average.</td><td><span class="math-inline" data-tex="120"></span>​</td><td>As the system is expected to produce 1 block every 30 seconds, this look-back window defines that the reward averages the fees pooled in the last hour.</td></tr>
 <tr><td><span class="math-inline" data-tex="\alpha_a"></span>​</td><td>Denotes the control responsiveness to KPI average metrics.</td><td><span class="math-inline" data-tex="1"></span>​</td><td>This parameter scales the reserve-release response to the pooling rate. It must be one-to-one.</td></tr>
 <tr><td><span class="math-inline" data-tex="\alpha_d"></span>​</td><td>Denotes the control responsiveness to KPI deviation metrics.</td><td><span class="math-inline" data-tex="1/4"></span>​</td><td>See <a href="blockchain/raw/analysis-block-reward-parameter-calibration.html">[Analysis] Block Reward Parameter Calibration</a>, for details.</td></tr>
@@ -39519,7 +39549,7 @@ This material, including any linked pages or documents, is provided for informat
 <tr><td><span class="math-inline" data-tex="D_{0,target}"></span>​</td><td>Denotes the target value for the first KPI based on stake.</td><td>3 billion LOGOS</td><td><span class="math-inline" data-tex="30\%"></span> of the maximum supply.</td></tr>
 <tr><td><span class="math-inline" data-tex="D_{1,target}"></span>​</td><td>Denotes the target value for the second KPI based on fees.</td><td><span class="math-inline" data-tex="10"></span> billon LOGOS</td><td>In the context of this KPI, this value behaves as a normalizer</td></tr>
 <tr><td><span class="math-inline" data-tex="I_{max}"></span>​</td><td>The maximum emission rate per year</td><td><span class="math-inline" data-tex="1\%"></span>​</td><td>This value guarantees that, when the total inferred stake reaches <span class="math-inline" data-tex="D_{0,target}"></span>, then the APY for validation is ~3.33%.</td></tr>
-<tr><td><span class="math-inline" data-tex="Y"></span></td><td>Lifetime of the rewards reserve at the maximum release rate (<span class="math-inline" data-tex="I_{max}"></span> of <span class="math-inline" data-tex="S_{cap}"></span> per year)</td><td><span class="math-inline" data-tex="10"></span> years</td><td>Sets the reserve size <span class="math-inline" data-tex="B_0 = I_{max} \cdot S_{cap} \cdot Y = 10^9"></span> LGO (<span class="math-inline" data-tex="10\%"></span> of <span class="math-inline" data-tex="S_{cap}"></span>).</td></tr>
+<tr><td><span class="math-inline" data-tex="Y"></span></td><td>Lifetime of the rewards reserve at the maximum release rate (<span class="math-inline" data-tex="I_{max}"></span> of <span class="math-inline" data-tex="S_{cap}"></span> per year)</td><td><span class="math-inline" data-tex="10"></span> years</td><td>Sets the reserve size <span class="math-inline" data-tex="B_0 = I_{max} \cdot S_{cap} \cdot Y = 10^9"></span> LOGOS (<span class="math-inline" data-tex="10\%"></span> of <span class="math-inline" data-tex="S_{cap}"></span>).</td></tr>
 <tr><td><span class="math-inline" data-tex="I_{min}"></span>​</td><td>The minimum emission rate per year</td><td><span class="math-inline" data-tex="0\%"></span>​</td><td>This avoids inflationary token emissions.</td></tr>
 <tr><td><span class="math-inline" data-tex="f"></span>​</td><td>The average number of block proposal within <span class="math-inline" data-tex="\Delta_{t}"></span> units</td><td><span class="math-inline" data-tex="1"></span>​</td><td>The time step <span class="math-inline" data-tex="\Delta_t"></span> was chosen so that <span class="math-inline" data-tex="f"></span> equals to <span class="math-inline" data-tex="1"></span>.</td></tr>
 <tr><td><span class="math-inline" data-tex="\Delta_t"></span>​</td><td>Time step, the fraction of year in one time step (per e.g., epoch, block, or day)</td><td><span class="math-inline" data-tex="1/(365 \times 2880)"></span>​</td><td>The time step is 1 block every <span class="math-inline" data-tex="30"></span> seconds; there are 2880 blocks of 30 seconds in a day.</td></tr>
@@ -39706,33 +39736,36 @@ This material, including any linked pages or documents, is provided for informat
 <p>Because block rewards affect consensus state, the implementation must be fully deterministic across all nodes. For that reason, the normative implementation of the reward function should not rely on floating-point arithmetic, machine-dependent rounding behavior, or comparisons against machine epsilon. Earlier sections use real-valued formulas to explain the mechanism and its economic meaning, but the consensus rule itself should be defined only in terms of integer arithmetic. This is especially important because the current document already notes floating-point concerns in the KPI helper functions and then introduces a final integer rewrite for the reward computation. The issue is therefore not whether integers should be used, but how to present that integer formulation in a way that remains auditable and clearly derived from the protocol parameters.</p>
 <p>The goal of this section is not to change the reward mechanism. It is only to restate the already-specified mechanism in a canonical deterministic form with explicit named constants. In particular, the reward logic remains driven by the same two KPI components described previously: the inferred total stake relative to its target, and the moving average of pooled fees over the look-back window. Likewise, the reward still interpolates between the reserve release and distribution from the pooled fees through the emission factor <span class="math-inline" data-tex="A_t"></span>.</p>
 <div class="math-block" data-tex="A_t = \min \lbrace 1, \max \lbrace 0, \dfrac{ \alpha_d \cdot \delta_t + \alpha_a \cdot \gamma_t + I_{min}}{I_{max}} \rbrace \rbrace."></div>
+<p>Every amount in this section is a count of LEPTA, as defined in <a href="blockchain/raw/overview-cryptoeconomics.html#token-units-and-precision">Token Units and Precision</a>.</p>
 <p>Because we have</p>
-<div class="math-block" data-tex="\alpha_d=\frac{1}{4},\quad&#10;\alpha_a=1,\quad&#10;I_{\max}=10^{-2},\qquad&#10;T=120,\quad&#10;f=1,\quad R_\text{block} = D_{1,t}\\&#10;D_{0,\mathrm{target}}=3\cdot 10^9,\qquad&#10;D_{1,\mathrm{target}}=S_{\mathrm{cap}}=10^{10},\qquad&#10;\Delta_t=\frac{1}{365\cdot 2880},"></div>
+<div class="math-block" data-tex="\alpha_d=\frac{1}{4},\quad&#10;\alpha_a=1,\quad&#10;I_{\max}=10^{-2},\qquad&#10;T=120,\quad&#10;f=1,\quad R_\text{block} = D_{1,t}\\&#10;D_{0,\mathrm{target}}=3\cdot 10^{18},\qquad&#10;D_{1,\mathrm{target}}=S_{\mathrm{cap}}=10^{19},\qquad&#10;\Delta_t=\frac{1}{365\cdot 2880},"></div>
 <div class="math-block" data-tex="\delta_t = \sum_i w_i \times &#10;\dfrac{D_{i,target} - D_{i,t}}{D_{i,target}},"></div>
 <div class="math-block" data-tex="\gamma_t = \dfrac{1}{\Delta_t} \sum_i w_i \cdot \Bigl(\dfrac{1}{T}  \sum_{\tau=t-T+1}^t \dfrac{ D_{i,\tau}}{D_{i,target}} \Bigr),"></div>
 <p>and <span class="math-inline" data-tex="w_i"></span> denotes the weight of the <span class="math-inline" data-tex="i"></span>-th KPI in the normalized deviation from target or in the normalized average; it satisfies <span class="math-inline" data-tex="\sum_i w_i = 1"></span>.</p>
 <p>Therefore,</p>
-<div class="math-block" data-tex="\begin{aligned}&#10;\frac{\alpha_d}{I_{\max}}\delta_t&#10;&amp;=&#10;\frac{1/4}{10^{-2}}\cdot \frac{D_{0,\mathrm{target}}-D_{0,t}}{D_{0,\mathrm{target}}}&#10;\\&#10;&amp;=&#10;25\cdot \frac{3\cdot 10^9-D_{0,t}}{3\cdot 10^9}&#10;\\&#10;&amp;=&#10;\frac{3\cdot 10^9-D_{0,t}}{12\cdot 10^7}.&#10;\end{aligned}"></div>
+<div class="math-block" data-tex="\begin{aligned}&#10;\frac{\alpha_d}{I_{\max}}\delta_t&#10;&amp;=&#10;\frac{1/4}{10^{-2}}\cdot \frac{D_{0,\mathrm{target}}-D_{0,t}}{D_{0,\mathrm{target}}}&#10;\\&#10;&amp;=&#10;25\cdot \frac{3\cdot 10^{18}-D_{0,t}}{3\cdot 10^{18}}&#10;\\&#10;&amp;=&#10;\frac{3\cdot 10^{18}-D_{0,t}}{12\cdot 10^{16}}.&#10;\end{aligned}"></div>
 <p>and</p>
-<div class="math-block" data-tex="\frac{\alpha_a}{I_{\max}}\gamma_t=\frac{1}{10^{-2}}\cdot \frac{1}{\Delta_t}\cdot \frac{1}{T}\sum_{\tau=t-T+1}^{t}\frac{D_{1,\tau}}{D_{1,\mathrm{target}}}=\\\frac{1}{10^{-2}}\cdot \frac{1}{\Delta_t}\cdot \frac{1}{T}\cdot\frac{1}{{D_{1,\mathrm{target}}}}\sum_{\tau=t-T+1}^{t}{D_{1,\tau}}=\\&#10;\\100\cdot \frac{1}{\frac{1}{365\cdot 2880}}\cdot \frac{1}{120}\cdot\frac{1}{10^{10}}\sum_{\tau=t-120+1}^{t}{D_{1,\tau}}=\\&#10;100\cdot \frac{365\cdot 2880}{120\cdot 10^{10}}\sum_{\tau=t-120+1}^{t} D_{1,\tau}=\\&#10;\frac{10512}{12\cdot 10^7}\sum_{\tau=t-120+1}^{t} D_{1,\tau}."></div>
+<div class="math-block" data-tex="\frac{\alpha_a}{I_{\max}}\gamma_t=\frac{1}{10^{-2}}\cdot \frac{1}{\Delta_t}\cdot \frac{1}{T}\sum_{\tau=t-T+1}^{t}\frac{D_{1,\tau}}{D_{1,\mathrm{target}}}=\\\frac{1}{10^{-2}}\cdot \frac{1}{\Delta_t}\cdot \frac{1}{T}\cdot\frac{1}{{D_{1,\mathrm{target}}}}\sum_{\tau=t-T+1}^{t}{D_{1,\tau}}=\\&#10;\\100\cdot \frac{1}{\frac{1}{365\cdot 2880}}\cdot \frac{1}{120}\cdot\frac{1}{10^{19}}\sum_{\tau=t-120+1}^{t}{D_{1,\tau}}=\\&#10;100\cdot \frac{365\cdot 2880}{120\cdot 10^{19}}\sum_{\tau=t-120+1}^{t} D_{1,\tau}=\\&#10;\frac{10512}{12\cdot 10^{16}}\sum_{\tau=t-120+1}^{t} D_{1,\tau}."></div>
 <p>So we rewrite <span class="math-inline" data-tex="A_t"></span> by</p>
-<div class="math-block" data-tex="A_t=\min\!\lbrace1,\max\!\lbrace0,\quad \frac{3\cdot 10^9-D_{0,t}+10512\sum_{\tau=t-120+1}^{t}D_{1,\tau}}{12\cdot 10^7}\rbrace\rbrace."></div>
+<div class="math-block" data-tex="A_t=\min\!\lbrace1,\max\!\lbrace0,\quad \frac{3\cdot 10^{18}-D_{0,t}+10512\sum_{\tau=t-120+1}^{t}D_{1,\tau}}{12\cdot 10^{16}}\rbrace\rbrace."></div>
 <p>And by denoting</p>
-<div class="math-block" data-tex="\begin{aligned}&#10;A_t&#x27;&#10;&amp;=&#10;\min\!\lbrace12\cdot 10^7,\max\!\lbrace0,\quad3\cdot 10^9-D_{0,t}+10512\sum_{\tau=t-120+1}^{t}D_{1,\tau}\rbrace\rbrace,&#10;\\&#10;A_t&amp;=\frac{A_t&#x27;}{12\cdot 10^7}.&#10;\end{aligned}"></div>
+<div class="math-block" data-tex="\begin{aligned}&#10;A_t&#x27;&#10;&amp;=&#10;\min\!\lbrace12\cdot 10^{16},\max\!\lbrace0,\quad3\cdot 10^{18}-D_{0,t}+10512\sum_{\tau=t-120+1}^{t}D_{1,\tau}\rbrace\rbrace,&#10;\\&#10;A_t&amp;=\frac{A_t&#x27;}{12\cdot 10^{16}}.&#10;\end{aligned}"></div>
 <p>We can compute the block reward using only integers:</p>
-<div class="math-block" data-tex="\text{Rewards}_t= A_t \cdot \dfrac{I_{max} \cdot S_{cap} \cdot \Delta_t}{f} + (1-A_t) \cdot R_\text{block} =\\&#10;\frac{A_t&#x27;}{12\cdot 10^7} \cdot \dfrac{I_{max} \cdot S_{cap} \cdot \Delta_t}{f} + (1-\frac{A_t&#x27;}{12\cdot 10^7}) \cdot D_{1,t}"></div>
+<div class="math-block" data-tex="\text{Rewards}_t= A_t \cdot \dfrac{I_{max} \cdot S_{cap} \cdot \Delta_t}{f} + (1-A_t) \cdot R_\text{block} =\\&#10;\frac{A_t&#x27;}{12\cdot 10^{16}} \cdot \dfrac{I_{max} \cdot S_{cap} \cdot \Delta_t}{f} + (1-\frac{A_t&#x27;}{12\cdot 10^{16}}) \cdot D_{1,t}"></div>
 <p>and</p>
-<div class="math-block" data-tex="\frac{I_{\max} \cdot S_{\mathrm{cap}}\cdot \Delta_t}{f}=\frac{10^{-2}\cdot 10^{10}}{365\cdot 2880}=\frac{10^8}{1051200}=\frac{62500}{657}."></div>
+<div class="math-block" data-tex="\frac{I_{\max} \cdot S_{\mathrm{cap}}\cdot \Delta_t}{f}=\frac{10^{-2}\cdot 10^{19}}{365\cdot 2880}=\frac{10^{17}}{1051200}=\frac{62500\cdot 10^{9}}{657}."></div>
 <p>So:</p>
-<div class="math-block" data-tex="\text{Rewards}_t=&#10;\frac{A_t&#x27;}{12\cdot 10^7} \cdot \frac{62500}{657} + (1-\frac{A_t&#x27;}{12\cdot 10^7})\cdot D_{1,t} =\\&#10;\frac{62500\cdot A_t&#x27; + 657\cdot(12\cdot 10^7-A_t&#x27;)\cdot D_{1,t}}{657\cdot 12\cdot 10^7}&#10;."></div>
+<div class="math-block" data-tex="\text{Rewards}_t=&#10;\frac{A_t&#x27;}{12\cdot 10^{16}} \cdot \frac{62500\cdot 10^{9}}{657} + (1-\frac{A_t&#x27;}{12\cdot 10^{16}})\cdot D_{1,t} =\\&#10;\frac{62500\cdot 10^{9}\cdot A_t&#x27; + 657\cdot(12\cdot 10^{16}-A_t&#x27;)\cdot D_{1,t}}{657\cdot 12\cdot 10^{16}}&#10;."></div>
 <p>So we propose a reference implementation that uses integers:</p>
-<pre><code class="language-python">A_SCALE = 120_000_000            # I_max * D0_target / alpha_d, the denominator of A_t
-INFLATION_NUMERATOR = 62_500     # numerator of I_max * S_CAP * DELTA_t / f
-INFLATION_DENOMINATOR = 657      # denominator of I_max * S_CAP * DELTA_t / f
-FEE_AVG_NUMERATOR = 10_512       # A_SCALE * alpha_a / (I_max * D1_target * Delta_t * T)
-STAKE_TARGET = 3_000_000_000
-BLEND_SHARE_NUMERATOR = 6        # numerator of the Blend nodes' share of a reward
-BLEND_SHARE_DENOMINATOR = 10     # denominator of the Blend nodes' share of a reward
+<pre><code class="language-python">LEPTA_PER_LOGOS = 10**9
+
+A_SCALE = 120_000_000 * LEPTA_PER_LOGOS          # I_max * D0_target / alpha_d, the denominator of A_t
+INFLATION_NUMERATOR = 62_500 * LEPTA_PER_LOGOS   # numerator of I_max * S_CAP * DELTA_t / f
+INFLATION_DENOMINATOR = 657                      # denominator of I_max * S_CAP * DELTA_t / f
+FEE_AVG_NUMERATOR = 10_512                       # A_SCALE * alpha_a / (I_max * D1_target * Delta_t * T)
+STAKE_TARGET = 3_000_000_000 * LEPTA_PER_LOGOS
+BLEND_SHARE_NUMERATOR = 6                        # numerator of the Blend nodes' share of a reward
+BLEND_SHARE_DENOMINATOR = 10                     # denominator of the Blend nodes' share of a reward
 
 
 def block_reward(total_stake: int, pooled_fees_window: list[int]) -&gt; tuple[int, int]:
@@ -39767,6 +39800,7 @@ def block_reward(total_stake: int, pooled_fees_window: list[int]) -&gt; tuple[in
 </div><!-- timeline:start -->
 <h2 id="timeline-127"><a class="header" href="#timeline-127">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/execution-market.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/execution-market.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-10-01</strong> — <a href="https://github.com/logos-co/logos-lips/blob/760f5ee6f27cdb0b7b4d2fc1c79a49831dfcba6a/docs/blockchain/raw/execution-market.md"><code>760f5ee</code></a> — [RFC] Mantle: EmPoWering — retarget bounds and pool funding (#443)</li>
 <li><strong>2026-08-26</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b655e4b0285d2e0bc09a19b5292d46bacc44019b/docs/blockchain/raw/execution-market.md"><code>b655e4b</code></a> — [RFC] Block Rewards: Replace Burning/Minting with Pooling/Distributing/Releasing (#375)</li>
@@ -39787,6 +39821,7 @@ def block_reward(total_stake: int, pooled_fees_window: list[int]) -&gt; tuple[in
 <tr><td>1.1.2</td><td>Changing from burning/minting to pooling/distributing</td><td>2026-08-26</td></tr>
 <tr><td>1.2.0</td><td>The base fee is routed to the rewards pool less the share diverted to the proof of work reward pool</td><td>2026-08-31</td></tr>
 <tr><td>1.3.0</td><td>The base fee update uses the <span class="math-inline" data-tex="q"></span>, <span class="math-inline" data-tex="\phi"></span> and <span class="math-inline" data-tex="G_{\max}"></span> of the era of the block (<a href="blockchain/raw/bedrock-eras.html">Bedrock Eras</a>)</td><td>2026-11-05</td></tr>
+<tr><td>1.3.1</td><td>Correct the reachable floor of the base fee from 1 to <span class="math-inline" data-tex="\lceil 1/\phi \rceil - 1"></span>, which is 7</td><td>2026-12-02</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -39921,7 +39956,7 @@ def update_base_fee(base_fee: int, g_avg: int) -&gt; int:
     numerator = base_fee * ((FEE_RATE_DENOMINATOR - FEE_RATE_NUMERATOR) * G_TARGET + FEE_RATE_NUMERATOR * g_avg)
     return ceil_div(numerator, FEE_RATE_DENOMINATOR * G_TARGET)
 </code></pre>
-<p>The two rounding directions are not interchangeable. The base fee is multiplied by a factor smaller than one whenever the smoothed average is below the target, so rounding it downwards would make 0 an absorbing state: a base fee of 1 would be mapped to 0 by the first downward update, and every subsequent update would keep it at 0, making execution permanently free. Rounding upwards makes 1 the effective floor of the base fee and leaves the mechanism unchanged at every other price level, as the rounding error is at most one unit against an adjustment of up to <span class="math-inline" data-tex="\pm 12.5\%"></span>. The smoothed average is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as demand resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle network.</p>
+<p>The two rounding directions are not interchangeable. The base fee is multiplied by a factor smaller than one whenever the smoothed average is below the target, so rounding it downwards would make 0 an absorbing state: a base fee of 1 would be mapped to 0 by the first downward update, and every subsequent update would keep it at 0, making execution permanently free. With upward rounding, an update lowers the base fee <span class="math-inline" data-tex="b_{\mathrm{exec}}[s]"></span> by at most <span class="math-inline" data-tex="\lfloor \phi \cdot b_{\mathrm{exec}}[s] \rfloor"></span>. A base fee of <span class="math-inline" data-tex="\lceil 1/\phi \rceil - 1"></span> or less is therefore never lowered, and a higher base fee never falls below <span class="math-inline" data-tex="\lceil 1/\phi \rceil - 1"></span>. At <span class="math-inline" data-tex="\phi = 1/8"></span> this floor is 7. The smoothed average is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as demand resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle network.</p>
 <h3 id="fee-distribution"><a class="header" href="#fee-distribution">Fee Distribution</a></h3>
 <p>For every transaction t, the effective priority fee is</p>
 <div class="math-block" data-tex="p_t = c_t - b_{\mathrm{exec}}[s]."></div>
@@ -39942,6 +39977,7 @@ def update_base_fee(base_fee: int, g_avg: int) -&gt; int:
 </div><!-- timeline:start -->
 <h2 id="timeline-128"><a class="header" href="#timeline-128">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/storage-markets.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/storage-markets.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-10-01</strong> — <a href="https://github.com/logos-co/logos-lips/blob/760f5ee6f27cdb0b7b4d2fc1c79a49831dfcba6a/docs/blockchain/raw/storage-markets.md"><code>760f5ee</code></a> — [RFC] Mantle: EmPoWering — retarget bounds and pool funding (#443)</li>
 <li><strong>2026-08-26</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b655e4b0285d2e0bc09a19b5292d46bacc44019b/docs/blockchain/raw/storage-markets.md"><code>b655e4b</code></a> — [RFC] Block Rewards: Replace Burning/Minting with Pooling/Distributing/Releasing (#375)</li>
@@ -39961,6 +39997,7 @@ def update_base_fee(base_fee: int, g_avg: int) -&gt; int:
 <tr><td>1.1.1</td><td>Changing from burning/minting to pooling/distributing/releasing</td><td>2026-08-25</td></tr>
 <tr><td>1.2.0</td><td>The storage fee is routed to the rewards pool less the share diverted to the proof of work reward pool</td><td>2026-08-31</td></tr>
 <tr><td>1.3.0</td><td>The integer price update follows any <span class="math-inline" data-tex="\alpha"></span> and <span class="math-inline" data-tex="\beta"></span> an era sets, those of the era of the timeframe (<a href="blockchain/raw/bedrock-eras.html">Bedrock Eras</a>)</td><td>2026-11-05</td></tr>
+<tr><td>1.3.1</td><td>Set the initial price to <span class="math-inline" data-tex="8 \cdot 10^{5}"></span> LEPTA per Permanent Storage Gas</td><td>2026-12-02</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -40010,7 +40047,7 @@ This material, including any linked pages or documents, is provided for informat
 <tr><td><span class="math-inline" data-tex="\alpha"></span></td><td>Max Adjustment Factor</td><td>The maximum fractional amount the price can change per timeframe. Acts as "safety brakes" to bound price volatility.</td><td>0.125 for Permanent Storage</td><td>A <span class="math-inline" data-tex="100\alpha"></span>% cap provides strong predictability for users planning across timeframes while allowing the price to respond effectively to sustained demand changes.</td></tr>
 <tr><td><span class="math-inline" data-tex="\beta"></span></td><td>EMA Smoothing Factor</td><td>A coefficient in <span class="math-inline" data-tex="(0, 1)"></span> controlling the responsiveness of the usage EMA. It governs the speed of adaptation.</td><td>0.5 for Permanent Storage</td><td>A value of <span class="math-inline" data-tex="\beta"></span> gives significant weight to the most recent timeframe's usage while incorporating the "memory" of the system with a half-life of 1 timeframe, balancing responsiveness and stability.</td></tr>
 <tr><td><span class="math-inline" data-tex="T_{\text{RA}}(-1)"></span></td><td>Initial Usage EMA</td><td>First value for EMA</td><td>0 (=<span class="math-inline" data-tex="T_{\text{base}}"></span>)</td><td>Given <span class="math-inline" data-tex="T_{\text{base}} = 0"></span>, this is the least opinionated choice: with no prior usage data at genesis, a neutral prior of zero makes no assumption about initial market activity and anchors the EMA to the long-term policy goal from the outset.</td></tr>
-<tr><td><span class="math-inline" data-tex="P_{\text{storage}}(0)"></span></td><td>Initial Price</td><td>The price on the first epoch</td><td>1 LGO/gas</td><td>The initial price is set conservatively low at the beginning and let to discover the true market price</td></tr>
+<tr><td><span class="math-inline" data-tex="P_{\text{storage}}(0)"></span></td><td>Initial Price</td><td>The price on the first epoch</td><td><span class="math-inline" data-tex="8 \cdot 10^{5}"></span> <a href="blockchain/raw/overview-cryptoeconomics.html#token-units-and-precision">LEPTA</a>/gas</td><td>See <a href="blockchain/raw/storage-markets.html#parameter-justification">Parameter Justification</a>.</td></tr>
 <tr><td><span class="math-inline" data-tex="s"></span></td><td>timeframe</td><td>How often things adjust</td><td>1 epoch</td><td>Primary users of the Storage market plan operational costs over days or weeks, not block-by-block.</td></tr>
 </tbody></table>
 </div>
@@ -40032,13 +40069,7 @@ This material, including any linked pages or documents, is provided for informat
 </blockquote>
 </li>
 <li>
-<p>The precise value of <span class="math-inline" data-tex="P_{\text{storage}}(0)"></span> is not critical to the long-term behavior of the mechanism. As established in the equilibrium analysis, the price update rule converges autonomously to the market-clearing price <span class="math-inline" data-tex="P^*"></span> regardless of the starting point, provided the stability condition <span class="math-inline" data-tex="(*)"></span> holds (see <a href="blockchain/raw/analysis-storage-market.html#price-stability-analysis">[Analysis] Storage Market - Price Stability Analysis</a>). The only hard requirement is for <span class="math-inline" data-tex="P_{\text{storage}}(0)"></span> to be sufficiently low so as not to suppress early adoption before the mechanism has observed enough demand to self-correct.</p>
-<p>More precisely, since the price can increase by at most <span class="math-inline" data-tex="\alpha = 12.5\%"></span> per epoch, the number
-of epochs required to reach a target price <span class="math-inline" data-tex="P^*"></span> from an initial price <span class="math-inline" data-tex="P_{\text{storage}}(0) \lt P^*"></span> is bounded above by <span class="math-inline" data-tex="N \leq \left\lceil \log_{1+\alpha}\!\left(\frac{P^*}{P_{\text{storage}}(0)}\right) \right\rceil = \left\lceil \frac{\ln(P^*/P_{\text{storage}}(0))}{\ln(1.125)} \right\rceil"></span>.</p>
-<p>For example, if <span class="math-inline" data-tex="P_{\text{storage}}(0)"></span> is set to one tenth of the true equilibrium price, the mechanism reaches <span class="math-inline" data-tex="P^*"></span> within at most <span class="math-inline" data-tex="\lceil \ln(10)/\ln(1.125) \rceil = 20"></span> epochs. Starting
-one hundredth below requires at most <span class="math-inline" data-tex="40"></span> epochs. Both are negligible relative to the expected lifetime of the network.
-We therefore set <span class="math-inline" data-tex="P_{\text{storage}}(0) = 1\ \text{LGO per Permanent Storage Gas}"></span>.</p>
-<p>This corresponds to a cost of 1 LGO per permanently stored byte. Genesis governance may adjust this value based on the LGO price at TGE, but the adjustment has no long-term consequence: the mechanism will converge to the true market price <span class="math-inline" data-tex="P^*"></span> within <span class="math-inline" data-tex="O(\log P^*/P_{\text{storage}}(0))"></span> epochs regardless.</p>
+<p>The target is the usage average itself, because <span class="math-inline" data-tex="w = 0"></span> and <span class="math-inline" data-tex="T_{\text{base}} = 0"></span>. The price therefore follows changes in usage and not its level, so <span class="math-inline" data-tex="P_{\text{storage}}(0)"></span> sets the level. We set <span class="math-inline" data-tex="P_{\text{storage}}(0) = 8 \cdot 10^{5}"></span> LEPTA per Permanent Storage Gas, which is <span class="math-inline" data-tex="8 \cdot 10^{5}"></span> LEPTA per permanently stored byte.</p>
 </li>
 <li>
 <p>The timeframe <span class="math-inline" data-tex="s"></span> corresponds to one epoch. The core reason is that the primary users of the Storage market plan operational costs over days or weeks, not block-by-block. An epoch-length timeframe provides price certainty over hundreds of blocks, directly fulfilling the predictability requirement. It also ensures the EMA aggregates a meaningful volume of usage data before influencing the price, rather than reacting to per-block noise.</p>
@@ -40117,13 +40148,7 @@ def update_storage_fee(total_gas_consumed: int, prev_price: int, prev_usage: int
     price = update_storage_price(prev_price, total_gas_consumed, usage)
     return price, usage
 </code></pre>
-<p>The two rounding directions are not interchangeable. The price is multiplied by a factor smaller than one whenever usage falls below the target, so rounding it downwards would make 0 an absorbing state: the initial price <span class="math-inline" data-tex="P_{\mathrm{storage}}(0)=1"></span> would be mapped to 0 by the first downward adjustment, and every subsequent update would keep it at 0, making Permanent Storage permanently free. Rounding upwards makes 1 LGO per Permanent Storage Gas the effective floor of the price and leaves the mechanism unchanged at every other price level, as the rounding error is at most one unit against an adjustment of up to <span class="math-inline" data-tex="\pm 12.5\%"></span>. The usage EMA is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as usage resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle market.</p>
-<h3 id="genesis-state"><a class="header" href="#genesis-state">Genesis State</a></h3>
-<p>The initial state of the TFM at network launch shall be configured as follows:</p>
-<ul>
-<li>Initial Price P_STR(0): Set to a pre-determined value established by genesis governance.</li>
-<li>Initial Usage EMA T_RA(-1): Set to the value of the baseline target, <span class="math-inline" data-tex="T_{\text{base}}"></span>. This anchors the mechanism to its long-term policy goal from the outset.</li>
-</ul>
+<p>The two rounding directions are not interchangeable. The price is multiplied by a factor smaller than one whenever usage falls below the target, so rounding it downwards would make 0 an absorbing state: a price of 1 LEPTON per Permanent Storage Gas would be mapped to 0 by the next downward adjustment, and every subsequent update would keep it at 0, making Permanent Storage permanently free. With upward rounding, an update lowers the price <span class="math-inline" data-tex="P_{\text{storage}}(s)"></span> by at most <span class="math-inline" data-tex="\lfloor \alpha \cdot P_{\text{storage}}(s) \rfloor"></span>. A price of <span class="math-inline" data-tex="\lceil 1/\alpha \rceil - 1"></span> LEPTA per Permanent Storage Gas or less is therefore never lowered, and a higher price never falls below <span class="math-inline" data-tex="\lceil 1/\alpha \rceil - 1"></span>. At <span class="math-inline" data-tex="\alpha = 1/8"></span> this floor is 7. The usage EMA is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as usage resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle market.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="analysis-anonymity"><a class="header" href="#analysis-anonymity">ANALYSIS-ANONYMITY</a></h1>
 <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
 <tr><td>Name</td><td>[Analysis] Anonymity</td></tr>

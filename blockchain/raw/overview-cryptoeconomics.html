@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/overview-cryptoeconomics.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-10-01</strong> — <a href="https://github.com/logos-co/logos-lips/blob/760f5ee6f27cdb0b7b4d2fc1c79a49831dfcba6a/docs/blockchain/raw/overview-cryptoeconomics.md"><code>760f5ee</code></a> — [RFC] Mantle: EmPoWering — retarget bounds and pool funding (#443)</li>
 <li><strong>2026-09-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b7301a67b5364a8dbe719f8b67b96b7f198d0a13/docs/blockchain/raw/overview-cryptoeconomics.md"><code>b7301a6</code></a> — [RFC] Mantle: Enable basic EmPoWering machinery (#400)</li>
 <li><strong>2026-08-31</strong> — <a href="https://github.com/logos-co/logos-lips/blob/3cac48f3f3c7db46eddf3bbb70c1567d96e2b213/docs/blockchain/raw/overview-cryptoeconomics.md"><code>3cac48f</code></a> — docs(blockchain): rename locked notes to service notes (#423)</li>
@@ -211,6 +212,7 @@
 <tr><td>1.2.1</td><td>Changing from burning/minting to pooling/distributing/releasing</td><td>2026-08-25</td></tr>
 <tr><td>1.2.2</td><td>Stated that the minimum stake of a service is locked in a service note</td><td>2026-08-27</td></tr>
 <tr><td>1.3.0</td><td>Add the proof of work reward pool, funded by diverting a share of the collected fees before they reach the rewards pool</td><td>2026-08-31</td></tr>
+<tr><td>1.4.0</td><td>Define the LEPTON as the indivisible token unit, with one LOGOS equal to <span class="math-inline" data-tex="10^{9}"></span> LEPTA</td><td>2026-10-26</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -254,6 +256,22 @@ When an epoch <span class="math-inline" data-tex="e"></span>  ends, Blend valida
 <li>Individual leaders claim their rewards through a <a href="bedrock-v1.1-mantle-specification.html">Leader Claim Operation</a> (on-chain transaction) that preserves privacy by separating the leader reward from the proposed block.</li>
 </ul>
 <h1 id="constructions"><a class="header" href="#constructions">Constructions</a></h1>
+<h2 id="token-units-and-precision"><a class="header" href="#token-units-and-precision">Token Units and Precision</a></h2>
+<p>The <strong>LEPTON</strong>, plural LEPTA, is the indivisible unit of the native token. One LOGOS is <span class="math-inline" data-tex="10^{9}"></span> LEPTA. Every token amount is an integer count of LEPTA, and every gas price is an integer count of LEPTA per gas unit.</p>
+<p>The hard cap <span class="math-inline" data-tex="S_{cap}"></span> of <a href="block-rewards.html">Block Rewards</a>, <span class="math-inline" data-tex="10^{10}"></span> LOGOS, is <span class="math-inline" data-tex="10^{19}"></span> LEPTA. Counted in LEPTA, the hard cap must not exceed <span class="math-inline" data-tex="2^{64}-1"></span>, the largest <code>TokenValue</code> of <a href="bedrock-v1.1-mantle-specification.html#notes">Mantle</a>, or no note could hold the whole supply. At <span class="math-inline" data-tex="10^{9}"></span> LEPTA per LOGOS, this bounds the hard cap at <span class="math-inline" data-tex="\lfloor (2^{64}-1)/10^{9} \rfloor = 18{,}446{,}744{,}073"></span> LOGOS.</p>
+<div class="table-wrapper"><table><thead><tr><th>Unit (singular / plural)</th><th>Symbol</th><th>In LEPTA</th><th>In LOGOS</th></tr></thead><tbody>
+<tr><td>lepton / lepta</td><td><code>LEPTON</code></td><td><span class="math-inline" data-tex="1"></span></td><td><span class="math-inline" data-tex="10^{-9}"></span></td></tr>
+<tr><td>kilolepton / kilolepta</td><td><code>kLEPTON</code></td><td><span class="math-inline" data-tex="10^{3}"></span></td><td><span class="math-inline" data-tex="10^{-6}"></span></td></tr>
+<tr><td>megalepton / megalepta</td><td><code>MLEPTON</code></td><td><span class="math-inline" data-tex="10^{6}"></span></td><td><span class="math-inline" data-tex="10^{-3}"></span></td></tr>
+<tr><td>logos</td><td><code>LOGOS</code></td><td><span class="math-inline" data-tex="10^{9}"></span></td><td><span class="math-inline" data-tex="1"></span></td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>A symbol is never pluralized: <code>500 LEPTON</code> is correct and <code>500 LEPTA</code> is not.</li>
+<li><span class="math-inline" data-tex="\mu\text{LOGOS}"></span> and mLOGOS are display aliases of <code>kLEPTON</code> and <code>MLEPTON</code>. They must not appear in protocol interfaces, RPC payloads or specification text.</li>
+<li><code>GLEPTON</code> is invalid, because it would denote the LOGOS.</li>
+<li>A decimal LOGOS amount has at most nine fractional digits. A parser must reject a tenth fractional digit and any amount above <span class="math-inline" data-tex="2^{64}-1"></span> LEPTA, and must convert the amount with integer arithmetic only.</li>
+</ul>
 <h2 id="minimum-stake"><a class="header" href="#minimum-stake">Minimum Stake</a></h2>
 <p>To provide a service, a node must lock in a service note a minimum number of tokens to be considered valid. This stake is locked through the <a href="bedrock-service-declaration-protocol.html">Service Declaration Protocol</a> and can be withdrawn after the node stops providing the service. The minimum stake enhances economic security by increasing the cost of connecting to the network, which makes Sybil attacks more expensive. While the stake value must be sufficiently high for security, it also raises the barrier to network participation, potentially reducing decentralization. We therefore aim to balance security needs with decentralization goals. The <a href="analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html">[Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a> defines the methodology on how to calculate the minimum stake value.</p>
 <h2 id="gas"><a class="header" href="#gas">Gas</a></h2>
@@ -270,7 +288,7 @@ When an epoch <span class="math-inline" data-tex="e"></span>  ends, Blend valida
 <li>The Execution fee market covers the validation and execution of Mantle Transactions. The consensus does not directly limit the number of CPU cycles or Execution Gas per block but a fee regulating mechanism is necessary to be compliant with minimum hardware requirements of a node. The fees must regulate the use of CPU cycles for validation and execution of the blockchain.</li>
 <li>The Permanent Storage fee market covers the permanent storage of encoded Mantle Transactions. Blocks are limited to 1MiB with a maximum of 1024 Mantle Transactions per block. However, the fees must reduce the maximum amount of Storage to meet the minimum hardware requirements.</li>
 </ul>
-<p>Both markets recompute their price with integer arithmetic, so that the result is identical on every node, and both round the updated price upwards. Each update multiplies the current price by an adjustment factor, so a price rounded downwards would reach 0 at the bottom of its range and remain there, leaving the resource permanently free. Rounding upwards keeps one unit as the effective floor of each price. The usage signals driving these updates measure consumption rather than price and are rounded downwards.</p>
+<p>Both markets recompute their price with integer arithmetic, so that the result is identical on every node, and both round the updated price upwards. Each update multiplies the current price by an adjustment factor, so a price rounded downwards would reach 0 at the bottom of its range and remain there, leaving the resource permanently free. With upward rounding, each price has a floor, 7 LEPTA per gas unit while an update lowers a price by at most one eighth. A price at or below the floor is never lowered, and a higher price never falls below it. The usage signals driving these updates measure consumption rather than price and are rounded downwards.</p>
 <p>All fee markets aim to ensure fair compensation, sustainability, proper incentives, and to address specific market needs. Because every Operation (except the Channel Inscribe and the Channel Config Operations), whether it involves computation, or permanent storage, requires some execution to be validated and processed, reaching the execution limit effectively constrains the Permanent Storage market (except for Channel Inscribe and Channel Config). In practice, this means that the Permanent Storage market is limited in the number of transactions it can process per block except for Channel Inscribe and Channel Config Operations.</p>
 <h3 id="execution-fee-market"><a class="header" href="#execution-fee-market">Execution Fee Market</a></h3>
 <p>Execution fees cover the validation and execution of Mantle Transactions. The protocol does not directly cap the number of CPU cycles per block, but fees must enforce an Execution Gas limit to ensure compliance with the minimum hardware requirements of a node. The execution limit ( <span class="math-inline" data-tex="\text{limit}_{\text{Ex}}"></span> ) represents the maximum acceptable number of Execution Gas per block that a node with the minimum-specification CPU can process to validate and execute the block in a reasonable time.</p>

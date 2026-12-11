@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/block-rewards.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/block-rewards.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-10-01</strong> — <a href="https://github.com/logos-co/logos-lips/blob/760f5ee6f27cdb0b7b4d2fc1c79a49831dfcba6a/docs/blockchain/raw/block-rewards.md"><code>760f5ee</code></a> — [RFC] Mantle: EmPoWering — retarget bounds and pool funding (#443)</li>
 <li><strong>2026-08-26</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b655e4b0285d2e0bc09a19b5292d46bacc44019b/docs/blockchain/raw/block-rewards.md"><code>b655e4b</code></a> — [RFC] Block Rewards: Replace Burning/Minting with Pooling/Distributing/Releasing (#375)</li>
@@ -206,6 +207,7 @@
 <tr><td>1.1.0</td><td>Changing from burning/minting to pooling/distributing/releasing, removing <span class="math-inline" data-tex="S_{tge}"></span></td><td>2026-08-25</td></tr>
 <tr><td>1.2.0</td><td>Count the proof of work reward pool as a fourth controlled stock, bound net circulating growth by the two stocks that drain, and state that the pooled fee is net of the share diverted to that pool</td><td>2026-08-31</td></tr>
 <tr><td>1.3.0</td><td>Computed the reward in exact integers and named the Blend share, the era and the stake it reads (<a href="bedrock-eras.html">Bedrock Eras</a>)</td><td>2026-11-05</td></tr>
+<tr><td>1.3.1</td><td>Count every amount in LEPTA, which scales three constants of the integer rule by <span class="math-inline" data-tex="10^{9}"></span></td><td>2026-12-02</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -217,7 +219,7 @@ This material, including any linked pages or documents, is provided for informat
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
 <p>This document outlines the specifications for Logos Blockchain's block rewards mechanism, a critical component of the network's economic model. The mechanism is designed to create a sustainable economic framework that incentivizes network participation while maintaining long-term stability.</p>
 <p>The objective is to develop a block rewards system that addresses key challenges specific to Logos Blockchain's architecture, including the unlinkability between block proposal and reward collection, and the inability to directly allocate transaction fees to specific block proposers. These constraints necessitate a carefully designed economic incentive structure.</p>
-<p>Building on previous work in blockchain economics, this specification proposes a dynamic token emission system that calibrates the release of the LGO genesis minted reserve according to network Key Performance Indicators (KPIs). The system uses two primary metrics: inferred total stake (as a security indicator) and average pooling rate (to maintain supply equilibrium).</p>
+<p>Building on previous work in blockchain economics, this specification proposes a dynamic token emission system that calibrates the release of the LOGOS genesis minted reserve according to network Key Performance Indicators (KPIs). The system uses two primary metrics: inferred total stake (as a security indicator) and average pooling rate (to maintain supply equilibrium).</p>
 <p>The document references internal mathematical models and simulations that demonstrate how the proposed mechanism would behave under various conditions. Key parameters include maximum annual emission rate (<span class="math-inline" data-tex="1\%"></span>), control responsiveness factors, and target metrics for network security.</p>
 <p>The conclusion of our analysis indicates that this KPI-based emission model should achieve several important outcomes:</p>
 <ul>
@@ -283,7 +285,7 @@ This material, including any linked pages or documents, is provided for informat
 </ul>
 <p>The overall design creates a robust economic foundation for the Logos Blockchain blockchain that effectively balances the need for strong security incentives with long-term token supply stability.</p>
 <h1 id="construction"><a class="header" href="#construction">Construction</a></h1>
-<p>The proposed mechanism implements a dynamic token emission system that precisely calibrates the LGO reserve release according to network performance metrics (KPIs). This adaptive model adjusts release rates based on how KPIs perform relative to their predetermined targets, while maintaining strict adherence to supply parameters and economic boundaries.</p>
+<p>The proposed mechanism implements a dynamic token emission system that precisely calibrates the LOGOS reserve release according to network performance metrics (KPIs). This adaptive model adjusts release rates based on how KPIs perform relative to their predetermined targets, while maintaining strict adherence to supply parameters and economic boundaries.</p>
 <h2 id="core-variables"><a class="header" href="#core-variables">Core Variables</a></h2>
 <p>The following variables are input to the model:</p>
 <ul>
@@ -326,7 +328,7 @@ This material, including any linked pages or documents, is provided for informat
 </ul>
 <h2 id="parametrization"><a class="header" href="#parametrization">Parametrization</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Symbol</th><th>Definition</th><th>Default Value</th><th>Explanation</th></tr></thead><tbody>
-<tr><td><span class="math-inline" data-tex="S_{cap}"></span>​</td><td>Maximum token supply (hard cap)</td><td>10 billion LGO</td><td>N.A.</td></tr>
+<tr><td><span class="math-inline" data-tex="S_{cap}"></span>​</td><td>Maximum token supply (hard cap)</td><td>10 billion LOGOS</td><td>Bounded above by <a href="overview-cryptoeconomics.html#token-units-and-precision">Token Units and Precision</a>.</td></tr>
 <tr><td><span class="math-inline" data-tex="T"></span>​</td><td>The number of periods in the look-back window for the moving average.</td><td><span class="math-inline" data-tex="120"></span>​</td><td>As the system is expected to produce 1 block every 30 seconds, this look-back window defines that the reward averages the fees pooled in the last hour.</td></tr>
 <tr><td><span class="math-inline" data-tex="\alpha_a"></span>​</td><td>Denotes the control responsiveness to KPI average metrics.</td><td><span class="math-inline" data-tex="1"></span>​</td><td>This parameter scales the reserve-release response to the pooling rate. It must be one-to-one.</td></tr>
 <tr><td><span class="math-inline" data-tex="\alpha_d"></span>​</td><td>Denotes the control responsiveness to KPI deviation metrics.</td><td><span class="math-inline" data-tex="1/4"></span>​</td><td>See <a href="analysis-block-reward-parameter-calibration.html">[Analysis] Block Reward Parameter Calibration</a>, for details.</td></tr>
@@ -334,7 +336,7 @@ This material, including any linked pages or documents, is provided for informat
 <tr><td><span class="math-inline" data-tex="D_{0,target}"></span>​</td><td>Denotes the target value for the first KPI based on stake.</td><td>3 billion LOGOS</td><td><span class="math-inline" data-tex="30\%"></span> of the maximum supply.</td></tr>
 <tr><td><span class="math-inline" data-tex="D_{1,target}"></span>​</td><td>Denotes the target value for the second KPI based on fees.</td><td><span class="math-inline" data-tex="10"></span> billon LOGOS</td><td>In the context of this KPI, this value behaves as a normalizer</td></tr>
 <tr><td><span class="math-inline" data-tex="I_{max}"></span>​</td><td>The maximum emission rate per year</td><td><span class="math-inline" data-tex="1\%"></span>​</td><td>This value guarantees that, when the total inferred stake reaches <span class="math-inline" data-tex="D_{0,target}"></span>, then the APY for validation is ~3.33%.</td></tr>
-<tr><td><span class="math-inline" data-tex="Y"></span></td><td>Lifetime of the rewards reserve at the maximum release rate (<span class="math-inline" data-tex="I_{max}"></span> of <span class="math-inline" data-tex="S_{cap}"></span> per year)</td><td><span class="math-inline" data-tex="10"></span> years</td><td>Sets the reserve size <span class="math-inline" data-tex="B_0 = I_{max} \cdot S_{cap} \cdot Y = 10^9"></span> LGO (<span class="math-inline" data-tex="10\%"></span> of <span class="math-inline" data-tex="S_{cap}"></span>).</td></tr>
+<tr><td><span class="math-inline" data-tex="Y"></span></td><td>Lifetime of the rewards reserve at the maximum release rate (<span class="math-inline" data-tex="I_{max}"></span> of <span class="math-inline" data-tex="S_{cap}"></span> per year)</td><td><span class="math-inline" data-tex="10"></span> years</td><td>Sets the reserve size <span class="math-inline" data-tex="B_0 = I_{max} \cdot S_{cap} \cdot Y = 10^9"></span> LOGOS (<span class="math-inline" data-tex="10\%"></span> of <span class="math-inline" data-tex="S_{cap}"></span>).</td></tr>
 <tr><td><span class="math-inline" data-tex="I_{min}"></span>​</td><td>The minimum emission rate per year</td><td><span class="math-inline" data-tex="0\%"></span>​</td><td>This avoids inflationary token emissions.</td></tr>
 <tr><td><span class="math-inline" data-tex="f"></span>​</td><td>The average number of block proposal within <span class="math-inline" data-tex="\Delta_{t}"></span> units</td><td><span class="math-inline" data-tex="1"></span>​</td><td>The time step <span class="math-inline" data-tex="\Delta_t"></span> was chosen so that <span class="math-inline" data-tex="f"></span> equals to <span class="math-inline" data-tex="1"></span>.</td></tr>
 <tr><td><span class="math-inline" data-tex="\Delta_t"></span>​</td><td>Time step, the fraction of year in one time step (per e.g., epoch, block, or day)</td><td><span class="math-inline" data-tex="1/(365 \times 2880)"></span>​</td><td>The time step is 1 block every <span class="math-inline" data-tex="30"></span> seconds; there are 2880 blocks of 30 seconds in a day.</td></tr>
@@ -521,33 +523,36 @@ This material, including any linked pages or documents, is provided for informat
 <p>Because block rewards affect consensus state, the implementation must be fully deterministic across all nodes. For that reason, the normative implementation of the reward function should not rely on floating-point arithmetic, machine-dependent rounding behavior, or comparisons against machine epsilon. Earlier sections use real-valued formulas to explain the mechanism and its economic meaning, but the consensus rule itself should be defined only in terms of integer arithmetic. This is especially important because the current document already notes floating-point concerns in the KPI helper functions and then introduces a final integer rewrite for the reward computation. The issue is therefore not whether integers should be used, but how to present that integer formulation in a way that remains auditable and clearly derived from the protocol parameters.</p>
 <p>The goal of this section is not to change the reward mechanism. It is only to restate the already-specified mechanism in a canonical deterministic form with explicit named constants. In particular, the reward logic remains driven by the same two KPI components described previously: the inferred total stake relative to its target, and the moving average of pooled fees over the look-back window. Likewise, the reward still interpolates between the reserve release and distribution from the pooled fees through the emission factor <span class="math-inline" data-tex="A_t"></span>.</p>
 <div class="math-block" data-tex="A_t = \min \lbrace 1, \max \lbrace 0, \dfrac{ \alpha_d \cdot \delta_t + \alpha_a \cdot \gamma_t + I_{min}}{I_{max}} \rbrace \rbrace."></div>
+<p>Every amount in this section is a count of LEPTA, as defined in <a href="overview-cryptoeconomics.html#token-units-and-precision">Token Units and Precision</a>.</p>
 <p>Because we have</p>
-<div class="math-block" data-tex="\alpha_d=\frac{1}{4},\quad&#10;\alpha_a=1,\quad&#10;I_{\max}=10^{-2},\qquad&#10;T=120,\quad&#10;f=1,\quad R_\text{block} = D_{1,t}\\&#10;D_{0,\mathrm{target}}=3\cdot 10^9,\qquad&#10;D_{1,\mathrm{target}}=S_{\mathrm{cap}}=10^{10},\qquad&#10;\Delta_t=\frac{1}{365\cdot 2880},"></div>
+<div class="math-block" data-tex="\alpha_d=\frac{1}{4},\quad&#10;\alpha_a=1,\quad&#10;I_{\max}=10^{-2},\qquad&#10;T=120,\quad&#10;f=1,\quad R_\text{block} = D_{1,t}\\&#10;D_{0,\mathrm{target}}=3\cdot 10^{18},\qquad&#10;D_{1,\mathrm{target}}=S_{\mathrm{cap}}=10^{19},\qquad&#10;\Delta_t=\frac{1}{365\cdot 2880},"></div>
 <div class="math-block" data-tex="\delta_t = \sum_i w_i \times &#10;\dfrac{D_{i,target} - D_{i,t}}{D_{i,target}},"></div>
 <div class="math-block" data-tex="\gamma_t = \dfrac{1}{\Delta_t} \sum_i w_i \cdot \Bigl(\dfrac{1}{T}  \sum_{\tau=t-T+1}^t \dfrac{ D_{i,\tau}}{D_{i,target}} \Bigr),"></div>
 <p>and <span class="math-inline" data-tex="w_i"></span> denotes the weight of the <span class="math-inline" data-tex="i"></span>-th KPI in the normalized deviation from target or in the normalized average; it satisfies <span class="math-inline" data-tex="\sum_i w_i = 1"></span>.</p>
 <p>Therefore,</p>
-<div class="math-block" data-tex="\begin{aligned}&#10;\frac{\alpha_d}{I_{\max}}\delta_t&#10;&amp;=&#10;\frac{1/4}{10^{-2}}\cdot \frac{D_{0,\mathrm{target}}-D_{0,t}}{D_{0,\mathrm{target}}}&#10;\\&#10;&amp;=&#10;25\cdot \frac{3\cdot 10^9-D_{0,t}}{3\cdot 10^9}&#10;\\&#10;&amp;=&#10;\frac{3\cdot 10^9-D_{0,t}}{12\cdot 10^7}.&#10;\end{aligned}"></div>
+<div class="math-block" data-tex="\begin{aligned}&#10;\frac{\alpha_d}{I_{\max}}\delta_t&#10;&amp;=&#10;\frac{1/4}{10^{-2}}\cdot \frac{D_{0,\mathrm{target}}-D_{0,t}}{D_{0,\mathrm{target}}}&#10;\\&#10;&amp;=&#10;25\cdot \frac{3\cdot 10^{18}-D_{0,t}}{3\cdot 10^{18}}&#10;\\&#10;&amp;=&#10;\frac{3\cdot 10^{18}-D_{0,t}}{12\cdot 10^{16}}.&#10;\end{aligned}"></div>
 <p>and</p>
-<div class="math-block" data-tex="\frac{\alpha_a}{I_{\max}}\gamma_t=\frac{1}{10^{-2}}\cdot \frac{1}{\Delta_t}\cdot \frac{1}{T}\sum_{\tau=t-T+1}^{t}\frac{D_{1,\tau}}{D_{1,\mathrm{target}}}=\\\frac{1}{10^{-2}}\cdot \frac{1}{\Delta_t}\cdot \frac{1}{T}\cdot\frac{1}{{D_{1,\mathrm{target}}}}\sum_{\tau=t-T+1}^{t}{D_{1,\tau}}=\\&#10;\\100\cdot \frac{1}{\frac{1}{365\cdot 2880}}\cdot \frac{1}{120}\cdot\frac{1}{10^{10}}\sum_{\tau=t-120+1}^{t}{D_{1,\tau}}=\\&#10;100\cdot \frac{365\cdot 2880}{120\cdot 10^{10}}\sum_{\tau=t-120+1}^{t} D_{1,\tau}=\\&#10;\frac{10512}{12\cdot 10^7}\sum_{\tau=t-120+1}^{t} D_{1,\tau}."></div>
+<div class="math-block" data-tex="\frac{\alpha_a}{I_{\max}}\gamma_t=\frac{1}{10^{-2}}\cdot \frac{1}{\Delta_t}\cdot \frac{1}{T}\sum_{\tau=t-T+1}^{t}\frac{D_{1,\tau}}{D_{1,\mathrm{target}}}=\\\frac{1}{10^{-2}}\cdot \frac{1}{\Delta_t}\cdot \frac{1}{T}\cdot\frac{1}{{D_{1,\mathrm{target}}}}\sum_{\tau=t-T+1}^{t}{D_{1,\tau}}=\\&#10;\\100\cdot \frac{1}{\frac{1}{365\cdot 2880}}\cdot \frac{1}{120}\cdot\frac{1}{10^{19}}\sum_{\tau=t-120+1}^{t}{D_{1,\tau}}=\\&#10;100\cdot \frac{365\cdot 2880}{120\cdot 10^{19}}\sum_{\tau=t-120+1}^{t} D_{1,\tau}=\\&#10;\frac{10512}{12\cdot 10^{16}}\sum_{\tau=t-120+1}^{t} D_{1,\tau}."></div>
 <p>So we rewrite <span class="math-inline" data-tex="A_t"></span> by</p>
-<div class="math-block" data-tex="A_t=\min\!\lbrace1,\max\!\lbrace0,\quad \frac{3\cdot 10^9-D_{0,t}+10512\sum_{\tau=t-120+1}^{t}D_{1,\tau}}{12\cdot 10^7}\rbrace\rbrace."></div>
+<div class="math-block" data-tex="A_t=\min\!\lbrace1,\max\!\lbrace0,\quad \frac{3\cdot 10^{18}-D_{0,t}+10512\sum_{\tau=t-120+1}^{t}D_{1,\tau}}{12\cdot 10^{16}}\rbrace\rbrace."></div>
 <p>And by denoting</p>
-<div class="math-block" data-tex="\begin{aligned}&#10;A_t&#x27;&#10;&amp;=&#10;\min\!\lbrace12\cdot 10^7,\max\!\lbrace0,\quad3\cdot 10^9-D_{0,t}+10512\sum_{\tau=t-120+1}^{t}D_{1,\tau}\rbrace\rbrace,&#10;\\&#10;A_t&amp;=\frac{A_t&#x27;}{12\cdot 10^7}.&#10;\end{aligned}"></div>
+<div class="math-block" data-tex="\begin{aligned}&#10;A_t&#x27;&#10;&amp;=&#10;\min\!\lbrace12\cdot 10^{16},\max\!\lbrace0,\quad3\cdot 10^{18}-D_{0,t}+10512\sum_{\tau=t-120+1}^{t}D_{1,\tau}\rbrace\rbrace,&#10;\\&#10;A_t&amp;=\frac{A_t&#x27;}{12\cdot 10^{16}}.&#10;\end{aligned}"></div>
 <p>We can compute the block reward using only integers:</p>
-<div class="math-block" data-tex="\text{Rewards}_t= A_t \cdot \dfrac{I_{max} \cdot S_{cap} \cdot \Delta_t}{f} + (1-A_t) \cdot R_\text{block} =\\&#10;\frac{A_t&#x27;}{12\cdot 10^7} \cdot \dfrac{I_{max} \cdot S_{cap} \cdot \Delta_t}{f} + (1-\frac{A_t&#x27;}{12\cdot 10^7}) \cdot D_{1,t}"></div>
+<div class="math-block" data-tex="\text{Rewards}_t= A_t \cdot \dfrac{I_{max} \cdot S_{cap} \cdot \Delta_t}{f} + (1-A_t) \cdot R_\text{block} =\\&#10;\frac{A_t&#x27;}{12\cdot 10^{16}} \cdot \dfrac{I_{max} \cdot S_{cap} \cdot \Delta_t}{f} + (1-\frac{A_t&#x27;}{12\cdot 10^{16}}) \cdot D_{1,t}"></div>
 <p>and</p>
-<div class="math-block" data-tex="\frac{I_{\max} \cdot S_{\mathrm{cap}}\cdot \Delta_t}{f}=\frac{10^{-2}\cdot 10^{10}}{365\cdot 2880}=\frac{10^8}{1051200}=\frac{62500}{657}."></div>
+<div class="math-block" data-tex="\frac{I_{\max} \cdot S_{\mathrm{cap}}\cdot \Delta_t}{f}=\frac{10^{-2}\cdot 10^{19}}{365\cdot 2880}=\frac{10^{17}}{1051200}=\frac{62500\cdot 10^{9}}{657}."></div>
 <p>So:</p>
-<div class="math-block" data-tex="\text{Rewards}_t=&#10;\frac{A_t&#x27;}{12\cdot 10^7} \cdot \frac{62500}{657} + (1-\frac{A_t&#x27;}{12\cdot 10^7})\cdot D_{1,t} =\\&#10;\frac{62500\cdot A_t&#x27; + 657\cdot(12\cdot 10^7-A_t&#x27;)\cdot D_{1,t}}{657\cdot 12\cdot 10^7}&#10;."></div>
+<div class="math-block" data-tex="\text{Rewards}_t=&#10;\frac{A_t&#x27;}{12\cdot 10^{16}} \cdot \frac{62500\cdot 10^{9}}{657} + (1-\frac{A_t&#x27;}{12\cdot 10^{16}})\cdot D_{1,t} =\\&#10;\frac{62500\cdot 10^{9}\cdot A_t&#x27; + 657\cdot(12\cdot 10^{16}-A_t&#x27;)\cdot D_{1,t}}{657\cdot 12\cdot 10^{16}}&#10;."></div>
 <p>So we propose a reference implementation that uses integers:</p>
-<pre><code class="language-python">A_SCALE = 120_000_000            # I_max * D0_target / alpha_d, the denominator of A_t
-INFLATION_NUMERATOR = 62_500     # numerator of I_max * S_CAP * DELTA_t / f
-INFLATION_DENOMINATOR = 657      # denominator of I_max * S_CAP * DELTA_t / f
-FEE_AVG_NUMERATOR = 10_512       # A_SCALE * alpha_a / (I_max * D1_target * Delta_t * T)
-STAKE_TARGET = 3_000_000_000
-BLEND_SHARE_NUMERATOR = 6        # numerator of the Blend nodes' share of a reward
-BLEND_SHARE_DENOMINATOR = 10     # denominator of the Blend nodes' share of a reward
+<pre><code class="language-python">LEPTA_PER_LOGOS = 10**9
+
+A_SCALE = 120_000_000 * LEPTA_PER_LOGOS          # I_max * D0_target / alpha_d, the denominator of A_t
+INFLATION_NUMERATOR = 62_500 * LEPTA_PER_LOGOS   # numerator of I_max * S_CAP * DELTA_t / f
+INFLATION_DENOMINATOR = 657                      # denominator of I_max * S_CAP * DELTA_t / f
+FEE_AVG_NUMERATOR = 10_512                       # A_SCALE * alpha_a / (I_max * D1_target * Delta_t * T)
+STAKE_TARGET = 3_000_000_000 * LEPTA_PER_LOGOS
+BLEND_SHARE_NUMERATOR = 6                        # numerator of the Blend nodes' share of a reward
+BLEND_SHARE_DENOMINATOR = 10                     # denominator of the Blend nodes' share of a reward
 
 
 def block_reward(total_stake: int, pooled_fees_window: list[int]) -&gt; tuple[int, int]:

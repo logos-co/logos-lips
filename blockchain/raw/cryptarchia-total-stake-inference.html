@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-08-19</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a2a85cbe444e9727ae7f42b2f6d6f4c6bf8d63e9/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>a2a85cb</code></a> — RFC Bedrock: Cryptarchia with uncle references (#385)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
@@ -206,6 +207,7 @@
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-01-20</td></tr>
 <tr><td>1.1.0</td><td>Changed <code>density_over_slots</code> to count <strong>distinct occupied slots</strong> instead of blocks, including the slots of the <a href="cryptarchia-v1-protocol.html#uncle-references">uncles</a> referenced by the honest chain's in-period blocks, due to updated <a href="cryptarchia-v1-protocol.html">Cryptarchia Protocol</a>.</td><td>2026-08-06</td></tr>
 <tr><td>1.2.0</td><td><code>beta</code> and <code>f</code> are double-precision values, their products with <code>PRECISION</code> are double-precision products, and <code>PERIOD</code> is that of the epoch schedule (<a href="bedrock-eras.html">Bedrock Eras</a>).</td><td>2026-11-05</td></tr>
+<tr><td>1.2.1</td><td>Changed <code>tse_p</code> to a signed 128-bit integer, as the stake estimate counts <a href="overview-cryptoeconomics.html#token-units-and-precision">LEPTA</a>.</td><td>2026-12-02</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -241,7 +243,7 @@ fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -&gt; u64 {
 
     let beta_p: u64 = truncate(beta * PRECISION)
     let f_p: u64 = truncate(f * PRECISION)
-    let tse_p: u64 = total_stake_estimate * PRECISION
+    let tse_p: i128 = (total_stake_estimate as i128) * (PRECISION as i128)
 
     let measured_density_p: u64 = density_over_slots(epoch_slot, PERIOD) * PRECISION
     let expected_density_p: u64 = PERIOD * f_p

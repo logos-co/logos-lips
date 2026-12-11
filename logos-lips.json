@@ -410,7 +410,7 @@
     "title": "[Analysis] Block Reward Parameter Calibration",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-07-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/analysis-block-reward-parameter-calibration.html"
   },
   {
@@ -419,7 +419,7 @@
     "title": "[Analysis] Block Rewards",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-07-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/analysis-block-rewards.html"
   },
   {
@@ -518,7 +518,7 @@
     "title": "[Analysis] Static Minimum Stake Estimation for Service Declaration Protocol",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-07-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"
   },
   {
@@ -545,7 +545,7 @@
     "title": "Block Rewards",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/block-rewards.html"
   },
   {
@@ -563,7 +563,7 @@
     "title": "Execution Market",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/execution-market.html"
   },
   {
@@ -590,7 +590,7 @@
     "title": "[Overview] Cryptoeconomics",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-10-01",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/overview-cryptoeconomics.html"
   },
   {
@@ -599,7 +599,7 @@
     "title": "Storage Markets",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/storage-markets.html"
   },
   {
@@ -977,7 +977,7 @@
     "title": "Bedrock Genesis Block",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/bedrock-genesis-block.html"
   },
   {
@@ -1013,7 +1013,7 @@
     "title": "Total Stake Inference",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/cryptarchia-total-stake-inference.html"
   },
   {

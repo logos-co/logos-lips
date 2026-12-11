@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
 <li><strong>2026-05-28</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d45eed23b04b2375a566bfa406bc621e7b7899c5/docs/blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md"><code>d45eed2</code></a> — Chore: mirror blochain specs into github/mdbook (#347)</li>
 </ul>
@@ -200,6 +201,7 @@
 <div class="table-wrapper"><table><thead><tr><th>Version</th><th>Changes</th><th>Date</th></tr></thead><tbody>
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-04-24</td></tr>
 <tr><td>1.0.1</td><td>[RFC] Remove Concept of a Session</td><td>2026-06-22</td></tr>
+<tr><td>1.0.2</td><td>Renamed the token LGO to LOGOS</td><td>2026-10-26</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -215,42 +217,42 @@ This material, including any linked pages or documents, is provided for informat
 <ul>
 <li>Estimating Logos Blockchain's Fully Diluted Valuation (FDV) using internal valuation models and comparable projects.</li>
 <li>Defining key variables influencing staking mechanics, such as token supply at TGE, staking ratio, and target number of service providers.</li>
-<li>Deriving a simple and transparent formula to calculate the required stake per service provider, both in LGO and stablecoins or fiat terms.</li>
+<li>Deriving a simple and transparent formula to calculate the required stake per service provider, both in LOGOS and stablecoins or fiat terms.</li>
 </ul>
 <h1 id="overview"><a class="header" href="#overview">Overview</a></h1>
-<p>The SDP is a staking-based registration mechanism designed for decentralized services in the Logos Blockchain ecosystem. Its primary purpose is to assign nodes to public service registries by requiring them to lock a predefined amount of LGO tokens as stake. Only nodes who stake the required amount are allowed to offer the service they declare, thereby creating a natural filter that promotes honest behavior and sybil resistance.</p>
+<p>The SDP is a staking-based registration mechanism designed for decentralized services in the Logos Blockchain ecosystem. Its primary purpose is to assign nodes to public service registries by requiring them to lock a predefined amount of LOGOS tokens as stake. Only nodes who stake the required amount are allowed to offer the service they declare, thereby creating a natural filter that promotes honest behavior and sybil resistance.</p>
 <p>This protocol is parameterized by a single stake value that is:</p>
 <ul>
 <li>Constant across all services and epochs, to ensure predictability and fairness.</li>
 <li>Calibrated to balance security and accessibility, based on Logos Blockchains economic assumptions.</li>
 </ul>
 <p>Using the model specified <a href="#generic-model">below</a>, the protocol ensures that the stake requirement scales proportionally with Logos Blockchains market valuation and design goals, while remaining robust to economic fluctuations.</p>
-<p>Under the assumptions explained below, we define the <a href="#minimum-stake-textstakelgo">minimum stake</a> value in LGO as</p>
-<div class="math-block" data-tex="\text{Stake}_{\text{LGO}} = 0.001\% \cdot S_{\text{TGE}}."></div>
+<p>Under the assumptions explained below, we define the <a href="#minimum-stake-textstakelgo">minimum stake</a> value in LOGOS as</p>
+<div class="math-block" data-tex="\text{Stake}_{\text{LOGOS}} = 0.001\% \cdot S_{\text{TGE}}."></div>
 <p>Assuming a fully diluted valuation of <span class="math-inline" data-tex="100"></span> million FIAT, and <span class="math-inline" data-tex="S_{\text{TGE}}=S_{\text{max}}"></span>, then the <a href="#minimum-stake-in-fiat-terms-textstaketextfiat">minimum stake would be valued</a> at</p>
 <div class="math-block" data-tex="\text{Stake}_{\text{FIAT}} = 1,000 \text{ FIAT}."></div>
 <h1 id="construction"><a class="header" href="#construction">Construction</a></h1>
 <h2 id="generic-model"><a class="header" href="#generic-model">Generic Model</a></h2>
 <p>Let</p>
 <ul>
-<li><span class="math-inline" data-tex="S_{\text{max}}"></span> denote the maximum supply of LGO (e.g., 10 million LGO).</li>
+<li><span class="math-inline" data-tex="S_{\text{max}}"></span> denote the maximum supply of LOGOS (e.g., 10 million LOGOS).</li>
 <li><span class="math-inline" data-tex="\text{FDV}"></span> denote the expected fully diluted valuation in FIAT (e.g., $100 million).</li>
-<li><span class="math-inline" data-tex="S_{\text{TGE}}"></span> denote the supply at token generation event (e.g., 1 million LGO).</li>
+<li><span class="math-inline" data-tex="S_{\text{TGE}}"></span> denote the supply at token generation event (e.g., 1 million LOGOS).</li>
 <li><span class="math-inline" data-tex="M_{\text{cap}}"></span> denote the market cap at TGE in FIAT: <span class="math-inline" data-tex="M_{\text{cap}} = \dfrac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}"></span></li>
-<li><span class="math-inline" data-tex="P_{\text{LGO}}"></span> denote the Price per LGO in FIAT: <span class="math-inline" data-tex="P_{\text{LGO}} = \dfrac{M_{\text{cap}}}{S_{\text{TGE}}}"></span></li>
+<li><span class="math-inline" data-tex="P_{\text{LOGOS}}"></span> denote the Price per LOGOS in FIAT: <span class="math-inline" data-tex="P_{\text{LOGOS}} = \dfrac{M_{\text{cap}}}{S_{\text{TGE}}}"></span></li>
 <li><span class="math-inline" data-tex="r_{\text{stake}}"></span> denote the fraction of TGE supply expected to be staked by a service (e.g., 15%).</li>
 <li><span class="math-inline" data-tex="N_{\text{stakers}}"></span> denote the expected initial number of stakers (e.g., 1,000).</li>
 </ul>
 <p>The following quantities are derived from the definitions above:</p>
 <ul>
 <li>
-<p>Total LGO to be staked: <span class="math-inline" data-tex="S_{\text{staked}} = r_{\text{stake}} \times S_{\text{TGE}}"></span></p>
+<p>Total LOGOS to be staked: <span class="math-inline" data-tex="S_{\text{staked}} = r_{\text{stake}} \times S_{\text{TGE}}"></span></p>
 </li>
 <li>
-<p>Amount of stake per staker in LGO: <span class="math-inline" data-tex="\text{Stake}_{LGO} = \frac{S_{\text{staked}}}{N_{\text{stakers}}} = r_{\text{stake}} \times \frac{S_{\text{TGE}}}{N_{\text{stakers}}}"></span></p>
+<p>Amount of stake per staker in LOGOS: <span class="math-inline" data-tex="\text{Stake}_{LOGOS} = \frac{S_{\text{staked}}}{N_{\text{stakers}}} = r_{\text{stake}} \times \frac{S_{\text{TGE}}}{N_{\text{stakers}}}"></span></p>
 </li>
 <li>
-<p>Amount of stake per staker in FIAT: <span class="math-inline" data-tex="\text{Stake}_{\text{FIAT}} = \text{Stake}_{LGO} \times P_{\text{LGO}} = \dfrac{r_{\text{stake}}}{N_{\text{stakers}}} \times\frac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}"></span></p>
+<p>Amount of stake per staker in FIAT: <span class="math-inline" data-tex="\text{Stake}_{\text{FIAT}} = \text{Stake}_{LOGOS} \times P_{\text{LOGOS}} = \dfrac{r_{\text{stake}}}{N_{\text{stakers}}} \times\frac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}"></span></p>
 </li>
 </ul>
 <h2 id="staking-ratio-"><a class="header" href="#staking-ratio-">Staking Ratio (<span class="math-inline" data-tex="r_{\text{stake}}"></span>)</a></h2>
@@ -258,7 +260,7 @@ This material, including any linked pages or documents, is provided for informat
 <h2 id="number-of-service-providers-"><a class="header" href="#number-of-service-providers-">Number of Service Providers (<span class="math-inline" data-tex="N_{\text{stakers}}"></span>)</a></h2>
 <p>A network size that is considered small has 1000 nodes. Therefore,  <span class="math-inline" data-tex="N_{\text{stakers}}=1000"></span>.</p>
 <p><a id="minimum-stake-textstakelgo"></a></p>
-<h2 id="minimum-stake-"><a class="header" href="#minimum-stake-">Minimum Stake (<span class="math-inline" data-tex="\text{Stake}_{LGO}"></span>)</a></h2>
+<h2 id="minimum-stake-"><a class="header" href="#minimum-stake-">Minimum Stake (<span class="math-inline" data-tex="\text{Stake}_{LOGOS}"></span>)</a></h2>
 <p>The stake value for the <a href="bedrock-service-declaration-protocol.html">Service Declaration Protocol</a> (SDP) must satisfy the following requirements:</p>
 <ul>
 <li>The stake value for all services should be the same and remain constant across epochs.</li>
@@ -270,9 +272,9 @@ This material, including any linked pages or documents, is provided for informat
 <li>There is no cap to the amount of validators that can register to a specific service.</li>
 </ul>
 <p>Therefore, the size of the stake should facilitate at least <span class="math-inline" data-tex="N_{\text{stakers}}=1000"></span> nodes to acquire at least <span class="math-inline" data-tex="r_{\text{stake}}=15\%"></span> of TGE supply. This implies the following cap to the stake value (per staker):</p>
-<div class="math-block" data-tex="\text{Stake}_{\text{LGO}} \leq 0.015\% \cdot S_{\text{TGE}}."></div>
+<div class="math-block" data-tex="\text{Stake}_{\text{LOGOS}} \leq 0.015\% \cdot S_{\text{TGE}}."></div>
 <p>In order to lower even further any barriers to enter and promote decentralization, we set the minimum stake as:</p>
-<div class="math-block" data-tex="\text{Stake}_{\text{LGO}} = 0.001\% \cdot S_{\text{TGE}}."></div>
+<div class="math-block" data-tex="\text{Stake}_{\text{LOGOS}} = 0.001\% \cdot S_{\text{TGE}}."></div>
 <h1 id="analysis"><a class="header" href="#analysis">Analysis</a></h1>
 <p>In what follows, this document defines Logos Blockchain valuation based on comparable projects, and then applies it to derive the minimal stake size in FIAT terms using the equation <a href="#generic-model">(1)</a> above. FIAT, in this particular section, is USD.</p>
 <h2 id="logos-blockchain-valuation-"><a class="header" href="#logos-blockchain-valuation-">Logos Blockchain Valuation (<span class="math-inline" data-tex="\text{FDV}"></span>)</a></h2>
@@ -292,16 +294,16 @@ This material, including any linked pages or documents, is provided for informat
 <p>For the sake of this analysis, suppose that</p>
 <ul>
 <li><span class="math-inline" data-tex="\text{FDV}= \$100"></span> million.</li>
-<li><span class="math-inline" data-tex="S_{\text{max}} = 100,000,000"></span> LGO.</li>
-<li><span class="math-inline" data-tex="S_{\text{TGE}} = S_{\text{max}} = 100,000,000"></span> LGO.</li>
-<li><span class="math-inline" data-tex="\text{Stake}_{\text{LGO}} = 0.001\% \cdot S_{\text{TGE}}."></span></li>
+<li><span class="math-inline" data-tex="S_{\text{max}} = 100,000,000"></span> LOGOS.</li>
+<li><span class="math-inline" data-tex="S_{\text{TGE}} = S_{\text{max}} = 100,000,000"></span> LOGOS.</li>
+<li><span class="math-inline" data-tex="\text{Stake}_{\text{LOGOS}} = 0.001\% \cdot S_{\text{TGE}}."></span></li>
 <li><span class="math-inline" data-tex="N_{\text{stakers}}=1000"></span>.</li>
 </ul>
 <p>From the Construction section,</p>
-<div class="math-block" data-tex="\begin{array}{rclrclrclrcl}&#10;\text{Stake}_{\text{FIAT}} &amp; = &amp; \text{Stake}_{\text{LGO}} \times P_{\text{LGO}} = \text{Stake}_{\text{LGO}} \times \dfrac{M_{\text{cap}}}{S_{\text{TGE}}} \\\\&#10;&amp; = &amp; \text{Stake}_{\text{LGO}} \times \dfrac{\dfrac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}}{S_{\text{TGE}}} = \text{Stake}_{\text{LGO}} \times \dfrac{\text{FDV}}{S_{\text{TGE}}} \\\\\\&#10;&amp; = &amp; 0.001\% \cdot S_{\text{TGE}} \times \dfrac{\text{FDV}}{S_{\text{TGE}}} = 0.001\% \cdot \text{FDV}&#10;\end{array}"></div>
+<div class="math-block" data-tex="\begin{array}{rclrclrclrcl}&#10;\text{Stake}_{\text{FIAT}} &amp; = &amp; \text{Stake}_{\text{LOGOS}} \times P_{\text{LOGOS}} = \text{Stake}_{\text{LOGOS}} \times \dfrac{M_{\text{cap}}}{S_{\text{TGE}}} \\\\&#10;&amp; = &amp; \text{Stake}_{\text{LOGOS}} \times \dfrac{\dfrac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}}{S_{\text{TGE}}} = \text{Stake}_{\text{LOGOS}} \times \dfrac{\text{FDV}}{S_{\text{TGE}}} \\\\\\&#10;&amp; = &amp; 0.001\% \cdot S_{\text{TGE}} \times \dfrac{\text{FDV}}{S_{\text{TGE}}} = 0.001\% \cdot \text{FDV}&#10;\end{array}"></div>
 <p>(In the second row, <span class="math-inline" data-tex="S_{\text{TGE}}"></span> and <span class="math-inline" data-tex="S_{\text{max}}"></span> cancel each other because they are assumed to be equal.)</p>
 <p>By plugging the numbers, and considering the above-mentioned assumptions, the single stake value for the SDP would be</p>
-<div class="math-block" data-tex="\text{Stake}_{\text{LGO}} = 1,000 \text{ LGO},"></div>
+<div class="math-block" data-tex="\text{Stake}_{\text{LOGOS}} = 1,000 \text{ LOGOS},"></div>
 <p>which would be valued at</p>
 <div class="math-block" data-tex="\text{Stake}_{\text{FIAT}} = \$1,000."></div>
 
