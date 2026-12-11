@@ -28,6 +28,8 @@
 | 1.2.0 | Strict EdDSA verification: reject small-order public keys and small-order `R` | 2026-09-22 |
 | 1.3.0 | Removed the ZkSignature scheme, no longer used by any Operation. The three-element nullifier uses the hash function mode | 2026-10-07 |
 | 1.3.1 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
+| 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
+| 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
 
 # Introduction
 
@@ -158,7 +160,7 @@ Throughout the Logos Blockchain specifications, Poseidon2 is referred to as zkha
 
 In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, we can interpret 32 bytes as an $`\mathbb{F}_p`$ element provided the resulting number is smaller than $p$.
 
-> We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, sk)` hashes three elements and uses the hash function mode.
+> We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the [nullifier key](bedrock-mantle.md#keys) derivation `zkhash(NF_KDF_V1, spending_sk)` and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, nf_sk)` hashes three elements and uses the hash function mode.
 
 Rationale for Use:
 
@@ -190,11 +192,17 @@ Technical Details:
 
 - Curve: Twisted Edwards curve Edwards25519 (it is birationally equivalent to Curve25519):
   $`(x,y) \in \big(\mathbb{Z}/(2^{255}-19) \mathbb{Z}\big)^2`$ such that $`-x^2 + y^2 = 1 - (121665/121666)x^2y^2`$.
-- Signature Size: 64 bytes.
-- Public Key Size: 32 bytes.
+- Signature Size: 64 bytes: the 32-byte encoding $`\underline{R}`$ of a point $`R`$, then the 32-byte little-endian encoding $`\underline{S}`$ of an integer $`S`$.
+- Public Key Size: 32 bytes: the encoding $`\underline{A}`$ of a point $`A`$.
 - Security Level: Approximately 128 bits.
 - Operations: Efficient scalar multiplications with Montgomery ladder for constant-time execution.
-- Verification: a signature $`(R, S)`$ on a message $`M`$ under the public key $`A`$ is valid only if $`S < \ell`$, neither $`A`$ nor $`R`$ is a point of small order (order 1, 2, 4 or 8), and $`[S]B = R + [k]A`$ with $`k = \text{SHA-512}(R \| A \| M)`$. This is the cofactorless equation of [RFC 8032 §5.1.7](https://datatracker.ietf.org/doc/html/rfc8032#section-5.1.7) with the small-order checks added (`verify_strict` in `ed25519-dalek`).
+- Point Encoding: with $`p = 2^{255} - 19`$ and $`d = -121665/121666`$, the canonical encoding of a point $`(x, y)`$, $`x, y \in [0, p)`$, is the 32-byte little-endian encoding of $`y`$ with bit 255 set to the least significant bit of $`x`$. Decoding 32 bytes takes bit 255 as $`x_0`$ and the integer of the other 255 bits, reduced modulo $`p`$, as $`y`$. It fails when $`(y^2 - 1)/(d y^2 + 1)`$ is not a square modulo $`p`$, and otherwise takes as $`x`$ the square root whose least significant bit is $`x_0`$ when one exists, and $`0`$ when the only square root is $`0`$. Decoding thus accepts the non-canonical encodings, $`y \geq p`$ or $`x = 0`$ with $`x_0 = 1`$; accepting them is harmless, since verification hashes a public key as its 32 bytes and accepts only the canonical encoding of $`R`$.
+- Verification: $`B`$ is the base point of Ed25519 ([RFC 8032 §5.1](https://datatracker.ietf.org/doc/html/rfc8032#section-5.1)) and $`\ell = 2^{252} + 27742317777372353535851937790883648493`$ its prime order; a point $`P`$ is of small order when $`[8]P`$ is the neutral element (order 1, 2, 4 or 8). A signature $`\underline{R} \| \underline{S}`$ on a message $`M`$ under the public key $`\underline{A}`$ is valid if and only if:
+  1. $`S < \ell`$;
+  2. $`\underline{A}`$ and $`\underline{R}`$ decode to points $`A`$ and $`R`$, neither of small order;
+  3. the canonical encoding of $`[S]B - [k]A`$ equals $`\underline{R}`$ byte for byte, where $`k`$ is the digest $`\text{SHA-512}(\underline{R} \| \underline{A} \| M)`$ read as a 512-bit little-endian integer and reduced modulo $`\ell`$.
+
+  So $`\underline{R}`$ is the canonical encoding of $`R`$, and $`[S]B = R + [k]A`$ holds without the cofactor, with $`k`$ reduced modulo $`\ell`$. A point of mixed order, a point of order $`\ell`$ plus a point of small order other than the neutral element, passes check 2: under these checks it signs only for whoever knows the discrete logarithm of its order-$`\ell`$ part, so verification needs no prime-order check. This rule is `VerifyingKey::verify_strict` of `ed25519-dalek` 2, without its `legacy_compatibility` feature, on the point decoding of `curve25519-dalek` 4. Ed25519 implementations differ on the reduction of $`k`$, on the encodings they accept and on points of small and mixed order ([Taming the many EdDSAs](https://eprint.iacr.org/2020/1244)), and a signature that some nodes accept and others reject splits the chain, so every node applies exactly these checks.
 
 Use in the Logos Blockchain:
 
@@ -210,12 +218,14 @@ Security Considerations:
 - Standard security assumptions: discrete logarithm hardness on Curve25519.
 - Resistant to timing and side-channel attacks due to uniform implementation characteristics.
 - Small-order public keys are rejected because anyone can produce a signature under them without knowing a secret key. Honestly generated keys are never of small order. Such a key may still appear where no signature is verified, e.g. the all-zero null key of the Genesis inscription.
+- Requiring $`S < \ell`$ and the canonical encoding of $`R`$ leaves each valid signature a single valid encoding, so nobody can re-encode a valid signature into another valid one.
 
 ## References
 
 - IETF RFC for EdDSA: [https://datatracker.ietf.org/doc/html/rfc8032](https://datatracker.ietf.org/doc/html/rfc8032)
 - EdDSA original paper: High-speed high-security signatures. Daniel J. Bernstein, Niels Duif, Tanja Lange, Peter Schwabe, Bo-Yin Yang.  [https://eprint.iacr.org/2011/368](https://eprint.iacr.org/2011/368)
 - Curve25519: [https://iacr.org/archive/pkc2006/39580209/39580209.pdf](https://iacr.org/archive/pkc2006/39580209/39580209.pdf)
+- Taming the many EdDSAs. Konstantinos Chalkias, François Garillot, Valeria Nikolaenko. [https://eprint.iacr.org/2020/1244](https://eprint.iacr.org/2020/1244)
 
 # 3. Proof Systems
 
