@@ -3095,6 +3095,29 @@ that holds keys. A and B stand for other modules and are local to one item.
   such a limit, and realization uses "the placement and mechanism selected by Runtime or deployment
   policy" (RUNTIME l.969). So a Runtime that places two instances of one implementation in one
   process learns of the limit only when the second initialization fails.
+- INTERFACE l.1394, l.1431-1432, l.3893 and l.3927, with TRANSPORT l.576-582: "The route `subscribe`
+  operation returns `LOGOS_OK` only after the subscription is active" (l.1394). It takes no duration
+  and has no prepared form: a caller-selected duration and a local cancellation exist only for a
+  call made through `prepare_call` (l.2024). So the caller's thread waits for the provider's result.
+  TRANSPORT foresees a caller that gives up first: "Local timeout, cancellation, or abandonment does
+  not remove the protocol state of a transmitted operation while the connection remains open"
+  (l.576), and "A late matching SubscriptionResult MUST still update protocol subscription state,
+  even if local delivery has been abandoned" (l.582). The binding states no means for a consumer to
+  do so, and two places leave open what ends the wait.
+  - When the route ends: "When the route enters a terminal state, the binding MUST deactivate every
+    subscription on that route" (l.1431-1432). A `subscribe` that has not returned has created no
+    subscription yet, and the admission rules "do not change in-flight call, timeout, or
+    cancellation policy" (RUNTIME l.1269). That it then returns a failure is left to inference.
+  - When the handle is released: for an acquired Runtime Control binding, "Before release, the
+    caller MUST stop new operations, wait for outstanding operations to return, and release every
+    transferred response buffer" (l.3893). For a route handle, "Before release, the caller MUST stop
+    new operations through the handle and release every transferred response buffer" (l.3927), with
+    no wait. Whether a route handle may be released while a `subscribe` or a synchronous `call` made
+    through it on another thread has not returned is not said, nor what that operation then returns.
+  A module must "stop or join internal work" before `_MODULE_destroy()` returns (l.1956-1957), and
+  on a stop "Runtime MUST close every route whose consumer is that module instance" (RUNTIME l.589).
+  Whether that close lets a thread waiting in `subscribe` return, so that it can be joined, depends
+  on the first point.
 
 ---
 
