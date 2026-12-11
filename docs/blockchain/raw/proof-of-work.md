@@ -22,6 +22,7 @@
 | 1.0.0 | Initial revision. | 2026-09-09 |
 | 1.1.0 | Set the reference load of the Blend difficulty to the transaction rate the Blend network carries, `F_T / F_D = 130` transactions per block | 2026-09-11 |
 | 1.2.0 | The acceptance window is the parameter `WINDOW`, in slots, of the era of the referenced block, in place of `EXPECTED_BLOCKS_PER_WINDOW` ([Bedrock Eras](bedrock-eras.md)), and the pool seed is one of the Genesis Parameters. `N_b` rounds down, the refill uses the era of the epoch that ended, and `difficulty_blend` carries over a gap in the chain. | 2026-11-05 |
+| 1.2.1 | Bound the distribution rate by one, and compute the reward per claim in unsigned 128 bits | 2026-12-02 |
 
 # Introduction
 
@@ -153,6 +154,8 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 
 The parameters must give an `epoch_pow_reward` above the fee of a claim transaction, which pays for the claim and the `TRANSFER` that spends its note, or a claim cannot pay its own fee.
 
+`EPOCH_POW_DISTRIBUTION_RATE_NUM` must be at most `EPOCH_POW_DISTRIBUTION_RATE_DEN`, or the claims of an epoch at the target rate ask for more than the pool holds at the start of the epoch, and the reward may not fit in a `TokenValue`.
+
 `REWARD_TARGET_CAP` must be above `REWARD_TARGET_FLOOR` and at most $`p - 1`$, as [Puzzle Target](#puzzle-target) requires. At or below the floor, every retarget would return `REWARD_TARGET_CAP`, so the target could not move.
 
 `TARGET_TXS_PER_BLOCK` is the transaction rate the Blend network carries, $`F_T / F_D = 130`$ transactions per block ([Global Parameters](blend-protocol.md#global-parameters)).
@@ -169,6 +172,7 @@ The pool is seeded once, at genesis, with the `pow_reward_pool` of the [Genesis 
 
 ```python
 def compute_epoch_pow_reward(pow_reward_pool: TokenValue) -> TokenValue:
+    # Unsigned 128-bit integers.
     denominator = (EPOCH_POW_DISTRIBUTION_RATE_DEN
                    * TARGET_CLAIMS_PER_BLOCK
                    * EXPECTED_BLOCKS_PER_EPOCH)
