@@ -4,7 +4,8 @@
 | --- | --- |
 | Name | Codex Community History |
 | Slug | 76 |
-| Status | raw |
+| Status | deprecated |
+| Type | RFC |
 | Category | Standards Track |
 | Editor | Jimmy Debe <jimmy@status.im> |
 | Contributors | Jimmy Debe <jimmy@status.im> |
