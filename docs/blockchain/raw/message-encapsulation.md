@@ -30,7 +30,7 @@
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
 | 1.3.0 | Removed the `version` field from the public header ([Bedrock Eras](bedrock-eras.md)), and set `PAYLOAD_BODY_SIZE` to `Max_Body_Length`. | 2026-10-20 |
 | 1.4.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-02 |
-| 1.5.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-02 |
+| 1.5.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-11 |
 
 # Introduction
 
@@ -215,7 +215,7 @@ class Message:
         proof_of_quota: ProofOfQuota
         signature: Signature
 
-        SIZE = 1 + KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
+        SIZE = KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
     ```
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private blending header $`\mathbf b_l`$:
