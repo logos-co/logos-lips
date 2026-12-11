@@ -42,7 +42,7 @@
 | 1.5.2 | The transaction Merkle root, body root and block ID test vectors cover the ZK channel Operations and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
 | 1.5.3 | The epoch nonce is the Poseidon2 hash of the four field elements `EPOCH_NONCE_V1`, the parent nonce, the entropy contribution and the slot. `merkle_root` hashes each node as BLAKE2b-256 of its two children with no tag, pads the leaves with all-zero leaves, and gives an empty list the root of 32 zero bytes | 2026-12-03 |
 | 1.6.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-11 |
-| 1.7.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. | 2026-12-11 |
+| 1.7.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. Commit counts an uncle entry only if it is valid at the node. | 2026-12-11 |
 
 # Introduction
 
@@ -476,7 +476,7 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
 ### Commit
 
-We define the procedure that moves the latest immutable block $`B_\text{imm}`$ along $`c_{loc}`$. After startup, $`B_\text{imm}`$ moves only through this procedure, which runs in [Chain Maintenance](#chain-maintenance) and in [Switching to the Online Rule](cryptarchia-bootstr-sync.md#switching-to-the-online-rule). The count of occupied slots is $`\textbf{density\_over\_slots}`$, defined in [Functions](cryptarchia-total-stake-inference.md#functions) of the Total Stake Inference.
+We define the procedure that moves the latest immutable block $`B_\text{imm}`$ along $`c_{loc}`$. After startup, $`B_\text{imm}`$ moves only through this procedure, which runs in [Chain Maintenance](#chain-maintenance) and in [Switching to the Online Rule](cryptarchia-bootstr-sync.md#switching-to-the-online-rule). The count of occupied slots is $`\textbf{floor\_count}(c, s, p)`$. It is $`\textbf{density\_over\_slots}(c, s, p)`$, defined in [Functions](cryptarchia-total-stake-inference.md#functions) of the Total Stake Inference, with only the entries $`u`$ of each block $`A`$ for which $`\textbf{valid\_uncle}(u, A)`$ holds ([Uncle References](#uncle-references)).
 
 $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):`$
 
@@ -492,7 +492,7 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`C \coloneqq \textbf{child\_on\_chain}(B, c_{loc})`$
 
-&nbsp;&nbsp;&nbsp;&nbsp;$`\text{if } sl_C + K_{\textbf{era}(sl_B)} \gt sl_{c_{loc}} \lor \textbf{density\_over\_slots}(c_{loc}, sl_C + 1, sl_{c_{loc}} - sl_C) \lt \phi_{\textbf{era}(sl_B)}:`$
+&nbsp;&nbsp;&nbsp;&nbsp;$`\text{if } sl_C + K_{\textbf{era}(sl_B)} \gt sl_{c_{loc}} \lor \textbf{floor\_count}(c_{loc}, sl_C + 1, sl_{c_{loc}} - sl_C) \lt \phi_{\textbf{era}(sl_B)}:`$
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$`\textbf{break}`$
 
