@@ -1,0 +1,1408 @@
+<!DOCTYPE HTML>
+<html lang="en" class="ayu" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>LON-ORACLE-ZONE - Logos LIP</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../../highlight.css">
+        <link rel="stylesheet" href="../../tomorrow-night.css">
+        <link rel="stylesheet" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/katex/katex.min.css">
+        <link rel="stylesheet" href="../../theme/fonts/fonts.css">
+        <link rel="stylesheet" href="../../theme/FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "ayu";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('ayu')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../../index.html">Introduction</a></li><li class="chapter-item expanded affix "><a href="../../about.html">About</a></li><li class="chapter-item expanded "><a href="../../messaging/index.html"><strong aria-hidden="true">1.</strong> Messaging</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/index.html"><strong aria-hidden="true">1.1.</strong> Core</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/index.html"><strong aria-hidden="true">1.1.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/relay-sharding.html"><strong aria-hidden="true">1.1.1.1.</strong> RELAY-SHARDING</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sds-fs.html"><strong aria-hidden="true">1.1.1.2.</strong> SDS-FS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/lightpush.html"><strong aria-hidden="true">1.1.1.3.</strong> WAKU-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/mix.html"><strong aria-hidden="true">1.1.1.4.</strong> WAKU-MIX</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rendezvous.html"><strong aria-hidden="true">1.1.1.5.</strong> WAKU-RENDEZVOUS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/store-sync.html"><strong aria-hidden="true">1.1.1.6.</strong> WAKU-STORE-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sync.html"><strong aria-hidden="true">1.1.1.7.</strong> WAKU-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/incentivization.html"><strong aria-hidden="true">1.1.1.8.</strong> WAKU2-INCENTIVIZATION</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rln-contract.html"><strong aria-hidden="true">1.1.1.9.</strong> WAKU2-RLN-CONTRACT</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/index.html"><strong aria-hidden="true">1.1.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/10/waku2.html"><strong aria-hidden="true">1.1.2.1.</strong> 10/WAKU2</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/filter.html"><strong aria-hidden="true">1.1.2.2.</strong> 12/WAKU2-FILTER</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/previous-versions/00/filter.html"><strong aria-hidden="true">1.1.2.2.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/store.html"><strong aria-hidden="true">1.1.2.3.</strong> 13/WAKU2-STORE</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/previous-versions/00/store.html"><strong aria-hidden="true">1.1.2.3.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/15/bridge.html"><strong aria-hidden="true">1.1.2.4.</strong> 15/WAKU-BRIDGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/17/rln-relay.html"><strong aria-hidden="true">1.1.2.5.</strong> 17/WAKU2-RLN-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/19/lightpush.html"><strong aria-hidden="true">1.1.2.6.</strong> 19/WAKU2-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/31/enr.html"><strong aria-hidden="true">1.1.2.7.</strong> 31/WAKU2-ENR</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/33/discv5.html"><strong aria-hidden="true">1.1.2.8.</strong> 33/WAKU2-DISCV5</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/34/peer-exchange.html"><strong aria-hidden="true">1.1.2.9.</strong> 34/WAKU2-PEER-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/36/bindings-api.html"><strong aria-hidden="true">1.1.2.10.</strong> 36/WAKU2-BINDINGS-API</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/64/network.html"><strong aria-hidden="true">1.1.2.11.</strong> 64/WAKU2-NETWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/66/metadata.html"><strong aria-hidden="true">1.1.2.12.</strong> 66/WAKU2-METADATA</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/index.html"><strong aria-hidden="true">1.1.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/stable/2/mvds.html"><strong aria-hidden="true">1.1.3.1.</strong> 2/MVDS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/6/waku1.html"><strong aria-hidden="true">1.1.3.2.</strong> 6/WAKU1</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/9/rpc.html"><strong aria-hidden="true">1.1.3.3.</strong> 9/WAKU-RPC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/11/relay.html"><strong aria-hidden="true">1.1.3.4.</strong> 11/WAKU2-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/14/message.html"><strong aria-hidden="true">1.1.3.5.</strong> 14/WAKU2-MESSAGE</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/index.html"><strong aria-hidden="true">1.1.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/5/waku0.html"><strong aria-hidden="true">1.1.4.1.</strong> 5/WAKU0</a></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/16/rpc.html"><strong aria-hidden="true">1.1.4.2.</strong> 16/WAKU2-RPC</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/index.html"><strong aria-hidden="true">1.2.</strong> Application</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/index.html"><strong aria-hidden="true">1.2.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/chat-framework.html"><strong aria-hidden="true">1.2.1.1.</strong> CHAT-FRAMEWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/contentframe.html"><strong aria-hidden="true">1.2.1.2.</strong> CONTENTFRAME</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/conversationtypes.html"><strong aria-hidden="true">1.2.1.3.</strong> ConversationTypes</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/dandelion.html"><strong aria-hidden="true">1.2.1.4.</strong> DANDELION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/epoch-fingerprint.html"><strong aria-hidden="true">1.2.1.5.</strong> Epoch Fingerprint</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/introduction-encoding.html"><strong aria-hidden="true">1.2.1.6.</strong> Introduction Bundle Encoding</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/segmentation.html"><strong aria-hidden="true">1.2.1.7.</strong> MESSAGE-SEGMENTATION-AND-RECONSTRUCTION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/messaging-api.html"><strong aria-hidden="true">1.2.1.8.</strong> MESSAGING-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/opchan.html"><strong aria-hidden="true">1.2.1.9.</strong> OP-CHAN</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/privatev1.html"><strong aria-hidden="true">1.2.1.10.</strong> PRIVATE1</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/reliable-channel-api.html"><strong aria-hidden="true">1.2.1.11.</strong> RELIABLE-CHANNEL-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/p2p-reliability.html"><strong aria-hidden="true">1.2.1.12.</strong> WAKU-P2P-RELIABILITY</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/rln-keystore.html"><strong aria-hidden="true">1.2.1.13.</strong> WAKU-RLN-KEYSTORE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/device-pairing.html"><strong aria-hidden="true">1.2.1.14.</strong> WAKU2-DEVICE-PAIRING</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise.html"><strong aria-hidden="true">1.2.1.15.</strong> WAKU2-NOISE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise-sessions.html"><strong aria-hidden="true">1.2.1.16.</strong> WAKU2-NOISE-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/index.html"><strong aria-hidden="true">1.2.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/draft/3/remote-log.html"><strong aria-hidden="true">1.2.2.1.</strong> 3/REMOTE-LOG</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/4/mvds-meta.html"><strong aria-hidden="true">1.2.2.2.</strong> 4/MVDS-META</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/20/toy-eth-pm.html"><strong aria-hidden="true">1.2.2.3.</strong> 20/TOY-ETH-PM</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/26/payload.html"><strong aria-hidden="true">1.2.2.4.</strong> 26/WAKU2-PAYLOAD</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/53/x3dh.html"><strong aria-hidden="true">1.2.2.5.</strong> 53/WAKU2-X3DH</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/54/x3dh-sessions.html"><strong aria-hidden="true">1.2.2.6.</strong> 54/WAKU2-X3DH-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/index.html"><strong aria-hidden="true">1.2.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/stable/7/data.html"><strong aria-hidden="true">1.2.3.1.</strong> 7/WAKU-DATA</a></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/8/mail.html"><strong aria-hidden="true">1.2.3.2.</strong> 8/WAKU-MAIL</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/index.html"><strong aria-hidden="true">1.2.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/18/swap.html"><strong aria-hidden="true">1.2.4.1.</strong> 18/WAKU2-SWAP</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deleted/index.html"><strong aria-hidden="true">1.2.5.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deleted/fault-tolerant-store.html"><strong aria-hidden="true">1.2.5.1.</strong> 21/WAKU2-FAULT-TOLERANT-STORE</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/index.html"><strong aria-hidden="true">1.3.</strong> Informational</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/index.html"><strong aria-hidden="true">1.3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/adversarial-models.html"><strong aria-hidden="true">1.3.1.1.</strong> ADVERSARIAL-MODELS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chat-cast.html"><strong aria-hidden="true">1.3.1.2.</strong> CHAT-CAST</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chatdefs.html"><strong aria-hidden="true">1.3.1.3.</strong> CHAT-DEFINITIONS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/relay-static-shard-alloc.html"><strong aria-hidden="true">1.3.1.4.</strong> RELAY-STATIC-SHARD-ALLOC</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/security-level-1.html"><strong aria-hidden="true">1.3.1.5.</strong> Security Level: SL-1 (ASTRO)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/index.html"><strong aria-hidden="true">1.3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/draft/22/toy-chat.html"><strong aria-hidden="true">1.3.2.1.</strong> 22/TOY-CHAT</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/23/topics.html"><strong aria-hidden="true">1.3.2.2.</strong> 23/WAKU2-TOPICS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/27/peers.html"><strong aria-hidden="true">1.3.2.3.</strong> 27/WAKU2-PEERS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/29/config.html"><strong aria-hidden="true">1.3.2.4.</strong> 29/WAKU2-CONFIG</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/30/adaptive-nodes.html"><strong aria-hidden="true">1.3.2.5.</strong> 30/ADAPTIVE-NODES</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/index.html"><strong aria-hidden="true">2.</strong> Blockchain</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.</strong> Bedrock</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.</strong> P2P Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/network-wire-format.html"><strong aria-hidden="true">2.1.1.1.1.</strong> Network Wire Format</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-nat-solution.html"><strong aria-hidden="true">2.1.1.1.2.</strong> P2P Nat Solution</a></li><li class="chapter-item expanded "><a href="../../blockchain/draft/p2p-network.html"><strong aria-hidden="true">2.1.1.1.3.</strong> P2P Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-network-bootstrapping.html"><strong aria-hidden="true">2.1.1.1.4.</strong> P2P Network Bootstrapping</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/p2p-hardware-requirements.html"><strong aria-hidden="true">2.1.1.2.1.</strong> Hardware Requirements</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.</strong> Consensus</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-times-blend-network.html"><strong aria-hidden="true">2.1.2.1.1.</strong> [Analysis] Block Times & Blend Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html"><strong aria-hidden="true">2.1.2.1.2.</strong> [Analysis] Cryptarchia De-anonymisation of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.3.</strong> [Analysis] Total Stake Inference</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-bootstr-sync.html"><strong aria-hidden="true">2.1.2.1.4.</strong> Cryptarchia Bootstrapping & Synchronization</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/fork-choice.html"><strong aria-hidden="true">2.1.2.1.5.</strong> Cryptarchia Fork Choice Rule</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-protocol.html"><strong aria-hidden="true">2.1.2.1.6.</strong> Cryptarchia Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.1.7.</strong> Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.8.</strong> Total Stake Inference</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.2.1.</strong> [1.0.0] Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/claro.html"><strong aria-hidden="true">2.1.2.2.2.</strong> Claro Consensus Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.</strong> Mantle</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.1.1.</strong> [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.1.2.</strong> [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.1.3.</strong> [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-anonymous-leaders-reward.html"><strong aria-hidden="true">2.1.3.1.4.</strong> Anonymous Leaders Reward Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-eras.html"><strong aria-hidden="true">2.1.3.1.5.</strong> Bedrock Eras</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.1.6.</strong> Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-block-construction.html"><strong aria-hidden="true">2.1.3.1.7.</strong> Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-mantle-specification.html"><strong aria-hidden="true">2.1.3.1.8.</strong> Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.1.9.</strong> Mantle Transaction Encoding</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-add-deposit-withdraw-to-tx-encoding.html"><strong aria-hidden="true">2.1.3.1.9.1.</strong> [RFC] Add Deposit/Withdraw to Tx Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-enforce-noteid-uniqueness.html"><strong aria-hidden="true">2.1.3.1.9.2.</strong> [RFC] Enforce NoteId uniqueness</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-improve-mantle-transaction-hash.html"><strong aria-hidden="true">2.1.3.1.9.3.</strong> [RFC] Improve Mantle Transaction hash</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-make-ledger-transaction-an-operation.html"><strong aria-hidden="true">2.1.3.1.9.4.</strong> [RFC] Make Ledger Transaction an Operation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-simplify-mantle-transaction-and-refactor-ledger-operations.html"><strong aria-hidden="true">2.1.3.1.9.5.</strong> [RFC] Simplify Mantle Transaction and Refactor Ledger Operations</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mempool.html"><strong aria-hidden="true">2.1.3.1.10.</strong> Mempool</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-work.html"><strong aria-hidden="true">2.1.3.1.11.</strong> Proof of Work</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-declaration-protocol.html"><strong aria-hidden="true">2.1.3.1.12.</strong> Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.1.13.</strong> Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/wallet-technical-standard.html"><strong aria-hidden="true">2.1.3.1.14.</strong> Wallet Technical Standard</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.1.</strong> [1.0.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.2.2.</strong> [1.0.0] [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.3.</strong> [1.0.0] [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.4.</strong> [1.0.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.5.</strong> [1.0.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle.html"><strong aria-hidden="true">2.1.3.2.6.</strong> [1.0.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.7.</strong> [1.0.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.8.</strong> [1.0.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.9.</strong> [1.1.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.10.</strong> [1.1.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.11.</strong> [1.1.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction-alt.html"><strong aria-hidden="true">2.1.3.2.12.</strong> [1.1.0] Block Construction, Validation and Execution_2</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle.html"><strong aria-hidden="true">2.1.3.2.13.</strong> [1.1.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.14.</strong> [1.1.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.15.</strong> [1.1.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.16.</strong> [1.1.0][Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.17.</strong> [1.2.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle.html"><strong aria-hidden="true">2.1.3.2.18.</strong> [1.2.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.19.</strong> [1.2.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.1-mantle.html"><strong aria-hidden="true">2.1.3.2.20.</strong> [1.2.1] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.21.</strong> [1.3.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle.html"><strong aria-hidden="true">2.1.3.2.22.</strong> [1.3.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.23.</strong> [1.3.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-mantle.html"><strong aria-hidden="true">2.1.3.2.24.</strong> [1.4.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.25.</strong> [1.4.0][Analysis] Gas Cost Determination</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.</strong> Cryptoeconomics</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-reward-parameter-calibration.html"><strong aria-hidden="true">2.1.4.1.1.</strong> [Analysis] Block Reward Parameter Calibration</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-rewards.html"><strong aria-hidden="true">2.1.4.1.2.</strong> [Analysis] Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-execution-market.html"><strong aria-hidden="true">2.1.4.1.3.</strong> [Analysis] Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"><strong aria-hidden="true">2.1.4.1.4.</strong> [Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-storage-market.html"><strong aria-hidden="true">2.1.4.1.5.</strong> [Analysis] Storage Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/overview-cryptoeconomics.html"><strong aria-hidden="true">2.1.4.1.6.</strong> [Overview] Cryptoeconomics</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/block-rewards.html"><strong aria-hidden="true">2.1.4.1.7.</strong> Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/execution-market.html"><strong aria-hidden="true">2.1.4.1.8.</strong> Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/storage-markets.html"><strong aria-hidden="true">2.1.4.1.9.</strong> Storage Markets</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.</strong> Blend Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity.html"><strong aria-hidden="true">2.1.5.1.1.</strong> [Analysis] Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity/appendices/literature-review.html"><strong aria-hidden="true">2.1.5.1.1.1.</strong> Literature review</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-communication-on-trees.html"><strong aria-hidden="true">2.1.5.1.2.</strong> [Analysis] Communication on Trees</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-correlation-functions.html"><strong aria-hidden="true">2.1.5.1.3.</strong> [Analysis] Correlation Functions</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-impact-of-the-service-declaration-protocol-on-the-statistical-inference-of-relative-stake.html"><strong aria-hidden="true">2.1.5.1.4.</strong> [Analysis] Impact of the Service Declaration Protocol on the Statistical Inference of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-latency.html"><strong aria-hidden="true">2.1.5.1.5.</strong> [Analysis] Latency</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-queuing-system-in-the-mix-node.html"><strong aria-hidden="true">2.1.5.1.6.</strong> [Analysis] Queuing System in the Mix Node</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity.html"><strong aria-hidden="true">2.1.5.1.7.</strong> [Analysis] Resilience and Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity/appendices/analysis-of-rewarding-in-data-availability-network.html"><strong aria-hidden="true">2.1.5.1.7.1.</strong> Analysis of Rewarding in DA Network</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/blend-protocol.html"><strong aria-hidden="true">2.1.5.1.8.</strong> Blend Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/key-types-and-generation.html"><strong aria-hidden="true">2.1.5.1.9.</strong> Key Types and Generation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-encapsulation.html"><strong aria-hidden="true">2.1.5.1.10.</strong> Message Encapsulation Mechanism</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-formatting.html"><strong aria-hidden="true">2.1.5.1.11.</strong> Message Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/payload-formatting.html"><strong aria-hidden="true">2.1.5.1.12.</strong> Payload Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-quota.html"><strong aria-hidden="true">2.1.5.1.13.</strong> Proof of Quota</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-proof-of-quota.html"><strong aria-hidden="true">2.1.5.2.1.</strong> [1.0.0] Proof of Quota</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.</strong> Cryptography</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/common-cryptographic-components.html"><strong aria-hidden="true">2.1.6.1.1.</strong> Common Cryptographic Components</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/trusted-setup-ceremony.html"><strong aria-hidden="true">2.1.6.1.2.</strong> Trusted Setup Ceremony</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature.html"><strong aria-hidden="true">2.1.6.2.1.</strong> Digital Signature</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/common-ledger-specification.html"><strong aria-hidden="true">2.1.6.2.1.1.</strong> Common Ledger Specification</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/the-logos-blockchain-whitepaper.html"><strong aria-hidden="true">2.1.6.2.1.2.</strong> The Logos Blockchain Whitepaper</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.</strong> Data Availability</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.1.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-cryptographic-protocol.html"><strong aria-hidden="true">2.1.7.1.1.</strong> DA Cryptographic Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-network.html"><strong aria-hidden="true">2.1.7.1.2.</strong> DA Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-rewarding.html"><strong aria-hidden="true">2.1.7.1.3.</strong> DA Rewarding</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.</strong> LEZ</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications.html"><strong aria-hidden="true">2.2.1.1.</strong> LEE v0.3 Specifications</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications/appendices/builtin-programs.html"><strong aria-hidden="true">2.2.1.1.1.</strong> Built-in Programs</a></li></ol></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../storage/index.html"><strong aria-hidden="true">3.</strong> Storage</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/index.html"><strong aria-hidden="true">3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/codex-block-exchange.html"><strong aria-hidden="true">3.1.1.</strong> CODEX-BLOCK-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/manifest.html"><strong aria-hidden="true">3.1.2.</strong> CODEX-MANIFEST</a></li><li class="chapter-item expanded "><a href="../../storage/raw/codex-store.html"><strong aria-hidden="true">3.1.3.</strong> CODEX-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/dataset-store.html"><strong aria-hidden="true">3.1.4.</strong> DATASET-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/datasets.html"><strong aria-hidden="true">3.1.5.</strong> DATASETS</a></li><li class="chapter-item expanded "><a href="../../storage/raw/naming-service.html"><strong aria-hidden="true">3.1.6.</strong> NAME-SERVICE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/draft/index.html"><strong aria-hidden="true">3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/draft/merkle-tree.html"><strong aria-hidden="true">3.2.1.</strong> MERKLE-TREE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/deprecated/index.html"><strong aria-hidden="true">3.3.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/deprecated/community-history.html"><strong aria-hidden="true">3.3.1.</strong> CODEX-COMMUNITY-HISTORY</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/dht.html"><strong aria-hidden="true">3.3.2.</strong> CODEX-DHT</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/erasure-coding.html"><strong aria-hidden="true">3.3.3.</strong> CODEX-ERASUE-CODING</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-marketplace.html"><strong aria-hidden="true">3.3.4.</strong> CODEX-MARKETPLACE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-merkle-tree.html"><strong aria-hidden="true">3.3.5.</strong> CODEX-MERKLE-TREE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-prover.html"><strong aria-hidden="true">3.3.6.</strong> CODEX-PROVER</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/slot-buIlder.html"><strong aria-hidden="true">3.3.7.</strong> CODEX-SLOT-BUILDER</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/index.html"><strong aria-hidden="true">4.</strong> AnonComms</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/index.html"><strong aria-hidden="true">4.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-mls-offchain-consensus.html"><strong aria-hidden="true">4.1.1.</strong> DECENTRALIZED-MLS-OFFCHAIN-CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-messaging-ethereum.html"><strong aria-hidden="true">4.1.2.</strong> ETH-DCGKA</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/eth-mls-onchain.html"><strong aria-hidden="true">4.1.3.</strong> ETH-MLS-ONCHAIN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extended-kad-disco.html"><strong aria-hidden="true">4.1.4.</strong> EXTENDED-KADEMLIA-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extensible-peer-records.html"><strong aria-hidden="true">4.1.5.</strong> EXTENSIBLE-PEER-RECORDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/gossipsub-tor-push.html"><strong aria-hidden="true">4.1.6.</strong> GOSSIPSUB-TOR-PUSH</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/consensus-hashgraphlike.html"><strong aria-hidden="true">4.1.7.</strong> HASHGRAPHLIKE CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-lioness.html"><strong aria-hidden="true">4.1.8.</strong> LIONESS-PAYLOAD-ENCRYPTION-FOR-MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-mixnet.html"><strong aria-hidden="true">4.1.9.</strong> LOGOS-MIXNET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-service-discovery.html"><strong aria-hidden="true">4.1.10.</strong> LOGOS-SERVICE-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-oracle-zone.html" class="active"><strong aria-hidden="true">4.1.11.</strong> LON-ORACLE-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix.html"><strong aria-hidden="true">4.1.12.</strong> MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-cover-traffic.html"><strong aria-hidden="true">4.1.13.</strong> Mix Cover Traffic</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection.html"><strong aria-hidden="true">4.1.14.</strong> Mix DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-key-rotation.html"><strong aria-hidden="true">4.1.15.</strong> Mix Key Rotation</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/multi-message_id-burn-rln.html"><strong aria-hidden="true">4.1.16.</strong> Multi-message_id Burn RLN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/noise-x3dh-double-ratchet.html"><strong aria-hidden="true">4.1.17.</strong> NOISE-X3DH-DOUBLE-RATCHET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/payment-streams.html"><strong aria-hidden="true">4.1.18.</strong> Payment Streams</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln.html"><strong aria-hidden="true">4.1.19.</strong> RLN DoS Protection for Mixnet</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-api.html"><strong aria-hidden="true">4.1.20.</strong> RLN-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-interep-spec.html"><strong aria-hidden="true">4.1.21.</strong> RLN-INTEREP-SPEC</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-service.html"><strong aria-hidden="true">4.1.22.</strong> RLN-MEMBERSHIP-SERVICE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-zone.html"><strong aria-hidden="true">4.1.23.</strong> RLN-MEMBERSHIP-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-stealth-commitments.html"><strong aria-hidden="true">4.1.24.</strong> RLN-STEALTH-COMMITMENTS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-v2.html"><strong aria-hidden="true">4.1.25.</strong> RLN-V2</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/sds.html"><strong aria-hidden="true">4.1.26.</strong> SDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/service-discovery-api.html"><strong aria-hidden="true">4.1.27.</strong> SERVICE-DISCOVERY-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln-stake-weighted.html"><strong aria-hidden="true">4.1.28.</strong> Stake-Weighted Mix RLN DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/status-rln-deployment.html"><strong aria-hidden="true">4.1.29.</strong> STATUS-RLN-DEPLOYMENT</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/zerokit-api.html"><strong aria-hidden="true">4.1.30.</strong> Zerokit API</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/draft/index.html"><strong aria-hidden="true">4.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/draft/32/rln-v1.html"><strong aria-hidden="true">4.2.1.</strong> 32/RLN-V1</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/index.html"><strong aria-hidden="true">4.3.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/deleted/25/libp2p-dns-discovery.html"><strong aria-hidden="true">4.3.1.</strong> 25/LIBP2P-DNS-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/eth-secpm.html"><strong aria-hidden="true">4.3.2.</strong> ETH-SECPM</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../identity/index.html"><strong aria-hidden="true">5.</strong> Identity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../identity/raw/profile.html"><strong aria-hidden="true">5.1.</strong> Account Profile</a></li><li class="chapter-item expanded "><a href="../../identity/raw/accountlog.html"><strong aria-hidden="true">5.2.</strong> AccountLog</a></li></ol></li><li class="chapter-item expanded "><a href="../../research/index.html"><strong aria-hidden="true">6.</strong> Research</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/index.html"><strong aria-hidden="true">6.1.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/1/coss.html"><strong aria-hidden="true">6.1.1.</strong> 1/COSS</a></li><li class="chapter-item expanded "><a href="../../research/draft/template.html"><strong aria-hidden="true">6.1.2.</strong> TEMPLATE</a></li></ol></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Logos LIP</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/logos-co/logos-lips" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="lon-oracle-zone"><a class="header" href="#lon-oracle-zone">LON-ORACLE-ZONE</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Name</td><td>Logos Oracle Network (LON) Oracle Zone</td></tr>
+<tr><td>Slug</td><td>244</td></tr>
+<tr><td>Status</td><td>raw</td></tr>
+<tr><td>Category</td><td>Standards Track</td></tr>
+<tr><td>Editor</td><td>Ugur Sen <a href="mailto:ugur@status.im">ugur@status.im</a></td></tr>
+<tr><td>Contributors</td><td>Sylvain <a href="mailto:sylvain@status.im">sylvain@status.im</a></td></tr>
+</tbody></table>
+</div><!-- timeline:start -->
+<h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
+<ul>
+<li><strong>2026-11-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a8d7f8f165ecfef20edccaf21fe06d7efaeabf5/docs/anoncomms/raw/logos-oracle-zone.md"><code>9a8d7f8</code></a> — docs(anoncomms): Keys and Roles clatification for LON  (#534)</li>
+<li><strong>2026-11-13</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9c8f2c5b6e9a8d1ce31261f48ef779de22d6402b/docs/anoncomms/raw/logos-oracle-zone.md"><code>9c8f2c5</code></a> — docs(anoncomms): Dispute mechanism spec for Logos Oracle Zone (#390)</li>
+<li><strong>2026-08-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/800635f21a472cdf6153976be37353d016a32065/docs/anoncomms/raw/logos-oracle-zone.md"><code>800635f</code></a> — docs(anoncomms): Proposer selection mechanism for Logos Oracle Zone (#388)</li>
+<li><strong>2026-07-21</strong> — <a href="https://github.com/logos-co/logos-lips/blob/0ab178356cb7cecb1f732b19cda5fbc73c7c276f/docs/anoncomms/raw/logos-oracle-zone.md"><code>0ab1783</code></a> — docs(anoncomms): commit the initial Logos Oracle Zone RFC (#366)</li>
+</ul>
+<!-- timeline:end -->
+<h2 id="abstract"><a class="header" href="#abstract">Abstract</a></h2>
+<p>The following document specifies the Logos Oracle Network (LON),
+a dedicated zone on the Logos Blockchain (LBC) that aggregates and attests external price data
+and delivers it to consumers in the Logos ecosystem,
+in particular the Logos Execution Zone (LEZ).
+A set of oracle nodes fetch prices from external sources, sign their observations,
+and publish them as inscriptions on LBC.
+LBC totally orders and finalizes these inscriptions,
+which makes the input data immutable and identical for every reader.
+Because the input is immutable and the aggregation code is fixed and deterministic,
+every honest indexer that reads the same finalized inscriptions computes the same attested price.</p>
+<p>The oracle nodes double as indexers that read the finalized inscriptions and compute the attested price.
+Aggregation follows an optimistic model, since an indexer can be malicious and cannot be trusted.
+In each round, one indexer acts as the proposer.
+It computes the attested price as the median of the first <code>N</code> valid observations and writes it to LEZ,
+which opens a dispute window.
+If no dispute is raised before the window closes,
+the proposed price is accepted as final.
+If a dispute is raised, LEZ verifies the signatures and membership of the observations,
+recomputes the median itself, and compares it with the proposed value.
+The faulty proposer is slashed by LEZ contracts.</p>
+<p>The Oracle Zone deliberately holds no general-purpose execution environment.
+Therefore, economic security with oracle node registration by staking and slashing is anchored in LEZ contracts.
+This RFC specifies the price-fetching format, the aggregation and attestation logic,
+the round and timing model, the optimistic delivery and dispute model, the incentivization bridge, and the parameters.</p>
+<h2 id="motivation"><a class="header" href="#motivation">Motivation</a></h2>
+<p>A decentralized price oracle must verify multiple independent signed observations
+per update while sustaining a reasonable update frequency.
+Two categorical design approaches are significant:</p>
+<p>LEZ-native design:</p>
+<ul>
+<li>All oracle nodes and logic live in the LEZ environment.
+Research shows that ECDSA signature verification exhausts the LEZ cycle budget
+at a relatively small committee size which is too small for a decentralized oracle.
+It is still doable, but the verification must be split across several transactions (TXs) and blocks, which breaks atomicity.
+Aggregate-signature schemes relax the per-signature cost
+but still couple the price-update load to the general-purpose execution layer.</li>
+</ul>
+<p>Separate Oracle Zone:</p>
+<ul>
+<li>This approach removes the signature verification load from LEZ.
+Prices are published as inscriptions on LBC,
+and the heavy work of checking them runs off the LEZ execution path.
+LEZ consumes only the final attested price on the optimistic path,
+and performs signature verification only when a dispute is raised.
+This raises the achievable signer count and the update frequency,
+which improves both liveness, since more oracle nodes and faster rounds are possible,
+and price accuracy, since more independent sources feed a robust median.</li>
+</ul>
+<p>The rationale for a separate zone is therefore performance.
+Feeding price data does not load the LEZ execution layer,
+and the zone can be tuned for fast aggregation and high verification throughput independently of LEZ.</p>
+<p>The trade-off introduced by this separation is that the Oracle Zone has no execution environment
+in which to custody stake or run slashing logic.
+This RFC resolves that by keeping all economic security
+in LEZ contracts for stake and slash operations.</p>
+<h2 id="format-specification"><a class="header" href="#format-specification">Format Specification</a></h2>
+<p>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+"SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL"
+in this document are to be interpreted as described in <a href="https://www.ietf.org/rfc/rfc2119.txt">RFC 2119</a>.</p>
+<h3 id="terminology"><a class="header" href="#terminology">Terminology</a></h3>
+<ul>
+<li><strong>Logos Blockchain (LBC):</strong> the base chain of Logos, sometimes called Bedrock.
+It orders and finalizes data but runs no general execution.</li>
+<li><strong>Zone:</strong> a domain that uses LBC for ordering, for example LEZ, the Logos Execution Zone.</li>
+<li><strong>Channel:</strong> a zone's ordered log on LBC.
+It is claimed by its first inscription,
+and the Ed25519 public key that signs it becomes the channel's accredited key.
+LBC accepts an inscription into the channel only if it is signed by an accredited key.
+A channel MAY have several accredited keys that take turns writing;
+in LON each channel has one, the node's Zone-Public key.</li>
+<li><strong>Inscription:</strong> a message that LBC has accepted and ordered in a channel.</li>
+<li><strong><code>channel_id</code>:</strong> the 32-byte identifier of a channel on LBC.</li>
+<li><strong><code>oracle_id</code>:</strong> the 32-byte x-only LEZ-Public key (BIP-340) of an oracle node.
+It is the node's only identity on LEZ: it registers and stakes, signs the node's observations,
+and signs every LEZ TX the node sends.</li>
+<li><strong>LEZ sequencer, LEZ indexer:</strong> LEZ infrastructure that orders LEZ TXs and serves LEZ state.
+They are not part of LON; LON only sends TXs to LEZ and reads its state.</li>
+<li><strong><code>oracle_register</code>, <code>oracle_prices</code>:</strong> the LEZ contracts that hold membership and stake,
+and attested prices and disputes, respectively.</li>
+<li><strong>Round:</strong> one price update, every <code>R_round</code>.</li>
+<li><strong>Cycle:</strong> <code>C_cycle</code> consecutive rounds that share one frozen membership root, <code>root_cycle</code>,
+and one proposer rotation. <code>cycleStartRound</code> is the first round of the cycle.</li>
+<li><strong>Reward period:</strong> the reward settlement period, distinct from an LBC epoch.
+It is used only for rewards and SHOULD span a whole number of cycles.</li>
+<li><strong>Active oracle set (AOS):</strong> the registered oracle nodes under <code>root_cycle</code>; <code>AOS_cycle</code> is their number.</li>
+<li><strong><code>obs_id</code>, <code>set_hash</code>:</strong> the identifier of one observation and of an observation set,
+defined in <a href="#price-fetching">Price Fetching</a> and <a href="#raising-a-dispute">Raising a dispute</a>.</li>
+<li><strong><code>H</code>:</strong> Keccak-256, the hash of the membership tree.
+Other hashes in this document are SHA-256 where stated, since BIP-340 and the rotation seed fix them.</li>
+<li>Parameters such as <code>N</code>, <code>Q_dispute</code>, <code>W_dispute</code>, <code>R_round</code>, <code>T_block</code>, <code>k</code>, <code>D_reward</code>, <code>D_slash</code> and <code>D_median</code>
+are defined in <a href="#parameters">Parameters</a>.</li>
+</ul>
+<h3 id="assumptions"><a class="header" href="#assumptions">Assumptions</a></h3>
+<ul>
+<li>Fewer than <code>Q_dispute</code> registered seats are malicious.
+Honest nodes fetch-then-forward price data by following this protocol.</li>
+<li>An attacker cannot place <code>N / 2</code> or more of the first <code>N</code> valid observations of a round.
+Ordering authority is delegated entirely to LBC's immutable inscription order,
+but a node can influence its position by choosing when it inscribes,
+so this assumption rests on the attacker controlling few seats, see <a href="#future-work">Future Work</a>.</li>
+<li>Indexers have no immutable execution logic beyond aggregation.
+Stake custody and slashing enforcement are delegated entirely to LEZ contracts.</li>
+<li>Enough honest indexers dispute a wrong proposal before the dispute window closes,
+each sending the observations and LEZ resolves the dispute by recomputing the median.
+Correctness of the disputed set rests on enough honest indexers.</li>
+<li>The active oracle set (AOS) is large enough that the quorum <code>N</code> is reached every round.
+Liveness of attestation depends on this oversizing.</li>
+</ul>
+<h2 id="roles"><a class="header" href="#roles">Roles</a></h2>
+<p>The roles used in the Oracle Zone are as follows:</p>
+<ul>
+<li><code>LBC</code>: The LBC ordering layer.
+It totally orders and finalizes the inscriptions,
+giving every indexer the same immutable input to aggregate over.</li>
+<li><code>oracle node</code>: An off-chain node run by an oracle operator, identified on LEZ by its <code>oracle_id</code>.
+It is the unit that stakes, earns rewards and is slashed.
+It runs two processes, a <code>LON sequencer</code> and a <code>LON indexer</code>, both part of the same oracle node.
+Each <code>oracle node</code> holds two key pairs:
+<ul>
+<li>Zone key pair (Ed25519), the Zone-Private and Zone-Public keys.
+It owns the node's channel on LBC, and LBC checks it on every inscription. Only the <code>LON sequencer</code> uses it.</li>
+<li>LEZ key pair (BIP-340), the LEZ-Private and LEZ-Public keys.
+The x-only LEZ-Public key is the <code>oracle_id</code>.
+The LEZ-Private key signs the node's observations (see <a href="#price-fetching">Price Fetching</a>)
+and every LEZ TX the node sends, from either process.
+Both processes MUST use the same LEZ key pair.</li>
+</ul>
+</li>
+</ul>
+<p>No other key is needed.
+A separate key for the <code>LON indexer</code> would require an on-chain delegation from the <code>oracle_id</code>
+and is out of scope of this document.</p>
+<ul>
+<li><code>LON sequencer</code>: The writer process of an <code>oracle node</code>.
+It fetches prices from external sources, computes and signs a local price observation,
+and inscribes it into the node's own channel on LBC.</li>
+<li><code>LON indexer</code>: The reader process of an <code>oracle node</code>.
+It reads the finalized inscriptions of all registered channels from LBC and computes the attested price
+as the median of the first <code>N</code> valid observations, each from a different oracle node.
+Because the input is immutable and the aggregation code is fixed and deterministic,
+every honest <code>LON indexer</code> MUST derive the same value.
+Reading needs no key; the <code>LON indexer</code> uses the LEZ key only when it writes to LEZ as a <code>proposer</code> or <code>challenger</code>.
+In the rest of this document, "indexer" means the <code>LON indexer</code>.</li>
+<li><code>proposer</code>: The <code>LON indexer</code> that, in a given round,
+writes the attested price to the <code>oracle_prices</code> contract and opens the dispute window.
+Only one proposer acts per round.</li>
+<li><code>challenger</code>: Any other <code>LON indexer</code> that reads the proposed price from LEZ,
+recomputes it from the same finalized inscriptions,
+and, if the proposed value is wrong, disputes it before the window closes.</li>
+</ul>
+<h2 id="flow"><a class="header" href="#flow">Flow</a></h2>
+<p>This section walks through the life of an <code>oracle node</code> from key generation to dispute.
+Each step points to the section that specifies it in detail.</p>
+<h3 id="1-key-generation"><a class="header" href="#1-key-generation">1. Key generation</a></h3>
+<ol>
+<li>The <code>oracle node</code> generates its zone key pair (Ed25519): the Zone-Private key and the Zone-Public key.
+It owns the node's channel on LBC, and LBC checks it on every inscription.</li>
+<li>The <code>oracle node</code> generates its LEZ key pair (BIP-340): the LEZ-Private key and the LEZ-Public key.
+It is the node's LEZ account and staking identity.
+Its 32-byte x-only LEZ-Public key is the node's <code>oracle_id</code>, and the node signs its observations with its LEZ-Private key.</li>
+</ol>
+<h3 id="2-channel-opening"><a class="header" href="#2-channel-opening">2. Channel opening</a></h3>
+<ol>
+<li>The <code>LON sequencer</code> opens the node's own channel on LBC with its Zone-Private key and pays the channel deposit.</li>
+<li>Only the holder of the Zone-Private key can write to this channel, which LBC enforces.</li>
+</ol>
+<p>The node SHOULD claim its channel before registering it in LEZ:
+registration makes the <code>channel_id</code> public, and an unclaimed channel can be claimed first by another key.</p>
+<h3 id="3-registration-in-lez"><a class="header" href="#3-registration-in-lez">3. Registration in LEZ</a></h3>
+<ol>
+<li>The <code>oracle node</code> sends a registration TX to the <code>oracle_register</code> contract, signed with its LEZ-Private key.
+It bonds stake and names its <code>channel_id</code>.</li>
+<li>The contract checks that the account derived from <code>oracle_id</code> authorized the TX.
+It verifies no additional signature.</li>
+<li>The contract inserts the leaf <code>H(oracle_id || channel_id)</code> into the membership tree and returns its index.
+Hashing the pair into one 32-byte leaf binds the <code>channel_id</code> to the <code>oracle_id</code>,
+so a single membership proof shows both that the node is registered and which channel it registered.</li>
+<li>The node becomes active from the next cycle, when <code>root_cycle</code> is frozen.</li>
+</ol>
+<p>Details are in <a href="#oracle-set-membership">Oracle Set Membership</a>.</p>
+<h3 id="4-observation"><a class="header" href="#4-observation">4. Observation</a></h3>
+<p>In each round <code>r</code>:</p>
+<ol>
+<li>The <code>LON sequencer</code> fetches the feed price from its sources and computes a local median,
+as in <a href="#price-fetching">Price Fetching</a>.</li>
+<li>It builds a <code>PriceObservation</code> that names the round, its <code>oracle_id</code> and its <code>channel_id</code>,
+and signs it with its LEZ-Private key.</li>
+<li>It inscribes the signed observation into its own channel.
+LBC checks the Zone-Private key signature, orders and finalizes the inscription.
+LEZ does nothing at this step.</li>
+</ol>
+<h3 id="5-proposing"><a class="header" href="#5-proposing">5. Proposing</a></h3>
+<ol>
+<li>Every <code>indexer</code> reads the finalized inscriptions of round <code>r</code>
+and keeps only valid observations, as in <a href="#aggregation">Aggregation</a>.
+It cuts at the first <code>N</code> valid observations in LBC order,
+and computes the median and the <code>set_hash</code> of these <code>N</code> observations.
+If fewer than <code>N</code> valid observations exist, no price is attested for the round.</li>
+<li>The designated <code>proposer</code> of the round, or one of its two backups if it does not write,
+writes an <code>AttestationSubmission</code> to <code>oracle_prices</code> contract with the round,
+the price, the <code>confidence</code> and the <code>set_hash</code>,
+in a LEZ TX signed with its LEZ-Private key.
+The contract checks that one of the three designated writers authorized the TX,
+verifies no observation signature, sets the status to <code>PENDING</code>,
+and opens the dispute window <code>(B, B + W_dispute]</code>,
+where <code>B</code> is the LEZ block that includes the <code>AttestationSubmission</code>.</li>
+<li>Every other <code>indexer</code> acts as a <code>challenger</code>.
+It compares the written price and <code>set_hash</code> with its own.</li>
+<li>If no dispute changes the value by <code>B + W_dispute</code>, the status becomes <code>FINAL</code>.</li>
+</ol>
+<h3 id="6-dispute"><a class="header" href="#6-dispute">6. Dispute</a></h3>
+<ol>
+<li>A <code>challenger</code> whose value differs sends a <code>DisputeSubmission</code> with its full observation set,
+in a LEZ TX signed with its LEZ-Private key.
+The contract checks that the sender authorized the TX and is a member under <code>root_cycle</code>,
+and counts one vote per sender per round for the set.
+No observation signature is verified at this point.</li>
+<li>If the submitted set has the same <code>set_hash</code> as the written <code>AttestedPrice</code>,
+LEZ resolves immediately: it verifies the set once and recomputes the median.
+If the set holds fewer than <code>N</code> valid observations, the round becomes <code>VOIDED</code> and the proposer is slashed.
+A different median proves the proposer computed it wrongly from its own set.</li>
+<li>Otherwise, when one set reaches <code>Q_dispute</code> votes,
+LEZ verifies that set once and recomputes the median.</li>
+<li>If the recomputed median differs from the written value, the price is replaced and the status becomes <code>CORRECTED</code>.
+The <code>proposer</code> is slashed if the difference exceeds <code>D_median</code>,
+and for any difference on the committed-set path.
+If it is the same, the status becomes <code>FINAL</code>.</li>
+<li>If no set reaches <code>Q_dispute</code> when the window closes, the written value stands and the status becomes <code>FINAL</code>.</li>
+</ol>
+<p>Details are in <a href="#dispute-detection">Dispute Detection</a> and <a href="#slashing">Slashing</a>.</p>
+<h3 id="sequence-diagram"><a class="header" href="#sequence-diagram">Sequence diagram</a></h3>
+<p>On the optimistic path LEZ verifies no signature beyond the TX signatures of its own runtime.
+On the dispute path it verifies the <code>N</code> observation signatures of a resolved set once.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    autonumber
+    participant A as oracle_node_i
+    participant O as Other oracle nodes
+    participant P as Proposer (round r)
+    participant LBC as Logos Blockchain (LBC)
+    participant LEZ as LEZ (oracle_register, oracle_prices)
+
+    rect rgba(66, 133, 244, 0.12)
+    Note over A,LEZ: 1. Registration
+    A-&gt;&gt;A: Generate Zone-Private/Zone-Public (Ed25519)&lt;br/&gt;and LEZ-Private/LEZ-Public (BIP-340) key pairs
+    A-&gt;&gt;LBC: Open channel_i with Zone-Private key (channel deposit)
+    A-&gt;&gt;LEZ: Register TX signed by LEZ-Private key: channel_id_i, stake
+    Note right of LEZ: Checks is_authorized(LEZ account) only.&lt;br/&gt;channel_id is not unique.&lt;br/&gt;Active from the next cycle
+    LEZ--&gt;&gt;A: leaf index_i (leaf = H(oracle_id, channel_id_i)), oracle_id = x-only LEZ-Public key
+    end
+
+    rect rgba(52, 168, 83, 0.12)
+    Note over A,LEZ: 2. Observation (round r)
+    A-&gt;&gt;A: Fetch from at least the minimum number of sources, median = P_i_r
+    A-&gt;&gt;A: obs_i_r = PriceObservation(feed_id, P_i_r, decimals, r, timestamp, oracle_id_i, channel_id_i)&lt;br/&gt;sig_i_r = BIP-340(LEZ-Private_i, tagged_hash("LON/PriceObservation/v1", canon(obs_i_r)))
+    A-&gt;&gt;LBC: Inscribe (obs_i_r, sig_i_r) into channel_i
+    Note right of LBC: LBC checks the Zone-Private key signature (Ed25519).&lt;br/&gt;LEZ cost: 0
+    O-&gt;&gt;LBC: Other nodes inscribe their observations for round r
+    Note over O,LBC: Fewer than N valid observations: round r stays empty
+    end
+
+    rect rgba(251, 188, 4, 0.12)
+    Note over A,LEZ: 3. Proposing
+    Note over P: Primary proposer + 2 backups from the rotation (cycleStartRound, root_cycle)
+    LBC--&gt;&gt;P: Read finalized channels
+    LBC--&gt;&gt;A: Read finalized channels
+    LBC--&gt;&gt;O: Read finalized channels
+    Note over A,P: Keep VALID observations only (membership under root_cycle): sig matches oracle_id,&lt;br/&gt;channel_id in obs = registered channel = channel it appears in, round = r.&lt;br/&gt;Dedup by (feed_id, oracle_id, round). Cut at the first N valid in LBC order:&lt;br/&gt;compute median, confidence and set_hash over these N.
+    P-&gt;&gt;LEZ: AttestationSubmission TX signed by LEZ-Private key:&lt;br/&gt;(r, price, confidence, set_hash, proposer leaf + proof)
+    Note right of LEZ: Checks is_authorized + writer is primary or backup.&lt;br/&gt;First write wins. No extra sig verification.&lt;br/&gt;Dispute window (B, B + W_dispute] in LEZ blocks
+    LEZ-&gt;&gt;LEZ: AttestedPrice[r].status = PENDING
+    LEZ--&gt;&gt;A: Read pending attestation
+    LEZ--&gt;&gt;O: Read pending attestation
+    A-&gt;&gt;A: Compare local median, confidence and set_hash with the pending attestation
+    end
+
+    alt Local median matches: no dispute by B + W_dispute
+        LEZ-&gt;&gt;LEZ: AttestedPrice[r].status = FINAL (computed when read)
+        Note over A,LEZ: Status computed by the contract when read: PENDING past B + W_dispute is FINAL.&lt;br/&gt;Consumers read the latest FINAL or CORRECTED price
+    else Local median differs: 4. Dispute
+        A-&gt;&gt;LEZ: DisputeSubmission TX signed by LEZ-Private key:&lt;br/&gt;full set (N obs + N sigs) + membership proof
+        O-&gt;&gt;LEZ: Other nodes send their DisputeSubmissions
+        Note right of LEZ: Checks is_authorized + membership (root_cycle).&lt;br/&gt;One vote per sender per round.&lt;br/&gt;LEZ computes set_hash. New set: store, counter = 1.&lt;br/&gt;Same set: counter + 1. No sig verification yet.
+        alt set_hash = proposer's set_hash (committed set)
+            LEZ-&gt;&gt;LEZ: Verify set once (N sigs, membership, round, feed)
+            Note over LEZ: Single submission is enough: the proposer committed to this set
+            alt Fewer than N valid observations
+                LEZ-&gt;&gt;LEZ: status = VOIDED (previous price stays current)
+                LEZ-&gt;&gt;P: Slash (invalid committed set), remove from tree
+            else Recomputed median differs from written value
+                LEZ-&gt;&gt;LEZ: price = recomputed, status = CORRECTED
+                LEZ-&gt;&gt;P: Any difference: slash, remove from tree
+            end
+        else A set reaches Q_dispute = floor(N/2)+1 senders (26 for N = 50)
+            LEZ-&gt;&gt;LEZ: Verify winning set once (N sigs, membership), recompute median and confidence
+            alt Recomputed median differs from written value
+                LEZ-&gt;&gt;LEZ: price = median(winning set), status = CORRECTED
+                LEZ-&gt;&gt;P: If difference above D_median (0.1%): slash, remove from tree
+            else Same value
+                LEZ-&gt;&gt;LEZ: status = FINAL (dispute fails)
+            end
+        else No set reaches Q_dispute when the window closes
+            LEZ-&gt;&gt;LEZ: Proposer's value stands, status = FINAL
+        end
+    end
+
+    opt None of the 3 writers attests a round that had N valid observations
+        A-&gt;&gt;LEZ: Missed-round evidence: N valid observations of round r
+        LEZ-&gt;&gt;P: Small slash of the primary proposer
+    end
+
+    Note over A,LEZ: LEZ signature verification: happy path = 0 extra, dispute = N per resolved set
+</code></pre>
+<h2 id="price-fetching"><a class="header" href="#price-fetching">Price Fetching</a></h2>
+<p>Each <code>oracle node</code> fetches the price of the feed from external sources.
+The protocol is agnostic to the specific sources and to the local pre-aggregation method.
+It is RECOMMENDED that a node query at least three independent sources and submit a local median,
+to reduce the chance of its observation being discarded as an outlier.</p>
+<p>A node builds its observation deterministically,
+so that two honest nodes reading the same prices produce the same value. First, it reads its sources.
+How it connects to each source, which endpoints or APIs it uses, is left to the operator, and the protocol does not constrain the source side.
+A node MUST validate each source value before using it.
+A value that is not a positive number, or that deviates grossly from the others,
+MUST be dropped, so a broken or malicious source cannot enter the local median.
+Second, it reduces the remaining source values to one local value by taking their median.
+Sources report prices at different decimal precisions,
+so the node normalizes each to the fixed <code>decimals</code> of the feed, rounding half up.
+If the number of values is even, it takes the lower of the two middle values,
+so the result is always one of the observed prices and never an average.
+Third, it encodes that value as an integer at the fixed <code>decimals</code>.</p>
+<p>As an example, a node reads four sources for BTC/USDT and gets <code>67123.1</code>, <code>67124.2071</code>, <code>67125.40215</code>, and <code>67126.0</code>.
+Each is a valid positive number, and none is a gross outlier, so all are kept.
+The feed fixes <code>decimals = 6</code>, so the node normalizes each to six decimals rounding half up,
+giving <code>67123.100000</code>, <code>67124.207100</code>, <code>67125.402150</code>, and <code>67126.000000</code>.
+Since the count is even, it takes the lower of the two middle values, <code>67124.207100</code>.
+It scales that to an integer at six decimals, <code>67124.207100 * 10^6 = 67124207100</code>,
+and sets <code>price = 67124207100</code> and <code>decimals = 6</code>.</p>
+<p>Each observation is encoded as a <code>PriceObservation</code>.
+The price is carried as an integer <code>price</code> together with a <code>decimals</code> field,
+so that no floating-point value crosses the protocol boundary.
+The real value is <code>price * 10^(-decimals)</code>.
+Authentication of an observation on the optimistic path comes from two layers.
+An oracle node publishes to its own channel,
+so LBC verifies the Zone-Private key signature at the inscription level and records the channel each observation was written to.
+The observation itself is signed with the node's LEZ-Private key and names the channel it was written to in <code>channel_id</code>.
+An indexer accepts an observation only if its <code>channel_id</code> equals the channel it appears in,
+and that channel is the one registered for its <code>oracle_id</code>.
+A copy of another node's signed observation written to a different channel is therefore ignored.
+This stops a node from re-publishing other nodes' observations in its own channel
+to change which observations enter a round.</p>
+<p><code>feed_id</code> is the 32-byte SHA-256 hash of the feed name in UTF-8,
+for example <code>feed_id</code> = SHA-256("BTC/USDT").
+The name itself is kept in the feed configuration.</p>
+<p>The protobuf encoding below is used only to carry an observation.
+Signatures and hashes are never computed over protobuf bytes,
+since protobuf serialization is not canonical across implementations
+and omits fields that hold their default value.
+They are computed over the canonical encoding <code>canon(obs)</code> of fields 1 to 7:</p>
+<pre><code class="language-text">canon(obs) = feed_id     (32 bytes)
+          || i64(price) || u32(decimals) || i64(round) || i64(timestamp)
+          || oracle_id   (32 bytes)
+          || channel_id  (32 bytes)
+</code></pre>
+<p>All integers are big-endian, that is most significant byte first.
+<code>i64</code> is signed in two's complement and <code>u32</code> is unsigned.</p>
+<p>The <code>signature</code> field carries a <a href="https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki">BIP-340</a> Schnorr signature,
+made with the node's LEZ-Private key, over the 32-byte message</p>
+<pre><code class="language-text">msg(obs) = tagged_hash("LON/PriceObservation/v1", canon(obs))
+tagged_hash(tag, x) = SHA-256(SHA-256(tag) || SHA-256(tag) || x)
+</code></pre>
+<p>The tagged hash is the construction defined in BIP-340.
+The tag hash appears twice on purpose, as in BIP-340: the 64-byte prefix fills one SHA-256 block,
+so its state can be precomputed per tag.
+It separates observation signatures from any other message the same LEZ-Private key signs,
+such as LEZ TXs, so a signature from one context can never be valid in another.
+The observation identifier used in <a href="#raising-a-dispute">Raising a dispute</a> is
+<code>obs_id(obs) = SHA-256(canon(obs) || signature)</code>, where <code>signature</code> is the 64-byte BIP-340 signature.
+The indexer verifies this signature off-chain during aggregation.
+On the optimistic path LEZ does not verify it.
+LEZ verifies it only when a dispute is raised, without depending on LBC,
+which is what lets the dispute be resolved inside LEZ.
+The <code>membership_proof</code> and <code>leaf_index</code> are separate witnesses and are not covered by the signature.</p>
+<p>The <code>PriceObservation</code> is specified using <a href="https://protobuf.dev/">protocol buffers v3</a>:</p>
+<pre><code class="language-protobuf">syntax = "proto3";
+
+message PriceObservation {
+  bytes  feed_id           = 1;  // 32-byte SHA-256 of the feed name, e.g. SHA-256("BTC/USDT")
+  int64  price             = 2;  // integer-encoded price, real value = price * 10^(-decimals)
+  uint32 decimals          = 3;  // number of decimal places in `price`, fixed per feed
+  int64  round             = 4;  // round identifier, in LBC block-height terms
+  int64  timestamp         = 5;  // observation time (unix milliseconds), advisory only
+  bytes  oracle_id         = 6;  // 32-byte BIP-340 x-only LEZ-Public key of the node, also its staking identity
+  bytes  channel_id        = 7;  // 32-byte id of LBC channel the node registered and publishes to
+  bytes  signature         = 8;  // 64-byte BIP-340 signature over msg(obs), verified off-chain by the indexer and on-chain by LEZ only on dispute
+  bytes  membership_proof  = 9;  // Merkle inclusion proof of (oracle_id, channel_id) under root_cycle of the observation's cycle (outside signature scope)
+  uint64 leaf_index        = 10; // index of (oracle_id, channel_id) leaf under root_cycle, needed to verify membership_proof (outside signature scope)
+}
+</code></pre>
+<h2 id="aggregation"><a class="header" href="#aggregation">Aggregation</a></h2>
+<p>The <code>indexer</code> is the core logic of the Oracle Zone.
+Within each round it performs the following steps deterministically over the ordered inscription stream.</p>
+<ol>
+<li><strong>Deserialize.</strong> Decode each finalized inscription from LBC into a <code>PriceObservation</code>.</li>
+<li><strong>Verify signature.</strong> Verify the <code>signature</code> field over <code>msg(obs)</code> against <code>oracle_id</code> as in <a href="https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki">BIP-340</a>.
+Observations with an invalid signature are discarded.
+This runs off-chain in the indexer.</li>
+<li><strong>Check membership.</strong> Confirm <code>oracle_id</code> is a member of the AOS by verifying
+its <code>membership_proof</code> against <code>root_cycle</code> of the observation's cycle (see <a href="#cycles-and-proposer-rotation">Cycles and Proposer Rotation</a>).
+Observations from non-members are discarded.</li>
+<li><strong>Check fields and channel.</strong> Confirm that <code>feed_id</code> and <code>decimals</code> match the feed, that <code>price &gt; 0</code>,
+that <code>channel_id</code> is the channel registered for <code>oracle_id</code>,
+and that it is the channel the inscription was written to.
+Observations that fail any check are discarded.
+Observations are deduplicated by (<code>feed_id</code>, <code>oracle_id</code>, <code>round</code>), keeping the first in LBC order.
+Two observations under the same (<code>feed_id</code>, <code>oracle_id</code>, <code>round</code>) whose <code>canon</code> bytes
+differ are an equivocation fault (see <a href="#slashing">Slashing</a>).
+Re-signing identical <code>canon</code> bytes for the same (<code>feed_id</code>, <code>oracle_id</code>, <code>round</code>) produces a different signature but is not a fault,
+and only the first copy counts.</li>
+<li><strong>Cut at <code>N</code>.</strong> Take the first <code>N</code> valid observations of the round in LBC order and ignore the rest.
+Because of the deduplication in step 4, these <code>N</code> observations come from <code>N</code> different oracle nodes.</li>
+<li><strong>Compute median.</strong> Sort the <code>N</code> prices in ascending order.
+The <code>attested price</code> is <code>sorted[(N - 1) / 2]</code> with 0-based indexing and integer division,
+which is the lower middle value when <code>N</code> is even, for example index 24 for <code>N = 50</code>.
+Compute the <code>set_hash</code> of the same <code>N</code> observations (see <a href="#raising-a-dispute">Raising a dispute</a>).
+The median structurally tolerates up to half the observations being adversarial without moving outside the honest range.</li>
+</ol>
+<p>LEZ does not verify signatures on the optimistic path.
+The indexer checks them off-chain during aggregation,
+and LEZ verifies them only when a dispute is raised,
+over the observations behind the disputed value.
+This keeps the heavy per-signature cost off LEZ.</p>
+<p>Every honest indexer runs these steps over the same finalized inscriptions and,
+because the input is immutable and the code is deterministic, derives the same <code>attested price</code>.</p>
+<p>The proposer submits the attested price to the <code>oracle_prices</code> contract as an <code>AttestationSubmission</code>,
+and the contract stores it as an <code>AttestedPrice</code>.
+Fields that only the contract can know, the status, the proposer and the block that included the write,
+are set by the contract and never by the proposer.</p>
+<pre><code class="language-protobuf">enum AttestationStatus {
+  PENDING   = 0;  // written by the proposer, dispute window open
+  FINAL     = 1;  // window passed with no successful dispute, or the winning set confirmed the written value
+  CORRECTED = 2;  // replaced by the median of the set that won a dispute
+  VOIDED    = 3;  // the proposer's committed set did not hold N valid observations; the round carries no price
+}
+
+message AttestationSubmission {
+  int64  round                      = 1;  // round identifier
+  int64  price                      = 2;  // attested median, real value = price * 10^(-decimals of the feed)
+  int64  confidence                 = 3;  // dispersion of the N observations, scaled like `price`
+  bytes  set_hash                   = 4;  // commitment to the N aggregated observations, see Raising a dispute
+  bytes  proposer_oracle_id         = 5;  // the writer's oracle_id; its LEZ account MUST authorize the TX
+  bytes  proposer_channel_id        = 6;  // the writer's registered channel, needed to rebuild its leaf
+  uint64 proposer_leaf_index        = 7;  // index of the writer's leaf under root_cycle
+  bytes  proposer_membership_proof  = 8;  // Merkle proof of the writer's leaf under root_cycle
+}
+
+message AttestedPrice {                    // stored by the oracle_prices contract
+  bytes  feed_id            = 1;  // asset pair identifier, 32-byte SHA-256 of the feed name, e.g. SHA-256("BTC/USDT")
+  int64  price              = 2;  // attested median, replaced on CORRECTED
+  uint32 decimals           = 3;  // number of decimal places in `price`
+  int64  round              = 4;  // round identifier
+  int64  confidence         = 5;  // dispersion of the N observations, replaced if a dispute recomputes another value
+  AttestationStatus status  = 6;  // set only by the contract; a new write is always PENDING
+  bytes  set_hash           = 7;  // from the submission
+  bytes  proposer_id        = 8;  // oracle_id of the writer, set by the contract
+  int64  written_at         = 9;  // LEZ block B that included the submission, set by the contract
+}
+</code></pre>
+<p>The proposer computes <code>set_hash</code> over the observations it aggregated,
+with the same <code>obs_id</code> and ordering rules that LEZ uses in <a href="#raising-a-dispute">Raising a dispute</a>.
+The <code>set_hash</code> commits the proposer to the exact set behind its value.
+An indexer whose own set has the same <code>set_hash</code> but a different median knows the proposer computed the median wrongly,
+and an indexer whose set has a different <code>set_hash</code> knows the disagreement is about the set itself.</p>
+<p>The indexer also computes a <code>confidence</code> value
+that reports how tightly the <code>N</code> observations cluster around the median.
+It is the median absolute deviation (MAD) scaled to standard-deviation units, <code>1.4826 * MAD</code>,
+where <code>MAD = median(|xᵢ - median|)</code> over the same <code>N</code> prices.
+It is computed in integers so every indexer and LEZ derive the same value:
+<code>MAD</code> uses the same lower-middle rule as the price median,
+and <code>confidence = (14826 * MAD) / 10000</code> with integer division.
+The constant <code>1.4826</code> is the standard factor that rescales the median absolute deviation so that,
+for normally distributed data, it matches the ordinary standard deviation,
+which makes the value easier to read against familiar volatility figures.
+A small value means the observations agree closely,
+a large value means they are dispersed.
+LEZ MAY use it to widen margins or pause when dispersion is high.
+Because LEZ may act on it, <code>confidence</code> is checked like the price:
+an indexer that computes a different value disputes it,
+and a resolved dispute recomputes it and replaces the stored value.
+A difference in <code>confidence</code> alone corrects the stored value but does not slash the proposer.</p>
+<h2 id="rounds-and-timing"><a class="header" href="#rounds-and-timing">Rounds and Timing</a></h2>
+<p>The Logos Oracle Zone has no separate zone-level blocks,
+since it runs no independent consensus.
+Ordering and finality come entirely from LBC.
+Every reference to block height or block time in this document is to LBC.</p>
+<p>The Oracle Zone operates in rounds of length <code>R_round</code>.
+Three rules govern the timing:</p>
+<ol>
+<li><strong>Deterministic windowing.</strong> Round boundaries MUST be defined by block height, not by wall-clock time.
+A wall-clock window is non-deterministic across indexer replicas.
+Defining the window as a fixed block range lets every replica derive the identical attested price.</li>
+<li><strong>Proposer selection.</strong> The proposer of each round is fixed by a deterministic rotation over the active set,
+as specified in <a href="#cycles-and-proposer-rotation">Cycles and Proposer Rotation</a>.</li>
+<li><strong>Delivery cadence.</strong> Once per round the proposer writes the attested price to LEZ,
+which opens the dispute window <code>W_dispute</code>.
+An on-chain write cannot occur faster than LBC produces blocks, so <code>R_round &gt;= T_block</code>.
+With the default <code>T_block = 30 s</code>, the default round is one block, about <code>30 s</code>.</li>
+</ol>
+<p>The price is not final the moment it is written.
+It becomes final only after <code>W_dispute</code> passes with no successful dispute in the LEZ contract.
+The contract runs no scheduler, so it computes the status itself whenever a round is read or touched:
+a <code>PENDING</code> round whose window has passed, that is LEZ height greater than <code>B + W_dispute</code>, and that was not resolved, is <code>FINAL</code>.
+The current price of a feed is the price of its latest round whose status is <code>FINAL</code> or <code>CORRECTED</code>.
+Consumers MUST read the current price and MUST NOT act on a <code>PENDING</code> value.
+A correction changes only its own round, so it never overwrites a newer final price.
+The effective freshness of a price is therefore the round cadence plus <code>W_dispute</code>.
+This design targets applications that tolerate this latency.
+It does not offer sub-second or high-frequency updates
+and that is a deliberate limitation of the current version.</p>
+<p>If fewer than <code>N</code> observations are finalized within a round,
+no new price is attested for that round, and the last attested price remains the current value
+until a round again reaches quorum.
+Handling of a proposer that attests incorrectly,
+or with fewer than <code>N</code> valid observations, is covered in <a href="#slashing">Slashing</a>.</p>
+<h2 id="cycles-and-proposer-rotation"><a class="header" href="#cycles-and-proposer-rotation">Cycles and Proposer Rotation</a></h2>
+<p>Rounds are grouped into cycles of <code>C_cycle</code> rounds.
+Cycle <code>c</code> covers rounds <code>[c * C_cycle, (c + 1) * C_cycle)</code>, and <code>cycleStartRound = c * C_cycle</code>.</p>
+<p>The <code>oracle_register</code> contract updates the membership tree on every registration, as usual.
+In addition, it keeps a snapshot of the root for each cycle: <code>root_cycle</code> of cycle <code>c</code>
+is the root as it stands at the end of cycle <code>c - 1</code>.
+The contract takes the snapshot the first time any TX touches it in cycle <code>c</code>, before applying that TX.
+No registrations are queued; only the snapshot is frozen.
+Registrations made during cycle <code>c - 1</code> therefore become active in cycle <code>c</code>,
+and registrations made during cycle <code>c</code> wait until cycle <code>c + 1</code>.
+The contract MUST keep <code>root_cycle</code> of a cycle until the dispute window of its last round has closed.
+<code>AOS_cycle</code> is the number of leaves under <code>root_cycle</code>.
+Indexers and the LEZ contract MUST use <code>root_cycle</code> of the observation's cycle,
+both to validate observations and to check disputes.</p>
+<p>The proposer of each round is fixed by a deterministic rotation over the leaves under <code>root_cycle</code>:</p>
+<pre><code class="language-text">seed_c      = SHA-256("permA" || cycleStartRound || root_cycle)
+offset_c    = seed_c mod AOS_cycle
+proposer(r) = leaf at index (offset_c + (r - cycleStartRound)) mod AOS_cycle
+</code></pre>
+<p>Here <code>"permA"</code> is UTF-8, <code>cycleStartRound</code> is an 8-byte big-endian integer, <code>root_cycle</code> is 32 raw bytes,
+and <code>seed_c</code> is read as an unsigned big-endian integer before the <code>mod</code>.
+Every indexer and the LEZ contract derive the same proposer without communication.
+The <code>AttestationSubmission</code> TX carries the writer's leaf and its membership proof against <code>root_cycle</code>.
+The contract checks that the leaf is at one of the three rotation indices of the round, the primary or a backup (see below),
+and that the account derived from its <code>oracle_id</code> authorized the TX.</p>
+<p>Each round has a primary proposer <code>proposer(r)</code> and two backups,
+the leaves at the next two rotation indices, <code>(index + 1) mod AOS_cycle</code> and <code>(index + 2) mod AOS_cycle</code>.
+The contract accepts the first <code>AttestationSubmission</code> for the round from any of the three and rejects later ones.
+By convention the backups wait before writing, so the primary writes first when it is live.
+This staggering is off-chain and not enforced; rewards are the incentive to follow it.</p>
+<p>A proposer that is slashed and removed during a cycle keeps its leaf under <code>root_cycle</code> until the cycle ends,
+but the contract rejects its writes, so its backups take its rounds.
+If none of the three writes a round that had at least <code>N</code> valid observations,
+the primary proposer is slashed for a missed round (see <a href="#slashing">Slashing</a>).
+A round with fewer than <code>N</code> valid observations stays empty and nobody is slashed.</p>
+<h2 id="oracle-set-membership"><a class="header" href="#oracle-set-membership">Oracle Set Membership</a></h2>
+<p>Membership of the AOS determines which <code>oracle_id</code>s submit observations that indexers will accept.
+Membership is also the basis of incentivization.
+To join, an <code>oracle node</code> first opens its channel on LBC with its Zone-Private key, which requires a channel deposit.
+It then sends a registration TX to the <code>oracle_register</code>, contract, signed with its LEZ-Private key,
+that bonds stake and names its <code>channel_id</code>.
+The LEZ runtime verifies the TX signature,
+and the contract checks only that the account derived from <code>oracle_id</code> authorized the TX.
+No additional signature is verified in the contract.
+The contract inserts the leaf <code>H(oracle_id || channel_id)</code> into the membership tree and returns its index.
+The membership tree is a binary Merkle tree in which <code>H</code> is Keccak-256,
+for leaves and for internal nodes, <code>H(left || right)</code>.
+A new member becomes active from the next cycle, when <code>root_cycle</code> is frozen.
+Registration is a LEZ-only operation and does not require a cross-zone write into the Oracle Zone.</p>
+<p>Each <code>oracle_id</code> MUST hold at most one leaf, so a node cannot register twice,
+and its <code>channel_id</code> cannot be changed after registration.
+The <code>oracle_register</code> contract MUST enforce both rules.
+The LEZ account that must authorize a registration is the account derived from <code>oracle_id</code> by the LEZ rule,
+currently <code>SHA-256(prefix || oracle_id)</code> with a fixed 32-byte public-account prefix.
+A node leaves by sending a withdrawal TX.
+It is removed from the tree at once, so it is no longer active from the next cycle,
+but its stake stays locked and slashable for the unbonding period before it can be withdrawn.
+LBC offers no operation that closes a channel; a node keeps its channel funded for as long as it observes.</p>
+<p><code>channel_id</code> is NOT required to be unique.
+A node that registers another node's channel gains nothing,
+since it cannot write to that channel and its own observations never appear there,
+so they are discarded by the channel check in <a href="#aggregation">Aggregation</a>.
+A uniqueness rule would instead let it front-run the channel owner's registration and block it.
+Colluding nodes MAY share one channel. This gives them nothing, since every observation is still signed and counted per <code>oracle_id</code>.</p>
+<p>An indexer does not query LEZ state live during aggregation, which would make aggregation non-deterministic across replicas.
+Instead, each observation carries a <code>membership_proof</code>,
+a Merkle inclusion proof of its leaf against <code>root_cycle</code> of the observation's cycle,
+and the indexer verifies the proof against that root.
+The indexer reads <code>root_cycle</code> once per cycle from the <code>oracle_register</code> contract.
+Indexers and LEZ use the same <code>root_cycle</code>, so a node that registers in the middle of a cycle
+is accepted by neither until the next cycle.
+Each leaf binds an <code>oracle_id</code>, the node's 32-byte x-only LEZ-Public key,
+to the <code>channel_id</code> it registered.</p>
+<p>During aggregation, every indexer discards observations whose <code>membership_proof</code> does not verify,
+so observations from non-members never enter the median.
+On the dispute path the LEZ contract checks the same proofs against its own membership root,
+so only registered nodes count toward the disputed value.
+For proposer rotation the LEZ contract uses the root frozen at the cycle start, <a href="#indexer-proposing">see Indexer Proposing section</a>.</p>
+<h2 id="indexer-proposing"><a class="header" href="#indexer-proposing">Indexer Proposing</a></h2>
+<p>Each round, only one indexer MUST propose the attestation to LEZ.
+This section specifies how an indexer can be chosen among all indexers.
+Since an optimistic approach is used here, correctness does not depend on who proposes.
+So a simple round-robin-ish rotation mechanism is enough.</p>
+<p>Each round has three eligible writers enforced by the LEZ contract,
+a primary and two backups, derived from a formula every indexer computes off-chain.
+Three is an optimum balance.
+Fewer writers put liveness at risk, since one or two offline nodes can leave a round with no writer.
+No enforcement at all opens the whole set to a race,
+since any node could write and gas is the only thing separating the winner from the rest.
+In practice, all three candidates can write the attestation,
+but the reward is arranged so the primary earns more, to encourage it to write first.</p>
+<h3 id="rotation-cycle"><a class="header" href="#rotation-cycle">Rotation cycle</a></h3>
+<p>A rotation cycle consists of <code>AOS_cycle</code> rounds.
+That is one full turn over the indexer set.</p>
+<pre><code class="language-protobuf">syntax = "proto3";
+
+message RotationState {
+  bytes  root_cycle        = 1;  // 32 bytes, membership root frozen for the cycle
+  uint32 seed_cycle         = 2;  // permutation seed for the cycle
+  uint32 permA              = 3;  // permutation multiplier, coprime with AOS_cycle
+  uint32 AOS_cycle          = 4;  // set size frozen for the cycle
+  int64  cycleStartRound    = 5;  // first round of the current cycle and assigned zero (0) when it is deployed 
+  int64  lastAcceptedRound  = 6;  // last round written
+}
+</code></pre>
+<p>At the start of a cycle the contract freezes three values.</p>
+<ul>
+<li><code>AOS_cycle</code>, the number of registered indexers.</li>
+<li><code>root_cycle</code>, the membership root.</li>
+<li><code>permA</code>, the permutation multiplier, derived below.</li>
+</ul>
+<pre><code>slot    = (round - cycleStartRound) mod AOS_cycle
+primary = (permA * slot + seed_cycle) mod AOS_cycle
+backup1 = (primary + 1) mod AOS_cycle
+backup2 = (primary + 2) mod AOS_cycle
+</code></pre>
+<p><code>primary</code>, <code>backup1</code>, <code>backup2</code> are indices into <code>root_cycle</code>.</p>
+<p>Cycle opening, run once when a new cycle starts:</p>
+<pre><code>AOS_cycle   = current registered indexer count
+root_cycle  = current membership root
+seed_cycle  = SHA-256(cycleStartRound, root_cycle) mod AOS_cycle
+permA       = smallest k &gt;= 1 such that
+              k &gt;= SHA-256(cycleStartRound, root_cycle, "permA") mod AOS_cycle
+              and gcd(k, AOS_cycle) == 1
+              (search upward, wrap to 1 if it exceeds AOS_cycle)
+</code></pre>
+<p>Note that <code>permA</code> MUST be coprime with <code>AOS_cycle</code>.
+If they are not coprime, some indices repeat and others never appear,
+so some nodes would be primary more than once per cycle and others never.
+The <code>gcd(k, AOS_cycle) == 1</code> check in the formula above is exactly what prevents this.</p>
+<p>The hash type is SHA-256 over the byte concatenation of the arguments in listed order,
+where <code>cycleStartRound</code> is encoded as an 8-byte big-endian integer, <code>root_cycle</code> as its raw 32 bytes,
+and the string tag <code>"permA"</code> as its UTF-8 bytes.
+The 256-bit output is interpreted as a big-endian unsigned integer before the <code>mod AOS_cycle</code> reduction.</p>
+<h3 id="write-path-checks-in-order-on-lez-contract"><a class="header" href="#write-path-checks-in-order-on-lez-contract">Write path, checks in order on LEZ Contract</a></h3>
+<p>A writing message from proposer to LEZ contract carries the <code>round</code>,
+the attested price, the observations with their membership proofs,
+and the sender's own membership proof.
+Then, LEZ contract does these checks and computations.</p>
+<ul>
+<li><strong>Cycle.</strong> <code>cycleStartRound + AOS_cycle</code> is the round the current cycle ends at.
+If <code>round</code> has reached or passed it, the cycle is over: set <code>cycleStartRound = round</code>,
+and recompute <code>AOS_cycle</code>, <code>root_cycle</code>, <code>seed_cycle</code>, <code>permA</code> as above.</li>
+<li><strong>Membership.</strong> Verify sender's proof against <code>root_cycle</code>, recover <code>index</code>. Fail and revert.</li>
+<li><strong>Freshness.</strong> Require <code>round &gt; lastAcceptedRound</code>. Fail and revert.</li>
+<li><strong>Turn.</strong> Compute <code>primary</code>, <code>backup1</code>, <code>backup2</code> for <code>round</code>.
+Require <code>index</code> equals one of the three. Fail and revert.</li>
+<li><strong>Accept.</strong> Store <code>AttestedPrice</code>. Set <code>lastAcceptedRound = round</code>.
+Open <code>W_dispute</code>.</li>
+</ul>
+<h3 id="offchain-calculations-for-indexers"><a class="header" href="#offchain-calculations-for-indexers">Offchain Calculations for Indexers</a></h3>
+<p>Each indexer computes as follows:</p>
+<ul>
+<li>Compute <code>slot</code>, <code>primary</code>, <code>backup1</code>, <code>backup2</code> for the current round.
+This is the same formula the contract uses in the write path,
+over the same <code>cycleStartRound</code>, <code>AOS_cycle</code>, <code>seed_cycle</code>, and <code>permA</code>.</li>
+<li>If primary: write immediately.</li>
+<li>If backup1: wait 2 LEZ blocks, read <code>lastAcceptedRound</code>, write only if still <code>&lt; round</code>.</li>
+<li>If backup2: wait 4 LEZ blocks, same check.</li>
+<li>If none of the three: do not write.</li>
+</ul>
+<p>Note that the LEZ block time is around one second.
+Also, these waiting times are not enforced directly by the contract.
+In the next section, the reward adjustment is what tries to prioritize the primary first, then backup1, then backup2.
+This is a trade-off between fairness, liveness and DoS protection.</p>
+<h3 id="reward-partition"><a class="header" href="#reward-partition">Reward Partition</a></h3>
+<p>The reward computed by the mechanism in <a href="#rewards-and-revenue">Rewards and Revenue</a>
+is adjusted here to discourage racing.
+The adjustment depends on which of the three wrote the round.</p>
+<div class="table-wrapper"><table><thead><tr><th>Writer</th><th>Share</th></tr></thead><tbody>
+<tr><td><code>primary</code></td><td>100%</td></tr>
+<tr><td><code>backup1</code></td><td>75%</td></tr>
+<tr><td><code>backup2</code></td><td>50%</td></tr>
+</tbody></table>
+</div>
+<p>The contract already knows which one.
+So the share costs nothing extra to apply.</p>
+<p>The wait is a convention, not something the contract checks.
+A backup that skips the wait and writes immediately is still accepted,
+since the contract only checks that the sender is one of the three eligible indices.
+Doing this repeatedly is visible off-chain, since who wrote each round and at what share is public.
+The share is recorded per round when the dispute window closes and the attestation is finalized.
+The recorded share is applied at the reward period boundary
+when the indexer builds the reward table committed to the LEZ settlement contract.</p>
+<h3 id="edge-cases"><a class="header" href="#edge-cases">Edge cases</a></h3>
+<ul>
+<li><strong>Two writes race:</strong> contract takes the first by transaction order,
+rejects the rest so they still pay gas.</li>
+<li><strong>All three miss:</strong> no price for <code>round</code>.
+Next round proceeds normally by iterating primary.
+This round stays empty until the next Bedrock block arrives.</li>
+<li><strong>Node registers mid-cycle:</strong> excluded from <code>root_cycle</code> until next cycle opens.</li>
+<li><strong>Node unbonds mid-cycle:</strong> still included in <code>root_cycle</code>, may still be scheduled,
+backups cover if it does not write.</li>
+</ul>
+<h2 id="incentivization"><a class="header" href="#incentivization">Incentivization</a></h2>
+<p>The Oracle Zone has no execution environment of its own,
+so it custodies no stake and runs no slashing logic.
+All economic security lives in <code>LEZ contracts</code>.
+Setting membership by staking, reward settlement, and slashing all happen in <code>LEZ contracts</code>.
+The Oracle Zone only produces the data that these contracts act on.</p>
+<h3 id="rewards-and-revenue"><a class="header" href="#rewards-and-revenue">Rewards and Revenue</a></h3>
+<p><code>oracle nodes</code> earn from serving the feed, and this reward stream is not just compensation but a security primitive.
+An <code>oracle node</code>'s admission right (see <a href="#oracle-set-membership">Oracle Set Membership</a>) is a scarce,
+income-producing, transferable seat whose market value approximates the net present value of its future reward stream.
+This franchise value raises the cost of acquiring a median-controlling set and
+makes misbehavior economically self-defeating, since a fault forfeits that future income.
+For this to hold, rewards SHOULD be fee-backed (funded by consumers of the feed) rather than pure emissions,
+so that the seat's value reflects real, sustainable income rather than speculation.</p>
+<p>Reward accounting is computed in the Oracle Zone,
+since only the indexer knows which <code>oracle nodes</code> submitted valid,
+within-bound observations in the reward period.
+At each reward period boundary the indexer commits a reward table, for example a Merkle root of <code>oracle node</code> amounts,
+to a LEZ settlement contract in a single cross-zone TX.
+This keeps reward traffic off the per-round path.
+The settlement contract does not run a scheduler.
+Each <code>oracle node</code> claims against the committed root,
+so payout is pull-based and per-reward period rather than a per-round push,
+and the claimant pays its own settlement cost.</p>
+<p>Reward eligibility is assessed against a soft deviation band around the round's attested median.
+The indexer marks each observation as reward-eligible if it lies
+within a small deviation <code>D_reward</code> of the attested median,
+using the same integer rule as <code>D_slash</code> (<code>|x - m| * 10000 &lt;= D_reward_bp * m</code>), and reward-ineligible otherwise.
+An eligible observation earns a full, equal share regardless of its exact distance from the median (validity, not proximity),
+so <code>oracle nodes</code> are not pushed to herd toward the median,
+while an ineligible observation earns nothing for that round but is not slashed.
+This soft band is distinct from, and much tighter than, the hard validity bound whose breach is a slashable out-of-bound fault.
+The band affects reward accounting only.
+Rewards are attributed to the <code>oracle_id</code> that signed a valid observation, never to a channel.
+The attested median is always the plain median of the first <code>N</code> valid observations, unaffected by <code>D_reward</code>.</p>
+<h3 id="slashing"><a class="header" href="#slashing">Slashing</a></h3>
+<p>Slashing MUST fire only on strict and provable conditions.
+A slash is triggered by submitting fault evidence to the LEZ contract,
+which verifies it and applies the penalty.
+Five slashable faults are defined.
+In this version only the two proposer faults, invalid committed set and wrong median, are enforced,
+since both are proven through the dispute path in <a href="#raising-a-dispute">Raising a dispute</a>.
+The evidence formats for equivocation, out-of-bound values and missed rounds are left to <a href="#future-work">Future Work</a>.</p>
+<ol>
+<li>
+<p><strong>Equivocation.</strong> An <code>oracle_id</code> signs two observations for the same (<code>feed_id</code>, <code>round</code>)
+whose <code>canon</code> bytes differ.
+The two BIP-340 signatures are a self-contained fraud proof,
+verified in LEZ, and non-malleable signatures make this unambiguous.
+Because the proof is cryptographic and false positives are effectively impossible,
+this fault SHOULD carry the highest penalty.</p>
+</li>
+<li>
+<p><strong>Out-of-bound value.</strong> A signed observation lies outside the hard validity bound <code>D_slash</code> for the round.
+The reference is the round's final attested price <code>m</code>, that is the price of a round whose status is <code>FINAL</code> or <code>CORRECTED</code>.
+An observation <code>x</code> is out of bound if <code>|x - m| * 10000 &gt; D_slash_bp * m</code>, with <code>D_slash</code> expressed in basis points.
+Out-of-bound observations still count toward the first-<code>N</code> cut,
+since the cut is made before the median is known.
+The signed value plus the round context is itself the proof.
+<code>D_slash</code> is an absolute sanity bound checked during slashing,
+and it is much wider than the tight <code>D_reward</code> band used for reward eligibility (<code>D_reward &lt; D_slash</code>),
+so that an honest node stays well inside it and a value outside it indicates malice or gross malfunction.
+Because bound-checking can still have edge cases,
+a stale reference or a genuine market dislocation may make an honest value appear out of bound,
+this fault SHOULD carry a capped fraction rather than the full stake,
+and MAY be paired with a challenge window.</p>
+</li>
+<li>
+<p><strong>Invalid committed set.</strong> The set the proposer committed to through <code>set_hash</code>
+does not hold <code>N</code> valid observations of the round.
+An observation is invalid if its signature, membership, <code>channel_id</code>, <code>round</code>, <code>feed_id</code> or <code>decimals</code> check fails,
+or if two observations share an <code>oracle_id</code>.
+A challenger proves the fault by submitting the set whose hash equals the written <code>set_hash</code>.
+The fault is objective, since the proposer itself committed to that set.
+The round becomes <code>VOIDED</code>, the previous current price stays in force, and the proposer is slashed.
+This also covers a proposer that attests before <code>N</code> valid observations exist,
+since it can only commit to a set with fewer than <code>N</code> valid observations.</p>
+</li>
+<li>
+<p><strong>Wrong median.</strong> A proposer attests a value that is not the median of the first <code>N</code> valid observations of the round.
+It is proven in a dispute, either through the committed set or through a set that reaches <code>Q_dispute</code>
+(see <a href="#raising-a-dispute">Raising a dispute</a>).
+LEZ replaces the written value with the recomputed median.
+On the committed-set path the proposer computed from its own set, so any difference slashes it.
+On the vote path the proposer is slashed only if <code>|written - recomputed| * 10000 &gt; D_median_bp * recomputed</code>,
+so a small difference, for example from a set seen slightly differently, corrects the price without a penalty.
+A failed round is not re-proposed.
+The feed continues from the next round,
+so a proposer that forces a failed round pays a slash for each attempt,
+which makes stalling the feed economically unsustainable.</p>
+</li>
+<li>
+<p><strong>Missed round.</strong> None of the primary proposer and its two backups writes a round
+that had at least <code>N</code> valid observations.
+The primary proposer is slashed with a small fraction of its stake.
+The evidence is <code>N</code> valid observations of the round, which shows the round was not empty,
+since LEZ cannot see LBC and cannot otherwise tell a missed round from an empty one.</p>
+</li>
+</ol>
+<p>Slashed stake MAY be burnt or split between a bounty to the party that submitted the fault evidence,
+which funds a permissionless watchdog economy, and burn or treasury for the remainder.
+Apart from a missed round, liveness and non-participation are NOT slashed.
+Missing <code>oracle nodes</code> are tolerated by a sufficiently large active set
+and are handled through reward eligibility rather than penalties.
+Falling outside the <code>D_reward</code> band is likewise NOT a slashable fault.
+It only forfeits that round's reward.
+Subjective incorrect price and within-bound majority bias are also deliberately excluded,
+since no trust-minimized programmatic predicate for them exists.
+These are addressed economically rather than by slashing,
+through the franchise value of the reward stream above,
+the unbonding period below, and randomized selection,
+as discussed in <a href="#security-considerations">Security Considerations</a>.</p>
+<h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
+<p>The parameters below are drawn from values used by comparable oracle systems and adjusted for this design.
+Block-time and finality parameters are properties of the LEZ and are listed for reference.</p>
+<div class="table-wrapper"><table><thead><tr><th>Parameter</th><th>Symbol</th><th>Default</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Feed</td><td></td><td><code>BTC/USDT</code></td><td>Single feed, more added later.</td></tr>
+<tr><td>Feed decimals</td><td></td><td>6</td><td>Fixed integer scale for the feed. Every observation uses it, so the indexer needs no rescaling.</td></tr>
+<tr><td>Quorum threshold</td><td><code>N</code></td><td>50</td><td>Number of observations aggregated per round: the first <code>N</code> valid ones in LBC order.</td></tr>
+<tr><td>Honest-majority assumption</td><td></td><td>majority of the aggregated observations</td><td>Over the observations aggregated per attestation, not the total pool.</td></tr>
+<tr><td>Heartbeat / round cadence</td><td><code>R_round</code></td><td>1 LBC block (<code>~30 s</code>)</td><td>Time between two price updates; defined in block-height terms; must be <code>&gt;= T_block</code>.</td></tr>
+<tr><td>Dispute window</td><td><code>W_dispute</code></td><td>90 LEZ blocks (<code>~90 s</code>)</td><td>Time a proposed price waits for a dispute before it finalizes.</td></tr>
+<tr><td>Counted in LEZ blocks (~1 s each), since the LEZ contract checks it against its own height.</td><td></td><td></td><td></td></tr>
+<tr><td>LEZ block time</td><td></td><td><code>~1 s</code></td><td>Consumer zone block time, faster than LBC block.</td></tr>
+<tr><td>Aggregation function</td><td></td><td>median</td><td>Plain median of the first <code>N</code> valid observations; lower middle value for even <code>N</code>.</td></tr>
+<tr><td>Reward band</td><td><code>D_reward</code></td><td>0.5%*</td><td>Tight band around the median for reward eligibility; <code>D_reward &lt; D_slash</code>.</td></tr>
+<tr><td>Hard validity bound</td><td><code>D_slash</code></td><td>2.5%*</td><td>Wide sanity bound; a signed value outside it is a slashable out-of-bound fault.</td></tr>
+<tr><td>Signature scheme</td><td></td><td>BIP-340 Schnorr (LEZ key pair), Ed25519 (zone key pair)</td><td><code>oracle_id</code> is the 32-byte x-only LEZ-Public key. The zone key pair only owns LBC channel.</td></tr>
+<tr><td>Dispute threshold</td><td><code>Q_dispute</code></td><td><code>floor(N / 2) + 1</code> = 26</td><td>Distinct registered senders voting for the same set; one vote per sender per round.</td></tr>
+<tr><td>Median tolerance</td><td><code>D_median</code></td><td>0.1% (10 bp)*</td><td>On the vote path, the deviation between the written and recomputed median above which the proposer is slashed. On the committed-set path any difference slashes.</td></tr>
+<tr><td>Cycle length</td><td><code>C_cycle</code></td><td>TBD*</td><td>Rounds per cycle; <code>root_cycle</code> and the proposer rotation are fixed per cycle.</td></tr>
+<tr><td>Resolution window</td><td><code>W_resolve</code></td><td>TBD*</td><td>LEZ blocks after <code>B + W_dispute</code> during which <code>resolve_dispute</code> may still be called.</td></tr>
+<tr><td>Active oracle set size</td><td><code>AOS</code></td><td>500*</td><td>Scarce, transferable seats (~10x <code>N</code>) so a random per-round subset resists majority capture</td></tr>
+<tr><td>Stake requirement</td><td></td><td>fixed floor, greater of token amount or USD value*</td><td>Hybrid floor to resist token-price drawdown; magnitude set with tokenomics.</td></tr>
+<tr><td>Slash fraction (equivocation)</td><td></td><td>up to 100%*</td><td>Cryptographic proof, effectively zero false positives, so the highest tier is justified.</td></tr>
+<tr><td>Slash fraction (out-of-bound)</td><td></td><td>5% cap*</td><td>Capped due to edge-case risk; MAY use a challenge window.</td></tr>
+<tr><td>Slash fraction (invalid committed set)</td><td></td><td>up to 100%*</td><td>Proven by the proposer's own committed set, effectively zero false positives.</td></tr>
+<tr><td>Slash fraction (wrong median)</td><td></td><td>capped*</td><td>Proposer attested a value a successful dispute proved wrong.</td></tr>
+<tr><td>Slash fraction (missed round)</td><td></td><td>small, TBD*</td><td>Primary proposer when none of the three writers attests a round that had <code>N</code> valid observations.</td></tr>
+<tr><td>Unbonding / cooldown period</td><td></td><td>21 days*</td><td>Cosmos/Band anchor; must exceed fault-proving window plus deep-finality horizon.</td></tr>
+<tr><td>Reward settlement</td><td></td><td>per reward period, pull-based</td><td>Claim against a committed Merkle root</td></tr>
+<tr><td>reward period length</td><td></td><td>7 days*</td><td>Weekly settlement.</td></tr>
+<tr><td>Reward backing</td><td></td><td>fee-backed preferred*</td><td>Fees over pure emissions for sustainable franchise value.</td></tr>
+<tr><td>LBC block time</td><td><code>T_block</code></td><td>30 s</td><td>Average time between two LBC blocks; Logos default assumed here.</td></tr>
+<tr><td>LBC finality depth</td><td><code>k</code></td><td>immutable bound (reference)</td><td>Number of LBC blocks after which an inscription cannot be reverted; practical confirmation depth is much shallower.</td></tr>
+</tbody></table>
+</div>
+<h2 id="security-considerations"><a class="header" href="#security-considerations">Security Considerations</a></h2>
+<p>Two properties matter most for a price oracle network.
+One is liveness, meaning a fresh price is attested every round.
+The other is accuracy, meaning the attested price tracks the real market.
+Running as a separate zone serves both.
+It lifts the per-round signature-verification load off LEZ,
+so the zone can aggregate many more observations per round than an LEZ-native design.
+More observations per round improves liveness,
+since the quorum <code>N</code> is easily reached even when many <code>oracle nodes</code> are absent,
+and improves accuracy, since more independent observations feed the median.
+Accuracy is further backed by the median itself
+and by the slashing conditions in <a href="#incentivization">Incentivization</a>.
+The points below expand on the assumptions this relies on.</p>
+<ol>
+<li>
+<p><strong>Quorum and honest majority.</strong> The quorum <code>N</code> is the minimum number
+of valid observations needed before a price is attested.
+Exactly the first <code>N</code> valid observations in LBC order are aggregated, and later ones are ignored.
+The security assumption is that a majority of the aggregated observations are honest,
+which keeps the median within the honest range.
+A large active set makes it unlikely that a whole round is majority-malicious,
+since an attacker would need to control more than half of many independent observations.</p>
+</li>
+<li>
+<p><strong>Indexer liveness is not oracle node liveness.</strong> Replicating the indexer keeps the indexer layer live.
+It does not ensure that enough <code>oracle nodes</code> submit each round.
+<code>Oracle node</code> liveness is handled by keeping the active set large and by rewards,
+not by replication or by slashing non-participation.</p>
+</li>
+<li>
+<p><strong>The optimistic path rests on honest indexers.</strong> On the optimistic path LEZ accepts
+the proposer's value without checking it.
+A wrong value is caught only if honest indexers,
+having recomputed the median offchain from the same finalized inscriptions,
+see the mismatch and raise a dispute.
+To dispute, the indexer sends the set it computed, which counts as its vote for that set.
+LEZ resolves the dispute once one set reaches <code>Q_dispute</code> votes,
+by verifying signatures and membership and recomputing the median over that set.
+One honest indexer is enough to open a dispute,
+and it is also enough to correct a proposer that computed a wrong median from the set it committed to through <code>set_hash</code>.
+Correcting a wrong set needs <code>Q_dispute</code> honest indexers to vote for the same set.
+In return, a group smaller than <code>Q_dispute</code> cannot overturn a correct value, however many disputes it raises.</p>
+</li>
+<li>
+<p><strong>Cross-zone boundary.</strong> The attested price and the slashing evidence
+both cross into LEZ over a cross-zone TX.
+LBC guarantees that an inscription is validly ordered and finalized,
+but not that the sending side computed correctly,
+so the correctness of what LEZ consumes is re-established inside LEZ.
+On a dispute LEZ verifies the BIP-340 signatures and membership of the observations itself
+and recomputes the median, so a slash rests on evidence LEZ checks directly,
+not on trusting the party that delivered it.</p>
+</li>
+<li>
+<p><strong>Completeness of the observation set.</strong> A proposer could pick a set other than the first <code>N</code> valid observations
+to shift the median.
+LEZ cannot see LBC order, so it cannot tell on its own which set is the right one.
+Completeness rests on <code>Q_dispute</code> honest indexers that read the same finalized inscriptions,
+derive the same first-<code>N</code> set, and vote for it.
+An observation inscribed after the <code>N</code>-th valid one is correctly excluded.</p>
+</li>
+<li>
+<p><strong>What LEZ verifies.</strong> LEZ verifies observation signatures and membership.
+The membership proof binds <code>channel_id</code> to the registered channel through the leaf.
+LEZ does not verify LBC order, the first-<code>N</code> cut, or the channel an inscription was written to.
+These rest on <code>Q_dispute</code> honest indexers, who check them off-chain.</p>
+</li>
+</ol>
+<h2 id="dispute-detection"><a class="header" href="#dispute-detection">Dispute Detection</a></h2>
+<p>Every indexer runs a per-round dispute loop to detect potential wrong attestations
+by comparing the written value against the one it computes locally.</p>
+<p>Correctness of the feed is guaranteed by the dispute detection mechanism.
+On the optimistic path the LEZ contract only stores what the proposer wrote, without any verification.
+A wrong value is caught only if enough honest indexers run the loop and raise a dispute within the window.</p>
+<h3 id="the-loop"><a class="header" href="#the-loop">The loop</a></h3>
+<p>After each round closes, every indexer runs these steps.</p>
+<ol>
+<li><strong>Read.</strong> An indexer follows every new LBC block
+and caches its <code>PriceObservation</code> inscriptions in canonical order,
+so once a round closes the cache already holds every observation for it.</li>
+<li><strong>Recompute.</strong> Run the aggregation over the cached observations and produce the indexer's own attested price.
+This is the deterministic median logic described in <a href="#aggregation">Aggregation</a>.</li>
+<li><strong>Fetch.</strong> Once the <code>round</code> closes in LBC, poll the LEZ contract for the accepted attestation.
+Polling every few seconds through <code>W_dispute</code> is enough.</li>
+<li><strong>Compare.</strong> If the fetched price, <code>confidence</code> and <code>set_hash</code> equal the recomputed ones, do nothing.
+If they differ, raise a dispute before <code>W_dispute</code> closes.
+The next section defines raising a dispute formally.</li>
+</ol>
+<h3 id="raising-a-dispute"><a class="header" href="#raising-a-dispute">Raising a dispute</a></h3>
+<p>Formally, a dispute is a vote among registered indexers on the observation set of a round.
+Each indexer that disagrees with the written <code>AttestedPrice</code> sends one <code>DisputeSubmission</code>
+that carries the full set it computed.
+LEZ identifies each set by a hash it computes itself and counts one vote per indexer for that set.
+It shifts a round from the optimistic path into the verification path,
+where the written <code>AttestedPrice</code> is checked against the set that reaches <code>Q_dispute</code> votes.</p>
+<p>Each dispute TX carries the following payload.</p>
+<pre><code class="language-protobuf">syntax = "proto3";
+
+// A dispute consists of one or more of these, sent by indexers inside W_dispute.
+message DisputeSubmission {
+  int64 disputed_round                   = 1;  // the round whose AttestedPrice is disputed
+  bytes sender_oracle_id                 = 2;  // the submitter's oracle_id; its LEZ account MUST authorize the TX
+  bytes sender_channel_id                = 3;  // the submitter's registered channel, needed to rebuild its leaf
+  uint64 sender_leaf_index               = 4;  // index of the submitter's leaf under root_cycle
+  bytes sender_membership_proof          = 5;  // Merkle proof of the submitter's leaf in root_cycle of the disputed round's cycle
+  repeated PriceObservation observations = 6;  // signed observations from LBC, in LBC order
+}
+</code></pre>
+<p>LEZ identifies each delivered set by its <code>set_hash</code>, which it always computes itself from the observations.
+For each observation, <code>obs_id = SHA-256(canon(obs) || signature)</code> as defined in <a href="#price-fetching">Price Fetching</a>.
+The <code>obs_id</code>s are sorted by <code>oracle_id</code> in ascending byte order, and
+<code>set_hash = SHA-256(disputed_round as 8-byte big-endian || obs_id_1 || ... || obs_id_k)</code>.
+The <code>membership_proof</code> and <code>leaf_index</code> are excluded, since they are witnesses and not part of the observation.
+Two honest indexers that computed the same set therefore produce the same <code>set_hash</code>.</p>
+<p>The indexer sends the submission in a LEZ TX signed with its LEZ-Private key,
+and includes its <code>sender_oracle_id</code> and membership proof.
+The LEZ contract checks that the account derived from <code>sender_oracle_id</code> authorized the TX,
+and verifies that <code>sender_oracle_id</code> is in the <code>root_cycle</code> of the disputed round's cycle.
+Only a registered indexer can satisfy both,
+so a non-member cannot flood the contract with disputes.
+The LEZ runtime already verifies the TX signature,
+so this adds no signature verification inside the contract.</p>
+<p>The <code>PriceObservation</code> type is defined in <a href="#price-fetching">Price Fetching</a>.
+Each <code>PriceObservation</code> carries the same <code>signature</code> and <code>membership_proof</code> it had on LBC.
+LEZ verifies these against the <code>root_cycle</code> frozen for the disputed round's cycle, not against the current live root.</p>
+<p>Each <code>DisputeSubmission</code> carries the full set in a single TX,
+so a set is never split or reassembled across TXs,
+and a submission needs no <code>total</code>, <code>offset</code> or <code>length</code> fields.
+LEZ keeps, per disputed round, one entry per distinct <code>set_hash</code> with a vote counter,
+together with the set of senders that have already voted.
+On each submission LEZ checks <code>sender_membership_proof</code> against <code>root_cycle</code>,
+and rejects the submission if the sender has already voted in this round.
+Each sender has exactly one vote per round.
+LEZ computes the <code>set_hash</code> of the delivered observations.
+If no set with that hash is stored yet, LEZ stores the observations without their membership proofs.
+LEZ then increments the counter of that <code>set_hash</code>.
+A partial or altered set yields a different <code>set_hash</code> and only ever counts for itself.
+Sets are never merged, so observations delivered for one <code>set_hash</code> never enter another.
+No observation signatures are verified during collection.</p>
+<p>As an OPTIONAL optimization, an implementation MAY accept a <code>DisputeVote</code>
+that carries only the <code>set_hash</code> of a set already stored for the round, instead of the full observations.
+It counts as a vote for that stored set under the same rules as a <code>DisputeSubmission</code>,
+and it is rejected if the hash is not stored.
+This saves re-delivering an identical set, about 32 bytes instead of <code>N</code> observations.</p>
+<pre><code class="language-protobuf">message DisputeVote {
+  int64 disputed_round          = 1;  // the round whose AttestedPrice is disputed
+  bytes sender_oracle_id        = 2;  // the voter's oracle_id; its LEZ account MUST authorize the TX
+  bytes sender_channel_id       = 3;  // the voter's registered channel, needed to rebuild its leaf
+  uint64 sender_leaf_index      = 4;  // index of the voter's leaf under root_cycle
+  bytes sender_membership_proof = 5;  // Merkle proof of the voter's leaf in root_cycle of the disputed round's cycle
+  bytes set_hash                = 6;  // a set already stored for disputed_round
+}
+</code></pre>
+<p><code>W_dispute</code> opens at the LEZ block that includes the proposer's <code>AttestationSubmission</code>.
+If that block is <code>B</code> and the window is <code>W_dispute</code> blocks,
+disputes are accepted while the current LEZ height is in <code>(B, B + W_dispute]</code>.
+LEZ checks this on each submission using its own block height.</p>
+<p>When the counter of a set reaches <code>Q_dispute = floor(N / 2) + 1</code>, resolution is triggered for that set.
+If the resolution work fits the LEZ cycle budget,
+it MAY run in the same TX that reaches <code>Q_dispute</code>.
+Otherwise any registered indexer invokes it as a separate <code>resolve_dispute(disputed_round)</code> call.</p>
+<p>On resolution, LEZ verifies each observation of that set once,
+checking its <code>signature</code> against <code>oracle_id</code>,
+and its <code>membership_proof</code> against the <code>root_cycle</code> of the disputed round's cycle, dropping any that fail.
+If fewer than <code>N</code> valid observations remain, the dispute is invalid and the written <code>AttestedPrice</code> stands.
+Otherwise LEZ computes the median over the valid set with the same rules as <a href="#aggregation">Aggregation</a>
+and compares it to the written value.
+If they match, the dispute fails, the written value stands, and its status becomes <code>FINAL</code>.
+If they differ, the written <code>AttestedPrice</code> is replaced with the recomputed median, its status becomes <code>CORRECTED</code>,
+and the proposer is handled per <a href="#slashing">Slashing</a>.
+If <code>W_dispute</code> closes before any set reaches <code>Q_dispute</code>, the written value stands and its status becomes <code>FINAL</code>.</p>
+<p><strong>Committed set.</strong> If the <code>set_hash</code> of a submitted set equals the <code>set_hash</code> in the written <code>AttestedPrice</code>,
+the set is the one the proposer committed to.
+LEZ MUST resolve it immediately, without waiting for <code>Q_dispute</code>.
+It checks every observation of the set as above, and also that <code>round</code>, <code>feed_id</code> and <code>decimals</code> match
+and that no <code>oracle_id</code> repeats.
+If fewer than <code>N</code> observations pass, the round becomes <code>VOIDED</code> and the proposer is slashed for an invalid committed set.
+Otherwise LEZ recomputes the median.
+If the result differs from the written value,
+the proposer computed a wrong median from its own set, which is objective,
+so LEZ corrects the price and handles the proposer per <a href="#slashing">Slashing</a>.
+This path does not catch a proposer that chose a wrong set,
+which still needs <code>Q_dispute</code> votes for the correct set.</p>
+<p><strong>Terminal rules.</strong> Resolution is final.
+Once a round is resolved, through the committed set or through a set that reaches <code>Q_dispute</code>,
+LEZ rejects every further submission for that round.
+<code>resolve_dispute</code> MAY be called until LEZ height <code>B + W_dispute + W_resolve</code>.
+A set that fails resolution because fewer than <code>N</code> of its observations are valid is marked invalid
+and cannot be resolved again, while other sets of the round keep counting.
+The proposer of a round MUST NOT vote in its own round.</p>
+<p>How the dispute set is stored and deduplicated,
+and whether resolution runs in one TX or several, are left to implementation,
+since both depend on the LEZ storage model and cycle budget.</p>
+<h2 id="future-work"><a class="header" href="#future-work">Future Work</a></h2>
+<p>This section records design directions deferred beyond this version.</p>
+<ul>
+<li>
+<p><strong>Randomized selection.</strong> This version accepts observations in inscription order and selects the proposer by a deterministic rotation,
+so both are currently predictable.
+Two selections are left to future work, and both need a shared randomness source with a specified construction.
+First, the attesting set.
+Accepting observations in inscription order until quorum is adequate
+while the set is small and curated, but as it grows an attacker holding many seats could place a majority
+into a round and bias the median.
+Selecting each round's attesting set at random from the larger registered set
+forces an attacker to control a large fraction of the whole set rather than a bare majority.
+Second, the proposer. The deterministic rotation is the starting point,
+but a proposer that is unpredictable in advance stops an attacker from targeting the known next writer.</p>
+</li>
+<li>
+<p><strong>Cooldown and unbonding period.</strong> The unbonding period must be long enough that stake stays locked
+until any fault can be detected, proven, and settled in LEZ, plus LBC deep-finality margin.
+The exact duration is left to tokenomics and should be set well above the deep-finality bound.
+The LEZ contracts that hold stake and enforce the cooldown and unbonding are also left to be specified,
+since this version covers only the Oracle Zone side.</p>
+</li>
+<li>
+<p><strong>Volatility handling.</strong> In fast markets, honest prices spread out.
+A fixed <code>D_reward</code> band can then mark many honest observations ineligible for reward exactly when fresh prices matter most.
+A mechanism to widen the band or grow the attesting set during high volatility is left to future work.</p>
+</li>
+<li>
+<p><strong>Slash evidence format.</strong> The slashing flow for equivocation and out-of-bound values is not yet specified formally.
+Who submits the fault evidence is one, and this is an open watcher role paid by the bounty.
+What the evidence holds is another.
+For equivocation it is the two conflicting signed observations.
+For an out-of-bound value it is the signed observation and the round context.
+For a missed round it is <code>N</code> valid observations of the round, and the window in which they may be submitted is open.
+Invalid committed sets and wrong medians are already proven through the dispute path.
+How the LEZ contract checks each kind of evidence, and the challenge window for the faults that need one, are open.
+Slashing is never automatic. An oracle node or watcher always starts it by sending evidence to the LEZ contract.</p>
+</li>
+<li>
+<p><strong>Reward and slash amount analysis.</strong> This version fixes the reward and slashing mechanisms
+but not their exact economic parameters.
+Several values are left to future work.
+These are the concrete stake requirement, the four slash fractions,
+the reward rate and its fee backing, the reward period length, and the unbonding duration.
+Each must be sized against the value the feed secures.
+The goal is to keep the cost of corruption above the profit from corruption.
+This work also covers how the reward table is committed.
+It covers whether that commitment needs the same optimistic-proposer-and-dispute protection as the attested price.</p>
+</li>
+<li>
+<p><strong>LEZ contract specification.</strong> This version defines what the LEZ contracts must achieve but not their implementation.
+On the optimistic path a contract only stores the proposed price, opens the dispute window,
+and finalizes if the window closes clean, so this path does no computation and must be cheap.
+On the dispute path the contract does real work.
+It verifies signatures, checks membership, recomputes the median, and applies the slash.
+This is the heavy path that a separate zone was meant to keep rare.
+Left to future work are the concrete contracts for registration and staking, price finalization,
+dispute resolution, and reward settlement, and a check that the dispute-path computation fits within the LEZ cycle budget.</p>
+</li>
+<li>
+<p><strong>Confidence threshold.</strong> The <code>confidence</code> value reports how tightly observations cluster around the median,
+but this version does not fix what counts as an acceptable value.
+A normal spread in a fast market can look too wide in a calm one.
+Defining this threshold, or a rule that adapts it, is left to future work together with the volatility handling above.</p>
+</li>
+<li>
+<p><strong>Dispute voter set.</strong> This version lets any registered indexer vote in a dispute,
+and resolves at <code>Q_dispute = floor(N / 2) + 1</code> votes.
+Since the active set is much larger than <code>N</code>, a group holding <code>Q_dispute</code> seats can push its own set past the threshold,
+and two different sets can both reach it.
+Two directions are open.
+One raises the threshold to a majority of the active set, <code>floor(AOS_cycle / 2) + 1</code>, so at most one set can reach it,
+at the cost of many more votes per dispute and a longer <code>W_dispute</code>.
+The other keeps <code>Q_dispute</code> small but restricts voting to a committee of <code>N</code> indexers per round,
+chosen independently of the disputed sets, for example from the cycle permutation used for proposer selection.
+Such a committee is predictable when derived from <code>root_cycle</code>, so its strength depends on a randomness source this version does not have.</p>
+</li>
+</ul>
+<h2 id="copyright"><a class="header" href="#copyright">Copyright</a></h2>
+<p>Copyright and related rights waived via <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></p>
+<h3 id="references"><a class="header" href="#references">References</a></h3>
+<ul>
+<li>Logos Improvement Proposals (LIPs) index: <a href="https://lip.logos.co/">https://lip.logos.co/</a></li>
+<li>Cryptarchia and Bedrock (Logos): <a href="https://lip.logos.co/blockchain/raw/bedrock-architecture-overview.html?highlight=Cryptarchia#cryptarchia">https://lip.logos.co/blockchain/raw/bedrock-architecture-overview.html?highlight=Cryptarchia#cryptarchia</a></li>
+<li><a href="https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki">BIP-340: Schnorr Signatures for secp256k1</a></li>
+<li><a href="https://www.ietf.org/rfc/rfc2119.txt">RFC 2119: Key words for use in RFCs</a></li>
+<li><a href="https://protobuf.dev/">protocol buffers v3</a></li>
+<li>Flare Time Series Oracle (FTSO): <a href="https://docs.flare.network/tech/ftso/">https://docs.flare.network/tech/ftso/</a></li>
+<li>Supra DORA (Distributed Oracle Agreement): <a href="https://docs.supra.com/oracles/dora-price-feeds">https://docs.supra.com/oracles/dora-price-feeds</a></li>
+<li>LON proof-of-concept 1: <a href="https://github.com/sydhds/lon_poc">https://github.com/sydhds/lon_poc</a></li>
+<li>LON proof-of-concept 2: <a href="https://github.com/seugu/lon_oracle_zone_bench">https://github.com/seugu/lon_oracle_zone_bench</a></li>
+<li>LON proof-of-concept 3, mocked zone: <a href="https://github.com/seugu/lon_oracle_zone_bench/tree/mocked-zone">https://github.com/seugu/lon_oracle_zone_bench/tree/mocked-zone</a></li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../anoncomms/raw/logos-service-discovery.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../anoncomms/raw/mix.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../anoncomms/raw/logos-service-discovery.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../anoncomms/raw/mix.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/katex/katex.min.js"></script>
+        <script src="../../theme/katex/auto-render.min.js"></script>
+        <script src="../../scripts/katex-render.js"></script>
+        <script src="../../scripts/logos-lips.js"></script>
+
+
+    </div>
+    </body>
+</html>

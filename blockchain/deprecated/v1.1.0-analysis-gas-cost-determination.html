@@ -1,0 +1,708 @@
+<!DOCTYPE HTML>
+<html lang="en" class="ayu" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>[1.1.0] [Analysis] Gas Cost Determination - Logos LIP</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../../highlight.css">
+        <link rel="stylesheet" href="../../tomorrow-night.css">
+        <link rel="stylesheet" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/katex/katex.min.css">
+        <link rel="stylesheet" href="../../theme/fonts/fonts.css">
+        <link rel="stylesheet" href="../../theme/FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "ayu";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('ayu')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../../index.html">Introduction</a></li><li class="chapter-item expanded affix "><a href="../../about.html">About</a></li><li class="chapter-item expanded "><a href="../../messaging/index.html"><strong aria-hidden="true">1.</strong> Messaging</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/index.html"><strong aria-hidden="true">1.1.</strong> Core</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/index.html"><strong aria-hidden="true">1.1.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/relay-sharding.html"><strong aria-hidden="true">1.1.1.1.</strong> RELAY-SHARDING</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sds-fs.html"><strong aria-hidden="true">1.1.1.2.</strong> SDS-FS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/lightpush.html"><strong aria-hidden="true">1.1.1.3.</strong> WAKU-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/mix.html"><strong aria-hidden="true">1.1.1.4.</strong> WAKU-MIX</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rendezvous.html"><strong aria-hidden="true">1.1.1.5.</strong> WAKU-RENDEZVOUS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/store-sync.html"><strong aria-hidden="true">1.1.1.6.</strong> WAKU-STORE-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sync.html"><strong aria-hidden="true">1.1.1.7.</strong> WAKU-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/incentivization.html"><strong aria-hidden="true">1.1.1.8.</strong> WAKU2-INCENTIVIZATION</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rln-contract.html"><strong aria-hidden="true">1.1.1.9.</strong> WAKU2-RLN-CONTRACT</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/index.html"><strong aria-hidden="true">1.1.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/10/waku2.html"><strong aria-hidden="true">1.1.2.1.</strong> 10/WAKU2</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/filter.html"><strong aria-hidden="true">1.1.2.2.</strong> 12/WAKU2-FILTER</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/previous-versions/00/filter.html"><strong aria-hidden="true">1.1.2.2.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/store.html"><strong aria-hidden="true">1.1.2.3.</strong> 13/WAKU2-STORE</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/previous-versions/00/store.html"><strong aria-hidden="true">1.1.2.3.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/15/bridge.html"><strong aria-hidden="true">1.1.2.4.</strong> 15/WAKU-BRIDGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/17/rln-relay.html"><strong aria-hidden="true">1.1.2.5.</strong> 17/WAKU2-RLN-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/19/lightpush.html"><strong aria-hidden="true">1.1.2.6.</strong> 19/WAKU2-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/31/enr.html"><strong aria-hidden="true">1.1.2.7.</strong> 31/WAKU2-ENR</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/33/discv5.html"><strong aria-hidden="true">1.1.2.8.</strong> 33/WAKU2-DISCV5</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/34/peer-exchange.html"><strong aria-hidden="true">1.1.2.9.</strong> 34/WAKU2-PEER-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/36/bindings-api.html"><strong aria-hidden="true">1.1.2.10.</strong> 36/WAKU2-BINDINGS-API</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/64/network.html"><strong aria-hidden="true">1.1.2.11.</strong> 64/WAKU2-NETWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/66/metadata.html"><strong aria-hidden="true">1.1.2.12.</strong> 66/WAKU2-METADATA</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/index.html"><strong aria-hidden="true">1.1.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/stable/2/mvds.html"><strong aria-hidden="true">1.1.3.1.</strong> 2/MVDS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/6/waku1.html"><strong aria-hidden="true">1.1.3.2.</strong> 6/WAKU1</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/9/rpc.html"><strong aria-hidden="true">1.1.3.3.</strong> 9/WAKU-RPC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/11/relay.html"><strong aria-hidden="true">1.1.3.4.</strong> 11/WAKU2-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/14/message.html"><strong aria-hidden="true">1.1.3.5.</strong> 14/WAKU2-MESSAGE</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/index.html"><strong aria-hidden="true">1.1.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/5/waku0.html"><strong aria-hidden="true">1.1.4.1.</strong> 5/WAKU0</a></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/16/rpc.html"><strong aria-hidden="true">1.1.4.2.</strong> 16/WAKU2-RPC</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/index.html"><strong aria-hidden="true">1.2.</strong> Application</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/index.html"><strong aria-hidden="true">1.2.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/chat-framework.html"><strong aria-hidden="true">1.2.1.1.</strong> CHAT-FRAMEWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/contentframe.html"><strong aria-hidden="true">1.2.1.2.</strong> CONTENTFRAME</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/conversationtypes.html"><strong aria-hidden="true">1.2.1.3.</strong> ConversationTypes</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/dandelion.html"><strong aria-hidden="true">1.2.1.4.</strong> DANDELION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/epoch-fingerprint.html"><strong aria-hidden="true">1.2.1.5.</strong> Epoch Fingerprint</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/introduction-encoding.html"><strong aria-hidden="true">1.2.1.6.</strong> Introduction Bundle Encoding</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/segmentation.html"><strong aria-hidden="true">1.2.1.7.</strong> MESSAGE-SEGMENTATION-AND-RECONSTRUCTION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/messaging-api.html"><strong aria-hidden="true">1.2.1.8.</strong> MESSAGING-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/opchan.html"><strong aria-hidden="true">1.2.1.9.</strong> OP-CHAN</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/privatev1.html"><strong aria-hidden="true">1.2.1.10.</strong> PRIVATE1</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/reliable-channel-api.html"><strong aria-hidden="true">1.2.1.11.</strong> RELIABLE-CHANNEL-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/p2p-reliability.html"><strong aria-hidden="true">1.2.1.12.</strong> WAKU-P2P-RELIABILITY</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/rln-keystore.html"><strong aria-hidden="true">1.2.1.13.</strong> WAKU-RLN-KEYSTORE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/device-pairing.html"><strong aria-hidden="true">1.2.1.14.</strong> WAKU2-DEVICE-PAIRING</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise.html"><strong aria-hidden="true">1.2.1.15.</strong> WAKU2-NOISE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise-sessions.html"><strong aria-hidden="true">1.2.1.16.</strong> WAKU2-NOISE-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/index.html"><strong aria-hidden="true">1.2.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/draft/3/remote-log.html"><strong aria-hidden="true">1.2.2.1.</strong> 3/REMOTE-LOG</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/4/mvds-meta.html"><strong aria-hidden="true">1.2.2.2.</strong> 4/MVDS-META</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/20/toy-eth-pm.html"><strong aria-hidden="true">1.2.2.3.</strong> 20/TOY-ETH-PM</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/26/payload.html"><strong aria-hidden="true">1.2.2.4.</strong> 26/WAKU2-PAYLOAD</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/53/x3dh.html"><strong aria-hidden="true">1.2.2.5.</strong> 53/WAKU2-X3DH</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/54/x3dh-sessions.html"><strong aria-hidden="true">1.2.2.6.</strong> 54/WAKU2-X3DH-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/index.html"><strong aria-hidden="true">1.2.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/stable/7/data.html"><strong aria-hidden="true">1.2.3.1.</strong> 7/WAKU-DATA</a></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/8/mail.html"><strong aria-hidden="true">1.2.3.2.</strong> 8/WAKU-MAIL</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/index.html"><strong aria-hidden="true">1.2.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/18/swap.html"><strong aria-hidden="true">1.2.4.1.</strong> 18/WAKU2-SWAP</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deleted/index.html"><strong aria-hidden="true">1.2.5.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deleted/fault-tolerant-store.html"><strong aria-hidden="true">1.2.5.1.</strong> 21/WAKU2-FAULT-TOLERANT-STORE</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/index.html"><strong aria-hidden="true">1.3.</strong> Informational</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/index.html"><strong aria-hidden="true">1.3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/adversarial-models.html"><strong aria-hidden="true">1.3.1.1.</strong> ADVERSARIAL-MODELS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chat-cast.html"><strong aria-hidden="true">1.3.1.2.</strong> CHAT-CAST</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chatdefs.html"><strong aria-hidden="true">1.3.1.3.</strong> CHAT-DEFINITIONS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/relay-static-shard-alloc.html"><strong aria-hidden="true">1.3.1.4.</strong> RELAY-STATIC-SHARD-ALLOC</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/security-level-1.html"><strong aria-hidden="true">1.3.1.5.</strong> Security Level: SL-1 (ASTRO)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/index.html"><strong aria-hidden="true">1.3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/draft/22/toy-chat.html"><strong aria-hidden="true">1.3.2.1.</strong> 22/TOY-CHAT</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/23/topics.html"><strong aria-hidden="true">1.3.2.2.</strong> 23/WAKU2-TOPICS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/27/peers.html"><strong aria-hidden="true">1.3.2.3.</strong> 27/WAKU2-PEERS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/29/config.html"><strong aria-hidden="true">1.3.2.4.</strong> 29/WAKU2-CONFIG</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/30/adaptive-nodes.html"><strong aria-hidden="true">1.3.2.5.</strong> 30/ADAPTIVE-NODES</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/index.html"><strong aria-hidden="true">2.</strong> Blockchain</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.</strong> Bedrock</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.</strong> P2P Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/network-wire-format.html"><strong aria-hidden="true">2.1.1.1.1.</strong> Network Wire Format</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-nat-solution.html"><strong aria-hidden="true">2.1.1.1.2.</strong> P2P Nat Solution</a></li><li class="chapter-item expanded "><a href="../../blockchain/draft/p2p-network.html"><strong aria-hidden="true">2.1.1.1.3.</strong> P2P Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-network-bootstrapping.html"><strong aria-hidden="true">2.1.1.1.4.</strong> P2P Network Bootstrapping</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/p2p-hardware-requirements.html"><strong aria-hidden="true">2.1.1.2.1.</strong> Hardware Requirements</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.</strong> Consensus</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-times-blend-network.html"><strong aria-hidden="true">2.1.2.1.1.</strong> [Analysis] Block Times & Blend Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html"><strong aria-hidden="true">2.1.2.1.2.</strong> [Analysis] Cryptarchia De-anonymisation of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.3.</strong> [Analysis] Total Stake Inference</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-bootstr-sync.html"><strong aria-hidden="true">2.1.2.1.4.</strong> Cryptarchia Bootstrapping & Synchronization</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/fork-choice.html"><strong aria-hidden="true">2.1.2.1.5.</strong> Cryptarchia Fork Choice Rule</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-protocol.html"><strong aria-hidden="true">2.1.2.1.6.</strong> Cryptarchia Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.1.7.</strong> Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.8.</strong> Total Stake Inference</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.2.1.</strong> [1.0.0] Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/claro.html"><strong aria-hidden="true">2.1.2.2.2.</strong> Claro Consensus Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.</strong> Mantle</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.1.1.</strong> [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.1.2.</strong> [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.1.3.</strong> [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-anonymous-leaders-reward.html"><strong aria-hidden="true">2.1.3.1.4.</strong> Anonymous Leaders Reward Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-eras.html"><strong aria-hidden="true">2.1.3.1.5.</strong> Bedrock Eras</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.1.6.</strong> Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-block-construction.html"><strong aria-hidden="true">2.1.3.1.7.</strong> Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-mantle-specification.html"><strong aria-hidden="true">2.1.3.1.8.</strong> Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.1.9.</strong> Mantle Transaction Encoding</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-add-deposit-withdraw-to-tx-encoding.html"><strong aria-hidden="true">2.1.3.1.9.1.</strong> [RFC] Add Deposit/Withdraw to Tx Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-enforce-noteid-uniqueness.html"><strong aria-hidden="true">2.1.3.1.9.2.</strong> [RFC] Enforce NoteId uniqueness</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-improve-mantle-transaction-hash.html"><strong aria-hidden="true">2.1.3.1.9.3.</strong> [RFC] Improve Mantle Transaction hash</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-make-ledger-transaction-an-operation.html"><strong aria-hidden="true">2.1.3.1.9.4.</strong> [RFC] Make Ledger Transaction an Operation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-simplify-mantle-transaction-and-refactor-ledger-operations.html"><strong aria-hidden="true">2.1.3.1.9.5.</strong> [RFC] Simplify Mantle Transaction and Refactor Ledger Operations</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mempool.html"><strong aria-hidden="true">2.1.3.1.10.</strong> Mempool</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-work.html"><strong aria-hidden="true">2.1.3.1.11.</strong> Proof of Work</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-declaration-protocol.html"><strong aria-hidden="true">2.1.3.1.12.</strong> Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.1.13.</strong> Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/wallet-technical-standard.html"><strong aria-hidden="true">2.1.3.1.14.</strong> Wallet Technical Standard</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.1.</strong> [1.0.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.2.2.</strong> [1.0.0] [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.3.</strong> [1.0.0] [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.4.</strong> [1.0.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.5.</strong> [1.0.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle.html"><strong aria-hidden="true">2.1.3.2.6.</strong> [1.0.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.7.</strong> [1.0.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.8.</strong> [1.0.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.html" class="active"><strong aria-hidden="true">2.1.3.2.9.</strong> [1.1.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.10.</strong> [1.1.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.11.</strong> [1.1.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction-alt.html"><strong aria-hidden="true">2.1.3.2.12.</strong> [1.1.0] Block Construction, Validation and Execution_2</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle.html"><strong aria-hidden="true">2.1.3.2.13.</strong> [1.1.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.14.</strong> [1.1.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.15.</strong> [1.1.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.16.</strong> [1.1.0][Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.17.</strong> [1.2.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle.html"><strong aria-hidden="true">2.1.3.2.18.</strong> [1.2.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.19.</strong> [1.2.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.1-mantle.html"><strong aria-hidden="true">2.1.3.2.20.</strong> [1.2.1] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.21.</strong> [1.3.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle.html"><strong aria-hidden="true">2.1.3.2.22.</strong> [1.3.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.23.</strong> [1.3.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-mantle.html"><strong aria-hidden="true">2.1.3.2.24.</strong> [1.4.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.25.</strong> [1.4.0][Analysis] Gas Cost Determination</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.</strong> Cryptoeconomics</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-reward-parameter-calibration.html"><strong aria-hidden="true">2.1.4.1.1.</strong> [Analysis] Block Reward Parameter Calibration</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-rewards.html"><strong aria-hidden="true">2.1.4.1.2.</strong> [Analysis] Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-execution-market.html"><strong aria-hidden="true">2.1.4.1.3.</strong> [Analysis] Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"><strong aria-hidden="true">2.1.4.1.4.</strong> [Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-storage-market.html"><strong aria-hidden="true">2.1.4.1.5.</strong> [Analysis] Storage Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/overview-cryptoeconomics.html"><strong aria-hidden="true">2.1.4.1.6.</strong> [Overview] Cryptoeconomics</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/block-rewards.html"><strong aria-hidden="true">2.1.4.1.7.</strong> Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/execution-market.html"><strong aria-hidden="true">2.1.4.1.8.</strong> Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/storage-markets.html"><strong aria-hidden="true">2.1.4.1.9.</strong> Storage Markets</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.</strong> Blend Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity.html"><strong aria-hidden="true">2.1.5.1.1.</strong> [Analysis] Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity/appendices/literature-review.html"><strong aria-hidden="true">2.1.5.1.1.1.</strong> Literature review</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-communication-on-trees.html"><strong aria-hidden="true">2.1.5.1.2.</strong> [Analysis] Communication on Trees</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-correlation-functions.html"><strong aria-hidden="true">2.1.5.1.3.</strong> [Analysis] Correlation Functions</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-impact-of-the-service-declaration-protocol-on-the-statistical-inference-of-relative-stake.html"><strong aria-hidden="true">2.1.5.1.4.</strong> [Analysis] Impact of the Service Declaration Protocol on the Statistical Inference of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-latency.html"><strong aria-hidden="true">2.1.5.1.5.</strong> [Analysis] Latency</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-queuing-system-in-the-mix-node.html"><strong aria-hidden="true">2.1.5.1.6.</strong> [Analysis] Queuing System in the Mix Node</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity.html"><strong aria-hidden="true">2.1.5.1.7.</strong> [Analysis] Resilience and Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity/appendices/analysis-of-rewarding-in-data-availability-network.html"><strong aria-hidden="true">2.1.5.1.7.1.</strong> Analysis of Rewarding in DA Network</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/blend-protocol.html"><strong aria-hidden="true">2.1.5.1.8.</strong> Blend Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/key-types-and-generation.html"><strong aria-hidden="true">2.1.5.1.9.</strong> Key Types and Generation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-encapsulation.html"><strong aria-hidden="true">2.1.5.1.10.</strong> Message Encapsulation Mechanism</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-formatting.html"><strong aria-hidden="true">2.1.5.1.11.</strong> Message Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/payload-formatting.html"><strong aria-hidden="true">2.1.5.1.12.</strong> Payload Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-quota.html"><strong aria-hidden="true">2.1.5.1.13.</strong> Proof of Quota</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-proof-of-quota.html"><strong aria-hidden="true">2.1.5.2.1.</strong> [1.0.0] Proof of Quota</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.</strong> Cryptography</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/common-cryptographic-components.html"><strong aria-hidden="true">2.1.6.1.1.</strong> Common Cryptographic Components</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/trusted-setup-ceremony.html"><strong aria-hidden="true">2.1.6.1.2.</strong> Trusted Setup Ceremony</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature.html"><strong aria-hidden="true">2.1.6.2.1.</strong> Digital Signature</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/common-ledger-specification.html"><strong aria-hidden="true">2.1.6.2.1.1.</strong> Common Ledger Specification</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/the-logos-blockchain-whitepaper.html"><strong aria-hidden="true">2.1.6.2.1.2.</strong> The Logos Blockchain Whitepaper</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.</strong> Data Availability</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.1.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-cryptographic-protocol.html"><strong aria-hidden="true">2.1.7.1.1.</strong> DA Cryptographic Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-network.html"><strong aria-hidden="true">2.1.7.1.2.</strong> DA Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-rewarding.html"><strong aria-hidden="true">2.1.7.1.3.</strong> DA Rewarding</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.</strong> LEZ</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications.html"><strong aria-hidden="true">2.2.1.1.</strong> LEE v0.3 Specifications</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications/appendices/builtin-programs.html"><strong aria-hidden="true">2.2.1.1.1.</strong> Built-in Programs</a></li></ol></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../storage/index.html"><strong aria-hidden="true">3.</strong> Storage</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/index.html"><strong aria-hidden="true">3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/codex-block-exchange.html"><strong aria-hidden="true">3.1.1.</strong> CODEX-BLOCK-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/manifest.html"><strong aria-hidden="true">3.1.2.</strong> CODEX-MANIFEST</a></li><li class="chapter-item expanded "><a href="../../storage/raw/codex-store.html"><strong aria-hidden="true">3.1.3.</strong> CODEX-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/dataset-store.html"><strong aria-hidden="true">3.1.4.</strong> DATASET-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/datasets.html"><strong aria-hidden="true">3.1.5.</strong> DATASETS</a></li><li class="chapter-item expanded "><a href="../../storage/raw/naming-service.html"><strong aria-hidden="true">3.1.6.</strong> NAME-SERVICE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/draft/index.html"><strong aria-hidden="true">3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/draft/merkle-tree.html"><strong aria-hidden="true">3.2.1.</strong> MERKLE-TREE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/deprecated/index.html"><strong aria-hidden="true">3.3.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/deprecated/community-history.html"><strong aria-hidden="true">3.3.1.</strong> CODEX-COMMUNITY-HISTORY</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/dht.html"><strong aria-hidden="true">3.3.2.</strong> CODEX-DHT</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/erasure-coding.html"><strong aria-hidden="true">3.3.3.</strong> CODEX-ERASUE-CODING</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-marketplace.html"><strong aria-hidden="true">3.3.4.</strong> CODEX-MARKETPLACE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-merkle-tree.html"><strong aria-hidden="true">3.3.5.</strong> CODEX-MERKLE-TREE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-prover.html"><strong aria-hidden="true">3.3.6.</strong> CODEX-PROVER</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/slot-buIlder.html"><strong aria-hidden="true">3.3.7.</strong> CODEX-SLOT-BUILDER</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/index.html"><strong aria-hidden="true">4.</strong> AnonComms</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/index.html"><strong aria-hidden="true">4.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-mls-offchain-consensus.html"><strong aria-hidden="true">4.1.1.</strong> DECENTRALIZED-MLS-OFFCHAIN-CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-messaging-ethereum.html"><strong aria-hidden="true">4.1.2.</strong> ETH-DCGKA</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/eth-mls-onchain.html"><strong aria-hidden="true">4.1.3.</strong> ETH-MLS-ONCHAIN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extended-kad-disco.html"><strong aria-hidden="true">4.1.4.</strong> EXTENDED-KADEMLIA-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extensible-peer-records.html"><strong aria-hidden="true">4.1.5.</strong> EXTENSIBLE-PEER-RECORDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/gossipsub-tor-push.html"><strong aria-hidden="true">4.1.6.</strong> GOSSIPSUB-TOR-PUSH</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/consensus-hashgraphlike.html"><strong aria-hidden="true">4.1.7.</strong> HASHGRAPHLIKE CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-lioness.html"><strong aria-hidden="true">4.1.8.</strong> LIONESS-PAYLOAD-ENCRYPTION-FOR-MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-mixnet.html"><strong aria-hidden="true">4.1.9.</strong> LOGOS-MIXNET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-service-discovery.html"><strong aria-hidden="true">4.1.10.</strong> LOGOS-SERVICE-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-oracle-zone.html"><strong aria-hidden="true">4.1.11.</strong> LON-ORACLE-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix.html"><strong aria-hidden="true">4.1.12.</strong> MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-cover-traffic.html"><strong aria-hidden="true">4.1.13.</strong> Mix Cover Traffic</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection.html"><strong aria-hidden="true">4.1.14.</strong> Mix DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-key-rotation.html"><strong aria-hidden="true">4.1.15.</strong> Mix Key Rotation</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/multi-message_id-burn-rln.html"><strong aria-hidden="true">4.1.16.</strong> Multi-message_id Burn RLN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/noise-x3dh-double-ratchet.html"><strong aria-hidden="true">4.1.17.</strong> NOISE-X3DH-DOUBLE-RATCHET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/payment-streams.html"><strong aria-hidden="true">4.1.18.</strong> Payment Streams</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln.html"><strong aria-hidden="true">4.1.19.</strong> RLN DoS Protection for Mixnet</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-api.html"><strong aria-hidden="true">4.1.20.</strong> RLN-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-interep-spec.html"><strong aria-hidden="true">4.1.21.</strong> RLN-INTEREP-SPEC</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-service.html"><strong aria-hidden="true">4.1.22.</strong> RLN-MEMBERSHIP-SERVICE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-zone.html"><strong aria-hidden="true">4.1.23.</strong> RLN-MEMBERSHIP-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-stealth-commitments.html"><strong aria-hidden="true">4.1.24.</strong> RLN-STEALTH-COMMITMENTS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-v2.html"><strong aria-hidden="true">4.1.25.</strong> RLN-V2</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/sds.html"><strong aria-hidden="true">4.1.26.</strong> SDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/service-discovery-api.html"><strong aria-hidden="true">4.1.27.</strong> SERVICE-DISCOVERY-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln-stake-weighted.html"><strong aria-hidden="true">4.1.28.</strong> Stake-Weighted Mix RLN DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/status-rln-deployment.html"><strong aria-hidden="true">4.1.29.</strong> STATUS-RLN-DEPLOYMENT</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/zerokit-api.html"><strong aria-hidden="true">4.1.30.</strong> Zerokit API</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/draft/index.html"><strong aria-hidden="true">4.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/draft/32/rln-v1.html"><strong aria-hidden="true">4.2.1.</strong> 32/RLN-V1</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/index.html"><strong aria-hidden="true">4.3.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/deleted/25/libp2p-dns-discovery.html"><strong aria-hidden="true">4.3.1.</strong> 25/LIBP2P-DNS-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/eth-secpm.html"><strong aria-hidden="true">4.3.2.</strong> ETH-SECPM</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../identity/index.html"><strong aria-hidden="true">5.</strong> Identity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../identity/raw/profile.html"><strong aria-hidden="true">5.1.</strong> Account Profile</a></li><li class="chapter-item expanded "><a href="../../identity/raw/accountlog.html"><strong aria-hidden="true">5.2.</strong> AccountLog</a></li></ol></li><li class="chapter-item expanded "><a href="../../research/index.html"><strong aria-hidden="true">6.</strong> Research</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/index.html"><strong aria-hidden="true">6.1.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/1/coss.html"><strong aria-hidden="true">6.1.1.</strong> 1/COSS</a></li><li class="chapter-item expanded "><a href="../../research/draft/template.html"><strong aria-hidden="true">6.1.2.</strong> TEMPLATE</a></li></ol></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Logos LIP</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/logos-co/logos-lips" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="v110-analysis-gas-cost-determination"><a class="header" href="#v110-analysis-gas-cost-determination">V1.1.0-ANALYSIS-GAS-COST-DETERMINATION</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Name</td><td>[Analysis] Gas Cost Determination</td></tr>
+<tr><td>Slug</td><td>219</td></tr>
+<tr><td>Status</td><td>deprecated</td></tr>
+<tr><td>Type</td><td>RFC</td></tr>
+<tr><td>Category</td><td>Informational</td></tr>
+<tr><td>Editor</td><td>Thomas Lavaur <a href="mailto:thomaslavaur@logos.co">thomaslavaur@logos.co</a></td></tr>
+<tr><td>Contributors</td><td>Filip Dimitrijevic <a href="mailto:filip@logos.co">filip@logos.co</a></td></tr>
+</tbody></table>
+</div><!-- timeline:start -->
+<h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
+<ul>
+<li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
+<li><strong>2026-05-28</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d45eed23b04b2375a566bfa406bc621e7b7899c5/docs/blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.md"><code>d45eed2</code></a> — Chore: mirror blochain specs into github/mdbook (#347)</li>
+</ul>
+<!-- timeline:end -->
+<p>Owner: @Thomas Lavaur</p>
+<p>Reviewers: @Mehmet @Daniel Sanchez Quiros @lvaro Castro-Castilla @David Rusu</p>
+<h1 id="revision-history"><a class="header" href="#revision-history">Revision History</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Version</th><th>Changes</th><th>Date</th></tr></thead><tbody>
+<tr><td>1.0.0</td><td>Initial revision.</td><td>2025-09-25</td></tr>
+<tr><td>1.1.0</td><td>?</td><td>2025-10-07</td></tr>
+</tbody></table>
+</div>
+<h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
+<p>In Mantle, each Mantle Transaction contains one Ledger Transaction and one or more Operations. These components consume gas, measured through fixed gas units that reflect their execution or storage impact. Logos Blockchain introduces three independent gas markets:</p>
+<ul>
+<li>Execution Gas: measuring computational workload.</li>
+<li>Permanent Storage Gas: measuring cost of fully replicated storage.</li>
+<li>Ephemeral DA Storage Gas: measuring sharded storage in the DA layer.</li>
+</ul>
+<p>Gas constants are carefully calibrated to reflect the computational and storage requirements of different operations on the Logos Blockchain. By standardizing gas measurements, the system can accurately charge fees proportional to resource usage, preventing network abuse and incentivizing efficient transaction design.</p>
+<h1 id="overview"><a class="header" href="#overview">Overview</a></h1>
+<p>We conducted a comprehensive analysis of execution requirements for each Operation type in Mantle Transactions and of Ledger Transaction. This detailed examination allowed us to determine precise gas amounts for each Operation based on the actual computational resources consumed.</p>
+<p>The gas constants we established are strategically divided between permanent storage, ephemeral data store on the DA layer and execution components, directly proportional to their respective resource utilization within Mantle Transactions. This separation ensures that gas costs accurately reflect the true computational burden of different operations. Moreover, gas can also be adjusted arbitrarily to incentivize or disincentivize the usage of certain Operations compared to others.</p>
+<p>Our methodology involved measuring execution complexity and defining how gas is determined for each Gas Market. This is critical for proper network operation as it directly impacts transaction prioritization and network economics.</p>
+<h2 id="permanent-storage-gas"><a class="header" href="#permanent-storage-gas">Permanent Storage Gas</a></h2>
+<p>Permanent Storage is paid directly for the entire signed Mantle Transaction. The Permanent Storage Gas price is included in the Mantle Transaction structure and is used to determine the Permanent Storage fee. 1 Permanent Storage Gas corresponds to 1 byte.</p>
+<pre><code class="language-python">permanent_storage_fee = len(encode(tx_signed)) * permanent_storage_gas_price
+</code></pre>
+<h2 id="ephemeral-storage-gas"><a class="header" href="#ephemeral-storage-gas">Ephemeral Storage Gas</a></h2>
+<p>Ephemeral storage is a unique market exclusive to Blobs. For this reason, the DA Storage Gas price is included in the Blob Operation structure and is used to determine the DA Storage fee. 1 DA Storage Gas corresponds to 1 byte.</p>
+<pre><code class="language-text">da_storage_fee = blob_size * DA_storage_gas_price
+</code></pre>
+<h2 id="execution-gas"><a class="header" href="#execution-gas">Execution Gas</a></h2>
+<p>Execution is a third general market that represents how costly an operation or a Ledger Transaction is to execute. This cost can be fixed or variable based on the content of the Operation / Transaction. The Execution Gas price is contained in the Mantle Transaction structure and each Operation or Ledger Transaction define its execution gas amount. 1 Execution Gas corresponds to 1,000 CPU cycles.</p>
+<pre><code class="language-text">execution_fee = (tx.ops.get_summed_gas() + tx.ledger_tx.get_gas())
+* execution_gas_price
+</code></pre>
+<p>The gas derivation of each Operation and of a Ledger Transaction are:</p>
+<pre><code class="language-python">LEDGER_TRANSACTION_GAS = 590
+CHANNEL_INSCRIBE_GAS   = 56
+CHANNEL_BLOB_GAS       = 6356 + 1600 * sample_size
+CHANNEL_SET_KEYS       = 56
+SDP_DECLARE_GAS        = 646
+SDP_WITHDRAW_GAS       = 590
+SDP_ACTIVE_GAS         = 590
+LEADER_CLAIM_GAS       = 580
+</code></pre>
+<p>and come from our implementation observations as described in <a href="v1.1.0-analysis-gas-cost-determination.html#gas-determination-from-measures">Gas determination from measures</a>.  As a reminder, sample_size = blob_size / (1024x31).To get these numbers, we based our calculations on the following measures:</p>
+<div class="table-wrapper"><table><thead><tr><th>Operation</th><th>Number of CPU cycles</th></tr></thead><tbody>
+<tr><td>ZkSignature batch verification</td><td>3,900,000 + number_of_proof x 590,000</td></tr>
+<tr><td>Proof of Claim batch verification</td><td>2,640,000 + number_of_proof x 580,000</td></tr>
+<tr><td>Blob sampling batch verification</td><td>5,000,000 + number_of_sample x (315,000 + 80,000 x sample_size )</td></tr>
+<tr><td>Eddsa25519 signature verification</td><td>56,000</td></tr>
+</tbody></table>
+</div>
+<p>Comparison, list searching, hashes and operation in small fields are neglected. We also supposed that the initialization cost for batch verification is paid by everyone and deduced from the block directly. The user then pay only for the part that is proportional to the number of proofs.</p>
+<h1 id="ledger-transaction"><a class="header" href="#ledger-transaction">Ledger Transaction</a></h1>
+<p>The Execution Gas of the Ledger Transaction compensates for the verification of the <a href="v1.0.0-mantle.html">ZkSignature</a> proof and the validation of the overall Mantle Transaction balance. This fundamental gas cost ensures proper cryptographic verification and data integrity of both the Ledger Transaction and the Mantle Transaction. It covers the cost of computing the Mantle Transaction hash.</p>
+<p>Execution: ~590k CPU cycles.</p>
+<ul>
+<li>Verification of the ZK signature: 590,000 cycles.</li>
+<li>Verification of the balance: negligible.</li>
+<li>Computation of the Mantle Transaction hash: negligible.</li>
+</ul>
+<h2 id="input-gas"><a class="header" href="#input-gas">Input Gas</a></h2>
+<p>Input gas covers the computational cost of verifying that one Note Id exists in the Ledger and is not locked. Additionally, it compensates for the removal of one Note Id from the Ledger.</p>
+<p>Execution: negligible.</p>
+<ul>
+<li>Verification that the note is in the ledger: negligible.</li>
+<li>Verification that the note is unlocked: negligible.</li>
+<li>Removing of the note from the ledger: negligible.</li>
+</ul>
+<h2 id="output-gas"><a class="header" href="#output-gas">Output Gas</a></h2>
+<p>Output gas accounts for the computational resources required to verify that one output is well-formed and for its inclusion in the Ledger.</p>
+<p>Execution: negligible.</p>
+<ul>
+<li>Verification of the output validity: negligible.</li>
+<li>Insertion of the note in the ledger: negligible.</li>
+</ul>
+<h1 id="operations"><a class="header" href="#operations">Operations</a></h1>
+<h2 id="channel-inscription"><a class="header" href="#channel-inscription">Channel Inscription</a></h2>
+<p>The validation process includes verifying an Eddsa25519 signature, confirming that the signer is authorized for the specified channel, and checking the chaining sequence of the channel. The execution encompasses creating channel records (if not previously used) and updating the tip of the channel.</p>
+<p>Execution: ~56k CPU cycles.</p>
+<ul>
+<li>Verification of the Ed25519 signature: 56,000 cycles.</li>
+<li>Verification of the signer authorization (signer in the list): negligible.</li>
+<li>Verification of channel sequencing (equality check): negligible</li>
+<li>Update the tip of the channel: negligible</li>
+</ul>
+<h2 id="channel-blobs"><a class="header" href="#channel-blobs">Channel Blobs</a></h2>
+<p>The validation encompasses several critical security checks: verifying an Eddsa25519 signature, confirming the signer's authorization for the specified channel, and validating the chaining sequence of the channel. The execution process involves creating channel records (if not previously established), updating the channel tip, and executing the sampling operations necessary to verify data availability.</p>
+<p>Execution: ~6.356M + sample_size x  1.6M CPU cycles</p>
+<ul>
+<li>Verification of the Ed25519 Signature: 56,000 cycles.</li>
+<li>Verification of the signer authorization (signer in the list): negligible.</li>
+<li>Verification of channel sequencing (equality check): negligible.</li>
+<li>Update the tip of the channel: negligible.</li>
+<li>Verification of twenty sample : 20 x (315,000 + 80,000 x sample_size ) cycles.</li>
+</ul>
+<h2 id="channel-set-keys"><a class="header" href="#channel-set-keys">Channel Set Keys</a></h2>
+<p>This gas amount covers the verification of the Eddsa25519 signature and ensures the operation is well-formed. This represents the computational cost associated with processing key management operations.</p>
+<ul>
+<li>Execution: ~56k CPU cycles.
+<ul>
+<li>Verification of the Ed25519 signature: 56,000 cycles.</li>
+<li>Modification of the key list of the channel: negligible.</li>
+</ul>
+</li>
+</ul>
+<h2 id="sdp-declaration"><a class="header" href="#sdp-declaration">SDP Declaration</a></h2>
+<p>This gas covers multiple verification processes: confirming ownership of the locked note through ZkSignature verification, validating the zk_id via a second ZkSignature, and establishing ownership of the provider_id through an Eddsa25519 signature. It also includes verification of the declaration format, confirmation of note existence, validation that the note is not already locked, and verification of its amount. Additionally, it accounts for the computational costs associated with the note locking mechanism and declaration management.</p>
+<p>Execution: ~ 646k CPU cycles.</p>
+<ul>
+<li>Verification of the Ed25519 signature: 56,000 cycles.</li>
+<li>Verification of the ZK signature: 590,000 cycles.</li>
+<li>Verification that the declaration doesnt already exist: negligible.</li>
+<li>Verification of locator length: negligible.</li>
+<li>Verification of locked note existence: negligible.</li>
+<li>Verification of locked note value: negligible.</li>
+<li>Verification that the note isnt already locked for the service: negligible.</li>
+<li>Locking the note: negligible.</li>
+</ul>
+<h2 id="sdp-withdraw"><a class="header" href="#sdp-withdraw">SDP Withdraw</a></h2>
+<p>This gas covers a verification process that includes: confirming ownership of the zk_id through ZkSignature verification, validating the existence of the locked note, verifying that the note has exceeded its lock period, and confirming that the declaration exists and has not been previously withdrawn. The validation process also ensures that the withdrawal message's nonce is greater than any previous nonce, preventing replay attacks. During execution, the system updates the declaration's status to withdrawn, removes the declaration from the locked note's associated declarations, andif the note has no remaining declarationsremoves it from the locked notes dictionary.</p>
+<p>Execution: ~ 590k CPU cycles.</p>
+<ul>
+<li>Verification that the note exists, is locked and bound to the declaration: negligible.</li>
+<li>Verification that the note can be unlocked: negligible.</li>
+<li>Verification that the declaration exist: negligible.</li>
+<li>Verification of the ZK signature: 590,000 cycles.</li>
+<li>Verification that the declaration wasnt already withdrawn: negligible.</li>
+<li>Verification of nonce incrementation: negligible.</li>
+<li>Update declaration: negligible.</li>
+<li>Remove declaration from locked note: negligible.</li>
+<li>Unlock the note if not linked to any declaration: negligible.</li>
+</ul>
+<h2 id="sdp-activation"><a class="header" href="#sdp-activation">SDP Activation</a></h2>
+<p>This gas funds the verification of the zk_id signature through the ZkSignature verification process, validates the existence of the declaration in the system, and ensures that the activation message's nonce is greater than any previous nonce to prevent replay attacks. The validation includes confirming that the declaration ID is present in the declarations dictionary and that the signature corresponds to the declaration's registered zk_id public key.</p>
+<ul>
+<li>Execution: ~590k CPU cycles.
+<ul>
+<li>Verification that the declaration exist: negligible.</li>
+<li>Verification of nonce incrementation: negligible.</li>
+<li>Verification of the ZK signature: 590,000 cycles.</li>
+<li>Evaluation of the activity depends on the service and is neglected here</li>
+</ul>
+</li>
+</ul>
+<h2 id="leader-claims"><a class="header" href="#leader-claims">Leader Claims</a></h2>
+<p>This gas covers the verification of reward voucher ownership through a Proof of Claim, confirmation that the voucher nullifier is not already present in the nullifier set, and validation that the rewards root exists in the list of recent voucher Merkle tree roots. The execution process involves adding the voucher nullifier to the nullifier set and increasing the Ledger Transaction balance by the designated leader reward amount.</p>
+<p>Execution: ~580k CPU cycles.</p>
+<ul>
+<li>Verification that the voucher nullifier isnt already in the set: negligible.</li>
+<li>Verification that the rewards root is one of the root of the reward tree of the last blocks: negligible.</li>
+<li>Verification of the proof of claim: 580,000 cycles.</li>
+<li>Insertion of the nullifier in the voucher nullifier set: negligible.</li>
+</ul>
+<h1 id="annex"><a class="header" href="#annex">Annex</a></h1>
+<h2 id="gas-determination-from-measures"><a class="header" href="#gas-determination-from-measures">Gas determination from measures</a></h2>
+<p>The material used for the benchmarks is the following:</p>
+<ul>
+<li>CPU       : 13th Gen Intel(R) Core(TM) i9-13980HX (24 cores / 32 threads)</li>
+<li>RAM       : 32GB - Speed: 5600 MT/s</li>
+<li>Motherboard: Micro-Star International Co., Ltd. MS-17S1</li>
+<li>OS        : Ubuntu 22.04.5 LTS</li>
+<li>Kernel    : 6.8.0-59-generic</li>
+</ul>
+<h3 id="proof-of-claim"><a class="header" href="#proof-of-claim">Proof of Claim</a></h3>
+<p>We found the best linear curve approximating these measures (over 100 iterations):</p>
+<div class="table-wrapper"><table><thead><tr><th>Number of Batches</th><th>Number of CPU cycles</th></tr></thead><tbody>
+<tr><td>1</td><td>2,502,356</td></tr>
+<tr><td>2</td><td>3,662,746</td></tr>
+<tr><td>3</td><td>4,216,022</td></tr>
+<tr><td>4</td><td>4,800,445</td></tr>
+<tr><td>5</td><td>5,324,304</td></tr>
+<tr><td>6</td><td>6,091,442</td></tr>
+<tr><td>7</td><td>6,618,446</td></tr>
+<tr><td>8</td><td>7,165,629</td></tr>
+<tr><td>9</td><td>7,692,432</td></tr>
+<tr><td>10</td><td>8,421,783</td></tr>
+<tr><td>20</td><td>14,257,450</td></tr>
+<tr><td>30</td><td>20,131,137</td></tr>
+<tr><td>40</td><td>25,782,519</td></tr>
+<tr><td>50</td><td>31,595,523</td></tr>
+<tr><td>60</td><td>37,286,419</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Number of Batches</th><th>Number of CPU cycles</th></tr></thead><tbody>
+<tr><td>70</td><td>42,901,298</td></tr>
+<tr><td>80</td><td>48,309,912</td></tr>
+<tr><td>90</td><td>54,191,072</td></tr>
+<tr><td>100</td><td>61,082,050</td></tr>
+<tr><td>110</td><td>66,927,817</td></tr>
+<tr><td>120</td><td>73,758,494</td></tr>
+<tr><td>130</td><td>78,816,789</td></tr>
+<tr><td>140</td><td>84,801,250</td></tr>
+<tr><td>150</td><td>91,693,824</td></tr>
+<tr><td>160</td><td>94,248,613</td></tr>
+<tr><td>170</td><td>99,430,138</td></tr>
+<tr><td>180</td><td>105,607,812</td></tr>
+<tr><td>190</td><td>112,379,089</td></tr>
+<tr><td>200</td><td>116,599,001</td></tr>
+</tbody></table>
+</div>
+<p>We got the curve <span class="math-inline" data-tex="y = 577955 x+2640786"></span> that we decided to approximate to <span class="math-inline" data-tex="y = 580000x+2640000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-80df-a430-d42d7086eb69.png" alt="Diagram" /></p>
+<h3 id="zksignature"><a class="header" href="#zksignature">ZkSignature</a></h3>
+<p>We found the best linear curve approximating these measures (over 1000 iterations):</p>
+<div class="table-wrapper"><table><thead><tr><th>Number of Batches</th><th>Number of CPU cycles</th></tr></thead><tbody>
+<tr><td>1</td><td>4,126,177</td></tr>
+<tr><td>2</td><td>4,904,084</td></tr>
+<tr><td>3</td><td>5,538,085</td></tr>
+<tr><td>4</td><td>6,061,800</td></tr>
+<tr><td>5</td><td>6,957,754</td></tr>
+<tr><td>6</td><td>7,421,851</td></tr>
+<tr><td>7</td><td>8,237,485</td></tr>
+<tr><td>8</td><td>8,621,986</td></tr>
+<tr><td>9</td><td>9,115,091</td></tr>
+<tr><td>10</td><td>10,186,171</td></tr>
+<tr><td>20</td><td>15,777,800</td></tr>
+<tr><td>30</td><td>21,456,771</td></tr>
+<tr><td>40</td><td>27,441,722</td></tr>
+<tr><td>50</td><td>33,430,729</td></tr>
+<tr><td>60</td><td>38,986,389</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Number of Batches</th><th>Number of CPU cycles</th></tr></thead><tbody>
+<tr><td>70</td><td>44,708,450</td></tr>
+<tr><td>80</td><td>50,894,373</td></tr>
+<tr><td>90</td><td>56,534,430</td></tr>
+<tr><td>100</td><td>63,606,624</td></tr>
+<tr><td>110</td><td>70,036,347</td></tr>
+<tr><td>120</td><td>75,612,096</td></tr>
+<tr><td>130</td><td>82,048,010</td></tr>
+<tr><td>140</td><td>87,080,407</td></tr>
+<tr><td>150</td><td>91,473,391</td></tr>
+<tr><td>160</td><td>97,862,623</td></tr>
+<tr><td>170</td><td>104,019,852</td></tr>
+<tr><td>180</td><td>111,498,103</td></tr>
+<tr><td>190</td><td>114,814,226</td></tr>
+<tr><td>200</td><td>119,739,702</td></tr>
+</tbody></table>
+</div>
+<p>We got the curve <span class="math-inline" data-tex="y = 588478 x+3880136"></span> that we decided to approximate to <span class="math-inline" data-tex="y = 590000 x+3900000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-80c2-8727-e6786457c56a.png" alt="Diagram" /></p>
+<h3 id="blob-sampling"><a class="header" href="#blob-sampling">Blob Sampling</a></h3>
+<p>We measure different scenarios. For each size of sample, we derived a linear equation of the form <span class="math-inline" data-tex="y=ax+b"></span> with <span class="math-inline" data-tex="x"></span> the number of samples to verify.</p>
+<p>32 KiB blobs (2 sample elements):</p>
+<div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>10</td><td>8,529,507</td></tr>
+<tr><td>20</td><td>13,818,649</td></tr>
+<tr><td>30</td><td>18,985,695</td></tr>
+<tr><td>40</td><td>25,089,415</td></tr>
+<tr><td>50</td><td>30,648,329</td></tr>
+<tr><td>60</td><td>35,502,866</td></tr>
+<tr><td>70</td><td>38,892,864</td></tr>
+<tr><td>80</td><td>43,399,433</td></tr>
+<tr><td>90</td><td>47,671,839</td></tr>
+<tr><td>100</td><td>52,314,907</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>110</td><td>58,208,545</td></tr>
+<tr><td>120</td><td>62,786,791</td></tr>
+<tr><td>130</td><td>67,786,161</td></tr>
+<tr><td>140</td><td>72,179,484</td></tr>
+<tr><td>150</td><td>76,278,407</td></tr>
+<tr><td>160</td><td>80,940,080</td></tr>
+<tr><td>170</td><td>86,766,298</td></tr>
+<tr><td>180</td><td>90,567,870</td></tr>
+<tr><td>190</td><td>93,692,283</td></tr>
+<tr><td>200</td><td>98,343,499</td></tr>
+</tbody></table>
+</div>
+<p>The best fitting curve is <span class="math-inline" data-tex="y = 471144x+5650026"></span> that we approximated by <span class="math-inline" data-tex="y = 470000x+5650000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-8024-b4bc-ff9ee33618b5.png" alt="Diagram" /></p>
+<p>64 KiB blobs (3 sample elements)</p>
+<div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>10</td><td>9,239,126</td></tr>
+<tr><td>20</td><td>15,131,351</td></tr>
+<tr><td>30</td><td>20,961,330</td></tr>
+<tr><td>40</td><td>27,594,193</td></tr>
+<tr><td>50</td><td>32,845,900</td></tr>
+<tr><td>60</td><td>37,949,973</td></tr>
+<tr><td>70</td><td>43,022,847</td></tr>
+<tr><td>80</td><td>48,129,313</td></tr>
+<tr><td>90</td><td>53,190,914</td></tr>
+<tr><td>100</td><td>58,218,004</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>110</td><td>63,390,371</td></tr>
+<tr><td>120</td><td>68,451,282</td></tr>
+<tr><td>130</td><td>75,767,779</td></tr>
+<tr><td>140</td><td>80,669,658</td></tr>
+<tr><td>150</td><td>85,627,442</td></tr>
+<tr><td>160</td><td>90,819,416</td></tr>
+<tr><td>170</td><td>95,532,120</td></tr>
+<tr><td>180</td><td>100,443,619</td></tr>
+<tr><td>190</td><td>105,375,207</td></tr>
+<tr><td>200</td><td>110,394,398</td></tr>
+</tbody></table>
+</div>
+<p>The best fitting curve is <span class="math-inline" data-tex="y = 530151x+5471857"></span> that we approximated by <span class="math-inline" data-tex="y = 530000x+5500000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-8073-9368-e65aad431550.png" alt="Diagram" /></p>
+<p>128 KiB blobs (5 sample elements)</p>
+<div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>10</td><td>10,964,607</td></tr>
+<tr><td>20</td><td>20,686,848</td></tr>
+<tr><td>30</td><td>28,941,578</td></tr>
+<tr><td>40</td><td>38,295,293</td></tr>
+<tr><td>50</td><td>45,960,757</td></tr>
+<tr><td>60</td><td>53,745,474</td></tr>
+<tr><td>70</td><td>61,650,124</td></tr>
+<tr><td>80</td><td>69,167,994</td></tr>
+<tr><td>90</td><td>76,875,286</td></tr>
+<tr><td>100</td><td>84,404,885</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>110</td><td>92,380,948</td></tr>
+<tr><td>120</td><td>99,812,683</td></tr>
+<tr><td>130</td><td>109,947,874</td></tr>
+<tr><td>140</td><td>117,477,348</td></tr>
+<tr><td>150</td><td>124,924,958</td></tr>
+<tr><td>160</td><td>132,430,262</td></tr>
+<tr><td>170</td><td>141,098,267</td></tr>
+<tr><td>180</td><td>148,117,833</td></tr>
+<tr><td>190</td><td>157,570,978</td></tr>
+<tr><td>200</td><td>166,188,496</td></tr>
+</tbody></table>
+</div>
+<p>The best fitting curve is <span class="math-inline" data-tex="y = 798445x+5311991"></span> that we approximated by <span class="math-inline" data-tex="y = 800000x+5350000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-8030-83e3-c0601a3ebcfe.png" alt="Diagram" /></p>
+<p>256 KiB blobs (10 sample elements)</p>
+<div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>10</td><td>14,785,938</td></tr>
+<tr><td>20</td><td>26,318,392</td></tr>
+<tr><td>30</td><td>38,260,143</td></tr>
+<tr><td>40</td><td>50,502,225</td></tr>
+<tr><td>50</td><td>61,301,092</td></tr>
+<tr><td>60</td><td>72,028,954</td></tr>
+<tr><td>70</td><td>82,362,773</td></tr>
+<tr><td>80</td><td>93,485,923</td></tr>
+<tr><td>90</td><td>104,042,321</td></tr>
+<tr><td>100</td><td>114,602,636</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>110</td><td>125,615,987</td></tr>
+<tr><td>120</td><td>136,706,128</td></tr>
+<tr><td>130</td><td>148,619,389</td></tr>
+<tr><td>140</td><td>158,348,399</td></tr>
+<tr><td>150</td><td>168,918,545</td></tr>
+<tr><td>160</td><td>179,787,233</td></tr>
+<tr><td>170</td><td>192,484,193</td></tr>
+<tr><td>180</td><td>203,995,906</td></tr>
+<tr><td>190</td><td>212,814,837</td></tr>
+<tr><td>200</td><td>223,817,125</td></tr>
+</tbody></table>
+</div>
+<p>The best fitting curve is <span class="math-inline" data-tex="y = 1095170x+5447057"></span> that we approximated by <span class="math-inline" data-tex="y = 1100000x+5450000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-804a-8d53-ef67c46418e8.png" alt="Diagram" /></p>
+<p>512 KiB blobs (17 sample elements)</p>
+<div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>10</td><td>19,822,834</td></tr>
+<tr><td>20</td><td>36,328,022</td></tr>
+<tr><td>30</td><td>52,876,723</td></tr>
+<tr><td>40</td><td>70,217,070</td></tr>
+<tr><td>50</td><td>86,017,119</td></tr>
+<tr><td>60</td><td>101,724,856</td></tr>
+<tr><td>70</td><td>117,470,096</td></tr>
+<tr><td>80</td><td>133,111,662</td></tr>
+<tr><td>90</td><td>149,254,798</td></tr>
+<tr><td>100</td><td>164,761,143</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>110</td><td>180,287,296</td></tr>
+<tr><td>120</td><td>195,906,310</td></tr>
+<tr><td>130</td><td>213,611,965</td></tr>
+<tr><td>140</td><td>229,460,354</td></tr>
+<tr><td>150</td><td>245,987,045</td></tr>
+<tr><td>160</td><td>261,140,370</td></tr>
+<tr><td>170</td><td>276,891,655</td></tr>
+<tr><td>180</td><td>293,255,638</td></tr>
+<tr><td>190</td><td>309,324,730</td></tr>
+<tr><td>200</td><td>324,752,182</td></tr>
+</tbody></table>
+</div>
+<p>The best fitting curve is <span class="math-inline" data-tex="y = 1601029x+5002048"></span> that we approximated by <span class="math-inline" data-tex="y = 1600000x+5000000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-80fc-a424-d7e24891039c.png" alt="Diagram" /></p>
+<p>768 KiB blobs (25 sample elements)</p>
+<div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>10</td><td>24,802,125</td></tr>
+<tr><td>20</td><td>46,362,059</td></tr>
+<tr><td>30</td><td>67,781,105</td></tr>
+<tr><td>40</td><td>90,334,595</td></tr>
+<tr><td>50</td><td>111,300,953</td></tr>
+<tr><td>60</td><td>131,842,378</td></tr>
+<tr><td>70</td><td>152,872,933</td></tr>
+<tr><td>80</td><td>173,311,447</td></tr>
+<tr><td>90</td><td>194,630,157</td></tr>
+<tr><td>100</td><td>215,504,778</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>110</td><td>235,840,678</td></tr>
+<tr><td>120</td><td>257,025,208</td></tr>
+<tr><td>130</td><td>279,135,548</td></tr>
+<tr><td>140</td><td>299,488,712</td></tr>
+<tr><td>150</td><td>319,182,136</td></tr>
+<tr><td>160</td><td>340,687,653</td></tr>
+<tr><td>170</td><td>361,057,665</td></tr>
+<tr><td>180</td><td>379,539,673</td></tr>
+<tr><td>190</td><td>402,246,965</td></tr>
+<tr><td>200</td><td>419,518,033</td></tr>
+</tbody></table>
+</div>
+<p>The best fitting curve is <span class="math-inline" data-tex="y = 2084037x+6299355"></span> that we approximated by <span class="math-inline" data-tex="y = 2100000x+6300000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-80fd-b94f-e6cd142b30d8.png" alt="Diagram" /></p>
+<p>1024 KiB blobs (34 sample elements)</p>
+<div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>10</td><td>34,936,346</td></tr>
+<tr><td>20</td><td>66,539,633</td></tr>
+<tr><td>30</td><td>97,890,996</td></tr>
+<tr><td>40</td><td>130,256,521</td></tr>
+<tr><td>50</td><td>160,952,882</td></tr>
+<tr><td>60</td><td>191,807,748</td></tr>
+<tr><td>70</td><td>222,242,226</td></tr>
+<tr><td>80</td><td>253,226,954</td></tr>
+<tr><td>90</td><td>283,563,420</td></tr>
+<tr><td>100</td><td>315,080,511</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>Batch Size</th><th>CPU Cycles</th></tr></thead><tbody>
+<tr><td>110</td><td>344,833,795</td></tr>
+<tr><td>120</td><td>376,006,265</td></tr>
+<tr><td>130</td><td>409,130,375</td></tr>
+<tr><td>140</td><td>439,438,063</td></tr>
+<tr><td>150</td><td>471,270,848</td></tr>
+<tr><td>160</td><td>501,121,144</td></tr>
+<tr><td>170</td><td>532,336,865</td></tr>
+<tr><td>180</td><td>563,566,629</td></tr>
+<tr><td>190</td><td>592,486,314</td></tr>
+<tr><td>200</td><td>622,146,228</td></tr>
+</tbody></table>
+</div>
+<p>The best fitting curve is <span class="math-inline" data-tex="y = 3095808x+5381848"></span> that we approximated by <span class="math-inline" data-tex="y = 3100000x+5400000"></span>:</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-8052-982a-d1ee1d0fd10b.png" alt="Diagram" /></p>
+<p>From all these curves and for simplification, we assumed that the initialization cost is the same for every sample size and equals 5M CPU cycles. Then, we simply linearized again the linear factor of each curve giving us:</p>
+<div class="table-wrapper"><table><thead><tr><th>Sample size</th><th>Linear factor</th></tr></thead><tbody>
+<tr><td>2</td><td>470,000</td></tr>
+<tr><td>3</td><td>530,000</td></tr>
+<tr><td>5</td><td>800,000</td></tr>
+<tr><td>10</td><td>1,100,000</td></tr>
+<tr><td>17</td><td>1,600,000</td></tr>
+<tr><td>25</td><td>2,100,000</td></tr>
+<tr><td>34</td><td>3,100,000</td></tr>
+</tbody></table>
+</div>
+<p>Which gives use the linear equation <span class="math-inline" data-tex="y= 78079x+314923"></span> that we approximated by <span class="math-inline" data-tex="y=80000x+315000"></span>.</p>
+<p><img src="v1.1.0-analysis-gas-cost-determination/assets/269261aa-09df-80bc-a100-fe464fe75e88.png" alt="Diagram" /></p>
+<p>This gives us a final sample verification cost (in Execution Gas) of:</p>
+<div class="math-block" data-tex="Execution\_gas := 5000 + \sum_{b\in blob}315+80 \cdot blob\_sample\_size(b)"></div>
+<p>The 5000 Execution Gas cost is removed from the Execution Gas limit directly and the rest is applied per Blob Operation individually.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/katex/katex.min.js"></script>
+        <script src="../../theme/katex/auto-render.min.js"></script>
+        <script src="../../scripts/katex-render.js"></script>
+        <script src="../../scripts/logos-lips.js"></script>
+
+
+    </div>
+    </body>
+</html>

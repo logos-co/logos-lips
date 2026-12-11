@@ -1,0 +1,1216 @@
+<!DOCTYPE HTML>
+<html lang="en" class="ayu" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Payment Streams - Logos LIP</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../../highlight.css">
+        <link rel="stylesheet" href="../../tomorrow-night.css">
+        <link rel="stylesheet" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/katex/katex.min.css">
+        <link rel="stylesheet" href="../../theme/fonts/fonts.css">
+        <link rel="stylesheet" href="../../theme/FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "ayu";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('ayu')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../../index.html">Introduction</a></li><li class="chapter-item expanded affix "><a href="../../about.html">About</a></li><li class="chapter-item expanded "><a href="../../messaging/index.html"><strong aria-hidden="true">1.</strong> Messaging</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/index.html"><strong aria-hidden="true">1.1.</strong> Core</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/index.html"><strong aria-hidden="true">1.1.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/relay-sharding.html"><strong aria-hidden="true">1.1.1.1.</strong> RELAY-SHARDING</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sds-fs.html"><strong aria-hidden="true">1.1.1.2.</strong> SDS-FS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/lightpush.html"><strong aria-hidden="true">1.1.1.3.</strong> WAKU-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/mix.html"><strong aria-hidden="true">1.1.1.4.</strong> WAKU-MIX</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rendezvous.html"><strong aria-hidden="true">1.1.1.5.</strong> WAKU-RENDEZVOUS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/store-sync.html"><strong aria-hidden="true">1.1.1.6.</strong> WAKU-STORE-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sync.html"><strong aria-hidden="true">1.1.1.7.</strong> WAKU-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/incentivization.html"><strong aria-hidden="true">1.1.1.8.</strong> WAKU2-INCENTIVIZATION</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rln-contract.html"><strong aria-hidden="true">1.1.1.9.</strong> WAKU2-RLN-CONTRACT</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/index.html"><strong aria-hidden="true">1.1.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/10/waku2.html"><strong aria-hidden="true">1.1.2.1.</strong> 10/WAKU2</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/filter.html"><strong aria-hidden="true">1.1.2.2.</strong> 12/WAKU2-FILTER</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/previous-versions/00/filter.html"><strong aria-hidden="true">1.1.2.2.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/store.html"><strong aria-hidden="true">1.1.2.3.</strong> 13/WAKU2-STORE</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/previous-versions/00/store.html"><strong aria-hidden="true">1.1.2.3.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/15/bridge.html"><strong aria-hidden="true">1.1.2.4.</strong> 15/WAKU-BRIDGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/17/rln-relay.html"><strong aria-hidden="true">1.1.2.5.</strong> 17/WAKU2-RLN-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/19/lightpush.html"><strong aria-hidden="true">1.1.2.6.</strong> 19/WAKU2-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/31/enr.html"><strong aria-hidden="true">1.1.2.7.</strong> 31/WAKU2-ENR</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/33/discv5.html"><strong aria-hidden="true">1.1.2.8.</strong> 33/WAKU2-DISCV5</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/34/peer-exchange.html"><strong aria-hidden="true">1.1.2.9.</strong> 34/WAKU2-PEER-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/36/bindings-api.html"><strong aria-hidden="true">1.1.2.10.</strong> 36/WAKU2-BINDINGS-API</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/64/network.html"><strong aria-hidden="true">1.1.2.11.</strong> 64/WAKU2-NETWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/66/metadata.html"><strong aria-hidden="true">1.1.2.12.</strong> 66/WAKU2-METADATA</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/index.html"><strong aria-hidden="true">1.1.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/stable/2/mvds.html"><strong aria-hidden="true">1.1.3.1.</strong> 2/MVDS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/6/waku1.html"><strong aria-hidden="true">1.1.3.2.</strong> 6/WAKU1</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/9/rpc.html"><strong aria-hidden="true">1.1.3.3.</strong> 9/WAKU-RPC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/11/relay.html"><strong aria-hidden="true">1.1.3.4.</strong> 11/WAKU2-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/14/message.html"><strong aria-hidden="true">1.1.3.5.</strong> 14/WAKU2-MESSAGE</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/index.html"><strong aria-hidden="true">1.1.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/5/waku0.html"><strong aria-hidden="true">1.1.4.1.</strong> 5/WAKU0</a></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/16/rpc.html"><strong aria-hidden="true">1.1.4.2.</strong> 16/WAKU2-RPC</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/index.html"><strong aria-hidden="true">1.2.</strong> Application</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/index.html"><strong aria-hidden="true">1.2.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/chat-framework.html"><strong aria-hidden="true">1.2.1.1.</strong> CHAT-FRAMEWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/contentframe.html"><strong aria-hidden="true">1.2.1.2.</strong> CONTENTFRAME</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/conversationtypes.html"><strong aria-hidden="true">1.2.1.3.</strong> ConversationTypes</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/dandelion.html"><strong aria-hidden="true">1.2.1.4.</strong> DANDELION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/epoch-fingerprint.html"><strong aria-hidden="true">1.2.1.5.</strong> Epoch Fingerprint</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/introduction-encoding.html"><strong aria-hidden="true">1.2.1.6.</strong> Introduction Bundle Encoding</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/segmentation.html"><strong aria-hidden="true">1.2.1.7.</strong> MESSAGE-SEGMENTATION-AND-RECONSTRUCTION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/messaging-api.html"><strong aria-hidden="true">1.2.1.8.</strong> MESSAGING-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/opchan.html"><strong aria-hidden="true">1.2.1.9.</strong> OP-CHAN</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/privatev1.html"><strong aria-hidden="true">1.2.1.10.</strong> PRIVATE1</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/reliable-channel-api.html"><strong aria-hidden="true">1.2.1.11.</strong> RELIABLE-CHANNEL-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/p2p-reliability.html"><strong aria-hidden="true">1.2.1.12.</strong> WAKU-P2P-RELIABILITY</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/rln-keystore.html"><strong aria-hidden="true">1.2.1.13.</strong> WAKU-RLN-KEYSTORE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/device-pairing.html"><strong aria-hidden="true">1.2.1.14.</strong> WAKU2-DEVICE-PAIRING</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise.html"><strong aria-hidden="true">1.2.1.15.</strong> WAKU2-NOISE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise-sessions.html"><strong aria-hidden="true">1.2.1.16.</strong> WAKU2-NOISE-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/index.html"><strong aria-hidden="true">1.2.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/draft/3/remote-log.html"><strong aria-hidden="true">1.2.2.1.</strong> 3/REMOTE-LOG</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/4/mvds-meta.html"><strong aria-hidden="true">1.2.2.2.</strong> 4/MVDS-META</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/20/toy-eth-pm.html"><strong aria-hidden="true">1.2.2.3.</strong> 20/TOY-ETH-PM</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/26/payload.html"><strong aria-hidden="true">1.2.2.4.</strong> 26/WAKU2-PAYLOAD</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/53/x3dh.html"><strong aria-hidden="true">1.2.2.5.</strong> 53/WAKU2-X3DH</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/54/x3dh-sessions.html"><strong aria-hidden="true">1.2.2.6.</strong> 54/WAKU2-X3DH-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/index.html"><strong aria-hidden="true">1.2.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/stable/7/data.html"><strong aria-hidden="true">1.2.3.1.</strong> 7/WAKU-DATA</a></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/8/mail.html"><strong aria-hidden="true">1.2.3.2.</strong> 8/WAKU-MAIL</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/index.html"><strong aria-hidden="true">1.2.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/18/swap.html"><strong aria-hidden="true">1.2.4.1.</strong> 18/WAKU2-SWAP</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deleted/index.html"><strong aria-hidden="true">1.2.5.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deleted/fault-tolerant-store.html"><strong aria-hidden="true">1.2.5.1.</strong> 21/WAKU2-FAULT-TOLERANT-STORE</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/index.html"><strong aria-hidden="true">1.3.</strong> Informational</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/index.html"><strong aria-hidden="true">1.3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/adversarial-models.html"><strong aria-hidden="true">1.3.1.1.</strong> ADVERSARIAL-MODELS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chat-cast.html"><strong aria-hidden="true">1.3.1.2.</strong> CHAT-CAST</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chatdefs.html"><strong aria-hidden="true">1.3.1.3.</strong> CHAT-DEFINITIONS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/relay-static-shard-alloc.html"><strong aria-hidden="true">1.3.1.4.</strong> RELAY-STATIC-SHARD-ALLOC</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/security-level-1.html"><strong aria-hidden="true">1.3.1.5.</strong> Security Level: SL-1 (ASTRO)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/index.html"><strong aria-hidden="true">1.3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/draft/22/toy-chat.html"><strong aria-hidden="true">1.3.2.1.</strong> 22/TOY-CHAT</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/23/topics.html"><strong aria-hidden="true">1.3.2.2.</strong> 23/WAKU2-TOPICS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/27/peers.html"><strong aria-hidden="true">1.3.2.3.</strong> 27/WAKU2-PEERS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/29/config.html"><strong aria-hidden="true">1.3.2.4.</strong> 29/WAKU2-CONFIG</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/30/adaptive-nodes.html"><strong aria-hidden="true">1.3.2.5.</strong> 30/ADAPTIVE-NODES</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/index.html"><strong aria-hidden="true">2.</strong> Blockchain</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.</strong> Bedrock</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.</strong> P2P Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/network-wire-format.html"><strong aria-hidden="true">2.1.1.1.1.</strong> Network Wire Format</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-nat-solution.html"><strong aria-hidden="true">2.1.1.1.2.</strong> P2P Nat Solution</a></li><li class="chapter-item expanded "><a href="../../blockchain/draft/p2p-network.html"><strong aria-hidden="true">2.1.1.1.3.</strong> P2P Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-network-bootstrapping.html"><strong aria-hidden="true">2.1.1.1.4.</strong> P2P Network Bootstrapping</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/p2p-hardware-requirements.html"><strong aria-hidden="true">2.1.1.2.1.</strong> Hardware Requirements</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.</strong> Consensus</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-times-blend-network.html"><strong aria-hidden="true">2.1.2.1.1.</strong> [Analysis] Block Times & Blend Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html"><strong aria-hidden="true">2.1.2.1.2.</strong> [Analysis] Cryptarchia De-anonymisation of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.3.</strong> [Analysis] Total Stake Inference</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-bootstr-sync.html"><strong aria-hidden="true">2.1.2.1.4.</strong> Cryptarchia Bootstrapping & Synchronization</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/fork-choice.html"><strong aria-hidden="true">2.1.2.1.5.</strong> Cryptarchia Fork Choice Rule</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-protocol.html"><strong aria-hidden="true">2.1.2.1.6.</strong> Cryptarchia Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.1.7.</strong> Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.8.</strong> Total Stake Inference</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.2.1.</strong> [1.0.0] Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/claro.html"><strong aria-hidden="true">2.1.2.2.2.</strong> Claro Consensus Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.</strong> Mantle</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.1.1.</strong> [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.1.2.</strong> [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.1.3.</strong> [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-anonymous-leaders-reward.html"><strong aria-hidden="true">2.1.3.1.4.</strong> Anonymous Leaders Reward Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-eras.html"><strong aria-hidden="true">2.1.3.1.5.</strong> Bedrock Eras</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.1.6.</strong> Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-block-construction.html"><strong aria-hidden="true">2.1.3.1.7.</strong> Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-mantle-specification.html"><strong aria-hidden="true">2.1.3.1.8.</strong> Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.1.9.</strong> Mantle Transaction Encoding</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-add-deposit-withdraw-to-tx-encoding.html"><strong aria-hidden="true">2.1.3.1.9.1.</strong> [RFC] Add Deposit/Withdraw to Tx Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-enforce-noteid-uniqueness.html"><strong aria-hidden="true">2.1.3.1.9.2.</strong> [RFC] Enforce NoteId uniqueness</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-improve-mantle-transaction-hash.html"><strong aria-hidden="true">2.1.3.1.9.3.</strong> [RFC] Improve Mantle Transaction hash</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-make-ledger-transaction-an-operation.html"><strong aria-hidden="true">2.1.3.1.9.4.</strong> [RFC] Make Ledger Transaction an Operation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-simplify-mantle-transaction-and-refactor-ledger-operations.html"><strong aria-hidden="true">2.1.3.1.9.5.</strong> [RFC] Simplify Mantle Transaction and Refactor Ledger Operations</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mempool.html"><strong aria-hidden="true">2.1.3.1.10.</strong> Mempool</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-work.html"><strong aria-hidden="true">2.1.3.1.11.</strong> Proof of Work</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-declaration-protocol.html"><strong aria-hidden="true">2.1.3.1.12.</strong> Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.1.13.</strong> Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/wallet-technical-standard.html"><strong aria-hidden="true">2.1.3.1.14.</strong> Wallet Technical Standard</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.1.</strong> [1.0.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.2.2.</strong> [1.0.0] [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.3.</strong> [1.0.0] [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.4.</strong> [1.0.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.5.</strong> [1.0.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle.html"><strong aria-hidden="true">2.1.3.2.6.</strong> [1.0.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.7.</strong> [1.0.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.8.</strong> [1.0.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.9.</strong> [1.1.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.10.</strong> [1.1.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.11.</strong> [1.1.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction-alt.html"><strong aria-hidden="true">2.1.3.2.12.</strong> [1.1.0] Block Construction, Validation and Execution_2</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle.html"><strong aria-hidden="true">2.1.3.2.13.</strong> [1.1.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.14.</strong> [1.1.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.15.</strong> [1.1.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.16.</strong> [1.1.0][Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.17.</strong> [1.2.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle.html"><strong aria-hidden="true">2.1.3.2.18.</strong> [1.2.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.19.</strong> [1.2.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.1-mantle.html"><strong aria-hidden="true">2.1.3.2.20.</strong> [1.2.1] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.21.</strong> [1.3.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle.html"><strong aria-hidden="true">2.1.3.2.22.</strong> [1.3.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.23.</strong> [1.3.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-mantle.html"><strong aria-hidden="true">2.1.3.2.24.</strong> [1.4.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.25.</strong> [1.4.0][Analysis] Gas Cost Determination</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.</strong> Cryptoeconomics</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-reward-parameter-calibration.html"><strong aria-hidden="true">2.1.4.1.1.</strong> [Analysis] Block Reward Parameter Calibration</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-rewards.html"><strong aria-hidden="true">2.1.4.1.2.</strong> [Analysis] Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-execution-market.html"><strong aria-hidden="true">2.1.4.1.3.</strong> [Analysis] Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"><strong aria-hidden="true">2.1.4.1.4.</strong> [Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-storage-market.html"><strong aria-hidden="true">2.1.4.1.5.</strong> [Analysis] Storage Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/overview-cryptoeconomics.html"><strong aria-hidden="true">2.1.4.1.6.</strong> [Overview] Cryptoeconomics</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/block-rewards.html"><strong aria-hidden="true">2.1.4.1.7.</strong> Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/execution-market.html"><strong aria-hidden="true">2.1.4.1.8.</strong> Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/storage-markets.html"><strong aria-hidden="true">2.1.4.1.9.</strong> Storage Markets</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.</strong> Blend Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity.html"><strong aria-hidden="true">2.1.5.1.1.</strong> [Analysis] Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity/appendices/literature-review.html"><strong aria-hidden="true">2.1.5.1.1.1.</strong> Literature review</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-communication-on-trees.html"><strong aria-hidden="true">2.1.5.1.2.</strong> [Analysis] Communication on Trees</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-correlation-functions.html"><strong aria-hidden="true">2.1.5.1.3.</strong> [Analysis] Correlation Functions</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-impact-of-the-service-declaration-protocol-on-the-statistical-inference-of-relative-stake.html"><strong aria-hidden="true">2.1.5.1.4.</strong> [Analysis] Impact of the Service Declaration Protocol on the Statistical Inference of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-latency.html"><strong aria-hidden="true">2.1.5.1.5.</strong> [Analysis] Latency</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-queuing-system-in-the-mix-node.html"><strong aria-hidden="true">2.1.5.1.6.</strong> [Analysis] Queuing System in the Mix Node</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity.html"><strong aria-hidden="true">2.1.5.1.7.</strong> [Analysis] Resilience and Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity/appendices/analysis-of-rewarding-in-data-availability-network.html"><strong aria-hidden="true">2.1.5.1.7.1.</strong> Analysis of Rewarding in DA Network</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/blend-protocol.html"><strong aria-hidden="true">2.1.5.1.8.</strong> Blend Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/key-types-and-generation.html"><strong aria-hidden="true">2.1.5.1.9.</strong> Key Types and Generation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-encapsulation.html"><strong aria-hidden="true">2.1.5.1.10.</strong> Message Encapsulation Mechanism</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-formatting.html"><strong aria-hidden="true">2.1.5.1.11.</strong> Message Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/payload-formatting.html"><strong aria-hidden="true">2.1.5.1.12.</strong> Payload Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-quota.html"><strong aria-hidden="true">2.1.5.1.13.</strong> Proof of Quota</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-proof-of-quota.html"><strong aria-hidden="true">2.1.5.2.1.</strong> [1.0.0] Proof of Quota</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.</strong> Cryptography</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/common-cryptographic-components.html"><strong aria-hidden="true">2.1.6.1.1.</strong> Common Cryptographic Components</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/trusted-setup-ceremony.html"><strong aria-hidden="true">2.1.6.1.2.</strong> Trusted Setup Ceremony</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature.html"><strong aria-hidden="true">2.1.6.2.1.</strong> Digital Signature</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/common-ledger-specification.html"><strong aria-hidden="true">2.1.6.2.1.1.</strong> Common Ledger Specification</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/the-logos-blockchain-whitepaper.html"><strong aria-hidden="true">2.1.6.2.1.2.</strong> The Logos Blockchain Whitepaper</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.</strong> Data Availability</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.1.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-cryptographic-protocol.html"><strong aria-hidden="true">2.1.7.1.1.</strong> DA Cryptographic Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-network.html"><strong aria-hidden="true">2.1.7.1.2.</strong> DA Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-rewarding.html"><strong aria-hidden="true">2.1.7.1.3.</strong> DA Rewarding</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.</strong> LEZ</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications.html"><strong aria-hidden="true">2.2.1.1.</strong> LEE v0.3 Specifications</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications/appendices/builtin-programs.html"><strong aria-hidden="true">2.2.1.1.1.</strong> Built-in Programs</a></li></ol></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../storage/index.html"><strong aria-hidden="true">3.</strong> Storage</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/index.html"><strong aria-hidden="true">3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/codex-block-exchange.html"><strong aria-hidden="true">3.1.1.</strong> CODEX-BLOCK-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/manifest.html"><strong aria-hidden="true">3.1.2.</strong> CODEX-MANIFEST</a></li><li class="chapter-item expanded "><a href="../../storage/raw/codex-store.html"><strong aria-hidden="true">3.1.3.</strong> CODEX-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/dataset-store.html"><strong aria-hidden="true">3.1.4.</strong> DATASET-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/datasets.html"><strong aria-hidden="true">3.1.5.</strong> DATASETS</a></li><li class="chapter-item expanded "><a href="../../storage/raw/naming-service.html"><strong aria-hidden="true">3.1.6.</strong> NAME-SERVICE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/draft/index.html"><strong aria-hidden="true">3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/draft/merkle-tree.html"><strong aria-hidden="true">3.2.1.</strong> MERKLE-TREE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/deprecated/index.html"><strong aria-hidden="true">3.3.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/deprecated/community-history.html"><strong aria-hidden="true">3.3.1.</strong> CODEX-COMMUNITY-HISTORY</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/dht.html"><strong aria-hidden="true">3.3.2.</strong> CODEX-DHT</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/erasure-coding.html"><strong aria-hidden="true">3.3.3.</strong> CODEX-ERASUE-CODING</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-marketplace.html"><strong aria-hidden="true">3.3.4.</strong> CODEX-MARKETPLACE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-merkle-tree.html"><strong aria-hidden="true">3.3.5.</strong> CODEX-MERKLE-TREE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-prover.html"><strong aria-hidden="true">3.3.6.</strong> CODEX-PROVER</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/slot-buIlder.html"><strong aria-hidden="true">3.3.7.</strong> CODEX-SLOT-BUILDER</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/index.html"><strong aria-hidden="true">4.</strong> AnonComms</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/index.html"><strong aria-hidden="true">4.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-mls-offchain-consensus.html"><strong aria-hidden="true">4.1.1.</strong> DECENTRALIZED-MLS-OFFCHAIN-CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-messaging-ethereum.html"><strong aria-hidden="true">4.1.2.</strong> ETH-DCGKA</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/eth-mls-onchain.html"><strong aria-hidden="true">4.1.3.</strong> ETH-MLS-ONCHAIN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extended-kad-disco.html"><strong aria-hidden="true">4.1.4.</strong> EXTENDED-KADEMLIA-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extensible-peer-records.html"><strong aria-hidden="true">4.1.5.</strong> EXTENSIBLE-PEER-RECORDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/gossipsub-tor-push.html"><strong aria-hidden="true">4.1.6.</strong> GOSSIPSUB-TOR-PUSH</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/consensus-hashgraphlike.html"><strong aria-hidden="true">4.1.7.</strong> HASHGRAPHLIKE CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-lioness.html"><strong aria-hidden="true">4.1.8.</strong> LIONESS-PAYLOAD-ENCRYPTION-FOR-MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-mixnet.html"><strong aria-hidden="true">4.1.9.</strong> LOGOS-MIXNET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-service-discovery.html"><strong aria-hidden="true">4.1.10.</strong> LOGOS-SERVICE-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-oracle-zone.html"><strong aria-hidden="true">4.1.11.</strong> LON-ORACLE-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix.html"><strong aria-hidden="true">4.1.12.</strong> MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-cover-traffic.html"><strong aria-hidden="true">4.1.13.</strong> Mix Cover Traffic</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection.html"><strong aria-hidden="true">4.1.14.</strong> Mix DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-key-rotation.html"><strong aria-hidden="true">4.1.15.</strong> Mix Key Rotation</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/multi-message_id-burn-rln.html"><strong aria-hidden="true">4.1.16.</strong> Multi-message_id Burn RLN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/noise-x3dh-double-ratchet.html"><strong aria-hidden="true">4.1.17.</strong> NOISE-X3DH-DOUBLE-RATCHET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/payment-streams.html" class="active"><strong aria-hidden="true">4.1.18.</strong> Payment Streams</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln.html"><strong aria-hidden="true">4.1.19.</strong> RLN DoS Protection for Mixnet</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-api.html"><strong aria-hidden="true">4.1.20.</strong> RLN-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-interep-spec.html"><strong aria-hidden="true">4.1.21.</strong> RLN-INTEREP-SPEC</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-service.html"><strong aria-hidden="true">4.1.22.</strong> RLN-MEMBERSHIP-SERVICE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-zone.html"><strong aria-hidden="true">4.1.23.</strong> RLN-MEMBERSHIP-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-stealth-commitments.html"><strong aria-hidden="true">4.1.24.</strong> RLN-STEALTH-COMMITMENTS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-v2.html"><strong aria-hidden="true">4.1.25.</strong> RLN-V2</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/sds.html"><strong aria-hidden="true">4.1.26.</strong> SDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/service-discovery-api.html"><strong aria-hidden="true">4.1.27.</strong> SERVICE-DISCOVERY-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln-stake-weighted.html"><strong aria-hidden="true">4.1.28.</strong> Stake-Weighted Mix RLN DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/status-rln-deployment.html"><strong aria-hidden="true">4.1.29.</strong> STATUS-RLN-DEPLOYMENT</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/zerokit-api.html"><strong aria-hidden="true">4.1.30.</strong> Zerokit API</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/draft/index.html"><strong aria-hidden="true">4.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/draft/32/rln-v1.html"><strong aria-hidden="true">4.2.1.</strong> 32/RLN-V1</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/index.html"><strong aria-hidden="true">4.3.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/deleted/25/libp2p-dns-discovery.html"><strong aria-hidden="true">4.3.1.</strong> 25/LIBP2P-DNS-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/eth-secpm.html"><strong aria-hidden="true">4.3.2.</strong> ETH-SECPM</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../identity/index.html"><strong aria-hidden="true">5.</strong> Identity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../identity/raw/profile.html"><strong aria-hidden="true">5.1.</strong> Account Profile</a></li><li class="chapter-item expanded "><a href="../../identity/raw/accountlog.html"><strong aria-hidden="true">5.2.</strong> AccountLog</a></li></ol></li><li class="chapter-item expanded "><a href="../../research/index.html"><strong aria-hidden="true">6.</strong> Research</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/index.html"><strong aria-hidden="true">6.1.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/1/coss.html"><strong aria-hidden="true">6.1.1.</strong> 1/COSS</a></li><li class="chapter-item expanded "><a href="../../research/draft/template.html"><strong aria-hidden="true">6.1.2.</strong> TEMPLATE</a></li></ol></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Logos LIP</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/logos-co/logos-lips" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="payment-streams"><a class="header" href="#payment-streams">Payment Streams</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Name</td><td>Payment Streams Protocol for Logos Services</td></tr>
+<tr><td>Slug</td><td>155</td></tr>
+<tr><td>Status</td><td>raw</td></tr>
+<tr><td>Category</td><td>Standards Track</td></tr>
+<tr><td>Editor</td><td>Sergei Tikhomirov <a href="mailto:sergei@status.im">sergei@status.im</a></td></tr>
+<tr><td>Contributors</td><td>Akhil Peddireddy <a href="mailto:akhil@status.im">akhil@status.im</a></td></tr>
+</tbody></table>
+</div><!-- timeline:start -->
+<h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
+<ul>
+<li><strong>2026-08-25</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6a27927b77c88db5e7380a376875214761a20c55/docs/anoncomms/raw/payment-streams.md"><code>6a27927</code></a> — docs(lip-155): split LEZ close into owner and provider ops (#401)</li>
+<li><strong>2026-08-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/435a6f183a92b871473d80a720b427f70cbf1b68/docs/anoncomms/raw/payment-streams.md"><code>435a6f1</code></a> — docs(anoncomms): Payment streams user and provider unlinkability (#397)</li>
+<li><strong>2026-08-07</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f09f9e9ef12bf00b3da36729a8bdae339bedf1ad/docs/anoncomms/raw/payment-streams.md"><code>f09f9e9</code></a> — docs(anoncomms): Non-native token support for payment streams (#379)</li>
+<li><strong>2026-07-08</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b9b4160de40d011b0d8c80eb131e684310d6a3d4/docs/anoncomms/raw/payment-streams.md"><code>b9b4160</code></a> — Add on-chain part of payment streams spec (#299)</li>
+<li><strong>2026-06-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/16e8af10af316557eda5813b6039c0bdf435baa1/docs/anoncomms/raw/payment-streams.md"><code>16e8af1</code></a> — Chore/separate messaging specs (#361)</li>
+<li><strong>2026-05-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/1ac7689ee3fe1665d5d5d1bf9c180ed951cc660d/docs/anoncomms/raw/payment-streams.md"><code>1ac7689</code></a> — chore: split ift ts specs (#334)</li>
+<li><strong>2026-03-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e07c655a1fb86b46c99c3dd164a29438ab093b49/docs/ift-ts/raw/payment-streams.md"><code>e07c655</code></a> — Chore: move and fix header for payment streams spec (#295)</li>
+<li><strong>2026-02-24</strong> — <a href="https://github.com/logos-co/logos-lips/blob/14fd5c09ccb76cb36ebb6a4b6c8082850172d330/vac/raw/payment-streams.md"><code>14fd5c0</code></a> — docs: add payment streams raw spec (#224)</li>
+</ul>
+<!-- timeline:end -->
+<h2 id="abstract"><a class="header" href="#abstract">Abstract</a></h2>
+<p>This specification defines payment streams for incentivized Logos request-response services.
+Users pay providers over time from vault deposits instead of settling each request on-chain,
+while <code>allocation</code> caps the funds that accrue to a provider.</p>
+<p>On chain, users deposit funds into vaults
+and allocate streams from which funds accrue to providers at a configured rate.
+The chain enforces allocation accounting and lazy accrual on each stream operation
+using a monotonic timestamp.
+Stream lifecycle covers create, pause, resume, top-up, close, and claim.</p>
+<p>Off chain, the protocol extends the incentivization request-response envelope with
+<code>VaultProof</code>, <code>StreamProposal</code>, and <code>StreamProof</code>.
+Providers advertise a policy,
+verify proofs against vault and stream state,
+and grant service when a signed proposal satisfies that policy
+and an on-chain stream matching the accepted <code>StreamParams</code> backs the session.</p>
+<p>The document specifies generic on-chain and off-chain requirements,
+a reference integration with the Logos Execution Zone and Logos Delivery Store queries,
+security and privacy considerations,
+and optional protocol extensions.
+On LEZ, users and providers MAY obtain
+user unlinkability and provider unlinkability
+via private accounts and shielded transactions.</p>
+<h2 id="language"><a class="header" href="#language">Language</a></h2>
+<p>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+"SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL"
+in this document are to be interpreted as described in
+<a href="http://tools.ietf.org/html/rfc2119">RFC 2119</a>.</p>
+<p>Protobuf <code>uint64</code> timestamp fields use the chain integration time unit
+defined for on-chain accrual, unless stated otherwise.</p>
+<h2 id="change-process"><a class="header" href="#change-process">Change Process</a></h2>
+<p>This document is governed by the <a href="../../research/draft/1/coss.html">1/COSS</a> (COSS).</p>
+<h2 id="motivation"><a class="header" href="#motivation">Motivation</a></h2>
+<p>Logos is a privacy-focused tech stack that includes
+Logos Messaging, Logos Blockchain, and Logos Storage.</p>
+<p>Logos Messaging comprises a suite of communication protocols
+with both P2P and request-response structures.
+The backbone P2P protocols use tit-for-tat mechanisms.
+Incentivization is introduced
+for auxiliary request-response protocols
+with well-defined user and provider roles.
+One such protocol is Store,
+which allows users to query historical messages
+from Logos Messaging relay nodes.</p>
+<p>Logos Blockchain includes the Logos Execution Zone (LEZ),
+which enables both transparent and shielded transactions.</p>
+<p>We target the following design goals:</p>
+<ul>
+<li>Performance: low latency and fees without settling each service request on-chain.</li>
+<li>Security: limited loss exposure when service stops or the user is offline.</li>
+<li>Privacy: optional user unlinkability and provider unlinkability
+(each party's primary public key unlinkable from its on-chain
+funding or claiming activity).</li>
+<li>Extensibility: a simple base protocol with room for optional extensions.</li>
+</ul>
+<p>Payment streams enable unidirectional time-based fund flows.
+Streams map well to this use case.
+Unlike alternatives (payment channels, e-cash),
+payment streams avoid storing old states or initiating disputes,
+and do not rely on a centralized mint.</p>
+<p>The document proceeds from on-chain streams,
+to stream-backed request-response eligibility,
+to the LEZ and Logos Delivery reference integration,
+and then security and privacy considerations.</p>
+<h2 id="on-chain-payment-streams-protocol"><a class="header" href="#on-chain-payment-streams-protocol">On-Chain Payment Streams Protocol</a></h2>
+<p>This specification refers to payment streams as streams.</p>
+<h3 id="roles"><a class="header" href="#roles">Roles</a></h3>
+<p>The protocol has two roles:</p>
+<ul>
+<li>User: the party paying for services.</li>
+<li>Provider: the party delivering services and receiving payment.</li>
+</ul>
+<p>On chain, the user authorized to operate a vault is the vault owner
+(for example <code>VaultConfig.owner</code> on LEZ).</p>
+<h3 id="vaults-and-streams"><a class="header" href="#vaults-and-streams">Vaults and streams</a></h3>
+<p>The protocol uses a two-level architecture
+of vaults and streams.</p>
+<p>A vault holds a user's deposit.
+The user is designated as the vault's owner.
+A user MAY own multiple vaults.
+One vault MAY back multiple streams, possibly to different providers.</p>
+<p>Each vault uses exactly one token (the vault token)
+for its balance and for every stream it backs.
+Rate, <code>allocation</code>, <code>accrued</code>, and claims
+MUST use the vault token.
+The vault token MAY be the chain native token
+or a non-native fungible token.
+At initialization the vault MUST record
+the vault token identity in chain-specific encoding.
+Each chain integration MUST define the encoding of the chain native token.
+Later operations MUST NOT change that identity.</p>
+<p>A stream represents an individual flow of funds from a vault to one provider.
+Each stream MUST belong to exactly one vault.</p>
+<p>Each stream MUST record <code>provider_id</code>,
+a byte string designating the party authorized to claim accrued funds.
+Each chain integration MUST define that encoding
+and how it is stored as the on-chain claim account.
+On LEZ, <code>StreamConfig.provider</code> holds that <code>provider_id</code>.
+Stream create MUST NOT set <code>provider_id</code> equal to the vault owner account id.</p>
+<p>Each stream MUST specify a positive accrual rate per time unit.
+Each chain integration MUST define the time unit used by rates and accrual.</p>
+<p>To start using the protocol,
+the user MUST deposit funds into a vault.
+The funds deposited into a vault are initially <code>unallocated</code>.</p>
+<p>When creating a stream,
+the user MUST allocate a portion of <code>unallocated</code> vault funds to that stream.
+For each stream, funds within its <code>allocation</code> accrue from the user to the provider.
+Thus each <code>allocation</code> is divided into <code>accrued</code> and <code>unaccrued</code>.
+A stream is depleted when <code>unaccrued = 0</code>.</p>
+<p>Let <code>balance</code> be the vault balance.
+Let <code>total_allocated</code> be the sum of all <code>allocation</code> values for streams in a vault.
+The following identities MUST hold:</p>
+<pre><code class="language-text">balance = total_allocated + unallocated
+allocation = accrued + unaccrued
+</code></pre>
+<p>Vault operations include:</p>
+<ul>
+<li>Initialize: create an empty vault and record the vault token identity.
+Chain integrations MAY set other metadata at initialization.</li>
+<li>Deposit: increase <code>balance</code> and <code>unallocated</code>.</li>
+<li>Withdraw: decrease <code>balance</code> and <code>unallocated</code> by the same amount, at most <code>unallocated</code>.</li>
+</ul>
+<p>The user MAY withdraw unallocated funds at any time.
+Vault operations MUST NOT modify allocated funds.</p>
+<p>Any change to a stream's <code>allocation</code> MUST be funded only from that vault's
+<code>unallocated</code> balance.
+An increase to <code>allocation</code> MUST decrease <code>unallocated</code> by the same amount,
+increase <code>total_allocated</code> by the same amount,
+and MUST NOT change vault <code>balance</code>.
+An operation that increases <code>allocation</code> MUST fail when <code>unallocated</code> is
+insufficient.</p>
+<h3 id="stream-lifecycle"><a class="header" href="#stream-lifecycle">Stream lifecycle</a></h3>
+<p>At any point in time, a stream MUST be in one of the following states:
+<code>ACTIVE</code>, <code>PAUSED</code>, <code>CLOSED</code>.</p>
+<p>State transition diagram:</p>
+<pre><code class="language-mermaid">graph LR
+    ACTIVE --&gt;|pause / deplete| PAUSED
+    PAUSED --&gt;|resume / top-up| ACTIVE
+    ACTIVE --&gt;|close| CLOSED
+    PAUSED --&gt;|close| CLOSED
+</code></pre>
+<p>Stream operations include:</p>
+<ul>
+<li>Create: assign a provider, set rate and initial <code>allocation</code>.</li>
+<li>Pause: stop fund accrual on an <code>ACTIVE</code> stream.</li>
+<li>Resume: restart fund accrual on a non-depleted <code>PAUSED</code> stream.</li>
+<li>Top-up: increase the stream's <code>allocation</code>.</li>
+<li>Close: release remaining <code>unaccrued</code> to vault <code>unallocated</code> and mark the stream <code>CLOSED</code>.</li>
+<li>Claim: transfer all <code>accrued</code> funds to the provider.
+Set <code>accrued</code> to zero and
+decrease <code>allocation</code> and the vault's <code>total_allocated</code> by the claimed amount.</li>
+</ul>
+<p>The user MAY create a stream if the vault has <code>unallocated</code> funds.
+Stream creation MUST assign a stable <code>stream_id</code> in chain-specific encoding.
+A newly created stream MUST be <code>ACTIVE</code>.
+Funds MUST accrue only on <code>ACTIVE</code> streams.
+Each stream stores <code>accrued_as_of</code>, the fold timestamp through which stored <code>accrued</code> has been computed
+(see <a href="#lazy-accrual-and-folding">Lazy accrual and folding</a>).</p>
+<p>The user MAY pause an <code>ACTIVE</code> stream.
+An <code>ACTIVE</code> stream MUST also transition to <code>PAUSED</code> automatically upon depletion.</p>
+<p>The user MAY resume a <code>PAUSED</code> stream.
+Resume of a depleted stream MUST fail.</p>
+<p>The user MAY top up a stream.
+Top-up MUST increase the stream's <code>allocation</code> under the allocation increase rules above.
+Top-up MUST transition the stream to <code>ACTIVE</code>.
+To add funds and keep the stream <code>PAUSED</code>,
+the user MUST pause the stream after top-up.</p>
+<p>Either the user or the provider MAY close the stream from any non-<code>CLOSED</code> state.
+Unaccrued funds of a <code>CLOSED</code> stream MUST be immediately transferred to the vault's <code>unallocated</code> balance.
+A <code>CLOSED</code> stream MUST NOT transition to any other state.
+Accrued funds of a <code>CLOSED</code> stream remain available for the provider to claim.</p>
+<p>The provider MAY claim accrued funds from a stream in any state.
+A claim MUST transfer all accrued funds from this stream to the provider.</p>
+<h3 id="lazy-accrual-and-folding"><a class="header" href="#lazy-accrual-and-folding">Lazy accrual and folding</a></h3>
+<p>To fold a stream means to apply accrual and lifecycle updates through a fold timestamp <code>t</code>.
+A fold timestamp is a monotonic chain time up to which the fold applies accrual.</p>
+<p>Each stream MUST record <code>accrued_as_of</code>, the latest fold timestamp.
+Let <code>Δt</code> be <code>t</code> minus <code>accrued_as_of</code>.
+Folding a non-<code>ACTIVE</code> stream MUST leave <code>accrued</code> and <code>accrued_as_of</code> unchanged.
+Otherwise the fold MUST set:</p>
+<pre><code class="language-text">accrued := min(allocation, accrued + rate × Δt)
+</code></pre>
+<p>When folding results in a depleted stream,
+<code>accrued_as_of</code> MUST be set to the timestamp at which depletion occurred
+(which MAY be earlier than <code>t</code>).
+Otherwise <code>accrued_as_of</code> MUST be set to <code>t</code>.</p>
+<p>Any stream operation MUST fold the stream before executing its logic.</p>
+<p>A chain integration MUST expose a monotonic system timestamp.
+The integration MUST define which accounts supply the system timestamp.
+Accrual MUST be computed relative to the system timestamp.
+Stored on-chain fields MAY lag behind effective state at the current system timestamp
+until a transaction folds the stream.</p>
+<h3 id="on-chain-protocol-extensions"><a class="header" href="#on-chain-protocol-extensions">On-chain protocol extensions</a></h3>
+<p>This section describes optional modifications to the streams protocol.
+The user MAY enable an extension when creating a vault or stream,
+as specified for that extension.</p>
+<h4 id="auto-pause"><a class="header" href="#auto-pause">Auto-pause</a></h4>
+<p>In the base streams protocol,
+the user SHOULD pause or close a stream when the provider stops delivering service.
+If the user is offline,
+funds on an <code>ACTIVE</code> stream MAY keep accruing until depletion,
+which increases loss exposure while service is unavailable.</p>
+<p>The auto-pause extension limits offline exposure by time,
+in addition to the funds cap from <code>allocation</code>.
+The stream records an auto-pause duration in the chain integration time unit.
+When that duration has elapsed in chain time since stream creation
+or since the last resume or top-up,
+an <code>ACTIVE</code> stream MUST automatically transition to <code>PAUSED</code> at fold time.
+For an already-<code>PAUSED</code> stream, that transition has no further effect.
+The user MAY resume the stream.
+Each resume or top-up MUST restart the auto-pause duration
+from the time of that operation.</p>
+<h4 id="automatic-claim-on-closure"><a class="header" href="#automatic-claim-on-closure">Automatic claim on closure</a></h4>
+<p>In the base streams protocol,
+close does not pay the provider.
+Accrued funds remain on a <code>CLOSED</code> stream until the provider claims them.</p>
+<p>The automatic claim on closure extension merges provider-initiated close and claim.
+Provider-initiated close MUST transfer all accrued funds to the provider in the same operation.
+This removes the need for the provider to track or claim balances
+on streams the provider closed.
+User-initiated close MUST keep base close semantics.</p>
+<p>Trade-offs include:</p>
+<ul>
+<li>The provider can no longer batch claims across streams closed under this extension.</li>
+<li>Provider close and payout happen in one transaction,
+which can increase timing correlation for observers.</li>
+<li>If the payout fails,
+the transaction fails atomically,
+and the stream does not transition to the <code>CLOSED</code> state.</li>
+</ul>
+<h4 id="activation-fee"><a class="header" href="#activation-fee">Activation fee</a></h4>
+<p>In the base streams protocol,
+funds accrue only on <code>ACTIVE</code> streams.
+The user MAY pause at any time and MAY resume a non-depleted <code>PAUSED</code> stream.
+A user can leave a stream <code>PAUSED</code> for long periods,
+resume briefly to obtain service,
+and pay only during brief <code>ACTIVE</code> intervals.</p>
+<p>The activation fee extension charges a fixed fee when fund accrual starts.
+The operation that transitions the stream to <code>ACTIVE</code> MUST charge the activation fee.
+Other operations MUST NOT charge it.
+The fee SHOULD reflect the provider's minimum acceptable payment for a service session.
+If <code>unaccrued</code> is less than the activation fee,
+the operation MUST fail.</p>
+<p>Providers MAY also mitigate pause-and-resume attacks through off-chain policy.</p>
+<h4 id="delivery-receipts"><a class="header" href="#delivery-receipts">Delivery receipts</a></h4>
+<p>In the base streams protocol,
+funds accrue based purely on on-chain stream state.
+The provider does not submit off-chain proof that service was delivered.</p>
+<p>The delivery receipts extension ties claim to user acknowledgment.
+Claim MUST include valid receipts.</p>
+<p>A delivery receipt is an off-chain message signed by the user.
+It MUST include the on-chain stream identifier
+(as assigned at stream creation, in chain-specific encoding),
+the service delivery details covered by the claim,
+and a signature over those fields.</p>
+<p>Integrations choose how many deliveries each receipt covers:
+per-message receipts increase signing and coordination overhead,
+while batched receipts reduce overhead but bundle user approval.</p>
+<h4 id="deferred-first-stream-proof"><a class="header" href="#deferred-first-stream-proof">Deferred first stream proof</a></h4>
+<p>In the base streams protocol paired with stream-backed eligibility,
+the user MUST send the first stream-proof-backed <code>ServiceRequest</code>
+by <code>create_stream_deadline</code>.
+That request proves a matching on-chain stream existed
+by naming it in <code>StreamProof</code> and supplying a valid session signature.</p>
+<p>With this extension,
+the user MUST still create an on-chain stream that matches the accepted
+<code>StreamParams</code> before <code>create_stream_deadline</code>,
+but MAY send the first stream-proof-backed request later.
+The provider MAY verify timely creation
+by locating the transaction that created a matching stream
+and comparing its chain time against <code>create_stream_deadline</code>.
+This verification requires historical chain access.
+The stream account and its creation time remain public
+even when creation runs in a shielded transaction.
+For sessions using this extension,
+the session MUST NOT end when <code>create_stream_deadline</code> passes
+without the first stream-proof-backed request.
+The provider MAY end the session
+if no matching stream was created by <code>create_stream_deadline</code>.
+The provider SHOULD advertise support for this extension via discovery.</p>
+<h2 id="stream-backed-eligibility-for-request-response-services"><a class="header" href="#stream-backed-eligibility-for-request-response-services">Stream-Backed Eligibility for Request-Response Services</a></h2>
+<p>This section specifies how stream-backed eligibility
+is integrated into a request-response protocol.
+It extends the <code>ServiceRequest</code>, <code>ServiceResponse</code>,
+<code>EligibilityProof</code>, and <code>EligibilityStatus</code> envelopes
+from the <a href="../../messaging/core/raw/incentivization.html">incentivization specification</a>
+with stream-specific proposal, proof, and termination messages.
+Off-chain messages coordinate proposal, ongoing proof, and termination.
+On-chain state remains authoritative for funds accrual and stream lifecycle.</p>
+<h3 id="protocol-overview"><a class="header" href="#protocol-overview">Protocol overview</a></h3>
+<p>The protocol consists of the following stages:</p>
+<ul>
+<li>Discovery.
+Providers advertise a policy (<code>StreamProviderPolicy</code>)
+that proposals MUST satisfy before acceptance.
+Discovery mechanics are out of scope for this specification.</li>
+<li>Initial request-response exchange.
+The user sends a <code>StreamProposal</code> in the first <code>ServiceRequest</code>.
+The provider MAY accept and serve the first unit.</li>
+<li>Stream-proof-backed request-response.
+Each further <code>ServiceRequest</code> carries a <code>StreamProof</code>.</li>
+<li>Termination.
+The provider ends service with <code>ServiceTermination</code>
+(standalone or inside <code>ServiceResponse.eligibility_status</code>).</li>
+</ul>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant User
+  participant Provider
+  participant Chain as On-chain streams
+
+  Note over User,Provider: Discovery (mechanics out of scope)
+  User-&gt;&gt;Provider: ServiceRequest (EligibilityProof.stream_proposal)
+  Provider-&gt;&gt;User: ServiceResponse (OK, first service unit)
+  User-&gt;&gt;Chain: Create stream on-chain (before create_stream_deadline)
+  loop Stream-proof-backed request-response
+    User-&gt;&gt;Provider: ServiceRequest (EligibilityProof.stream_proof)
+    Provider-&gt;&gt;User: ServiceResponse
+  end
+  Provider-&gt;&gt;User: ServiceTermination (optional standalone or in ServiceResponse)
+  User-&gt;&gt;Chain: Close stream on-chain
+</code></pre>
+<h3 id="message-structure"><a class="header" href="#message-structure">Message structure</a></h3>
+<h4 id="servicerequest"><a class="header" href="#servicerequest"><code>ServiceRequest</code></a></h4>
+<p>A <code>ServiceRequest</code> has the following fields:</p>
+<pre><code class="language-text">ServiceRequest
+├── request_data
+└── eligibility_proof: EligibilityProof
+    └── exactly one of:
+        ├── stream_proposal: StreamProposal
+        │   ├── vault_proof: VaultProof
+        │   ├── stream_params: StreamParams
+        │   └── public_key
+        └── stream_proof: StreamProof
+            ├── stream_id
+            └── signature
+</code></pre>
+<p>Protobuf excerpts below are normative wire shapes.
+The ASCII tree is illustrative.</p>
+<h4 id="serviceresponse"><a class="header" href="#serviceresponse"><code>ServiceResponse</code></a></h4>
+<p>A <code>ServiceResponse</code> MUST include:</p>
+<ul>
+<li><code>eligibility_status</code>: an <code>EligibilityStatus</code> with:
+<ul>
+<li><code>status_code</code>: indicating acceptance,
+parameter rejection, proof invalidity, etc.</li>
+<li><code>status_desc</code>: human-readable description
+(RECOMMENDED to include actionable guidance
+on parameter rejection)</li>
+</ul>
+</li>
+<li><code>response_data</code>: service-specific payload
+(included if and only if the request is served)</li>
+</ul>
+<p>Stream-backed eligibility uses the following <code>EligibilityStatus.status_code</code> values:</p>
+<div class="table-wrapper"><table><thead><tr><th><code>status_code</code></th><th>Name</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>0</td><td><code>OK</code></td><td>Request served.</td></tr>
+<tr><td>1</td><td><code>PARAMS_REJECTED</code></td><td>Proposal fails a policy check (including vault token acceptance), the on-chain stream fails to match accepted <code>StreamParams</code>, or <code>create_stream_deadline</code> obligations were missed. User MAY retry with adjusted parameters.</td></tr>
+<tr><td>2</td><td><code>PROOF_INVALID</code></td><td>Malformed proof, failed signature, failed cryptographic verification, or <code>VaultProof.token_id</code> mismatch.</td></tr>
+<tr><td>3</td><td><code>STREAM_NOT_ACTIVE</code></td><td>No on-chain stream for <code>stream_id</code>, or stream lifecycle state is not <code>ACTIVE</code>.</td></tr>
+</tbody></table>
+</div>
+<h4 id="eligibilityproof"><a class="header" href="#eligibilityproof"><code>EligibilityProof</code></a></h4>
+<pre><code class="language-protobuf">message EligibilityProof {
+  optional bytes proof_of_payment = 1;
+  optional bytes stream_proposal = 2;
+  optional bytes stream_proof = 3;
+}
+</code></pre>
+<p>The user MUST NOT set <code>proof_of_payment</code> or other non-stream incentivization fields.
+Exactly one of <code>stream_proposal</code> or <code>stream_proof</code> MUST be present.</p>
+<h4 id="streamproposal"><a class="header" href="#streamproposal"><code>StreamProposal</code></a></h4>
+<pre><code class="language-protobuf">message StreamProposal {
+  VaultProof vault_proof = 1;
+  StreamParams stream_params = 2;
+  bytes public_key = 3;
+}
+</code></pre>
+<p><code>public_key</code> is the session public key used for <code>StreamProof</code> signatures.
+The user signs each <code>StreamProof</code> with the corresponding session private key.</p>
+<h4 id="streamproof"><a class="header" href="#streamproof"><code>StreamProof</code></a></h4>
+<p>A <code>StreamProof</code> links a request to an active stream.</p>
+<pre><code class="language-protobuf">message StreamProof {
+  bytes stream_id = 1;
+  bytes signature = 2;
+}
+</code></pre>
+<p><code>stream_id</code> is the on-chain identifier of the stream.
+<code>signature</code> proves eligibility for this request.
+It MUST be over <code>request_data</code> using the committed session key.
+It MUST use the same signature scheme and encoding
+as <code>VaultProof.owner_signature</code> for the integration,
+with a domain prefix and <code>canonical_body_bytes</code> defined for the service request
+(for example <a href="#store-eligibility-signature">Store eligibility signature</a> on LEZ).
+<code>request_data</code> is the service-specific payload in the enclosing <code>ServiceRequest</code>,
+as defined by the service integration building on the
+<a href="../../messaging/core/raw/incentivization.html">incentivization specification</a>.</p>
+<h4 id="vaultproof"><a class="header" href="#vaultproof"><code>VaultProof</code></a></h4>
+<p>A <code>VaultProof</code> proves that the user controls a vault
+with sufficient unallocated funds
+to back the proposed stream.
+For a <code>StreamProposal</code>, the vault account for <code>vault_id</code> MUST exist on-chain.
+Proposed <code>allocation</code> MUST be at most that vault's <code>unallocated</code> balance.
+<code>owner_public_key</code> MUST match the on-chain vault owner for that vault.</p>
+<pre><code class="language-protobuf">message VaultProof {
+  bytes vault_id = 1;
+  bytes provider_id = 2;
+  bytes owner_public_key = 3;
+  bytes owner_signature = 4;
+  bytes token_id = 5;
+}
+</code></pre>
+<p><code>vault_id</code> is the on-chain identifier of the vault.
+<code>provider_id</code> is the provider identity for this protocol session.
+It pins the proposal to one provider and prevents replay across providers.
+It MUST match the stream <code>provider_id</code>
+(see <a href="#vaults-and-streams">Vaults and streams</a>).
+A chain integration MAY map <code>provider_id</code> to a long-lived service identity
+and separately map that identity to the chain account that receives stream claims.
+<code>owner_public_key</code> is the key used to verify <code>owner_signature</code>.
+Chain integrations MUST define how <code>owner_public_key</code>
+cryptographically binds to the vault owner stored on-chain.
+<code>token_id</code> is REQUIRED.
+It MUST equal the on-chain vault token identity
+in chain-specific encoding.
+<code>owner_signature</code> authorizes the proposed stream session.
+It MUST cover the other <code>VaultProof</code> fields,
+the accompanying <code>StreamParams</code>,
+and <code>StreamProposal.public_key</code>.
+Chain integrations MUST document the canonical signed payload.
+LEZ defines vault-owner authorization in <a href="#off-chain-bytes">Off-chain bytes</a>.</p>
+<h4 id="streamparams"><a class="header" href="#streamparams"><code>StreamParams</code></a></h4>
+<pre><code class="language-protobuf">message StreamParams {
+  bytes service_id = 1;
+  uint64 stream_rate = 2;
+  uint64 allocation = 3;
+  uint64 create_stream_deadline = 4;
+}
+</code></pre>
+<p><code>StreamParams</code> holds the proposed stream fields for one <code>StreamProposal</code>.
+<code>service_id</code> is an opaque byte string that identifies the request-response service for the stream session.
+The provider assigns or advertises acceptable <code>service_id</code> values via discovery.
+The user MUST set <code>service_id</code> to a value the provider accepts for that session.
+<code>create_stream_deadline</code> is the latest chain time by which the stream MUST exist on-chain.</p>
+<p>For a service session, an on-chain stream matches accepted <code>StreamParams</code>
+when its rate is at least <code>stream_rate</code>
+and its <code>allocation</code> is at least the accepted <code>allocation</code>.
+Exact equality is not required.
+<code>service_id</code> and <code>create_stream_deadline</code> are not on-chain fields
+and are enforced via session state and <code>create_stream_deadline</code>.</p>
+<h4 id="streamproviderpolicy"><a class="header" href="#streamproviderpolicy"><code>StreamProviderPolicy</code></a></h4>
+<p>The provider advertises a policy as the following message.</p>
+<pre><code class="language-protobuf">message TokenStreamPolicy {
+  bytes token_id = 1;
+  uint64 min_rate = 2;
+  uint64 min_allocation = 3;
+}
+
+message StreamProviderPolicy {
+  uint64 max_create_stream_deadline_delay = 1;
+  uint64 vault_proof_max_response_bytes = 2;
+  repeated TokenStreamPolicy accepted_tokens = 3;
+}
+</code></pre>
+<p><code>accepted_tokens</code> MUST contain at least one entry
+and MUST NOT contain duplicate <code>token_id</code> values.
+Each <code>TokenStreamPolicy</code> entry sets thresholds for one vault token
+in that token's base units.
+<code>TokenStreamPolicy.token_id</code> uses the same encoding as <code>VaultProof.token_id</code>.
+The RECOMMENDED maximum length of <code>accepted_tokens</code> is 16.</p>
+<p><code>allocation</code> caps on-chain payment exposure.
+Providers MAY adjust serving policy when users abuse pause, resume, or request patterns.</p>
+<p>Let <code>T</code> be <code>VaultProof.token_id</code>
+after the on-chain equality check.
+A <code>StreamProposal</code> satisfies a policy at verification time <code>t</code> when:</p>
+<ul>
+<li>The policy MUST contain a <code>TokenStreamPolicy</code> whose <code>token_id</code> equals <code>T</code>.</li>
+<li><code>stream_params.stream_rate</code> MUST be greater than or equal to that entry's <code>min_rate</code>.</li>
+<li><code>stream_params.allocation</code> MUST be greater than or equal to that entry's <code>min_allocation</code>.</li>
+<li><code>stream_params.create_stream_deadline</code> MUST be greater than or equal to <code>t</code>
+and MUST be less than or equal to <code>t</code> plus <code>max_create_stream_deadline_delay</code>.</li>
+</ul>
+<p>RECOMMENDED default for <code>max_create_stream_deadline_delay</code>: 300 seconds.</p>
+<p><code>vault_proof_max_response_bytes</code> sets the per-response byte limit for <code>response_data</code>
+when the provider serves the initial vault-proof-backed request.
+Deadline and byte-cap fields apply to the whole policy.</p>
+<h4 id="servicetermination"><a class="header" href="#servicetermination"><code>ServiceTermination</code></a></h4>
+<pre><code class="language-protobuf">message ServiceTermination {
+  enum TerminationType {
+    TEMPORARY = 0;
+    PERMANENT = 1;
+  }
+  TerminationType termination_type = 1;
+  uint64 resume_after = 2;
+}
+</code></pre>
+<p>For <code>PERMANENT</code> termination, <code>resume_after</code> MUST be zero.
+For <code>TEMPORARY</code> termination, <code>resume_after</code> MUST be a chain timestamp
+after which service MAY resume.</p>
+<h3 id="cryptographic-commitments"><a class="header" href="#cryptographic-commitments">Cryptographic commitments</a></h3>
+<p>Off-chain proofs use vault-owner authorization on <code>StreamProposal</code>
+and per-request eligibility on <code>StreamProof</code>.
+Each signature role MUST use a chain-specific canonical form
+and its own domain separation prefix.
+A chain integration MUST define signed payload coverage for each role
+and document the canonical bytes.</p>
+<h3 id="protocol-flow"><a class="header" href="#protocol-flow">Protocol flow</a></h3>
+<h4 id="discovery"><a class="header" href="#discovery">Discovery</a></h4>
+<p>A discovery protocol (out of scope for this specification)
+SHOULD enable providers to announce which eligibility proof types they accept.
+Advertisements for stream-backed eligibility MUST include <code>StreamProviderPolicy</code>.
+Updated policy advertisements apply only to new proposals.</p>
+<h4 id="initial-request-response-exchange"><a class="header" href="#initial-request-response-exchange">Initial request-response exchange</a></h4>
+<p>The first <code>ServiceRequest</code> MUST carry a <code>StreamProposal</code>.
+The <code>StreamProposal</code> MUST satisfy the provider's policy at verification time <code>t</code>.
+<code>owner_signature</code> MUST verify under <code>owner_public_key</code> over the canonical proposal payload.
+The user MUST NOT send another <code>StreamProposal</code> for the same vault-provider pair
+while a proposal is pending.</p>
+<p>Before serving the request,
+the provider MUST confirm that the proposal satisfies the policy,
+the <code>VaultProof</code> requirements,
+and <code>owner_signature</code> validity.
+On success it MUST return <code>EligibilityStatus.status_code</code> <code>OK</code> with <code>response_data</code>.
+The provider SHOULD keep <code>response_data</code> within
+<code>vault_proof_max_response_bytes</code> from policy
+(RECOMMENDED default: 65536 bytes).
+The provider SHOULD cap parameter-adjustment attempts at 5 per vault
+within 600 seconds (RECOMMENDED).</p>
+<p>A service session is the provider's off-chain state for one accepted proposal.
+On acceptance the provider MUST record accepted <code>StreamParams</code>,
+the policy pinned at acceptance,
+<code>StreamProposal.public_key</code> as the session key,
+and <code>vault_id</code>, <code>provider_id</code>, <code>owner_public_key</code>, and <code>token_id</code> from the <code>VaultProof</code>.
+Later stream-proof verification MUST use that pinned policy and session record.</p>
+<p>After acceptance the user MUST create an on-chain stream that matches the
+accepted <code>StreamParams</code> before <code>create_stream_deadline</code>.
+Until an on-chain stream matching those parameters exists or the deadline passes,
+vault <code>unallocated</code> MUST remain at least the accepted allocation,
+and the user MUST NOT send another <code>StreamProposal</code> to the same provider.
+If <code>unallocated</code> falls below the accepted allocation after acceptance,
+the provider SHOULD send <code>PERMANENT</code> <code>ServiceTermination</code>.</p>
+<h4 id="stream-proof-backed-request-response"><a class="header" href="#stream-proof-backed-request-response">Stream-proof-backed request-response</a></h4>
+<p>Stream-proof-backed <code>ServiceRequest</code> messages apply only after an on-chain stream
+matching the accepted <code>StreamParams</code> exists for the service session.
+Each such request MUST carry <code>EligibilityProof.stream_proof</code> only.</p>
+<p>The first stream-proof-backed <code>ServiceRequest</code> MUST arrive by <code>create_stream_deadline</code>.
+That request proves a matching on-chain stream existed by the deadline.</p>
+<p>The provider learns <code>stream_id</code> from each <code>StreamProof</code>.
+For verification it MUST read that stream's on-chain account state
+for the session <code>vault_id</code> under the chain integration,
+and then fold that state to the current chain time.</p>
+<p>Each <code>StreamProof</code> MUST carry a valid signature over <code>request_data</code>
+with the session key.</p>
+<p>The first stream-proof-backed <code>ServiceRequest</code> binds a stream to the session.
+The named stream MUST match the accepted <code>StreamParams</code>,
+its recorded <code>provider_id</code> MUST equal the session <code>provider_id</code>,
+and it MUST be <code>ACTIVE</code>.
+On the first valid stream-proof request,
+the provider MUST record <code>stream_id</code> in session state.</p>
+<p>Later stream-proof-backed requests MUST name the session <code>stream_id</code>.
+The referenced stream MUST be <code>ACTIVE</code>,
+its recorded <code>provider_id</code> MUST equal the session <code>provider_id</code>,
+and its rate MUST remain at least the accepted <code>stream_rate</code>.
+<code>allocation</code> is not re-checked after binding,
+because claims decrease it
+(see <a href="#stream-lifecycle">Stream lifecycle</a>).</p>
+<p>The provider MAY retain session state across on-chain pause and resume.
+After resume, the user MAY continue stream-proof-backed requests under the same session.</p>
+<h4 id="termination"><a class="header" href="#termination">Termination</a></h4>
+<p>The session ends when the provider sends <code>ServiceTermination</code>
+with <code>PERMANENT</code> <code>termination_type</code>,
+or when <code>create_stream_deadline</code> passes
+without the first stream-proof-backed <code>ServiceRequest</code>
+corresponding to an on-chain stream that matches the accepted <code>StreamParams</code>.</p>
+<p>The provider MUST send <code>ServiceTermination</code> before stopping service
+for an accepted service session.
+The provider MUST NOT cease serving under that session without <code>ServiceTermination</code>,
+except when the session ends due to a missed <code>create_stream_deadline</code>.
+<code>ServiceTermination</code> MAY be sent standalone or inside <code>ServiceResponse</code>,
+including before any on-chain stream exists.</p>
+<p>When service ends, the user MAY pause or close the on-chain stream
+and MAY stop sending stream proofs.</p>
+<p>For <code>TEMPORARY</code> termination, the user MAY pause the stream until <code>resume_after</code>.
+The provider MAY resume the same service session after <code>resume_after</code>.</p>
+<p>For <code>PERMANENT</code> termination, the user SHOULD close the on-chain stream promptly.
+Further service requires a newly accepted <code>StreamProposal</code>.</p>
+<h3 id="request-response-protocol-extensions"><a class="header" href="#request-response-protocol-extensions">Request-response protocol extensions</a></h3>
+<p>This section describes optional extensions
+to the request-response protocol with stream-backed eligibility.</p>
+<h4 id="load-cap"><a class="header" href="#load-cap">Load cap</a></h4>
+<p>The base protocol bounds one vault-proof-backed response through
+<code>vault_proof_max_response_bytes</code> in policy.
+The load cap extension adds a cumulative limit per stream per time window
+(for example, total bytes or requests per minute).
+When this extension is used,
+the provider MUST advertise a load cap via discovery.
+The provider MAY refuse to serve requests that would exceed the cap.</p>
+<p>When sustained load requires a higher cap,
+the user SHOULD open multiple streams to the same provider.
+The user MAY request work without knowing the response size in advance
+(such as message history over a time range).</p>
+<h4 id="multi-round-stream-parameter-negotiation"><a class="header" href="#multi-round-stream-parameter-negotiation">Multi-round stream parameter negotiation</a></h4>
+<p>In the base request-response protocol,
+<code>PARAMS_REJECTED</code> does not carry provider counter-proposals.
+A future extension MAY allow counter-proposed parameters in a
+<code>PARAMS_REJECTED</code> response,
+enabling iterative negotiation before the first request is served.</p>
+<h2 id="lez-and-logos-delivery-integration"><a class="header" href="#lez-and-logos-delivery-integration">LEZ and Logos Delivery Integration</a></h2>
+<p>This section maps the <a href="#on-chain-payment-streams-protocol">On-Chain Payment Streams Protocol</a>
+and <a href="#stream-backed-eligibility-for-request-response-services">Stream-Backed Eligibility for Request-Response Services</a>
+onto LEZ account layout, guest instructions, and reference off-chain bytes.</p>
+<h3 id="scope-and-normative-boundary"><a class="header" href="#scope-and-normative-boundary">Scope and normative boundary</a></h3>
+<p>Clock account ids, domain prefixes, and other demo fixtures
+are pinned in the reference integration and MAY change when the network is redeployed.
+Instruction wire layout and error codes are defined only there.
+Implementations MUST follow the deployed network
+and the reference integration when they differ from this section
+on demo-only fields.
+Account layout, authorization, and privacy-tier rules here are normative
+and are not overridden by the reference integration.</p>
+<h3 id="on-chain-mapping"><a class="header" href="#on-chain-mapping">On-chain mapping</a></h3>
+<p>The payment-streams guest program maps vault and stream state to
+<code>VaultConfig</code>, <code>VaultHolding</code>, and <code>StreamConfig</code> accounts.</p>
+<h4 id="account-types"><a class="header" href="#account-types">Account types</a></h4>
+<p>On LEZ, an account is either public or private.
+A private account is identified by a nullifier public key (NPK).</p>
+<p><code>VaultConfig</code> holds <code>owner</code>,
+privacy tier (<code>Public</code> or <code>PseudonymousFunding</code>),
+and <code>token_id</code>,
+fixed at initialization,
+and <code>total_allocated</code>,
+updated by stream operations.</p>
+<p>The privacy tier records vault-owner privacy intent for that vault.
+<code>Public</code> means a public vault owner.
+<code>PseudonymousFunding</code> means funding routes through a private (pseudonymous)
+owner account in service of user unlinkability.
+For <code>PseudonymousFunding</code> vaults,
+<code>owner</code> MUST be a private account.</p>
+<p><code>token_id</code> is the LEZ encoding of the vault token.
+It is exactly 32 octets.
+All-zeroes denotes the LEZ native token.
+Any other value MUST be a fungible Token program definition <code>AccountId</code>.</p>
+<p>Per-stream state is stored in <code>StreamConfig</code>.
+<code>StreamConfig.provider</code> holds the stream <code>provider_id</code>
+(the account authorized to claim accrued funds).
+That account MAY be a public account or a private account.
+Vault privacy tier and provider account kind are independent choices.
+A <code>Public</code> vault MAY stream to a private provider.
+A <code>PseudonymousFunding</code> vault MAY stream to a public provider.
+Provider unlinkability has no vault-style privacy tier.
+It is chosen per stream by using a private account as <code>provider_id</code>.</p>
+<p>The <code>VaultHolding</code> PDA holds the vault funds.
+For a native vault, that is the native <code>Account.balance</code> on the PDA.
+For a non-native vault,
+the PDA is a Token program holding for <code>token_id</code>,
+and the funds are <code>TokenHolding.balance</code> in account data.
+The guest MUST reject instructions when version bytes across
+<code>VaultConfig</code>, <code>VaultHolding</code> application data, and <code>StreamConfig</code>
+for a vault are unequal.
+The reference guest uses version <code>1</code> on the demo network.</p>
+<h4 id="pda-derivation"><a class="header" href="#pda-derivation">PDA derivation</a></h4>
+<p><code>VaultConfig</code> is a PDA from the owner account identifier
+and a user-chosen vault identifier.
+<code>VaultHolding</code> is a PDA from the <code>VaultConfig</code> address and <code>token_id</code>
+(32 raw octets, all-zeroes for native).
+<code>StreamConfig</code> is a PDA from the <code>VaultConfig</code> address
+and the stream identifier assigned sequentially on stream creation.
+<code>StreamConfig.provider</code> is stored in account data, not in the stream PDA seeds.</p>
+<p>Off-chain vault resolution derives the same <code>VaultConfig</code> PDA from
+<code>VaultProof.vault_id</code> and the LEZ account identifier for
+<code>VaultProof.owner_public_key</code>.</p>
+<h4 id="deposit-claim-and-withdraw-asset-paths"><a class="header" href="#deposit-claim-and-withdraw-asset-paths">Deposit, claim, and withdraw asset paths</a></h4>
+<p><code>Deposit</code> MUST move funds into <code>VaultHolding</code>
+by composing with the platform program for the vault token:
+authenticated-transfer for native,
+Token program for non-native.</p>
+<p><code>Claim</code>, <code>WithdrawToOwner</code>, and <code>Withdraw</code> MUST debit <code>VaultHolding</code>
+and credit the destination in this guest
+(the stream provider, the vault owner, and <code>to</code>, respectively).
+These three instructions MUST NOT compose with authenticated-transfer
+or the Token program to credit the destination.</p>
+<p>For <code>PseudonymousFunding</code> vaults,
+<code>Deposit</code> MUST debit the vault owner private account.
+Wallets MUST NOT transfer directly into a <code>VaultHolding</code> for <code>PseudonymousFunding</code> vaults.</p>
+<h3 id="guest-instructions"><a class="header" href="#guest-instructions">Guest instructions</a></h3>
+<p>Reference instruction names and authorizers.
+The authorizer is the payment-streams role whose account MUST authorize the
+instruction.
+On LEZ that account is a signing account.</p>
+<div class="table-wrapper"><table><thead><tr><th>On-chain operation</th><th>Reference instruction</th><th>Authorizer</th></tr></thead><tbody>
+<tr><td>Initialize vault</td><td><code>InitializeVault</code></td><td>Vault owner</td></tr>
+<tr><td>Deposit</td><td><code>Deposit</code></td><td>Vault owner</td></tr>
+<tr><td>Withdraw unallocated to owner</td><td><code>WithdrawToOwner</code></td><td>Vault owner</td></tr>
+<tr><td>Withdraw unallocated (explicit <code>to</code>)</td><td><code>Withdraw</code></td><td>Vault owner</td></tr>
+<tr><td>Create stream</td><td><code>CreateStream</code></td><td>Vault owner</td></tr>
+<tr><td>Pause stream</td><td><code>PauseStream</code></td><td>Vault owner</td></tr>
+<tr><td>Resume stream</td><td><code>ResumeStream</code></td><td>Vault owner</td></tr>
+<tr><td>Top-up stream</td><td><code>TopUpStream</code></td><td>Vault owner</td></tr>
+<tr><td>Close stream (owner)</td><td><code>CloseStreamByOwner</code></td><td>Vault owner</td></tr>
+<tr><td>Close stream (provider)</td><td><code>CloseStreamByProvider</code></td><td>Stream provider</td></tr>
+<tr><td>Claim accrued</td><td><code>Claim</code></td><td>Stream provider</td></tr>
+</tbody></table>
+</div>
+<p>Either the vault owner or the stream provider MAY close.
+LEZ encodes that policy as two reference instructions.
+<code>CloseStreamByOwner</code> uses the vault owner as the signing authorizer.
+<code>CloseStreamByProvider</code> and <code>Claim</code> MUST include <code>VaultConfig.owner</code> as an
+explicit non-signing account.</p>
+<p>When <code>to</code> is the vault owner, LEZ encodes a three-slot instruction
+that credits the owner slot (<code>WithdrawToOwner</code>).
+When <code>to</code> is a different account, LEZ encodes a four-slot instruction
+(<code>Withdraw</code>).
+The same account id MUST NOT appear twice in one instruction.</p>
+<p>When a private account is included in a transaction
+as a signing account or as a required non-signing account,
+LEZ requires a shielded transaction.
+Payment streams inherit that platform rule
+whenever a private <code>VaultConfig.owner</code> or <code>StreamConfig.provider</code>
+is included in the transaction.</p>
+<h3 id="system-clock-accounts"><a class="header" href="#system-clock-accounts">System clock accounts</a></h3>
+<p>Guest instructions that fold streams read time from a caller-supplied
+clock account.
+The guest accepts exactly three clock program account identifiers.
+Each id is a UTF-8 string of seven decimal digits, zero-padded
+(for example <code>0000010</code> is decimal ten, not octal):</p>
+<div class="table-wrapper"><table><thead><tr><th>Clock account id (UTF-8 prefix string)</th><th>Typical update cadence</th></tr></thead><tbody>
+<tr><td><code>/LEZ/ClockProgramAccount/0000001</code></td><td>Highest frequency (finest folding granularity)</td></tr>
+<tr><td><code>/LEZ/ClockProgramAccount/0000010</code></td><td>Medium frequency</td></tr>
+<tr><td><code>/LEZ/ClockProgramAccount/0000050</code></td><td>Coarsest frequency</td></tr>
+</tbody></table>
+</div>
+<p>Each account stores Borsh <code>ClockAccountData { timestamp }</code>.
+The guest rejects unknown clock account ids and malformed payloads.
+The caller passes one clock account per instruction.
+Any id in the table is valid when its timestamp is monotonic for the
+transaction.</p>
+<h3 id="off-chain-bytes"><a class="header" href="#off-chain-bytes">Off-chain bytes</a></h3>
+<h4 id="identifier-encodings"><a class="header" href="#identifier-encodings">Identifier encodings</a></h4>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Encoding</th></tr></thead><tbody>
+<tr><td><code>VaultProof.vault_id</code></td><td>Exactly 8 octets, little-endian <code>VaultId</code> (<code>u64</code>).</td></tr>
+<tr><td><code>StreamProof.stream_id</code></td><td>Exactly 8 octets, little-endian <code>StreamId</code> (<code>u64</code>).</td></tr>
+<tr><td><code>VaultProof.provider_id</code></td><td>Exactly 32 octets, LEZ <code>AccountId</code> of the stream provider.</td></tr>
+<tr><td><code>VaultProof.owner_public_key</code></td><td>Exactly 32 octets, x-only secp256k1 public key.</td></tr>
+<tr><td><code>VaultProof.owner_signature</code></td><td>Exactly 64 octets, Schnorr signature over the vault-owner digest.</td></tr>
+<tr><td><code>VaultProof.token_id</code></td><td>Exactly 32 octets. All-zeroes for native. Otherwise Token definition <code>AccountId</code>.</td></tr>
+<tr><td><code>TokenStreamPolicy.token_id</code></td><td>Same as <code>VaultProof.token_id</code>.</td></tr>
+<tr><td><code>StreamProposal.public_key</code></td><td>Exactly 32 octets, session key for <code>StreamProof.signature</code>.</td></tr>
+<tr><td><code>StreamProof.signature</code></td><td>Exactly 64 octets, Schnorr signature over the Store eligibility digest.</td></tr>
+<tr><td><code>StreamParams.service_id</code></td><td>UTF-8, no NUL terminator. Max length 128.</td></tr>
+</tbody></table>
+</div>
+<p>Decoders MUST reject wrong lengths for fixed-width fields.</p>
+<p>On-chain stream <code>allocation</code> and the vault-owner Borsh body use <code>u128</code>,
+zero-extending <code>StreamParams.allocation</code> from protobuf <code>uint64</code>.</p>
+<h4 id="canonical-signing-bytes"><a class="header" href="#canonical-signing-bytes">Canonical signing bytes</a></h4>
+<p>LEZ satisfies <a href="#cryptographic-commitments">Cryptographic commitments</a>
+with Schnorr signatures over
+<code>SHA-256(domain_prefix || canonical_body_bytes)</code>.
+Each role below defines a 32-byte ASCII <code>domain_prefix</code> (NUL-padded)
+and <code>canonical_body_bytes</code>.</p>
+<h4 id="vault-owner-authorization-vaultproofowner_signature"><a class="header" href="#vault-owner-authorization-vaultproofowner_signature">Vault owner authorization (<code>VaultProof.owner_signature</code>)</a></h4>
+<p>Domain prefix (32 bytes):</p>
+<pre><code class="language-text">/LEZ/v0.1/VaultOwnerAuth/ followed by seven NUL bytes (32 bytes total)
+</code></pre>
+<p><code>canonical_body_bytes</code> is Borsh serialization of the following fields in order:</p>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Borsh type</th></tr></thead><tbody>
+<tr><td><code>vault_id</code></td><td><code>u64</code> LE</td></tr>
+<tr><td><code>provider_id</code></td><td>32 raw bytes (LEZ <code>AccountId</code>)</td></tr>
+<tr><td><code>owner_public_key</code></td><td>32 raw bytes (x-only secp256k1 public key)</td></tr>
+<tr><td><code>service_id</code></td><td>Borsh <code>string</code> (4-byte LE length + UTF-8)</td></tr>
+<tr><td><code>token_id</code></td><td>32 raw bytes (all-zeroes for native, else Token definition <code>AccountId</code>)</td></tr>
+<tr><td><code>rate</code></td><td><code>u64</code> LE</td></tr>
+<tr><td><code>allocation</code></td><td><code>u128</code> LE</td></tr>
+<tr><td><code>create_stream_deadline</code></td><td><code>u64</code> LE</td></tr>
+<tr><td><code>session_public_key</code> (<code>StreamProposal.public_key</code>)</td><td>32 raw bytes</td></tr>
+</tbody></table>
+</div>
+<p><code>VaultProof.owner_public_key</code> MUST bind to <code>VaultConfig.owner</code>
+via the LEZ account-identifier derivation in the reference implementation.
+For a private vault owner, that binding uses NPK derivation
+and the owner signature is produced with the corresponding nullifier secret key (NSK).</p>
+<h4 id="store-eligibility-signature"><a class="header" href="#store-eligibility-signature">Store eligibility signature</a></h4>
+<p>Domain prefix (32 bytes):</p>
+<pre><code class="language-text">/LEZ/v0.1/StoreEligibility/ followed by five NUL bytes (32 bytes total)
+</code></pre>
+<p><code>canonical_body_bytes</code> is Borsh serialization of <code>CanonicalStoreRequest</code>
+with field order and optional-field encoding matching Logos Delivery
+<code>StoreQueryRequest</code> without eligibility fields
+(presence-byte optional encoding, Borsh strings,
+message hash array, pagination fields).</p>
+<p>Providers derive the digest by decoding the Store query from <code>request_data</code>
+and applying the encoding rules above.</p>
+<h4 id="logos-delivery-store-query-integration"><a class="header" href="#logos-delivery-store-query-integration">Logos Delivery Store query integration</a></h4>
+<p>The reference Store integration sets <code>StreamParams.service_id</code> to
+<code>/vac/waku/store-query/3.0.0</code> and signs <code>request_data</code> with
+<a href="#store-eligibility-signature">Store eligibility signature</a>.</p>
+<h2 id="security-and-privacy-considerations"><a class="header" href="#security-and-privacy-considerations">Security and Privacy Considerations</a></h2>
+<h3 id="privacy-goals"><a class="header" href="#privacy-goals">Privacy goals</a></h3>
+<p>We define two independent, optional privacy goals:
+user unlinkability and provider unlinkability.
+The base protocol is not private by default.</p>
+<p>User unlinkability separates the user's (vault owner's) primary public key
+from their on-chain vault and stream activity.
+Provider unlinkability separates the provider's primary public key
+from their on-chain claims.
+A primary public key is the party's long-lived public identity
+outside the in-protocol vault-owner or <code>provider_id</code> account.</p>
+<p>A user MAY pursue user unlinkability per vault.
+On LEZ that requires a <code>PseudonymousFunding</code> vault
+(see <a href="#account-types">Account types</a>).
+A provider MAY choose provider unlinkability independently for each stream.</p>
+<h3 id="achieving-the-privacy-goals-on-lez"><a class="header" href="#achieving-the-privacy-goals-on-lez">Achieving the privacy goals on LEZ</a></h3>
+<p>Payment streams leverage LEZ private accounts and shielded transactions
+to achieve user unlinkability and provider unlinkability.
+Under the LEZ architecture, guest logic remains the same
+for transparent and shielded transactions.
+The guest does not enforce whether transactions are transparent or shielded.</p>
+<h4 id="user-unlinkability"><a class="header" href="#user-unlinkability">User unlinkability</a></h4>
+<p>To obtain user unlinkability, the user MUST
+use a private account as <code>VaultConfig.owner</code>,
+initialize the vault with privacy tier <code>PseudonymousFunding</code>
+(see <a href="#account-types">Account types</a>),
+pre-shield funds into that private account before deposit,
+and run all vault and stream operations through shielded transactions.</p>
+<p>The user SHOULD NOT reuse the same vault owner identity
+across vaults intended to remain unlinked.</p>
+<h4 id="provider-unlinkability"><a class="header" href="#provider-unlinkability">Provider unlinkability</a></h4>
+<p>To obtain provider unlinkability for a stream,
+the provider MUST use a private account as <code>provider_id</code>
+and claim through shielded transactions.</p>
+<p>The provider SHOULD NOT reuse the same <code>provider_id</code>
+across streams intended to remain unlinked.</p>
+<h3 id="limits-of-unlinkability-and-future-work"><a class="header" href="#limits-of-unlinkability-and-future-work">Limits of unlinkability and future work</a></h3>
+<p>The following issues MAY motivate future research:</p>
+<ul>
+<li>Vault and stream accounts are public, including stream terms, accrual state,
+the vault-to-stream graph, and deposit and claim amounts on <code>VaultHolding</code>.</li>
+<li>Observers can match amounts or timing between pre-shield and vault deposit,
+and between claim and a later de-shield.</li>
+<li>Vault owner and <code>provider_id</code> identities remain linkable
+across vaults and streams that reuse those identifiers.</li>
+</ul>
+<p>Coarser <a href="#system-clock-accounts">System clock accounts</a> reveal less precise activity timing to observers.
+The <a href="#automatic-claim-on-closure">Automatic claim on closure</a> extension
+strengthens timing correlation by merging provider-initiated close and payout.</p>
+<h2 id="references"><a class="header" href="#references">References</a></h2>
+<h3 id="normative"><a class="header" href="#normative">Normative</a></h3>
+<ul>
+<li><a href="../../messaging/core/raw/incentivization.html">Incentivization for Waku Light Protocols</a></li>
+</ul>
+<h3 id="informative"><a class="header" href="#informative">Informative</a></h3>
+<h4 id="related-work"><a class="header" href="#related-work">Related work</a></h4>
+<ul>
+<li><a href="https://forum.vac.dev/t/off-chain-payment-protocols-classification-and-architectural-choice/596">Off-Chain Payment Protocols: Classification and Architectural Choice</a></li>
+<li><a href="https://github.com/logos-blockchain/logos-execution-zone">Logos Execution Zone</a></li>
+</ul>
+<h4 id="payment-streaming-protocols"><a class="header" href="#payment-streaming-protocols">Payment streaming protocols</a></h4>
+<p>Existing payment streaming protocols target EVM-like architectures.
+Protocols vary in duration
+(fixed-duration in Sablier Lockup or open-ended in Sablier Flow)
+and in deposit architectures
+(stream-level deposits in Sablier or multi-stream vaults in LlamaPay V2).</p>
+<ul>
+<li><a href="https://github.com/sablier-labs/flow">Sablier Flow</a></li>
+<li><a href="https://github.com/sablier-labs/lockup">Sablier Lockup</a></li>
+<li><a href="https://github.com/LlamaPay/llamapay-v2">LlamaPay V2</a></li>
+<li><a href="https://github.com/superfluid-org/protocol-monorepo">Superfluid Protocol</a></li>
+</ul>
+<h2 id="appendix-a-illustrative-evm-implementation"><a class="header" href="#appendix-a-illustrative-evm-implementation">Appendix A: Illustrative EVM Implementation</a></h2>
+<p>This appendix provides an illustrative EVM-based implementation outline.
+The actual implementation will target LEZ.
+The sketch uses one vault per contract and one vault token,
+and omits the main protocol's multi-vault support.</p>
+<h3 id="a1-contract-structure"><a class="header" href="#a1-contract-structure">A.1 Contract structure</a></h3>
+<pre><code class="language-solidity">contract PaymentVault {
+    enum StreamState { ACTIVE, PAUSED, CLOSED }
+
+    struct Stream {
+        address provider;
+        uint128 ratePerSecond;
+        uint128 allocation;
+        uint64  lastUpdatedAt;
+        uint128 accruedBalance;
+        StreamState state;
+    }
+
+    address public user;
+    address public token;
+    uint256 public vaultBalance;
+    uint256 public nextStreamId;
+    mapping(uint256 =&gt; Stream) public streams;
+}
+</code></pre>
+<h3 id="a2-vault-operations"><a class="header" href="#a2-vault-operations">A.2 Vault operations</a></h3>
+<pre><code class="language-solidity">event Deposited(uint256 amount);
+event Withdrawn(uint256 amount, address indexed to);
+
+function deposit(uint256 amount) external;
+/// @notice Withdraw unallocated vault funds to `to`
+/// @dev When `to` is the vault owner, LEZ maps this to WithdrawToOwner.
+///      A distinct `to` maps to Withdraw.
+function withdraw(uint256 amount, address to) external;
+</code></pre>
+<h3 id="a3-stream-lifecycle"><a class="header" href="#a3-stream-lifecycle">A.3 Stream lifecycle</a></h3>
+<pre><code class="language-solidity">event StreamCreated(
+    uint256 indexed streamId,
+    address indexed provider,
+    uint128 ratePerSecond,
+    uint128 allocation
+);
+event StreamPaused(uint256 indexed streamId);
+event StreamResumed(uint256 indexed streamId);
+event StreamToppedUp(uint256 indexed streamId, uint128 additionalAllocation);
+event StreamClosed(uint256 indexed streamId, uint128 refundedToVault);
+event Claimed(uint256 indexed streamId, address indexed provider, uint128 amount);
+
+/// @notice Create a new stream in ACTIVE state (user only)
+/// @dev MUST revert if allocation exceeds available vault balance
+function createStream(
+    address provider,
+    uint128 ratePerSecond,
+    uint128 allocation
+) external returns (uint256 streamId);
+
+/// @notice Pause an ACTIVE stream (user only)
+function pauseStream(uint256 streamId) external;
+
+/// @notice Resume a PAUSED stream (user only)
+/// @dev MUST revert if remaining allocation (allocation - accruedBalance) is zero
+function resumeStream(uint256 streamId) external;
+
+/// @notice Add funds to stream allocation; transitions to ACTIVE (user only)
+/// @dev MUST revert if additionalAllocation exceeds available vault balance
+function topUpStream(uint256 streamId, uint128 additionalAllocation) external;
+
+/// @notice Close stream permanently
+/// @dev Callable by user or provider. Unaccrued funds (allocation - accruedBalance)
+///      MUST be returned to vaultBalance. Accrued funds remain claimable by provider.
+///      On LEZ the same either-party policy uses CloseStreamByOwner and
+///      CloseStreamByProvider reference instructions.
+function closeStream(uint256 streamId) external;
+
+/// @notice Provider claims accrued funds from a stream
+/// @dev Callable in any state (ACTIVE, PAUSED, or CLOSED).
+///      Transfers full accruedBalance to provider and resets it to zero.
+///      Decreases allocation by the claimed amount.
+function claim(uint256 streamId) external;
+</code></pre>
+<h3 id="a4-internal-accrual"><a class="header" href="#a4-internal-accrual">A.4 Internal accrual</a></h3>
+<pre><code class="language-solidity">/// @notice Update accruedBalance based on elapsed time since lastUpdatedAt
+/// @dev Called by createStream, pauseStream, resumeStream, topUpStream, closeStream, and claim
+///      before modifying stream state. Caps accrual at allocation and
+///      transitions to PAUSED when depleted (lazy evaluation:
+///      state updates on next interaction, not at exact depletion time).
+function _accrue(uint256 streamId) internal;
+</code></pre>
+<h2 id="copyright"><a class="header" href="#copyright">Copyright</a></h2>
+<p>Copyright and related rights waived via <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../anoncomms/raw/noise-x3dh-double-ratchet.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../anoncomms/raw/mix-dos-protection-rln.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../anoncomms/raw/noise-x3dh-double-ratchet.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../anoncomms/raw/mix-dos-protection-rln.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/katex/katex.min.js"></script>
+        <script src="../../theme/katex/auto-render.min.js"></script>
+        <script src="../../scripts/katex-render.js"></script>
+        <script src="../../scripts/logos-lips.js"></script>
+
+
+    </div>
+    </body>
+</html>

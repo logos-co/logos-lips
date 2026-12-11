@@ -1,0 +1,1189 @@
+<!DOCTYPE HTML>
+<html lang="en" class="ayu" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>RLN-MEMBERSHIP-ZONE - Logos LIP</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../../highlight.css">
+        <link rel="stylesheet" href="../../tomorrow-night.css">
+        <link rel="stylesheet" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/katex/katex.min.css">
+        <link rel="stylesheet" href="../../theme/fonts/fonts.css">
+        <link rel="stylesheet" href="../../theme/FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "ayu";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('ayu')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../../index.html">Introduction</a></li><li class="chapter-item expanded affix "><a href="../../about.html">About</a></li><li class="chapter-item expanded "><a href="../../messaging/index.html"><strong aria-hidden="true">1.</strong> Messaging</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/index.html"><strong aria-hidden="true">1.1.</strong> Core</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/index.html"><strong aria-hidden="true">1.1.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/relay-sharding.html"><strong aria-hidden="true">1.1.1.1.</strong> RELAY-SHARDING</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sds-fs.html"><strong aria-hidden="true">1.1.1.2.</strong> SDS-FS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/lightpush.html"><strong aria-hidden="true">1.1.1.3.</strong> WAKU-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/mix.html"><strong aria-hidden="true">1.1.1.4.</strong> WAKU-MIX</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rendezvous.html"><strong aria-hidden="true">1.1.1.5.</strong> WAKU-RENDEZVOUS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/store-sync.html"><strong aria-hidden="true">1.1.1.6.</strong> WAKU-STORE-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sync.html"><strong aria-hidden="true">1.1.1.7.</strong> WAKU-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/incentivization.html"><strong aria-hidden="true">1.1.1.8.</strong> WAKU2-INCENTIVIZATION</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rln-contract.html"><strong aria-hidden="true">1.1.1.9.</strong> WAKU2-RLN-CONTRACT</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/index.html"><strong aria-hidden="true">1.1.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/10/waku2.html"><strong aria-hidden="true">1.1.2.1.</strong> 10/WAKU2</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/filter.html"><strong aria-hidden="true">1.1.2.2.</strong> 12/WAKU2-FILTER</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/previous-versions/00/filter.html"><strong aria-hidden="true">1.1.2.2.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/store.html"><strong aria-hidden="true">1.1.2.3.</strong> 13/WAKU2-STORE</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/previous-versions/00/store.html"><strong aria-hidden="true">1.1.2.3.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/15/bridge.html"><strong aria-hidden="true">1.1.2.4.</strong> 15/WAKU-BRIDGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/17/rln-relay.html"><strong aria-hidden="true">1.1.2.5.</strong> 17/WAKU2-RLN-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/19/lightpush.html"><strong aria-hidden="true">1.1.2.6.</strong> 19/WAKU2-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/31/enr.html"><strong aria-hidden="true">1.1.2.7.</strong> 31/WAKU2-ENR</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/33/discv5.html"><strong aria-hidden="true">1.1.2.8.</strong> 33/WAKU2-DISCV5</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/34/peer-exchange.html"><strong aria-hidden="true">1.1.2.9.</strong> 34/WAKU2-PEER-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/36/bindings-api.html"><strong aria-hidden="true">1.1.2.10.</strong> 36/WAKU2-BINDINGS-API</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/64/network.html"><strong aria-hidden="true">1.1.2.11.</strong> 64/WAKU2-NETWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/66/metadata.html"><strong aria-hidden="true">1.1.2.12.</strong> 66/WAKU2-METADATA</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/index.html"><strong aria-hidden="true">1.1.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/stable/2/mvds.html"><strong aria-hidden="true">1.1.3.1.</strong> 2/MVDS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/6/waku1.html"><strong aria-hidden="true">1.1.3.2.</strong> 6/WAKU1</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/9/rpc.html"><strong aria-hidden="true">1.1.3.3.</strong> 9/WAKU-RPC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/11/relay.html"><strong aria-hidden="true">1.1.3.4.</strong> 11/WAKU2-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/14/message.html"><strong aria-hidden="true">1.1.3.5.</strong> 14/WAKU2-MESSAGE</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/index.html"><strong aria-hidden="true">1.1.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/5/waku0.html"><strong aria-hidden="true">1.1.4.1.</strong> 5/WAKU0</a></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/16/rpc.html"><strong aria-hidden="true">1.1.4.2.</strong> 16/WAKU2-RPC</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/index.html"><strong aria-hidden="true">1.2.</strong> Application</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/index.html"><strong aria-hidden="true">1.2.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/chat-framework.html"><strong aria-hidden="true">1.2.1.1.</strong> CHAT-FRAMEWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/contentframe.html"><strong aria-hidden="true">1.2.1.2.</strong> CONTENTFRAME</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/conversationtypes.html"><strong aria-hidden="true">1.2.1.3.</strong> ConversationTypes</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/dandelion.html"><strong aria-hidden="true">1.2.1.4.</strong> DANDELION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/epoch-fingerprint.html"><strong aria-hidden="true">1.2.1.5.</strong> Epoch Fingerprint</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/introduction-encoding.html"><strong aria-hidden="true">1.2.1.6.</strong> Introduction Bundle Encoding</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/segmentation.html"><strong aria-hidden="true">1.2.1.7.</strong> MESSAGE-SEGMENTATION-AND-RECONSTRUCTION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/messaging-api.html"><strong aria-hidden="true">1.2.1.8.</strong> MESSAGING-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/opchan.html"><strong aria-hidden="true">1.2.1.9.</strong> OP-CHAN</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/privatev1.html"><strong aria-hidden="true">1.2.1.10.</strong> PRIVATE1</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/reliable-channel-api.html"><strong aria-hidden="true">1.2.1.11.</strong> RELIABLE-CHANNEL-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/p2p-reliability.html"><strong aria-hidden="true">1.2.1.12.</strong> WAKU-P2P-RELIABILITY</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/rln-keystore.html"><strong aria-hidden="true">1.2.1.13.</strong> WAKU-RLN-KEYSTORE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/device-pairing.html"><strong aria-hidden="true">1.2.1.14.</strong> WAKU2-DEVICE-PAIRING</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise.html"><strong aria-hidden="true">1.2.1.15.</strong> WAKU2-NOISE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise-sessions.html"><strong aria-hidden="true">1.2.1.16.</strong> WAKU2-NOISE-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/index.html"><strong aria-hidden="true">1.2.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/draft/3/remote-log.html"><strong aria-hidden="true">1.2.2.1.</strong> 3/REMOTE-LOG</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/4/mvds-meta.html"><strong aria-hidden="true">1.2.2.2.</strong> 4/MVDS-META</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/20/toy-eth-pm.html"><strong aria-hidden="true">1.2.2.3.</strong> 20/TOY-ETH-PM</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/26/payload.html"><strong aria-hidden="true">1.2.2.4.</strong> 26/WAKU2-PAYLOAD</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/53/x3dh.html"><strong aria-hidden="true">1.2.2.5.</strong> 53/WAKU2-X3DH</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/54/x3dh-sessions.html"><strong aria-hidden="true">1.2.2.6.</strong> 54/WAKU2-X3DH-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/index.html"><strong aria-hidden="true">1.2.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/stable/7/data.html"><strong aria-hidden="true">1.2.3.1.</strong> 7/WAKU-DATA</a></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/8/mail.html"><strong aria-hidden="true">1.2.3.2.</strong> 8/WAKU-MAIL</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/index.html"><strong aria-hidden="true">1.2.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/18/swap.html"><strong aria-hidden="true">1.2.4.1.</strong> 18/WAKU2-SWAP</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deleted/index.html"><strong aria-hidden="true">1.2.5.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deleted/fault-tolerant-store.html"><strong aria-hidden="true">1.2.5.1.</strong> 21/WAKU2-FAULT-TOLERANT-STORE</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/index.html"><strong aria-hidden="true">1.3.</strong> Informational</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/index.html"><strong aria-hidden="true">1.3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/adversarial-models.html"><strong aria-hidden="true">1.3.1.1.</strong> ADVERSARIAL-MODELS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chat-cast.html"><strong aria-hidden="true">1.3.1.2.</strong> CHAT-CAST</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chatdefs.html"><strong aria-hidden="true">1.3.1.3.</strong> CHAT-DEFINITIONS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/relay-static-shard-alloc.html"><strong aria-hidden="true">1.3.1.4.</strong> RELAY-STATIC-SHARD-ALLOC</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/security-level-1.html"><strong aria-hidden="true">1.3.1.5.</strong> Security Level: SL-1 (ASTRO)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/index.html"><strong aria-hidden="true">1.3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/draft/22/toy-chat.html"><strong aria-hidden="true">1.3.2.1.</strong> 22/TOY-CHAT</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/23/topics.html"><strong aria-hidden="true">1.3.2.2.</strong> 23/WAKU2-TOPICS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/27/peers.html"><strong aria-hidden="true">1.3.2.3.</strong> 27/WAKU2-PEERS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/29/config.html"><strong aria-hidden="true">1.3.2.4.</strong> 29/WAKU2-CONFIG</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/30/adaptive-nodes.html"><strong aria-hidden="true">1.3.2.5.</strong> 30/ADAPTIVE-NODES</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/index.html"><strong aria-hidden="true">2.</strong> Blockchain</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.</strong> Bedrock</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.</strong> P2P Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/network-wire-format.html"><strong aria-hidden="true">2.1.1.1.1.</strong> Network Wire Format</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-nat-solution.html"><strong aria-hidden="true">2.1.1.1.2.</strong> P2P Nat Solution</a></li><li class="chapter-item expanded "><a href="../../blockchain/draft/p2p-network.html"><strong aria-hidden="true">2.1.1.1.3.</strong> P2P Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-network-bootstrapping.html"><strong aria-hidden="true">2.1.1.1.4.</strong> P2P Network Bootstrapping</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/p2p-hardware-requirements.html"><strong aria-hidden="true">2.1.1.2.1.</strong> Hardware Requirements</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.</strong> Consensus</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-times-blend-network.html"><strong aria-hidden="true">2.1.2.1.1.</strong> [Analysis] Block Times & Blend Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html"><strong aria-hidden="true">2.1.2.1.2.</strong> [Analysis] Cryptarchia De-anonymisation of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.3.</strong> [Analysis] Total Stake Inference</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-bootstr-sync.html"><strong aria-hidden="true">2.1.2.1.4.</strong> Cryptarchia Bootstrapping & Synchronization</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/fork-choice.html"><strong aria-hidden="true">2.1.2.1.5.</strong> Cryptarchia Fork Choice Rule</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-protocol.html"><strong aria-hidden="true">2.1.2.1.6.</strong> Cryptarchia Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.1.7.</strong> Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.8.</strong> Total Stake Inference</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.2.1.</strong> [1.0.0] Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/claro.html"><strong aria-hidden="true">2.1.2.2.2.</strong> Claro Consensus Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.</strong> Mantle</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.1.1.</strong> [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.1.2.</strong> [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.1.3.</strong> [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-anonymous-leaders-reward.html"><strong aria-hidden="true">2.1.3.1.4.</strong> Anonymous Leaders Reward Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-eras.html"><strong aria-hidden="true">2.1.3.1.5.</strong> Bedrock Eras</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.1.6.</strong> Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-block-construction.html"><strong aria-hidden="true">2.1.3.1.7.</strong> Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-mantle-specification.html"><strong aria-hidden="true">2.1.3.1.8.</strong> Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.1.9.</strong> Mantle Transaction Encoding</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-add-deposit-withdraw-to-tx-encoding.html"><strong aria-hidden="true">2.1.3.1.9.1.</strong> [RFC] Add Deposit/Withdraw to Tx Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-enforce-noteid-uniqueness.html"><strong aria-hidden="true">2.1.3.1.9.2.</strong> [RFC] Enforce NoteId uniqueness</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-improve-mantle-transaction-hash.html"><strong aria-hidden="true">2.1.3.1.9.3.</strong> [RFC] Improve Mantle Transaction hash</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-make-ledger-transaction-an-operation.html"><strong aria-hidden="true">2.1.3.1.9.4.</strong> [RFC] Make Ledger Transaction an Operation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-simplify-mantle-transaction-and-refactor-ledger-operations.html"><strong aria-hidden="true">2.1.3.1.9.5.</strong> [RFC] Simplify Mantle Transaction and Refactor Ledger Operations</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mempool.html"><strong aria-hidden="true">2.1.3.1.10.</strong> Mempool</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-work.html"><strong aria-hidden="true">2.1.3.1.11.</strong> Proof of Work</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-declaration-protocol.html"><strong aria-hidden="true">2.1.3.1.12.</strong> Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.1.13.</strong> Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/wallet-technical-standard.html"><strong aria-hidden="true">2.1.3.1.14.</strong> Wallet Technical Standard</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.1.</strong> [1.0.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.2.2.</strong> [1.0.0] [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.3.</strong> [1.0.0] [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.4.</strong> [1.0.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.5.</strong> [1.0.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle.html"><strong aria-hidden="true">2.1.3.2.6.</strong> [1.0.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.7.</strong> [1.0.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.8.</strong> [1.0.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.9.</strong> [1.1.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.10.</strong> [1.1.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.11.</strong> [1.1.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction-alt.html"><strong aria-hidden="true">2.1.3.2.12.</strong> [1.1.0] Block Construction, Validation and Execution_2</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle.html"><strong aria-hidden="true">2.1.3.2.13.</strong> [1.1.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.14.</strong> [1.1.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.15.</strong> [1.1.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.16.</strong> [1.1.0][Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.17.</strong> [1.2.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle.html"><strong aria-hidden="true">2.1.3.2.18.</strong> [1.2.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.19.</strong> [1.2.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.1-mantle.html"><strong aria-hidden="true">2.1.3.2.20.</strong> [1.2.1] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.21.</strong> [1.3.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle.html"><strong aria-hidden="true">2.1.3.2.22.</strong> [1.3.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.23.</strong> [1.3.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-mantle.html"><strong aria-hidden="true">2.1.3.2.24.</strong> [1.4.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.25.</strong> [1.4.0][Analysis] Gas Cost Determination</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.</strong> Cryptoeconomics</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-reward-parameter-calibration.html"><strong aria-hidden="true">2.1.4.1.1.</strong> [Analysis] Block Reward Parameter Calibration</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-rewards.html"><strong aria-hidden="true">2.1.4.1.2.</strong> [Analysis] Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-execution-market.html"><strong aria-hidden="true">2.1.4.1.3.</strong> [Analysis] Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"><strong aria-hidden="true">2.1.4.1.4.</strong> [Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-storage-market.html"><strong aria-hidden="true">2.1.4.1.5.</strong> [Analysis] Storage Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/overview-cryptoeconomics.html"><strong aria-hidden="true">2.1.4.1.6.</strong> [Overview] Cryptoeconomics</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/block-rewards.html"><strong aria-hidden="true">2.1.4.1.7.</strong> Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/execution-market.html"><strong aria-hidden="true">2.1.4.1.8.</strong> Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/storage-markets.html"><strong aria-hidden="true">2.1.4.1.9.</strong> Storage Markets</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.</strong> Blend Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity.html"><strong aria-hidden="true">2.1.5.1.1.</strong> [Analysis] Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity/appendices/literature-review.html"><strong aria-hidden="true">2.1.5.1.1.1.</strong> Literature review</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-communication-on-trees.html"><strong aria-hidden="true">2.1.5.1.2.</strong> [Analysis] Communication on Trees</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-correlation-functions.html"><strong aria-hidden="true">2.1.5.1.3.</strong> [Analysis] Correlation Functions</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-impact-of-the-service-declaration-protocol-on-the-statistical-inference-of-relative-stake.html"><strong aria-hidden="true">2.1.5.1.4.</strong> [Analysis] Impact of the Service Declaration Protocol on the Statistical Inference of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-latency.html"><strong aria-hidden="true">2.1.5.1.5.</strong> [Analysis] Latency</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-queuing-system-in-the-mix-node.html"><strong aria-hidden="true">2.1.5.1.6.</strong> [Analysis] Queuing System in the Mix Node</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity.html"><strong aria-hidden="true">2.1.5.1.7.</strong> [Analysis] Resilience and Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity/appendices/analysis-of-rewarding-in-data-availability-network.html"><strong aria-hidden="true">2.1.5.1.7.1.</strong> Analysis of Rewarding in DA Network</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/blend-protocol.html"><strong aria-hidden="true">2.1.5.1.8.</strong> Blend Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/key-types-and-generation.html"><strong aria-hidden="true">2.1.5.1.9.</strong> Key Types and Generation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-encapsulation.html"><strong aria-hidden="true">2.1.5.1.10.</strong> Message Encapsulation Mechanism</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-formatting.html"><strong aria-hidden="true">2.1.5.1.11.</strong> Message Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/payload-formatting.html"><strong aria-hidden="true">2.1.5.1.12.</strong> Payload Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-quota.html"><strong aria-hidden="true">2.1.5.1.13.</strong> Proof of Quota</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-proof-of-quota.html"><strong aria-hidden="true">2.1.5.2.1.</strong> [1.0.0] Proof of Quota</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.</strong> Cryptography</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/common-cryptographic-components.html"><strong aria-hidden="true">2.1.6.1.1.</strong> Common Cryptographic Components</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/trusted-setup-ceremony.html"><strong aria-hidden="true">2.1.6.1.2.</strong> Trusted Setup Ceremony</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature.html"><strong aria-hidden="true">2.1.6.2.1.</strong> Digital Signature</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/common-ledger-specification.html"><strong aria-hidden="true">2.1.6.2.1.1.</strong> Common Ledger Specification</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/the-logos-blockchain-whitepaper.html"><strong aria-hidden="true">2.1.6.2.1.2.</strong> The Logos Blockchain Whitepaper</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.</strong> Data Availability</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.1.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-cryptographic-protocol.html"><strong aria-hidden="true">2.1.7.1.1.</strong> DA Cryptographic Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-network.html"><strong aria-hidden="true">2.1.7.1.2.</strong> DA Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-rewarding.html"><strong aria-hidden="true">2.1.7.1.3.</strong> DA Rewarding</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.</strong> LEZ</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications.html"><strong aria-hidden="true">2.2.1.1.</strong> LEE v0.3 Specifications</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications/appendices/builtin-programs.html"><strong aria-hidden="true">2.2.1.1.1.</strong> Built-in Programs</a></li></ol></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../storage/index.html"><strong aria-hidden="true">3.</strong> Storage</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/index.html"><strong aria-hidden="true">3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/codex-block-exchange.html"><strong aria-hidden="true">3.1.1.</strong> CODEX-BLOCK-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/manifest.html"><strong aria-hidden="true">3.1.2.</strong> CODEX-MANIFEST</a></li><li class="chapter-item expanded "><a href="../../storage/raw/codex-store.html"><strong aria-hidden="true">3.1.3.</strong> CODEX-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/dataset-store.html"><strong aria-hidden="true">3.1.4.</strong> DATASET-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/datasets.html"><strong aria-hidden="true">3.1.5.</strong> DATASETS</a></li><li class="chapter-item expanded "><a href="../../storage/raw/naming-service.html"><strong aria-hidden="true">3.1.6.</strong> NAME-SERVICE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/draft/index.html"><strong aria-hidden="true">3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/draft/merkle-tree.html"><strong aria-hidden="true">3.2.1.</strong> MERKLE-TREE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/deprecated/index.html"><strong aria-hidden="true">3.3.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/deprecated/community-history.html"><strong aria-hidden="true">3.3.1.</strong> CODEX-COMMUNITY-HISTORY</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/dht.html"><strong aria-hidden="true">3.3.2.</strong> CODEX-DHT</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/erasure-coding.html"><strong aria-hidden="true">3.3.3.</strong> CODEX-ERASUE-CODING</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-marketplace.html"><strong aria-hidden="true">3.3.4.</strong> CODEX-MARKETPLACE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-merkle-tree.html"><strong aria-hidden="true">3.3.5.</strong> CODEX-MERKLE-TREE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-prover.html"><strong aria-hidden="true">3.3.6.</strong> CODEX-PROVER</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/slot-buIlder.html"><strong aria-hidden="true">3.3.7.</strong> CODEX-SLOT-BUILDER</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/index.html"><strong aria-hidden="true">4.</strong> AnonComms</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/index.html"><strong aria-hidden="true">4.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-mls-offchain-consensus.html"><strong aria-hidden="true">4.1.1.</strong> DECENTRALIZED-MLS-OFFCHAIN-CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-messaging-ethereum.html"><strong aria-hidden="true">4.1.2.</strong> ETH-DCGKA</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/eth-mls-onchain.html"><strong aria-hidden="true">4.1.3.</strong> ETH-MLS-ONCHAIN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extended-kad-disco.html"><strong aria-hidden="true">4.1.4.</strong> EXTENDED-KADEMLIA-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extensible-peer-records.html"><strong aria-hidden="true">4.1.5.</strong> EXTENSIBLE-PEER-RECORDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/gossipsub-tor-push.html"><strong aria-hidden="true">4.1.6.</strong> GOSSIPSUB-TOR-PUSH</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/consensus-hashgraphlike.html"><strong aria-hidden="true">4.1.7.</strong> HASHGRAPHLIKE CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-lioness.html"><strong aria-hidden="true">4.1.8.</strong> LIONESS-PAYLOAD-ENCRYPTION-FOR-MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-mixnet.html"><strong aria-hidden="true">4.1.9.</strong> LOGOS-MIXNET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-service-discovery.html"><strong aria-hidden="true">4.1.10.</strong> LOGOS-SERVICE-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-oracle-zone.html"><strong aria-hidden="true">4.1.11.</strong> LON-ORACLE-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix.html"><strong aria-hidden="true">4.1.12.</strong> MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-cover-traffic.html"><strong aria-hidden="true">4.1.13.</strong> Mix Cover Traffic</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection.html"><strong aria-hidden="true">4.1.14.</strong> Mix DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-key-rotation.html"><strong aria-hidden="true">4.1.15.</strong> Mix Key Rotation</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/multi-message_id-burn-rln.html"><strong aria-hidden="true">4.1.16.</strong> Multi-message_id Burn RLN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/noise-x3dh-double-ratchet.html"><strong aria-hidden="true">4.1.17.</strong> NOISE-X3DH-DOUBLE-RATCHET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/payment-streams.html"><strong aria-hidden="true">4.1.18.</strong> Payment Streams</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln.html"><strong aria-hidden="true">4.1.19.</strong> RLN DoS Protection for Mixnet</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-api.html"><strong aria-hidden="true">4.1.20.</strong> RLN-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-interep-spec.html"><strong aria-hidden="true">4.1.21.</strong> RLN-INTEREP-SPEC</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-service.html"><strong aria-hidden="true">4.1.22.</strong> RLN-MEMBERSHIP-SERVICE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-zone.html" class="active"><strong aria-hidden="true">4.1.23.</strong> RLN-MEMBERSHIP-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-stealth-commitments.html"><strong aria-hidden="true">4.1.24.</strong> RLN-STEALTH-COMMITMENTS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-v2.html"><strong aria-hidden="true">4.1.25.</strong> RLN-V2</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/sds.html"><strong aria-hidden="true">4.1.26.</strong> SDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/service-discovery-api.html"><strong aria-hidden="true">4.1.27.</strong> SERVICE-DISCOVERY-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln-stake-weighted.html"><strong aria-hidden="true">4.1.28.</strong> Stake-Weighted Mix RLN DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/status-rln-deployment.html"><strong aria-hidden="true">4.1.29.</strong> STATUS-RLN-DEPLOYMENT</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/zerokit-api.html"><strong aria-hidden="true">4.1.30.</strong> Zerokit API</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/draft/index.html"><strong aria-hidden="true">4.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/draft/32/rln-v1.html"><strong aria-hidden="true">4.2.1.</strong> 32/RLN-V1</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/index.html"><strong aria-hidden="true">4.3.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/deleted/25/libp2p-dns-discovery.html"><strong aria-hidden="true">4.3.1.</strong> 25/LIBP2P-DNS-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/eth-secpm.html"><strong aria-hidden="true">4.3.2.</strong> ETH-SECPM</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../identity/index.html"><strong aria-hidden="true">5.</strong> Identity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../identity/raw/profile.html"><strong aria-hidden="true">5.1.</strong> Account Profile</a></li><li class="chapter-item expanded "><a href="../../identity/raw/accountlog.html"><strong aria-hidden="true">5.2.</strong> AccountLog</a></li></ol></li><li class="chapter-item expanded "><a href="../../research/index.html"><strong aria-hidden="true">6.</strong> Research</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/index.html"><strong aria-hidden="true">6.1.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/1/coss.html"><strong aria-hidden="true">6.1.1.</strong> 1/COSS</a></li><li class="chapter-item expanded "><a href="../../research/draft/template.html"><strong aria-hidden="true">6.1.2.</strong> TEMPLATE</a></li></ol></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Logos LIP</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/logos-co/logos-lips" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="rln-membership-zone"><a class="header" href="#rln-membership-zone">RLN-MEMBERSHIP-ZONE</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Name</td><td>RLN Membership Zone</td></tr>
+<tr><td>Slug</td><td>256</td></tr>
+<tr><td>Status</td><td>raw</td></tr>
+<tr><td>Category</td><td>Standards Track</td></tr>
+<tr><td>Tags</td><td>rln, membership, registry, zone</td></tr>
+<tr><td>Editor</td><td>Vinh Trinh <a href="mailto:vinh@status.im">vinh@status.im</a></td></tr>
+<tr><td>Contributors</td><td></td></tr>
+</tbody></table>
+</div><!-- timeline:start -->
+<h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
+<ul>
+<li><strong>2026-12-10</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9e8591a7faf8dff6822f0533922e5ceb6e7df590/docs/anoncomms/raw/rln-membership-zone.md"><code>9e8591a</code></a> — docs(anoncomms): RLN Membership Zone raw specification (#548)</li>
+</ul>
+<!-- timeline:end -->
+<h2 id="abstract"><a class="header" href="#abstract">Abstract</a></h2>
+<p>This document specifies the RLN Membership Zone:
+a registry, in the sense of the
+<a href="https://lip.logos.co/anoncomms/raw/rln-api.html">RLN-API</a>,
+for RLN memberships on the Logos Blockchain.</p>
+<p>A membership is bought with a deposit through a registration program on the Logos Execution Zone (LEZ).
+The program also handles refunds and slashing, so LEZ holds the current state of every membership.</p>
+<p>The membership set is a Merkle tree, and no one stores it on chain.
+Fixed rules derive it from the registration program's transactions, so anyone who reads LEZ computes the same tree.
+The Zone Sequencer computes it and publishes its roots on Bedrock; Zone Indexers compute it too and check every published root.</p>
+<p>The RLN Module that RLN-API specifies ("the Module" for short), one in every user's node, holds no tree.
+It proves and validates against the published roots, and reads them and the rest through a registry access it chooses:</p>
+<ul>
+<li>the roots, its Merkle proof path and its membership state from a Zone Sequencer, as soon as a batch is adopted on Bedrock;</li>
+<li>the roots from Bedrock through its own Bedrock node, when it wants to check them;</li>
+<li>a Zone Indexer of its own on top, when it wants every batch confirmed against the finalized LEZ blocks.</li>
+</ul>
+<p>RLN-API itself does not change; its <code>logos</code> namespace binding is filled in as <a href="#module-requirements">Module Requirements</a> states.</p>
+<p>The Zone holds no user funds and has no general-purpose execution environment;
+all deposits stay in the registration program.</p>
+<h2 id="motivation"><a class="header" href="#motivation">Motivation</a></h2>
+<p>The testnet runs the <code>logos</code> registry as <a href="https://github.com/logos-co/logos-lez-rln">logos-lez-rln</a>:
+it keeps the membership set in LEZ accounts and recomputes every level of the Merkle tree inside the RISC Zero zkVM
+at each registration. That is expensive, and it does not scale:</p>
+<ul>
+<li>a registration is one of the costliest transactions on LEZ, too costly for routine use.
+It fills most of a LEZ block, so registrations also raise the fee of every other LEZ user;</li>
+<li>the depth of the tree is limited by the program and by the fee:
+every level is one more hash in the same transaction, which has to fit in a LEZ block and be paid for.
+The tree therefore stays small, with a circuit of its own instead of the one Zerokit ships.</li>
+</ul>
+<p>None of it is intrinsic to RLN. A registry needs ordered, available, verifiable changes to its membership set.
+LEZ already provides them to anyone who reads it, and the hashing can run outside the zkVM.</p>
+<p>Deriving the membership set from LEZ:</p>
+<ul>
+<li>keeps only the deposit logic on LEZ: the hashing leaves the zkVM, and with it nearly all of that cost,
+so a registration becomes an ordinary LEZ transaction;
+reading LEZ costs nothing, so the registry adds no LEZ load beyond its own transactions;</li>
+<li>raises the tree depth to 20, the default depth Zerokit ships;</li>
+<li>makes the registry a public record on Bedrock that anyone can recompute and check.</li>
+</ul>
+<h2 id="semantic"><a class="header" href="#semantic">Semantic</a></h2>
+<p>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+"SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document
+are to be interpreted as described in <a href="https://www.ietf.org/rfc/rfc2119.txt">RFC 2119</a>.</p>
+<h2 id="terminology"><a class="header" href="#terminology">Terminology</a></h2>
+<p>Every term not listed here keeps the meaning and spelling of its source:
+RLN-API first, then RLN Membership Allocation, RLN-V1 and RLN-V2, the Zerokit-API,
+and the Logos Blockchain specifications and code (<a href="#references">References</a>).</p>
+<p>"Epoch" is the RLN epoch; the epoch of Bedrock's consensus is always written "Cryptarchia epoch".</p>
+<p>This document adds:</p>
+<div class="table-wrapper"><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>The Module</td><td>The RLN Module that RLN-API specifies, one instance in every user's node: it registers, generates and validates proofs, and holds no tree. RLN-API calls it the proof generator at <code>generate_proof</code> and the validator at <code>validate_proof</code>; the same Module plays both.</td></tr>
+<tr><td>The Zone</td><td>The RLN Membership Zone specified here; "a Zone" or "Zones" means any Logos Zone (Logos glossary), LEZ included. The Zone never writes to LEZ, and LEZ never reads the Zone. It carries one or more registries (<a href="#registries-of-a-zone">Registries of a Zone</a>).</td></tr>
+<tr><td>Batch</td><td>The payload of one <code>CHANNEL_INSCRIBE</code> in the Zone channel, carrying the membership-set changes of a contiguous range of LEZ blocks <code>[from_lez_block_id, to_lez_block_id]</code>, for every registry of the Zone.</td></tr>
+<tr><td>Reader</td><td>A Zone Sequencer or a Zone Indexer: it applies the derivation rules to the LEZ blocks on Bedrock, holds the tree, follows the Zone channel and serves the registry (<a href="#reader">Reader</a>).</td></tr>
+<tr><td>Zone Sequencer</td><td>A reader holding an accredited key of the Zone channel: it publishes the batches, from the LEZ blocks adopted on Bedrock (<a href="#zone-sequencer">Zone Sequencer</a>).</td></tr>
+<tr><td>Zone Indexer</td><td>A reader without an accredited key: it derives the tree from the LEZ blocks finalized on Bedrock, and judges every batch of the Zone channel against it. Not the indexer LEZ ships (<a href="#zone-indexer">Zone Indexer</a>).</td></tr>
+<tr><td>Zone operator</td><td>The party that holds the accredited keys of the Zone channel, runs the Zone Sequencers and pays their fees; one party at first (<a href="#funding">Funding</a>).</td></tr>
+<tr><td>Adopted</td><td>An inscription, and the LEZ block or the batch it carries, is adopted once it is in a Bedrock block on the current branch, finalized or not: the Zone SDK's word. "On Bedrock" means adopted.</td></tr>
+<tr><td>Finalized state</td><td>What Bedrock finalized of a channel, as a reader keeps it; irreversible. For the LEZ channel the tree of the finalized LEZ blocks, for the Zone channel the finalized batches (<a href="#reader">Reader</a>).</td></tr>
+<tr><td>Unfinalized lineage</td><td>The entries of a channel in Bedrock blocks not finalized yet, on top of the finalized state; a reorg rewrites it. For the LEZ channel the adopted LEZ blocks, for the Zone channel the batches adopted or in flight (<a href="#reader">Reader</a>).</td></tr>
+<tr><td>Current state</td><td>The finalized state with the unfinalized lineage applied on top, where a reader works: the tree at the newest adopted LEZ block, the channel at its tip (<a href="#reader">Reader</a>).</td></tr>
+<tr><td>Parked</td><td>A batch that failed a check. It is never applied and is held with its cause; the tip freezes before it and every later batch parks after it, until a batch applies on that tip (<a href="#reader">Reader</a>).</td></tr>
+<tr><td>Registry access</td><td>What a Module reads the registry through, the "registry access" of RLN-API: a Zone Sequencer's interface or the Zone channel through the Module's own node, with or without a Zone Indexer of its own to confirm them (<a href="#module-requirements">Module Requirements</a>).</td></tr>
+</tbody></table>
+</div>
+<h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
+<h3 id="assumptions"><a class="header" href="#assumptions">Assumptions</a></h3>
+<ul>
+<li>Bedrock orders and finalizes channel inscriptions and keeps them available;
+only accredited keys write to a channel, anyone reads it
+(<a href="https://lip.logos.co/blockchain/raw/bedrock-v1.1-mantle-specification.html">Mantle channel operations</a>).</li>
+<li>A LEZ block is one inscription in the LEZ channel. It is on Bedrock once that inscription is adopted,
+final once it is finalized, and nothing before. A block the LEZ Sequencer has closed but not inscribed
+can come back with other contents after a restart, so readers take LEZ blocks from Bedrock only.</li>
+<li>A LEZ block holds its transactions and one receipt per transaction, both under the block hash.
+The receipt says whether the transaction succeeded; a transaction the program reverted stays in the block.</li>
+<li>A LEZ block's timestamp (Unix milliseconds, from the clock program) is the registry's clock,
+the <code>logos</code> time base RLN-API requires. Every reader expires a leaf on it;
+the program judges on <code>now_ms</code>, which LEZ keeps within 15 minutes behind it (<a href="#lez-requirements">LEZ Requirements</a>).
+<ul>
+<li>The LEZ Sequencer sets it and is trusted for it. LEZ requires only that block ids advance by one:
+it bounds the timestamp neither against the previous block nor against Bedrock slot time.</li>
+<li>A jump forward expires leaves early, and a membership past its grace period cannot be extended again.
+A jump back, or a clock that stands still, keeps expired leaves live and holds <code>Erase</code> back.</li>
+<li>A reader does not check the clock, it only counts a block dated before the previous one.
+The program runs on that clock too, so a reader that refused a block for its timestamp
+would hold a tree the membership accounts on LEZ contradict. Keeping the clock right is LEZ's job.</li>
+</ul>
+</li>
+<li>The Zone Sequencers are trusted for liveness: only their accredited keys write the Zone channel,
+so only they publish batches and corrections.
+For the roots a Module trusts them until another reader contradicts them (<a href="#registry-access">Registry access</a>):
+an honest Zone Sequencer answers a wrong batch with a correction, a Zone Indexer catches it at finality and holds its tip there,
+and with no honest Zone Sequencer left the Zone channel is replaced (<a href="#funding">Funding</a>).</li>
+</ul>
+<h3 id="components"><a class="header" href="#components">Components</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Component</th><th>Runs where</th><th>Holds</th><th>Interacts with</th></tr></thead><tbody>
+<tr><td>User interface</td><td>the user's node: the Basecamp RLN membership UI, a CLI, or an app such as a Logos Delivery node</td><td>nothing RLN-specific</td><td>calls its Module through RLN-API (<code>register</code>, <code>generate_proof</code>, <code>validate_proof</code>)</td></tr>
+<tr><td>Module</td><td>inside the user's node</td><td>its RLN-API state (keystore, membership records, nullifier log, message-id allocation), what it reads from the registry, a funded account on LEZ</td><td>sends <code>Register</code>, <code>Extend</code>, <code>Erase</code> and <code>Slash</code> to LEZ; reads roots, the slashed identity secrets, its Merkle proof path, its membership state and the LEZ clock from its registry access</td></tr>
+<tr><td>LEZ Sequencer</td><td>LEZ</td><td>LEZ state and mempool</td><td>receives transactions from the Module and the slasher; inscribes each LEZ block it closes in the LEZ channel on Bedrock, the only place readers take LEZ blocks from</td></tr>
+<tr><td>Registration program</td><td>LEZ</td><td>configuration account, escrow, membership accounts</td><td>runs when the LEZ Sequencer executes a transaction that sends it a message</td></tr>
+<tr><td>Bedrock</td><td>Bedrock nodes</td><td>the LEZ channel (LEZ blocks) and the Zone channel (batches), totally ordered and finalized up to the latest immutable block (LIB); the notes that pay Mantle Transaction fees</td><td>orders and finalizes both channels</td></tr>
+<tr><td>Zone Sequencer</td><td>the Zone operator's hosts</td><td>a reader's copies of the two channels (<a href="#reader">Reader</a>), the accredited key, node wallet notes, the batch in flight</td><td>reads the LEZ blocks adopted on Bedrock; publishes batches to the Zone channel; serves Modules; takes no input from any Module</td></tr>
+<tr><td>Zone Indexer</td><td>any node, local to a Module or as a service; holds no accredited key</td><td>a reader's copies of the two channels, the parked batches and the stall</td><td>reads the LEZ blocks finalized on Bedrock; judges every batch; serves the stall and the registry as finality confirmed it</td></tr>
+<tr><td>Slasher</td><td>any host</td><td>a funded account on LEZ</td><td>gets <code>recovered_secret</code> from its Module; sends <code>Slash</code> to LEZ</td></tr>
+</tbody></table>
+</div>
+<h3 id="registries-of-a-zone"><a class="header" href="#registries-of-a-zone">Registries of a Zone</a></h3>
+<p>A Zone carries one or more registries of the registration program:
+every registry whose <code>ConfigState</code> names the Zone channel in <code>zone_channel_id</code>.</p>
+<ul>
+<li>Each registry has its own <code>tree_id</code>, configuration, leaf indices, tree, valid roots and valid-root window.
+A Module belongs to one registry and reads that one only.</li>
+<li>The registries share the Zone channel, its accredited keys and its batches:
+a batch covers a range of LEZ blocks for all of them and carries one entry per tree it changes (<a href="#batch-format">Batch format</a>).</li>
+<li>They share its failures too: a parked batch stalls every registry of the channel,
+and a correction re-covers the roots of all of them (<a href="#failure-handling">Failure Handling</a>).</li>
+<li>Everywhere else this document speaks of one registry and its tree; what it says holds for each registry of the Zone.</li>
+<li>Testnet: one registry per Zone channel. The deployed program has no <code>zone_channel_id</code>,
+so a reader is configured with the registry it carries.</li>
+</ul>
+<h3 id="membership-lifetime"><a class="header" href="#membership-lifetime">Membership lifetime</a></h3>
+<ol>
+<li><strong>Register.</strong> The Module generates an identity credential and sends <code>Register</code> from its funded account.
+The registration program moves the deposit to the escrow and opens the membership account.</li>
+<li><strong>Pending.</strong> Once the LEZ block holding the <code>Register</code> is adopted, the Zone Sequencer inserts the leaf into its tree;
+a Zone Indexer does once that block is final.
+The Module reports <code>MEMBERSHIP_PENDING</code>.</li>
+<li><strong>Active.</strong> The Zone Sequencer publishes the <code>Insert</code> in a batch. Once the batch is adopted on Bedrock,
+its root is a valid root at every validator: the membership is <code>MEMBERSHIP_ACTIVE</code>.
+Every Zone Indexer checks the batch against what it derived, once the finalized LEZ blocks reach it.</li>
+<li><strong>Extend.</strong> During the grace period, the last part of the membership's life, an <code>Extend</code> from the holder buys another term.</li>
+<li><strong>Expiry.</strong> At expiry every reader removes the leaf, and the next batch carries the removal to every validator.</li>
+<li><strong>Erase.</strong> After the withdrawal delay an <code>Erase</code> from the holder closes the membership and returns the deposit.</li>
+</ol>
+<p>If the member double-signals, a validator recovers the identity secret and a slasher sends <code>Slash</code>:
+the deposit goes to the treasury, the Zone Sequencer removes the leaf once the LEZ block holding the <code>Slash</code> is adopted,
+validators refuse the revealed secret, and the leaf stops proving once the roots from before the removal have left their window.</p>
+<h3 id="end-to-end-flow"><a class="header" href="#end-to-end-flow">End-to-end flow</a></h3>
+<p>Registration (steps 1-9). A user action reaches the registration program on LEZ. Every reader derives the new root from the LEZ block,
+the Zone's batch publishes it, and validators accept it once the batch is adopted on Bedrock.</p>
+<p><img src="images/rln-membership-zone-registration.png" alt="Registration: steps 1 to 9" /></p>
+<p>Messaging and slashing (steps 10-15). A double-signal reveals the identity secret and a slasher slashes the deposit.
+Every reader removes the leaf, and the Zone's batch carries the removal to every validator.</p>
+<p><img src="images/rln-membership-zone-slashing.png" alt="Messaging and slashing: steps 10 to 15" /></p>
+<div class="table-wrapper"><table><thead><tr><th>Step</th><th>Action</th><th>When</th></tr></thead><tbody>
+<tr><td>1</td><td>The user interface calls the Module through RLN-API.</td><td>When the user registers a membership or withdraws one. An <code>Extend</code> is the Module's own, when it is configured to renew.</td></tr>
+<tr><td>2</td><td>The Module sends <code>Register</code>, <code>Extend</code> or <code>Erase</code> to the LEZ Sequencer.</td><td><code>Register</code> once per membership; <code>Extend</code> in the grace period; <code>Erase</code> after the withdrawal delay.</td></tr>
+<tr><td>3</td><td>The LEZ Sequencer executes it with the registration program, which checks it against <code>ConfigState</code> and the membership account; the block records the transaction with its receipt.</td><td>In the LEZ block that includes the transaction.</td></tr>
+<tr><td>4</td><td>The LEZ Sequencer inscribes the LEZ block in the LEZ channel on Bedrock.</td><td>Every LEZ block.</td></tr>
+<tr><td>5</td><td>Every reader (the Zone Sequencer, every Zone Indexer) reads the LEZ block from the LEZ channel on Bedrock, takes the registration program's messages from the transactions whose receipt says they succeeded, and applies the derivation rules. A reader that starts empty, or missed blocks while stopped, reads them from the LEZ channel too: it has no other source of LEZ blocks.</td><td>The Zone Sequencer once the block's inscription is adopted on Bedrock; a Zone Indexer once it is finalized.</td></tr>
+<tr><td>6</td><td>The Zone Sequencer publishes a batch with the changes and the root to the Zone channel.</td><td>At a poll with changes, or at the heartbeat, covering every LEZ block not yet covered.</td></tr>
+<tr><td>7</td><td>Every reader reads the batch from the Zone channel, replays its changes on its tip and compares <code>root_after</code> with the root it derived at step 5; a Zone Indexer judges it with its finalized state, and applies it or parks it.</td><td>Once the batch is in a Bedrock block; a Zone Indexer judges it once its finalized LEZ blocks reach the batch's <code>to_lez_block_id</code>.</td></tr>
+<tr><td>8</td><td>The Module reads from its registry access (<a href="#registry-access">Registry access</a>) the newest valid root, its Merkle proof path at that root and its membership state; the membership is <code>MEMBERSHIP_ACTIVE</code> from here.</td><td>Once the batch is adopted on Bedrock.</td></tr>
+<tr><td>9</td><td>A Module that starts, or lost its registry access, answers <code>RLN_ERR_NOT_READY</code> until its registry access serves a batch recent enough (<a href="#writes-roots-and-status">Writes, roots and status</a>).</td><td>At start, or after a disconnection.</td></tr>
+<tr><td>10</td><td>The sender's Module, as proof generator, sends a message with its RLN proof; another node's Module, as validator, checks it.</td><td>Every message.</td></tr>
+<tr><td>11</td><td>The validator detects a double-signal and hands <code>recovered_secret</code>, the identity secret, to a slasher, or sends the <code>Slash</code> itself.</td><td>When a nullifier repeats with a different <code>share_x</code>.</td></tr>
+<tr><td>12</td><td>The slasher sends <code>Slash</code> with the identity secret; the registration program slashes the deposit to the treasury.</td><td>As soon as the slasher has the identity secret.</td></tr>
+<tr><td>13</td><td>Every reader applies the LEZ block holding the <code>Slash</code> and removes the leaf.</td><td>The Zone Sequencer once that block is adopted on Bedrock; a Zone Indexer once it is finalized.</td></tr>
+<tr><td>14</td><td>Steps 6-7 run again: the next batch carries <code>Remove{leaf_index}</code> for the slashed leaf.</td><td>In the next batch.</td></tr>
+<tr><td>15</td><td>Validators refuse the revealed secret from the <code>Slash</code> on; the roots that still hold the leaf leave their window, and nothing proves the leaf any more.</td><td>Once that batch is adopted on Bedrock and the earlier roots have left the window.</td></tr>
+</tbody></table>
+</div>
+<p>The sections that follow specify each part, with the steps above they cover:</p>
+<ul>
+<li><a href="#derivation-rules">Derivation Rules</a>: the rules every reader applies (steps 5 and 13);</li>
+<li><a href="#reader">Reader</a>: how a Zone Sequencer or a Zone Indexer keeps its copies of the two channels, checks a batch (step 7)
+and serves the registry (step 8);</li>
+<li><a href="#zone-sequencer">Zone Sequencer</a> (steps 6 and 14) and <a href="#zone-indexer">Zone Indexer</a> (step 7);</li>
+<li><a href="#failure-handling">Failure Handling</a>: where the registry runs ahead of Bedrock finality, the four responses and the cases;</li>
+<li><a href="#lez-requirements">LEZ Requirements</a> (steps 3 and 12) and <a href="#module-requirements">Module Requirements</a> (steps 1-2, 8-11 and 15).</li>
+</ul>
+<h2 id="derivation-rules"><a class="header" href="#derivation-rules">Derivation Rules</a></h2>
+<p>These rules turn the messages the registration program received into the membership set.
+The Zone Sequencer and every Zone Indexer apply the same rules to the same LEZ blocks, so they hold the same tree and the same roots.</p>
+<ul>
+<li><strong>Input.</strong> The registration program's messages in the successful transactions of each LEZ block
+(<a href="#lez-requirements">LEZ Requirements</a>).
+<ul>
+<li>A LEZ block carries one receipt per transaction.
+A transaction whose receipt says it failed changed nothing on LEZ, and the reader skips it.</li>
+<li>A message is read from the root call of a transaction. For a privacy-preserving transaction it is read
+from its public root call and from every message it delivers to a public account.
+The registry's accounts are public, so every change to them is in the public part of a transaction,
+however the transaction was sent and paid.</li>
+<li>The reader takes a message only when it is addressed to the registration program, is for a registry of the Zone
+and goes to the account its action belongs to: the owner's account for <code>Initialize</code>,
+the configuration account for <code>Register</code>, the membership account for <code>Extend</code>, <code>Erase</code> and <code>Slash</code>.</li>
+<li>A chained call, the message another program sends to the registration program while a transaction executes,
+is not in the block, so no reader can read it; the program refuses it (<a href="#lez-requirements">LEZ Requirements</a>).</li>
+</ul>
+</li>
+<li><strong>Output.</strong> A change is an <code>Insert{leaf_index, rate_commitment}</code> or a <code>Remove{leaf_index}</code>.</li>
+<li><strong>The tree.</strong> A Merkle tree of depth 20, append-only in leaf indices: a removed leaf is set to the empty value and its index
+is never reused. A leaf is the rate commitment <code>poseidon(id_commitment, rate_limit)</code>,
+Poseidon or Poseidon2 over BN254 as in the Zerokit-API; the hash is a parameter of the registry.
+Testnet: Poseidon, and depth 9, the depth of the tree the deployed program still keeps, so every leaf compares with that tree.</li>
+</ul>
+<p>Every message carries the <code>tree_id</code> of its registry, except <code>Initialize</code>, whose <code>tree_id</code> the reader derives
+from the owner's account and the <code>tree_label</code>; a reader takes the messages of the Zone's registries only, each into its own tree.
+For every LEZ block, in order,
+and every such message in that LEZ block, in transaction order:</p>
+<ul>
+<li><code>Initialize</code> produces no change: the reader takes the registry's configuration from it, once,
+and carries the registry when that configuration names the Zone channel.</li>
+<li><code>Register</code> produces <code>Insert{leaf_index, rate_commitment}</code>.
+The leaf index is the count of the registry's successful <code>Register</code> messages so far, never reused,
+so the message needs no index field.
+The reader dates the membership as the program does: its <code>grace_period_start_timestamp_ms</code> is <code>now_ms</code>
+plus the configuration's active duration, and its expiry is that plus the grace period.</li>
+<li><code>Slash</code> produces <code>Remove{leaf_index}</code>, if the leaf is live.
+A <code>Slash</code> after the leaf expired produces no change,
+but the Module still reports <code>MEMBERSHIP_SLASHED</code> (<a href="#membership-status">Membership status</a>).</li>
+<li><code>Extend</code> produces no change; the reader moves <code>grace_period_start_timestamp_ms</code> forward by the membership's grace period
+plus its active duration, as the program does, and keeps the new expiry for the expiry step below.
+An <code>Extend</code> whose leaf the expiry step already removed produces <code>Insert{leaf_index, rate_commitment}</code> again:
+the program judges the grace period on <code>now_ms</code>, which can still be inside it when the block is already past the expiry.</li>
+<li><code>Erase</code> produces no change when the expiry step has already removed the leaf, the usual case.
+If the leaf is still live, it produces <code>Remove{leaf_index}</code>.</li>
+</ul>
+<p>After the transactions of a LEZ block, every live leaf whose expiry is at or below
+that LEZ block's timestamp produces <code>Remove{leaf_index}</code>, in increasing leaf index.
+A leaf expires once per expiry it carries.</p>
+<p>A successful message that contradicts what the reader holds is an inconsistency, for instance a <code>Register</code> for an identity commitment
+whose membership is open, an <code>Extend</code>, <code>Erase</code> or <code>Slash</code> for a membership the reader does not know,
+a <code>Slash</code> whose identity secret does not hash to the identity commitment, or a successful transaction that touches
+an account of the registration program and carries no message the reader can read.
+The reader skips it, counts it and serves the count; it never stops for one.
+The program this document requires accepts none of these, so a count above zero means the reader and LEZ disagree.</p>
+<p><img src="images/rln-membership-zone-derivation.png" alt="A leaf&#39;s states under the derivation rules" /></p>
+<div class="table-wrapper"><table><thead><tr><th>Leaf before</th><th>Message</th><th>Change</th><th>Leaf after</th></tr></thead><tbody>
+<tr><td>not in the tree</td><td><code>Register</code></td><td><code>Insert</code></td><td>live</td></tr>
+<tr><td>live</td><td><code>Extend</code></td><td>none</td><td>live</td></tr>
+<tr><td>live</td><td><code>Slash</code>, <code>Erase</code> or expiry</td><td><code>Remove</code></td><td>removed</td></tr>
+<tr><td>removed</td><td><code>Extend</code> after expiry</td><td><code>Insert</code></td><td>live</td></tr>
+<tr><td>removed</td><td><code>Erase</code> or <code>Slash</code></td><td>none</td><td>removed</td></tr>
+</tbody></table>
+</div>
+<h2 id="reader"><a class="header" href="#reader">Reader</a></h2>
+<p>A reader is a Zone Sequencer or a Zone Indexer: the same program, with or without an accredited key.
+It keeps a copy of each of the two channels, the LEZ channel and the Zone channel, the way LEZ keeps its own.
+Each copy is a hash-chained lineage of inscriptions, in memory and on disk, in three parts:</p>
+<ul>
+<li><strong>Finalized state.</strong> What Bedrock finalized, irreversible.</li>
+<li><strong>Unfinalized lineage.</strong> The entries in Bedrock blocks not finalized yet, as the Zone SDK reports them,
+on top of the finalized state; a reorg rewrites it.</li>
+<li><strong>Current state.</strong> The finalized state with the unfinalized lineage applied on top, where the reader works.</li>
+</ul>
+<p>Everything a reader holds is derived from the two channels, so any of it can be dropped and read again.</p>
+<h3 id="the-lez-channel"><a class="header" href="#the-lez-channel">The LEZ channel</a></h3>
+<p>What the reader keeps of the LEZ channel is the membership tree:</p>
+<ul>
+<li>The finalized state is the tree of the LEZ blocks finalized on Bedrock, in a store on disk.</li>
+<li>The unfinalized lineage is the LEZ blocks adopted since, each applied in memory on top of the tree before it;
+the tree after the last one is the current state.</li>
+</ul>
+<p>How the lineage moves:</p>
+<ul>
+<li>A LEZ block enters the unfinalized lineage when its inscription is in a Bedrock block on the current branch
+and its header chains by hash to the previous block; otherwise it is refused.</li>
+<li>A Bedrock reorg (<code>Conflict</code>) rebuilds the unfinalized lineage from the branch Bedrock now holds;
+finality moves a block from the lineage into the store.</li>
+<li>A block the LEZ Sequencer has produced but not inscribed is not read at all:
+the LEZ channel is the reader's only source of LEZ blocks, at start and after a stop as well.</li>
+</ul>
+<p>The Zone Sequencer batches from the current state, minutes behind LEZ.
+A Zone Indexer judges with the finalized state only, hours behind, so what it judged with is never rewritten.</p>
+<h3 id="the-zone-channel"><a class="header" href="#the-zone-channel">The Zone channel</a></h3>
+<p>What the reader keeps of the Zone channel is the batches, and the tree each one leads to:</p>
+<ul>
+<li>The finalized state holds the batches Bedrock finalized.</li>
+<li>The unfinalized lineage holds the batches in Bedrock blocks since, and the Zone Sequencer's own batches not in a block yet,
+each with where it stands (<code>pending</code>, <code>adopted</code> or <code>finalized</code>, the Zone SDK's words).</li>
+</ul>
+<p>The tip is the last batch the reader applied. A new batch is applied on the tip when it passes three checks:</p>
+<ol>
+<li><strong>Range.</strong> The batch continues the tip: its <code>from_lez_block_id</code> is the tip's <code>to_lez_block_id</code> plus one.
+The first batch of a channel starts at the first block of the LEZ channel, so a reader reads the <code>Initialize</code> of every registry itself.
+The one exception is a correction (<a href="#failure-handling">Failure Handling</a>): a batch that starts at or before
+the tip's <code>to_lez_block_id</code> and ends at or after it. It starts right after an applied batch that no correction superseded,
+the one whose <code>to_lez_block_id</code> is the correction's <code>from_lez_block_id</code> minus one, or at the first LEZ block.</li>
+<li><strong>Replay.</strong> Every entry names one tree, once, in the order the format states, and replaying its <code>changes</code>
+on that tree at the tip gives exactly its <code>root_after</code>. A tree the reader does not hold yet is the empty tree,
+and a tree without an entry stays as it is.
+A correction is replayed on the trees after the batch it starts after, the empty trees for one from the first LEZ block.</li>
+<li><strong>Judge.</strong> After the batch, every tree has the root the reader itself derived from LEZ at <code>to_lez_block_id</code>,
+and the batch names no tree that derivation does not have.
+A Zone Indexer judges with its finalized state; while it has not read LEZ that far, this check has no answer yet.
+A Zone Sequencer applies a batch on the first two checks and judges it afterwards: at every poll it compares
+the applied roots with its current state, and answers a difference with a correction (<a href="#zone-sequencer">Zone Sequencer</a>).</li>
+</ol>
+<p>The outcomes:</p>
+<ul>
+<li><strong>Applied.</strong> The batch becomes the tip, and the <code>root_after</code> of each entry joins the valid roots of its tree,
+with <code>to_lez_block_id</code>, once the batch is adopted.
+A correction also supersedes every applied batch whose span it re-covers: their roots leave the valid roots.</li>
+<li><strong>Parked.</strong> The batch failed a check. The tip freezes before it and every later batch parks after it,
+until a batch applies on the frozen tip, a correction as a rule; the batches parked meanwhile stay parked.
+The first parked batch of the finalized state is kept with its cause as the stall.
+The stall ends when a batch applies on the frozen tip; the parked batch stays, as evidence.
+A parked batch is public evidence against the key that signed it, unless a Bedrock reorg of the LEZ channel explains it;
+its root is never a valid root, and what follows is outside this document.</li>
+<li><strong>Waiting.</strong> The judge check could not decide yet: the batch, and every batch after it, is applied or parked
+once the LEZ channel copy reaches it.</li>
+</ul>
+<p>The unfinalized lineage follows Bedrock. A batch that a reorg drops leaves the lineage, and its root leaves the valid roots.
+A batch that finality holds moves into the finalized state. After either, the reader applies the batches from the change on again.</p>
+<h3 id="valid-roots"><a class="header" href="#valid-roots">Valid roots</a></h3>
+<p>The valid roots of a tree are the <code>root_after</code> of its entries, each with the <code>to_lez_block_id</code> of its batch,
+in every batch adopted on Bedrock that applied and that no correction superseded.
+A root is valid as soon as its batch is adopted, and a batch a reorg drops is published again
+(<a href="#failure-handling">Failure Handling</a>).
+Each carries where its batch stands on Bedrock, adopted or finalized; the Module applies its valid-root window to them
+(<a href="#module-requirements">Module Requirements</a>).</p>
+<h3 id="serving"><a class="header" href="#serving">Serving</a></h3>
+<p>The Zone Sequencer and a Zone Indexer serve the same interface.
+The Zone Sequencer serves the registry Modules prove and validate with, minutes after a LEZ block is adopted.
+A Zone Indexer serves the registry as finality confirmed it, hours behind: what it adds is the stall, and a second answer to compare.
+The interface serves:</p>
+<ul>
+<li>the valid roots, each with where its batch stands on Bedrock, adopted or finalized, and the stall: the first parked batch with its cause,
+public to anyone who asks;</li>
+<li>the batches applied since the oldest root it serves, heartbeats included, so a Module can count its window;</li>
+<li>the identity secret every <code>Slash</code> revealed, with the LEZ block that holds it,
+for as long as a root that holds the leaf is in the valid-root window, so the list stays short;</li>
+<li>for a leaf, its Merkle proof path at the newest valid root, with that root;</li>
+<li>for an identity commitment, the membership state as the messages give it
+(live or removed, and how it was removed, <code>leaf_index</code>, <code>rate_limit</code>, its dates and its expiry,
+its holder, the <code>payer</code> of its <code>Register</code>, and the LEZ blocks and transactions of its registration and removal)
+and the LEZ clock;</li>
+<li><code>ConfigState</code>, as <code>Initialize</code> set it with the counters kept in step, and the count of inconsistencies
+(<a href="#derivation-rules">Derivation Rules</a>).</li>
+</ul>
+<p>A reader has no access to LEZ accounts: everything it serves comes from the two channels.</p>
+<p>A request for a path or a state names a leaf, so the reader learns which leaf the Module holds.
+The serving interface is the HTTP API of the reader.</p>
+<p>A Zone Indexer that starts either reads the LEZ channel from its first block,
+or takes a snapshot from another Zone Indexer, checks it, and applies the LEZ blocks since. The checks:</p>
+<ul>
+<li>the snapshot's root equals the <code>root_after</code> of an applied batch no correction superseded, with the same <code>to_lez_block_id</code>;</li>
+<li>every non-empty leaf equals the rate commitment of the membership account the snapshot names for it,
+and its dates are taken from that account, since the root commits the leaves
+but neither whose they are nor when they expire.</li>
+</ul>
+<p>The snapshot format is not specified yet. The second check is the one place a reader would need LEZ accounts.</p>
+<h2 id="zone-sequencer"><a class="header" href="#zone-sequencer">Zone Sequencer</a></h2>
+<p>A Zone Sequencer publishes what its current state says, so that every Zone Indexer has a reference to check,
+every Module has roots to prove and validate against, and anyone can audit the registry from public data.</p>
+<h3 id="batch-format"><a class="header" href="#batch-format">Batch format</a></h3>
+<pre><code class="language-protobuf">syntax = "proto3";
+
+message Batch {
+  uint64             from_lez_block_id = 1;  // first LEZ block_id covered, inclusive
+  uint64             to_lez_block_id   = 2;  // last LEZ block_id covered, inclusive
+  repeated TreeEntry entries           = 3;  // one per tree the range changes
+}
+
+message TreeEntry {
+  bytes           tree_id     = 1;  // 32 bytes: the registry
+  uint32          tree_number = 2;  // leaf_index / 2^20: 0 until the registry's first tree is full
+  repeated Change changes     = 3;  // the changes to this tree, in derivation-rule order
+  bytes           root_after  = 4;  // 32 bytes, little-endian, root of this tree after the changes
+}
+
+message Change {
+  oneof kind {
+    Insert insert = 1;
+    Remove remove = 2;
+  }
+}
+message Insert { uint64 leaf_index = 1; bytes rate_commitment = 2; }  // 32 bytes, little-endian
+message Remove { uint64 leaf_index = 1; }
+</code></pre>
+<p>One batch per <code>CHANNEL_INSCRIBE</code>, carried by one Mantle Transaction.
+A batch carries only what changes a tree; each leaf's expiry and the reason for a removal are read from LEZ.</p>
+<ul>
+<li>An entry exists for every tree the range changes and for no other:
+a heartbeat has none, and a registry nothing happened to costs no bytes.</li>
+<li>Entries are in increasing <code>tree_id</code>, compared as bytes, then in increasing <code>tree_number</code>,
+so the batch of a range is the same whoever builds it.</li>
+<li><code>leaf_index</code> is the registry's leaf index; the leaf sits in the tree at <code>leaf_index mod 2^20</code>
+(Leaf indices, in <a href="#lez-requirements">LEZ Requirements</a>).</li>
+<li>Testnet: one registry per Zone channel and one tree, so a batch has no entries:
+it carries that tree's <code>changes</code> and <code>root_after</code> itself, as its fields 3 and 4.</li>
+</ul>
+<h3 id="publishing"><a class="header" href="#publishing">Publishing</a></h3>
+<ul>
+<li>At every poll, the Zone Sequencer publishes one batch when there are changes.
+It covers every LEZ block adopted on Bedrock that no applied or in-flight batch covers.
+Without changes, it publishes an empty batch over the blocks adopted since, once the heartbeat interval has passed.
+The heartbeat interval, the poll interval and the fee cap of its node wallet are Zone Sequencer configuration.
+Nothing else enforces the pace.
+The heartbeat changes no root; it moves <code>to_lez_block_id</code>, which is how a Module tells a quiet registry from a stalled one.
+It therefore stays below the ready bound of the Modules (<a href="#writes-roots-and-status">Writes, roots and status</a>);
+otherwise every Module turns <code>RLN_ERR_NOT_READY</code> between two heartbeats.
+It also counts in the valid-root window, which bounds how long a removed leaf still proves on a quiet registry.</li>
+<li>A batch covers whole LEZ blocks. One inscription holds at most 1,835,008 bytes, the Bedrock node's limit:
+the 2 MiB Bedrock block less 1/8 for the rest of the Mantle Transaction.
+When the changes would exceed it, the batch stops at the last LEZ block whose changes still fit
+and the next batch continues from there (<a href="#failure-handling">Failure Handling</a> for a block that does not fit).</li>
+<li>An empty batch is valid: it states that the LEZ blocks in its range left every tree unchanged
+and moves <code>to_lez_block_id</code> forward, so anyone can tell how far the Zone has followed LEZ.
+The first batch of a channel MAY be empty: it creates the channel.</li>
+<li>A batch is in flight (queued or in the mempool) until its Mantle Transaction is in a Bedrock block,
+and the node wallet holds one whole note for it until then.
+One batch in flight is the rule: it needs no note management and loses no throughput,
+since the next batch covers every LEZ block adopted in the meantime.</li>
+<li>Before publishing, a Zone Sequencer applies the batch on its own current state
+and publishes nothing it would park itself. It records its own publishes in its unfinalized lineage at once,
+so it sees them orphaned, finalized or parked like any reader.</li>
+<li>At every poll it also compares the roots at the channel's tip with its own trees at the tip's <code>to_lez_block_id</code>.
+A difference means LEZ contradicts a batch already on Bedrock, or a key published a wrong root;
+the answer is a correction from the first applied batch with a root that differs (<a href="#failure-handling">Failure Handling</a>).
+The Zone Sequencer batches a LEZ block as soon as it is adopted: a reorg is answered, not waited out.</li>
+<li>One Zone Sequencer runs at first (<a href="#funding">Funding</a>). With several accredited keys, one Zone Sequencer each,
+they take turns in Mantle's round-robin, <code>posting_timeout</code> passing a missed turn to the next one;
+each publishes on its turn what the rules above say, and each judges the others' batches like any reader,
+answering a wrong one with a correction.</li>
+</ul>
+<h3 id="funding"><a class="header" href="#funding">Funding</a></h3>
+<ul>
+<li>The Zone operator pays for the batches, each a Mantle Transaction, from its node wallets on Bedrock. A batch of <code>N</code> insertions costs about
+<code>(59 + 590) × execution_gas_base_price + (632 + 45 × N) × permanent_storage_gas_price</code>
+(<a href="https://lip.logos.co/blockchain/raw/execution-market.html">Execution Market</a>,
+<a href="https://lip.logos.co/blockchain/raw/storage-markets.html">Storage Markets</a>):
+about 58 Bedrock fee units per membership with both prices at 1 and <code>N = 100</code>.
+<ul>
+<li>The execution gas is that of the two operations of the transaction:
+the <code>CHANNEL_INSCRIBE</code> (59) and the transfer that pays the fee (590).</li>
+<li>The Zone Sequencer funds the transaction with a reserve on top of that fee.
+The reserve absorbs a price rise before the transaction is mined; what is left of it goes to the block builder as a tip.
+Testnet: a reserve of 12 percent.</li>
+</ul>
+</li>
+<li>Users pay on LEZ, not on Bedrock: every <code>Register</code> and every <code>Extend</code> pays the non-refundable <code>registration_fee</code>
+to <code>operator_account_id</code>, and a slashed deposit goes to <code>treasury_account_id</code>.
+There is no slasher reward: slashers would race each other, and the LEZ Sequencer could copy a pending <code>Slash</code>
+and send it first.</li>
+<li>At first Logos funds the node wallet and runs the one Zone Sequencer; the fee accrues on LEZ.
+Once the bridge <code>Withdraw</code> from LEZ works, the fee tops up the node wallets,
+as in the <a href="https://lip.logos.co/anoncomms/raw/logos-oracle-zone.html">Logos Oracle Zone</a>,
+and funds the Zone Sequencers that come later; the Zone operator decides whether the treasury does too.
+The fee was chosen over the Zone operator funding the Zone for good, as a cost of running the network,
+because the fee also bounds the leaf capacity (<a href="#lez-requirements">LEZ Requirements</a>).</li>
+<li>A batch's transaction pays the storage price of the Cryptarchia epoch that mines it,
+and Bedrock re-prices storage at every Cryptarchia epoch rotation,
+so a batch still pending across a rotation is dropped by the block builders, not delayed.
+The Zone Sequencer re-funds a batch that stays unmined for some Bedrock slots under a new transaction, same message;
+a slow batch re-funded by mistake is harmless, the first of the two to land wins.
+Testnet: 300 slots, as the LEZ Sequencer.</li>
+<li>Four limits are known and left as they are:
+<ul>
+<li>The fee is a fixed amount on LEZ while Bedrock gas moves.</li>
+<li>Removals cost Bedrock bytes nobody pays for separately.</li>
+<li>A fee above the fee cap of the Zone Sequencer's node wallet stops the batches; the cap is the Zone operator's to adjust.</li>
+<li>A registry joins a Zone by naming its channel. Its batches then cost the Zone operator Bedrock bytes,
+while its <code>registration_fee</code> goes to its own <code>operator_account_id</code>.
+Who may create a registry on a channel is part of governance.</li>
+</ul>
+</li>
+<li>Governance is not specified here. A registry's configuration is fixed by its <code>Initialize</code>,
+so new prices, bounds or durations, another <code>treasury_account_id</code> or <code>operator_account_id</code>,
+or another <code>zone_channel_id</code> after lost keys or a misbehaving Zone operator all mean a new registry:
+another <code>tree_id</code>, to which members move by registering there.
+With several Zone Sequencers comes the question of who creates it, holds those accounts and splits the income.</li>
+</ul>
+<h2 id="zone-indexer"><a class="header" href="#zone-indexer">Zone Indexer</a></h2>
+<p>A Zone Indexer is a reader without an accredited key: it keeps the same two channel copies,
+judges every batch with the finalized state of its LEZ channel copy, and publishes nothing.</p>
+<ul>
+<li>A Zone Indexer does not trust the Zone Sequencers for the roots: it derives the tree itself, runs the range and replay checks
+once the batch is in a Bedrock block, and judges it once the finalized LEZ blocks reach its <code>to_lez_block_id</code>.
+A dishonest Zone Sequencer is caught by any reader, not prevented.</li>
+<li>It is not where a Module takes its roots from. It confirms, hours after adoption, the roots validators already use,
+and its stall tells them when one was wrong. It keeps the unfinalized lineage of the LEZ channel like any reader,
+and judges with the finalized state only.</li>
+<li>It runs in any node, local to a Module or as a service, and can run on and off.</li>
+</ul>
+<h2 id="failure-handling"><a class="header" href="#failure-handling">Failure Handling</a></h2>
+<p>The registry runs ahead of Bedrock finality in three places. Finality later confirms each one, or shows it was wrong:</p>
+<ul>
+<li>The Zone Sequencer batches LEZ blocks as soon as they are adopted on Bedrock, not once they are finalized.</li>
+<li>Every reader takes a batch into its unfinalized lineage as soon as the batch is in a Bedrock block.
+A Zone Indexer applies it only once its finalized state reaches the batch; a Zone Sequencer applies it at once.</li>
+<li>A Module takes a root as soon as its batch is adopted on Bedrock, not at finality.</li>
+</ul>
+<p>Everything a failure can touch is derived, so no case below loses data or funds. What a failure costs is time:
+while it lasts the roots trail LEZ, new memberships stay <code>MEMBERSHIP_PENDING</code>, and removals wait at the validators.</p>
+<h3 id="the-four-responses"><a class="header" href="#the-four-responses">The four responses</a></h3>
+<p>Every case below ends in one of four responses, needs none, or is not handled yet.
+Each response moves a reader's finalized state or unfinalized lineage, nothing else.
+Several cases can hit at once, and a Zone Sequencer remembers no verdict: at every poll it judges again
+from the channel's current tip, keeping only the batches it published and has not seen on Bedrock yet.</p>
+<ul>
+<li><strong>Wait.</strong> Nothing new is on Bedrock, or the reader cannot judge a batch yet.
+Nothing is applied or published; the batch waits, with every batch after it, until Bedrock, LEZ or the reader moves again.
+A restart is a Wait too: the reader resumes from the finalized state, the unfinalized lineage it persisted and its checkpoint.</li>
+<li><strong>Rebuild.</strong> A Bedrock reorg replaced adopted LEZ blocks that no batch covered yet.
+The reader rebuilds the unfinalized lineage of its LEZ channel copy from the branch Bedrock holds now;
+the next batch covers the blocks adopted now.</li>
+<li><strong>Republish.</strong> A batch of the Zone's fell out of Bedrock: a reorg orphaned its block, the mempool dropped it,
+finality landed on a lineage without it, or the reader was down through a reorg.
+The Zone Sequencer publishes it again, unchanged and in order, on the new tip, and keeps it until it is back.
+The same batch on the same parent is the same message, since a message id commits to the payload, the parent and the signer.
+A publish that fails is queued and goes out first at the next poll. A Zone Indexer only follows the reorg; nothing parks.</li>
+<li><strong>Correction.</strong> A batch already on Bedrock carries a root, and the tree derived from LEZ no longer matches it.
+The rule in one line: a batch from an accredited key that starts at or before the tip and ends at or after it
+supersedes every batch it re-covers. In detail:
+<ul>
+<li>Two causes: a reorg dropped a LEZ block that a batch covered and the LEZ Sequencer produced that block again
+with other contents, or an accredited key published a wrong batch.</li>
+<li>Every Zone Indexer parks the first such batch at the judge check, and its tip freezes before it.</li>
+<li>The Zone Sequencer sees the tip root differ from its own tree and publishes a correction:
+a batch that starts at the first wrong batch's <code>from_lez_block_id</code>, ends at its current state,
+and carries, for every tree that differs, the changes that take the tree before that batch to the current tree.
+Its size is what changed since the wrong batch, not the whole trees.</li>
+<li>The correction replays on the tree before the wrong batch and supersedes every batch it re-covers.
+To a reader whose tip froze before the wrong batch it is the next batch; the wrong batch stays parked there,
+the evidence, while a reader that applied it unjudged counts it superseded. Neither lists its root.
+A Zone Sequencer that parked the wrong batch itself, at the range or replay check, corrects the same way:
+its next batch starts right after its frozen tip.</li>
+<li>The roots the correction re-covers leave the valid roots, in every registry of the channel;
+a proof made against one is made again at the newest valid root.</li>
+</ul>
+</li>
+</ul>
+<h3 id="the-cases"><a class="header" href="#the-cases">The cases</a></h3>
+<p>The cases, from LEZ down to the reader:</p>
+<div class="table-wrapper"><table><thead><tr><th>Case</th><th>Response</th><th>A Module meanwhile</th></tr></thead><tbody>
+<tr><td>LEZ stops inscribing.</td><td>Wait: no LEZ block is adopted, so no batch, not even a heartbeat.</td><td><code>MEMBERSHIP_PENDING</code>; no expiry either, since the clock is the LEZ blocks'; <code>RLN_ERR_NOT_READY</code> once the ready bound has passed.</td></tr>
+<tr><td>A transaction the program reverted.</td><td>None: its receipt says so, and every reader skips it.</td><td>Nothing.</td></tr>
+<tr><td>A privacy-preserving transaction.</td><td>None: its public root call and the messages it delivers to public accounts are read like any other.</td><td>Nothing.</td></tr>
+<tr><td>A chained call: a message another program sends to the registration program.</td><td>Not handled by a reader, which cannot read it: the program MUST refuse it (<a href="#lez-requirements">LEZ Requirements</a>). A reader counts the transaction as an inconsistency.</td><td>If the program accepts one, LEZ holds a membership the tree does not: it is paid for and never <code>MEMBERSHIP_ACTIVE</code>.</td></tr>
+<tr><td>A Bedrock reorg orphans a LEZ inscription no batch covers.</td><td>Rebuild.</td><td>Nothing; the root comes a little later.</td></tr>
+<tr><td>A Bedrock reorg orphans a LEZ inscription a batch covers, on Bedrock or in flight, and the LEZ Sequencer produces that block again with other contents.</td><td>Correction.</td><td>The roots from the wrong batch on leave the valid roots; proofs are made again.</td></tr>
+<tr><td>A batch of the Zone's leaves Bedrock or never reaches it.</td><td>Republish.</td><td>Roots trail; the orphaned roots leave the valid roots until the batches are back.</td></tr>
+<tr><td>An accredited key publishes a batch the derivation refutes: a change omitted or invented, a wrong root.</td><td>Correction, by an honest Zone Sequencer, from the wrong batch's block; every Zone Indexer parks the wrong batch, the evidence.</td><td>Roots trail; proofs are made again.</td></tr>
+<tr><td>The changes of one LEZ block, or of a correction, exceed one inscription.</td><td>Not handled; a correction covers minutes of LEZ blocks as a rule, so this takes a wrong batch unnoticed for days.</td><td>Roots trail until the Zone operator intervenes.</td></tr>
+<tr><td>A reader restarts, or rebuilds its tree.</td><td>Wait; a rebuilt tree judges the parked batches again.</td><td>Roots trail; <code>RLN_ERR_NOT_READY</code> from that registry access until it serves.</td></tr>
+<tr><td>The Bedrock node a reader reads stands still, or is catching up after a restart.</td><td>Wait: the reader does not start while the node catches up, and warns when no block has come for long.</td><td>Roots trail at the Modules that read this node.</td></tr>
+<tr><td>Every Zone Sequencer is down for longer than the Modules' ready bound, or every accredited key is lost.</td><td>Wait: a long outage is a late restart; lost keys are a governance case. Liveness is operational: more than one Zone Sequencer, and an alert when a heartbeat is late.</td><td><code>RLN_ERR_NOT_READY</code> by design, rather than validating on roots that may miss a removal; new memberships <code>MEMBERSHIP_PENDING</code>.</td></tr>
+</tbody></table>
+</div>
+<h2 id="lez-requirements"><a class="header" href="#lez-requirements">LEZ Requirements</a></h2>
+<p>The registry depends on a registration program on LEZ, and this document requires the following of it.</p>
+<p>The requirements follow the program the testnet runs, with two additions: an escrow that holds a refundable deposit,
+and the fields that tie a registry to its Zone. Each "Testnet:" note below says where the deployed program still differs.</p>
+<ul>
+<li>
+<p><strong>Clock.</strong> A message that depends on time carries <code>now_ms</code>, the sender's reading of the LEZ clock.
+The transaction succeeds only in a block whose timestamp lies in <code>[now_ms, now_ms + 900,000)</code>; outside it, it is reverted.
+So <code>now_ms</code> is never ahead of the block and at most 15 minutes behind it. The program dates and judges a membership by <code>now_ms</code>.</p>
+</li>
+<li>
+<p><strong>Custody.</strong> Every deposit sits in an escrow that only the program can spend;
+the program keeps no Merkle tree.
+Testnet: the deployed program takes a payment to the treasury instead of a deposit, at <code>Register</code> and again at every <code>Extend</code>,
+and still keeps a tree in a second program.</p>
+</li>
+<li>
+<p><strong>Accounts.</strong> <code>ConfigState</code> is the anchor of the registry; one <code>MembershipState</code> exists per identity commitment.
+Timestamps are in milliseconds, durations in seconds:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>struct ConfigState {
+    tree_id: [u8; 32],              // the registry this configuration belongs to
+    price_per_unit: u128,           // deposit = rate_limit * price_per_unit
+    treasury_account_id: [u8; 32],  // receives slashed deposits
+    total_registrations: u64,       // open memberships
+    max_total_rate_limit: u64,      // cap on current_total_rate_limit
+    current_total_rate_limit: u64,  // sum of rate_limit over the open memberships
+    active_duration_for_new_memberships_sec: u32,        // the term a Register or an Extend buys
+    grace_period_duration_for_new_memberships_sec: u32,  // the grace period that follows the term
+    min_rate_limit: u64,            // lowest rate_limit a Register may take
+    max_rate_limit: u64,            // highest rate_limit a Register may take; below 2^16, the circuits' bound
+    // added to the deployed program
+    zone_channel_id: [u8; 32],      // Zone channel on Bedrock that carries the batches
+    operator_account_id: [u8; 32],  // receives registration_fee
+    registration_fee: u128,         // non-refundable, paid by Register and by Extend
+    withdrawal_delay_for_new_memberships_sec: u32,       // Erase refunds from expiry + delay
+}
+
+struct MembershipState {
+    rate_limit: u64,                       // messages per epoch; part of the rate commitment
+    id_commitment: [u8; 32],
+    grace_period_start_timestamp_ms: u64,  // end of the paid term: now_ms + active at Register
+    active_duration_sec: u32,              // fixed at Register, from ConfigState
+    grace_period_duration_sec: u32,        // fixed at Register, from ConfigState
+    // added to the deployed program
+    holder: [u8; 32],                      // the payer of Register; Erase refunds here
+    deposit_amount: u128,                  // rate_limit * price_per_unit, held in the escrow
+    withdrawal_delay_sec: u32,             // fixed at Register, from ConfigState
+}
+<span class="boring">}</span></code></pre></pre>
+<ul>
+<li>A membership's expiry is <code>grace_period_start_timestamp_ms</code> plus its grace period.
+The grace period is the last part of a membership's life, <code>[grace_period_start_timestamp_ms, expiry)</code>:
+the member still proves in it, and <code>Extend</code> is accepted only in it.</li>
+<li>The configuration of a registry never changes after the message that creates it; only its two counters move.
+The term, the grace period and the withdrawal delay of a membership are those of the configuration when it registered.</li>
+</ul>
+</li>
+<li>
+<p><strong>Withdrawal delay.</strong> The withdrawal delay SHOULD cover the time a removal takes to reach every validator
+plus the time to detect a double-signal and include the <code>Slash</code>. Then every validator has stopped accepting the leaf,
+and any slash has landed, before the deposit can leave the escrow.</p>
+<ul>
+<li>The number is set per deployment from what the running network shows: the removal latency
+(batch publishing, Bedrock inclusion, the earlier roots leaving the window and how far behind a validator reads)
+plus the slash latency, plus a margin.</li>
+<li>The window is a count of batches, so the earlier roots leave it within that many heartbeat intervals
+however quiet the registry is (<a href="#writes-roots-and-status">Writes, roots and status</a>): the removal latency has a bound,
+and a withdrawal delay above it keeps the deposit behind every proof the leaf can still make.</li>
+<li>Testnet: the deployed program holds no deposit.
+<code>Slash</code> and <code>Erase</code> only remove the leaf, <code>Erase</code> from expiry on, so there is nothing to withdraw and no delay.</li>
+</ul>
+</li>
+<li>
+<p><strong>Rate limit bound.</strong> <code>max_rate_limit</code> MUST be below 2^16: the RLN circuits bound <code>messageId</code> to 16 bits
+and do not range-check <code>userMessageLimit</code>, so a limit at or above 2^16 cannot be fully used.
+The registry is where the bound is enforced (yAcademy 2023 Low-1, RLN-01 of the internal circuit review).</p>
+</li>
+<li>
+<p><strong>Leaf indices.</strong> The program assigns none: a leaf's index is the place of its <code>Register</code> among the registry's
+successful ones, which every reader counts the same way, and an index is never reused.
+A tree of depth 20 is full at 2^20, a cap the scaling below lifts.
+Testnet: the deployed program keeps a tree of depth 9 and fails at 512.</p>
+<ul>
+<li>Capacity: a tree holds 2^20 memberships over its lifetime. Deposits come back: a round is register at the minimum <code>rate_limit</code>,
+wait out the term, the grace period and the withdrawal delay, <code>Erase</code>, register again with a new credential.
+A round costs <code>registration_fee</code> plus the LEZ transaction fee, so 2^20 rounds use up a tree
+at about <code>2^20 × registration_fee</code>.</li>
+<li>Scaling: when a depth-20 tree is full, every reader opens the next one. Leaf index <code>i</code> lives in tree <code>i / 2^20</code>
+at position <code>i mod 2^20</code>, so nothing changes on LEZ: a batch names that tree in <code>tree_number</code> (<a href="#batch-format">Batch format</a>).
+Each tree has its own root, a proof is made
+against the root of the member's tree, and validators keep one valid-root window per tree that still has live leaves.
+No circuit change and no hard capacity, at the cost of several roots in what the Module reads;
+readers and Modules grow this once a tree fills.</li>
+<li>Chosen over a deeper tree: another depth needs its own circuit and proving key,
+and proofs grow with the depth.</li>
+<li>Chosen over index reuse ("lowest free index" after <code>Erase</code> or <code>Slash</code>).
+The monotonic index keeps the registry's state at the tree plus one count,
+and makes the scaling tree a pure function of the index.
+<ul>
+<li>The free set is not derivable from the tree: an expired membership nobody erased has an empty leaf
+yet still owns its index, since an <code>Extend</code> can bring it back.</li>
+<li>Every reader and every snapshot would carry the free set as extra state, a rule every reader mirrors exactly.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Closed accounts.</strong> <code>Erase</code> and <code>Slash</code> empty the membership account.
+The same identity commitment can register again after that, as a new membership with a new leaf index;
+while its account is not empty, a second <code>Register</code> for it is refused.</p>
+</li>
+<li>
+<p><strong>Holder only.</strong> The program MUST accept an <code>Extend</code> and an <code>Erase</code> only from the membership's holder:
+nobody else acts on a membership.</p>
+<ul>
+<li>An <code>Extend</code> moves the expiry by a whole term and <code>Erase</code> waits for the expiry,
+so anyone else could keep the holder's deposit in the escrow for one <code>registration_fee</code> per term.</li>
+<li><code>Slash</code> is the one exception, by design: whoever holds the identity secret sends it.</li>
+<li>A holder that never sends <code>Erase</code> leaves its membership open: the deposit stays in the escrow
+and its <code>rate_limit</code> stays counted in <code>current_total_rate_limit</code>.</li>
+<li>Testnet: the deployed program accepts an <code>Extend</code> from any funded account and an <code>Erase</code> from anyone.</li>
+</ul>
+</li>
+<li>
+<p><strong>Receipts.</strong> LEZ MUST record in every block, under the block hash, whether each transaction succeeded.
+A reader applies a message only from a transaction that did, and trusts the receipt as it trusts the block.</p>
+</li>
+<li>
+<p><strong>Messages that describe the change.</strong> The messages below are the only input of the derivation rules,
+so each carries every value the rules use: <code>tree_id</code> and the identity commitment in all four, <code>rate_limit</code> in <code>Register</code>,
+<code>now_ms</code> in <code>Register</code> and <code>Extend</code>, the identity secret in <code>Slash</code>; the durations come from the configuration.</p>
+<ul>
+<li><code>tree_id</code> names the registry within the program: one deployed program hosts several registries,
+each with its own <code>ConfigState</code>, membership accounts and escrow under that id.</li>
+<li>The leaf index is in no message: it is the order of the registry's successful <code>Register</code> messages.</li>
+<li>A reader reads the registry's configuration once, from <code>Initialize</code>, and keeps the two counters in step itself.</li>
+</ul>
+</li>
+<li>
+<p><strong>No chained calls from other programs.</strong> The program MUST accept <code>Register</code>, <code>Extend</code>, <code>Erase</code> and <code>Slash</code>
+only as the root call of a transaction or as a message a privacy-preserving transaction delivers,
+and MUST refuse one that reaches it as a chained call, the message another program sends while a transaction executes.
+A chained call is not in the block, so the change it makes would reach no reader.
+Testnet: the deployed program does not refuse a chained <code>Register</code>, <code>Extend</code>, <code>Erase</code> or <code>Slash</code> yet.</p>
+</li>
+</ul>
+<p><img src="images/rln-membership-zone-membership-account.png" alt="A membership account&#39;s states" /></p>
+<div class="table-wrapper"><table><thead><tr><th>Account before</th><th>Action</th><th>Account after</th></tr></thead><tbody>
+<tr><td>empty</td><td><code>Register</code></td><td>open</td></tr>
+<tr><td>open</td><td><code>Extend</code> by the holder, in the grace period</td><td>open, later expiry</td></tr>
+<tr><td>open</td><td><code>Erase</code> by the holder, after expiry + withdrawal delay</td><td>empty, deposit refunded</td></tr>
+<tr><td>open</td><td><code>Slash</code>, with the identity secret</td><td>empty, deposit slashed</td></tr>
+</tbody></table>
+</div>
+<p>The program's messages, as the deployed program has them, with the added configuration fields:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>enum Message {
+    // sent to the account of the registry's owner, which signs; tree_id is derived from the owner and tree_label
+    Initialize {
+        tree_label: [u8; 32],
+        price_per_unit: u128,
+        treasury_account_id: [u8; 32],
+        max_total_rate_limit: u64,
+        active_duration_for_new_memberships_sec: u32,
+        grace_period_duration_for_new_memberships_sec: u32,
+        min_rate_limit: u64,
+        max_rate_limit: u64,
+        // added to the deployed program
+        zone_channel_id: [u8; 32],
+        operator_account_id: [u8; 32],
+        registration_fee: u128,
+        withdrawal_delay_for_new_memberships_sec: u32,
+    },
+    // sent to the configuration account
+    Register { tree_id: [u8; 32], id_commitment: [u8; 32], rate_limit: u64, payer: [u8; 32], now_ms: u64 },
+    // sent to the membership account
+    Slash    { tree_id: [u8; 32], id_commitment: [u8; 32], identity_secret: [u8; 32] },
+    Extend   { tree_id: [u8; 32], id_commitment: [u8; 32], payer: [u8; 32], now_ms: u64 },  // payer: the holder
+    Erase    { tree_id: [u8; 32], id_commitment: [u8; 32], now_ms: u64 },  // signed by the holder
+}
+<span class="boring">}</span></code></pre></pre>
+<p>The messages the program's own accounts send each other are internal: the program refuses them from anyone else,
+and a reader never sees one as a successful root call.
+Testnet: the deployed <code>Initialize</code> also names its tree program, a second message creates that tree,
+and <code>Slash</code> and <code>Erase</code> carry the leaf index as a hint for it.</p>
+<p>The table leaves <code>tree_id</code> out of each message:</p>
+<div class="table-wrapper"><table><thead><tr><th>Action</th><th>Signer</th><th>Allowed when</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>Register{id_commitment, rate_limit, payer, now_ms}</code></td><td><code>payer</code>, a funded account</td><td><code>rate_limit</code> within the bounds; <code>current_total_rate_limit + rate_limit</code> at most <code>max_total_rate_limit</code>; membership account empty</td><td>deposit <code>rate_limit × price_per_unit</code> to the escrow, <code>registration_fee</code> to <code>operator_account_id</code>; <code>payer</code> becomes the holder; the term ends at <code>now_ms</code> plus the active duration; both counters go up</td></tr>
+<tr><td><code>Extend{id_commitment, payer, now_ms}</code></td><td><code>payer</code>, the holder</td><td>open; <code>payer</code> is the holder; <code>now_ms</code> in the membership's grace period</td><td><code>registration_fee</code> to <code>operator_account_id</code>; <code>grace_period_start_timestamp_ms</code> moves forward by the grace period plus the active duration; the deposit stays</td></tr>
+<tr><td><code>Erase{id_commitment, now_ms}</code></td><td>the holder</td><td>open; sent by the holder; <code>now_ms</code> at or past the membership's expiry plus its withdrawal delay</td><td>deposit refunded to the holder; account emptied; both counters go down</td></tr>
+<tr><td><code>Slash{id_commitment, identity_secret}</code></td><td>anyone</td><td>open; <code>poseidon(identity_secret)</code> is the identity commitment</td><td>deposit to <code>treasury_account_id</code>; account emptied; both counters go down</td></tr>
+</tbody></table>
+</div>
+<p>There is no early exit: a membership lasts until its expiry.</p>
+<h2 id="module-requirements"><a class="header" href="#module-requirements">Module Requirements</a></h2>
+<p>The Module uses this registry through RLN-API, under the <code>logos</code> namespace binding of RLN-API Appendix A.
+Everything not stated here is as in RLN-API; this document requires the following.</p>
+<p><img src="images/rln-membership-zone-module.png" alt="The Module, its registry access and LEZ" /></p>
+<div class="table-wrapper"><table><thead><tr><th>From</th><th>To</th><th>What</th><th>Trust</th></tr></thead><tbody>
+<tr><td>Registry access</td><td>Module</td><td>valid roots, slashed identity secrets, Merkle proof path, membership state, <code>ConfigState</code>, LEZ clock</td><td>the accredited keys, for the roots (<a href="#registry-access">Registry access</a>)</td></tr>
+<tr><td>Module</td><td>LEZ Sequencer</td><td><code>Register</code>, <code>Extend</code>, <code>Erase</code>, <code>Slash</code></td><td>the LEZ Sequencer, for the receipt</td></tr>
+<tr><td>Module</td><td>User interface</td><td>RLN-API</td><td></td></tr>
+</tbody></table>
+</div>
+<h3 id="registry-access"><a class="header" href="#registry-access">Registry access</a></h3>
+<p>The Module reads from the registry the valid roots, the slashed identity secrets,
+its Merkle proof path at the newest valid root, its membership state, <code>ConfigState</code> and the LEZ clock.</p>
+<ul>
+<li>A wrong answer can make it generate proofs that fail, stop it generating, make it miss the grace period or report a wrong status.
+It cannot move funds: only the holder sends <code>Extend</code> and <code>Erase</code>, and the refund goes to the holder.</li>
+<li>Only the roots need trust. A wrong path fails to reproduce the root at the Module itself, before any proof leaves it;
+a wrong state only misreports; a wrong secret matches no proof.</li>
+</ul>
+<p><strong>Where the roots come from.</strong> A Module takes its roots in one of two ways, its deployment choice:</p>
+<ul>
+<li><strong>From a Zone Sequencer.</strong> The Module reads everything from a Zone Sequencer it is configured with, the roots included.
+This is the simplest way, for a Module whose operator runs the Zone or trusts who does.
+The Module's registry is then as available as that Zone Sequencer; with several, the Module takes the first that answers.</li>
+<li><strong>From Bedrock.</strong> The Module's own node is a Bedrock node, so the Module reads the Zone channel itself.
+Without a tree it cannot replay a batch: it checks the range and the accredited signature of every batch
+and takes the <code>root_after</code> of its tree's entries as soon as the batch is adopted.
+A Zone Sequencer then serves only the path, the state and the slashed identity secrets,
+and the path is checked against those roots.
+No Zone Sequencer can tell this Module a root it did not publish to everyone.</li>
+</ul>
+<p>Either way a root is taken when its batch is adopted on Bedrock, so every Module holds the same valid roots.
+One difference: a Module that reads Bedrock cannot replay a batch, so it also takes the root of a batch
+a reader parks at the replay check, until the correction that follows.</p>
+<p><strong>Who is trusted for the roots.</strong> Either way the Module trusts the accredited keys. It holds no tree,
+so it can check who signed a batch, not what the batch holds: a batch with an invented member, or without a removal,
+is a valid root at every Module from the moment it is adopted. What bounds that:</p>
+<ul>
+<li>With several Zone Sequencers, each judges the others' batches against its own tree and answers a wrong one
+with a correction at its next turn, minutes later (<a href="#zone-sequencer">Zone Sequencer</a>).
+This, and not only liveness, is why the Zone runs more than one.</li>
+<li>With one Zone Sequencer, as at first, nobody else can correct: a wrong batch stands until that Zone Sequencer corrects itself.</li>
+<li>A compromised key keeps its turns until it is taken off the channel, and Zone Sequencers that share a fault agree on the wrong root.
+Behind both stands the Zone Indexer.</li>
+</ul>
+<p><strong>A Zone Indexer to confirm.</strong> A Module's node MAY also run a Zone Indexer, or the Module MAY name one somebody else runs:</p>
+<ul>
+<li>It derives the tree from the finalized LEZ blocks and judges every batch once they reach it,
+hours after the root was first used.
+It is never where a Module takes the roots it proves or validates with:
+two Modules whose roots were hours apart would refuse each other's proofs.</li>
+<li>It tells what it parked to anyone who asks, and can do no more: it holds no accredited key.
+A Module that reads one stops generating and validating while it serves a stall, and reports.</li>
+<li>Running one costs a tree: about 64 MB at the leaf capacity. Testnet: a few megabytes.</li>
+</ul>
+<p>A Module configured with several sources that disagree on the root for the same <code>to_lez_block_id</code>
+MUST stop generating and validating and report, rather than follow a majority:
+one of them misread LEZ or Bedrock, or lies, and a majority can be wrong against Bedrock.</p>
+<h3 id="writes-roots-and-status"><a class="header" href="#writes-roots-and-status">Writes, roots and status</a></h3>
+<ul>
+<li><strong>Writes to LEZ.</strong> The Module sends <code>Register</code>, <code>Extend</code> and <code>Erase</code> from the funded account, the holder,
+and <code>Slash</code> from any funded account, to the LEZ Sequencer, and reads back only the receipt.</li>
+<li><strong>Roots at adoption.</strong> A root is valid as soon as its batch is adopted on Bedrock, minutes after its LEZ block.
+Every Module follows this one rule, so all of them hold the same roots.
+<ul>
+<li>Nobody waits for finality. It takes hours, about 18 at the protocol default of 2160 blocks,
+and Modules that took their roots at different moments would refuse each other's proofs. Testnet: 8 to 10 hours.</li>
+<li>A Bedrock reorg can orphan a batch for a while. Its root leaves the valid roots until the batch is published again,
+and a proof made against it is made again (<a href="#failure-handling">Failure Handling</a>).</li>
+<li>Finality confirms afterwards: a Zone Indexer judges each batch once the finalized LEZ blocks reach it,
+and its stall tells a Module of a wrong one.</li>
+</ul>
+</li>
+<li><strong>Valid-root window.</strong> A validator accepts a proof against any root in its window:
+the newest valid root of its registry's tree, and each earlier one until the window drops it.
+The window length is a count of batches: an earlier root is dropped once that many batches have applied
+after the batch that replaced it, whatever they carry, a heartbeat or the changes of another registry included.
+The newest root is never dropped, and each root carries the <code>to_lez_block_id</code> of its batch.
+<ul>
+<li>Why an earlier root stays, across a removal too: a proof made just before a batch reaches the validators must not fail for it.
+Dropping the earlier roots at every removal would fail the proofs in flight of every member,
+and expiry alone removes leaves all the time.</li>
+<li>What it costs: a removed leaf still proves against the earlier roots until the window has dropped them,
+which takes as many batches as the window is long: at most that many heartbeat intervals, on a quiet registry too.
+A Zone that stops publishing does not stretch it: past the ready bound every Module answers <code>RLN_ERR_NOT_READY</code>.
+An expired membership gains that time, within its own <code>rate_limit</code>;
+a slashed one is refused by its revealed secret (Slashed before removed, below).
+A proof does not tell which leaf it was made for, so a validator cannot keep the earlier roots and exclude a removed leaf.</li>
+<li>A root that a correction supersedes, or whose batch a reorg drops, leaves the window at once.</li>
+<li>Every validator reads the same batches in the same order, so all hold the same window up to how far each has read Bedrock.</li>
+<li>The length: validators read Bedrock at slightly different times, so the window has to hold a root long enough
+for a validator ahead of a proof generator to still hold the generator's root.
+Longer covers more skew, shorter bounds how long a removed leaf still proves.
+The length is set per deployment. Testnet: the newest five roots, counted as roots,
+so an earlier root leaves only when newer roots push it out.</li>
+</ul>
+</li>
+<li><strong>Roots for proofs.</strong> A proof generator SHOULD prove against the newest valid root its registry access serves.
+A validator that receives a proof against a root it does not hold first reads the batches
+its registry access has served since, and checks its window again; a root it still does not hold is invalid.
+It runs this at most once per Bedrock block interval, so unknown roots cannot make it poll.</li>
+<li><strong>Slashed before removed.</strong> A <code>Slash</code> reveals the identity secret, and the leaf still proves against every root
+in the window that holds it: from the <code>Slash</code> until the roots from before the batch carrying its <code>Remove</code>
+have left the window.
+<ul>
+<li>A reader serves the identity secret of every such <code>Slash</code> with the valid roots, from the LEZ block that holds it.</li>
+<li>A validator SHOULD refuse a proof made with one of them. With the proof's <code>share_x</code>, <code>share_y</code> and nullifier
+and a secret <code>s</code>, the proof is refused when the hash of <code>(share_y - s) / share_x</code> equals the nullifier (RLN-V2):
+one hash per secret. A validator that recovered the secret itself does the same without waiting for a reader.</li>
+<li>The secrets need no trust. One that belongs to no member matches no proof,
+and one that matches a proof is a secret somebody else already holds.</li>
+<li>A validator that holds no secret accepts at most <code>rate_limit</code> messages per epoch from the slashed leaf
+for that time, the spam its member could send anyway.</li>
+</ul>
+</li>
+<li><strong>Ready.</strong> A Module is ready while its registry access answers
+and the newest applied batch it serves, a heartbeat included, is no older than the ready bound,
+a Module parameter set above the Zone's heartbeat interval. The age of a batch is the Module's own clock
+less the LEZ timestamp at the batch's <code>to_lez_block_id</code>;
+otherwise it answers <code>RLN_ERR_NOT_READY</code> rather than validating on roots that may miss a removal.</li>
+<li><strong>Binding.</strong> The anchor account is <code>ConfigState</code>.
+<ul>
+<li><code>funding_holding_account_id</code> is the <code>payer</code> of <code>Register</code>: it pays the deposit and <code>registration_fee</code>.
+It SHOULD be a public account:
+<code>Erase</code> refunds the holder, and a refund to a private account id lands in an account no key can spend.</li>
+<li><code>rate_limit</code> is the <code>rate_limit</code> of <code>Register</code>. The program has no default and grants no other value than the one asked:
+without the option the Module's configuration supplies it,
+and the Module answers <code>RLN_ERR_PERMANENT</code> to a value outside <code>min_rate_limit</code> and <code>max_rate_limit</code> without sending anything.</li>
+<li>The time base is the LEZ clock its registry access serves, in Unix milliseconds.
+The durations of <code>ConfigState</code> and of <code>MembershipState</code> are in seconds.</li>
+<li>The active duration is the registry's: a Module chooses none.</li>
+<li><code>Extend</code> has no call in RLN-API. Whether a Module renews is its configuration;
+one that does sends <code>Extend</code> once its membership is <code>MEMBERSHIP_GRACE_PERIOD</code>, the only time the program accepts it,
+and only for a membership its own funded account holds.</li>
+<li><code>Erase</code> is the Withdrawal extension of RLN-API,
+and <code>ConfigState</code> is what its Registry parameters read extension returns.</li>
+<li>The Module configuration names its LEZ access and its registry access: where its roots come from,
+the Zone Sequencer endpoints, and the Zone Indexer that confirms, if it has one.</li>
+</ul>
+</li>
+<li><strong>Registration.</strong> The Module sends <code>Register</code> with <code>now_ms</code> set to the LEZ clock its registry access serves,
+and <code>payer</code> set to its funded account; <code>Extend</code> and <code>Erase</code> take <code>now_ms</code> the same way.
+<ul>
+<li>That clock is the newest adopted LEZ block, minutes behind LEZ. A registry access more than 15 minutes behind
+makes every such transaction fail, reverted and charged, so a Module that is not ready sends none.</li>
+<li>The program dates the term from <code>now_ms</code>, not from the block that includes the transaction,
+so a transaction held back before sending shortens the term, by at most the 15 minutes LEZ allows. The Module sends at once.</li>
+<li>Under delegated registration the membership provider sends that same <code>Register</code> from its own funded account
+and therefore becomes the holder. Nothing on LEZ or in the registry tells the two apart.
+Only the holder can <code>Extend</code> or <code>Erase</code>, so the provider renews and closes such a membership,
+and the refund goes to the provider.</li>
+</ul>
+</li>
+<li><strong>Usability.</strong> The Module generates proofs only while three things hold: its membership account is open,
+the LEZ clock is before its expiry, and its leaf is live in a root of the valid-root window.
+It stops as soon as one of them fails. This protects an honest Module only.</li>
+</ul>
+<h3 id="membership-status"><a class="header" href="#membership-status">Membership status</a></h3>
+<p><code>MembershipStatus</code> follows RLN-API, read from the membership state and the valid roots the registry access serves.
+A leaf is usable only from the first valid root that holds it, and LEZ moves ahead of that;
+the cases below state what the Module reports in between:</p>
+<ul>
+<li><strong>Registered on LEZ, no valid root holds the leaf yet</strong>: <code>MEMBERSHIP_PENDING</code>, never <code>MEMBERSHIP_FAILED</code>.
+The confirmation window covers LEZ inclusion, the batch and its adoption on Bedrock.</li>
+<li><strong>Expired on the LEZ clock, removal not yet in a valid root</strong>: <code>MEMBERSHIP_EXPIRED</code> at once.</li>
+<li><strong>Past the withdrawal delay on the LEZ clock its registry access serves</strong>: <code>MEMBERSHIP_ERASED_AWAITS_WITHDRAWAL</code>, not before.
+Testnet: never reported, since there is no deposit to recover;
+an expired membership stays <code>MEMBERSHIP_EXPIRED</code> until its <code>Erase</code>.</li>
+<li><strong>Closed by <code>Erase</code> or <code>Slash</code> on LEZ</strong>: <code>MEMBERSHIP_ERASED</code> or <code>MEMBERSHIP_SLASHED</code> at once,
+from the LEZ transaction that closed the account, whether or not a valid root carries the removal yet; batches do not carry the reason.</li>
+<li><strong>Membership account held by someone else</strong>, neither the Module's funded account nor its membership provider's: counts as absent, <code>MEMBERSHIP_FAILED</code> after the confirmation window;
+the Module registers again with a new identity credential.</li>
+</ul>
+<h2 id="copyright"><a class="header" href="#copyright">Copyright</a></h2>
+<p>Copyright and related rights waived via <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
+<h2 id="references"><a class="header" href="#references">References</a></h2>
+<ul>
+<li><a href="https://lip.logos.co/anoncomms/raw/rln-api.html">RLN-API</a></li>
+<li><a href="https://lip.logos.co/anoncomms/raw/rln-membership-service.html">RLN Membership Allocation</a></li>
+<li><a href="https://github.com/logos-co/logos-lips/blob/master/docs/anoncomms/draft/32/rln-v1.md">32/RLN-V1</a></li>
+<li><a href="https://lip.logos.co/anoncomms/raw/rln-v2.html">RLN-V2</a></li>
+<li><a href="https://lip.logos.co/anoncomms/raw/zerokit-api.html">Zerokit-API</a></li>
+<li><a href="https://lip.logos.co/anoncomms/raw/logos-oracle-zone.html">Logos Oracle Zone</a></li>
+<li><a href="https://docs.logos.co/get-started/glossary">Logos glossary</a></li>
+<li><a href="https://lip.logos.co/blockchain/raw/bedrock-v1.1-mantle-specification.html">Bedrock v1.1 Mantle specification</a></li>
+<li><a href="https://lip.logos.co/blockchain/raw/cryptarchia-v1-protocol.html">Cryptarchia v1</a></li>
+<li><a href="https://lip.logos.co/blockchain/raw/storage-markets.html">Storage Markets</a></li>
+<li><a href="https://lip.logos.co/blockchain/raw/execution-market.html">Execution Market</a></li>
+<li><a href="https://lip.logos.co/blockchain/raw/lez/lee-v0.3-specifications.html">LEE v0.3 specification</a></li>
+<li><a href="https://github.com/logos-blockchain/logos-zone-sdk/tree/v0.2.1">Zone SDK</a></li>
+<li><a href="https://github.com/logos-blockchain/logos-execution-zone/tree/v0.4.1">LEZ</a>: the block, its transactions and their receipts</li>
+<li><a href="https://github.com/logos-co/logos-lez-rln">logos-lez-rln</a>: the current <code>logos</code> registry</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../anoncomms/raw/rln-membership-service.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../anoncomms/raw/rln-stealth-commitments.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../anoncomms/raw/rln-membership-service.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../anoncomms/raw/rln-stealth-commitments.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/katex/katex.min.js"></script>
+        <script src="../../theme/katex/auto-render.min.js"></script>
+        <script src="../../scripts/katex-render.js"></script>
+        <script src="../../scripts/logos-lips.js"></script>
+
+
+    </div>
+    </body>
+</html>

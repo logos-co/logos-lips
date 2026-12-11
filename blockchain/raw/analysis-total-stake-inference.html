@@ -1,0 +1,651 @@
+<!DOCTYPE HTML>
+<html lang="en" class="ayu" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>[Analysis] Total Stake Inference - Logos LIP</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../../highlight.css">
+        <link rel="stylesheet" href="../../tomorrow-night.css">
+        <link rel="stylesheet" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/katex/katex.min.css">
+        <link rel="stylesheet" href="../../theme/fonts/fonts.css">
+        <link rel="stylesheet" href="../../theme/FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "ayu";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('ayu')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../../index.html">Introduction</a></li><li class="chapter-item expanded affix "><a href="../../about.html">About</a></li><li class="chapter-item expanded "><a href="../../messaging/index.html"><strong aria-hidden="true">1.</strong> Messaging</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/index.html"><strong aria-hidden="true">1.1.</strong> Core</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/index.html"><strong aria-hidden="true">1.1.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/relay-sharding.html"><strong aria-hidden="true">1.1.1.1.</strong> RELAY-SHARDING</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sds-fs.html"><strong aria-hidden="true">1.1.1.2.</strong> SDS-FS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/lightpush.html"><strong aria-hidden="true">1.1.1.3.</strong> WAKU-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/mix.html"><strong aria-hidden="true">1.1.1.4.</strong> WAKU-MIX</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rendezvous.html"><strong aria-hidden="true">1.1.1.5.</strong> WAKU-RENDEZVOUS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/store-sync.html"><strong aria-hidden="true">1.1.1.6.</strong> WAKU-STORE-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sync.html"><strong aria-hidden="true">1.1.1.7.</strong> WAKU-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/incentivization.html"><strong aria-hidden="true">1.1.1.8.</strong> WAKU2-INCENTIVIZATION</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rln-contract.html"><strong aria-hidden="true">1.1.1.9.</strong> WAKU2-RLN-CONTRACT</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/index.html"><strong aria-hidden="true">1.1.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/10/waku2.html"><strong aria-hidden="true">1.1.2.1.</strong> 10/WAKU2</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/filter.html"><strong aria-hidden="true">1.1.2.2.</strong> 12/WAKU2-FILTER</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/previous-versions/00/filter.html"><strong aria-hidden="true">1.1.2.2.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/store.html"><strong aria-hidden="true">1.1.2.3.</strong> 13/WAKU2-STORE</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/previous-versions/00/store.html"><strong aria-hidden="true">1.1.2.3.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/15/bridge.html"><strong aria-hidden="true">1.1.2.4.</strong> 15/WAKU-BRIDGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/17/rln-relay.html"><strong aria-hidden="true">1.1.2.5.</strong> 17/WAKU2-RLN-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/19/lightpush.html"><strong aria-hidden="true">1.1.2.6.</strong> 19/WAKU2-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/31/enr.html"><strong aria-hidden="true">1.1.2.7.</strong> 31/WAKU2-ENR</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/33/discv5.html"><strong aria-hidden="true">1.1.2.8.</strong> 33/WAKU2-DISCV5</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/34/peer-exchange.html"><strong aria-hidden="true">1.1.2.9.</strong> 34/WAKU2-PEER-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/36/bindings-api.html"><strong aria-hidden="true">1.1.2.10.</strong> 36/WAKU2-BINDINGS-API</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/64/network.html"><strong aria-hidden="true">1.1.2.11.</strong> 64/WAKU2-NETWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/66/metadata.html"><strong aria-hidden="true">1.1.2.12.</strong> 66/WAKU2-METADATA</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/index.html"><strong aria-hidden="true">1.1.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/stable/2/mvds.html"><strong aria-hidden="true">1.1.3.1.</strong> 2/MVDS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/6/waku1.html"><strong aria-hidden="true">1.1.3.2.</strong> 6/WAKU1</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/9/rpc.html"><strong aria-hidden="true">1.1.3.3.</strong> 9/WAKU-RPC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/11/relay.html"><strong aria-hidden="true">1.1.3.4.</strong> 11/WAKU2-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/14/message.html"><strong aria-hidden="true">1.1.3.5.</strong> 14/WAKU2-MESSAGE</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/index.html"><strong aria-hidden="true">1.1.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/5/waku0.html"><strong aria-hidden="true">1.1.4.1.</strong> 5/WAKU0</a></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/16/rpc.html"><strong aria-hidden="true">1.1.4.2.</strong> 16/WAKU2-RPC</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/index.html"><strong aria-hidden="true">1.2.</strong> Application</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/index.html"><strong aria-hidden="true">1.2.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/chat-framework.html"><strong aria-hidden="true">1.2.1.1.</strong> CHAT-FRAMEWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/contentframe.html"><strong aria-hidden="true">1.2.1.2.</strong> CONTENTFRAME</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/conversationtypes.html"><strong aria-hidden="true">1.2.1.3.</strong> ConversationTypes</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/dandelion.html"><strong aria-hidden="true">1.2.1.4.</strong> DANDELION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/epoch-fingerprint.html"><strong aria-hidden="true">1.2.1.5.</strong> Epoch Fingerprint</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/introduction-encoding.html"><strong aria-hidden="true">1.2.1.6.</strong> Introduction Bundle Encoding</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/segmentation.html"><strong aria-hidden="true">1.2.1.7.</strong> MESSAGE-SEGMENTATION-AND-RECONSTRUCTION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/messaging-api.html"><strong aria-hidden="true">1.2.1.8.</strong> MESSAGING-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/opchan.html"><strong aria-hidden="true">1.2.1.9.</strong> OP-CHAN</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/privatev1.html"><strong aria-hidden="true">1.2.1.10.</strong> PRIVATE1</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/reliable-channel-api.html"><strong aria-hidden="true">1.2.1.11.</strong> RELIABLE-CHANNEL-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/p2p-reliability.html"><strong aria-hidden="true">1.2.1.12.</strong> WAKU-P2P-RELIABILITY</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/rln-keystore.html"><strong aria-hidden="true">1.2.1.13.</strong> WAKU-RLN-KEYSTORE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/device-pairing.html"><strong aria-hidden="true">1.2.1.14.</strong> WAKU2-DEVICE-PAIRING</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise.html"><strong aria-hidden="true">1.2.1.15.</strong> WAKU2-NOISE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise-sessions.html"><strong aria-hidden="true">1.2.1.16.</strong> WAKU2-NOISE-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/index.html"><strong aria-hidden="true">1.2.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/draft/3/remote-log.html"><strong aria-hidden="true">1.2.2.1.</strong> 3/REMOTE-LOG</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/4/mvds-meta.html"><strong aria-hidden="true">1.2.2.2.</strong> 4/MVDS-META</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/20/toy-eth-pm.html"><strong aria-hidden="true">1.2.2.3.</strong> 20/TOY-ETH-PM</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/26/payload.html"><strong aria-hidden="true">1.2.2.4.</strong> 26/WAKU2-PAYLOAD</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/53/x3dh.html"><strong aria-hidden="true">1.2.2.5.</strong> 53/WAKU2-X3DH</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/54/x3dh-sessions.html"><strong aria-hidden="true">1.2.2.6.</strong> 54/WAKU2-X3DH-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/index.html"><strong aria-hidden="true">1.2.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/stable/7/data.html"><strong aria-hidden="true">1.2.3.1.</strong> 7/WAKU-DATA</a></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/8/mail.html"><strong aria-hidden="true">1.2.3.2.</strong> 8/WAKU-MAIL</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/index.html"><strong aria-hidden="true">1.2.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/18/swap.html"><strong aria-hidden="true">1.2.4.1.</strong> 18/WAKU2-SWAP</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deleted/index.html"><strong aria-hidden="true">1.2.5.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deleted/fault-tolerant-store.html"><strong aria-hidden="true">1.2.5.1.</strong> 21/WAKU2-FAULT-TOLERANT-STORE</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/index.html"><strong aria-hidden="true">1.3.</strong> Informational</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/index.html"><strong aria-hidden="true">1.3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/adversarial-models.html"><strong aria-hidden="true">1.3.1.1.</strong> ADVERSARIAL-MODELS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chat-cast.html"><strong aria-hidden="true">1.3.1.2.</strong> CHAT-CAST</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chatdefs.html"><strong aria-hidden="true">1.3.1.3.</strong> CHAT-DEFINITIONS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/relay-static-shard-alloc.html"><strong aria-hidden="true">1.3.1.4.</strong> RELAY-STATIC-SHARD-ALLOC</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/security-level-1.html"><strong aria-hidden="true">1.3.1.5.</strong> Security Level: SL-1 (ASTRO)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/index.html"><strong aria-hidden="true">1.3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/draft/22/toy-chat.html"><strong aria-hidden="true">1.3.2.1.</strong> 22/TOY-CHAT</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/23/topics.html"><strong aria-hidden="true">1.3.2.2.</strong> 23/WAKU2-TOPICS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/27/peers.html"><strong aria-hidden="true">1.3.2.3.</strong> 27/WAKU2-PEERS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/29/config.html"><strong aria-hidden="true">1.3.2.4.</strong> 29/WAKU2-CONFIG</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/30/adaptive-nodes.html"><strong aria-hidden="true">1.3.2.5.</strong> 30/ADAPTIVE-NODES</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/index.html"><strong aria-hidden="true">2.</strong> Blockchain</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.</strong> Bedrock</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.</strong> P2P Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/network-wire-format.html"><strong aria-hidden="true">2.1.1.1.1.</strong> Network Wire Format</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-nat-solution.html"><strong aria-hidden="true">2.1.1.1.2.</strong> P2P Nat Solution</a></li><li class="chapter-item expanded "><a href="../../blockchain/draft/p2p-network.html"><strong aria-hidden="true">2.1.1.1.3.</strong> P2P Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-network-bootstrapping.html"><strong aria-hidden="true">2.1.1.1.4.</strong> P2P Network Bootstrapping</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/p2p-hardware-requirements.html"><strong aria-hidden="true">2.1.1.2.1.</strong> Hardware Requirements</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.</strong> Consensus</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-times-blend-network.html"><strong aria-hidden="true">2.1.2.1.1.</strong> [Analysis] Block Times & Blend Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html"><strong aria-hidden="true">2.1.2.1.2.</strong> [Analysis] Cryptarchia De-anonymisation of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-total-stake-inference.html" class="active"><strong aria-hidden="true">2.1.2.1.3.</strong> [Analysis] Total Stake Inference</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-bootstr-sync.html"><strong aria-hidden="true">2.1.2.1.4.</strong> Cryptarchia Bootstrapping & Synchronization</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/fork-choice.html"><strong aria-hidden="true">2.1.2.1.5.</strong> Cryptarchia Fork Choice Rule</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-protocol.html"><strong aria-hidden="true">2.1.2.1.6.</strong> Cryptarchia Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.1.7.</strong> Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.8.</strong> Total Stake Inference</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.2.1.</strong> [1.0.0] Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/claro.html"><strong aria-hidden="true">2.1.2.2.2.</strong> Claro Consensus Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.</strong> Mantle</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.1.1.</strong> [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.1.2.</strong> [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.1.3.</strong> [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-anonymous-leaders-reward.html"><strong aria-hidden="true">2.1.3.1.4.</strong> Anonymous Leaders Reward Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-eras.html"><strong aria-hidden="true">2.1.3.1.5.</strong> Bedrock Eras</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.1.6.</strong> Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-block-construction.html"><strong aria-hidden="true">2.1.3.1.7.</strong> Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-mantle-specification.html"><strong aria-hidden="true">2.1.3.1.8.</strong> Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.1.9.</strong> Mantle Transaction Encoding</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-add-deposit-withdraw-to-tx-encoding.html"><strong aria-hidden="true">2.1.3.1.9.1.</strong> [RFC] Add Deposit/Withdraw to Tx Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-enforce-noteid-uniqueness.html"><strong aria-hidden="true">2.1.3.1.9.2.</strong> [RFC] Enforce NoteId uniqueness</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-improve-mantle-transaction-hash.html"><strong aria-hidden="true">2.1.3.1.9.3.</strong> [RFC] Improve Mantle Transaction hash</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-make-ledger-transaction-an-operation.html"><strong aria-hidden="true">2.1.3.1.9.4.</strong> [RFC] Make Ledger Transaction an Operation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-simplify-mantle-transaction-and-refactor-ledger-operations.html"><strong aria-hidden="true">2.1.3.1.9.5.</strong> [RFC] Simplify Mantle Transaction and Refactor Ledger Operations</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mempool.html"><strong aria-hidden="true">2.1.3.1.10.</strong> Mempool</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-work.html"><strong aria-hidden="true">2.1.3.1.11.</strong> Proof of Work</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-declaration-protocol.html"><strong aria-hidden="true">2.1.3.1.12.</strong> Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.1.13.</strong> Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/wallet-technical-standard.html"><strong aria-hidden="true">2.1.3.1.14.</strong> Wallet Technical Standard</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.1.</strong> [1.0.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.2.2.</strong> [1.0.0] [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.3.</strong> [1.0.0] [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.4.</strong> [1.0.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.5.</strong> [1.0.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle.html"><strong aria-hidden="true">2.1.3.2.6.</strong> [1.0.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.7.</strong> [1.0.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.8.</strong> [1.0.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.9.</strong> [1.1.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.10.</strong> [1.1.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.11.</strong> [1.1.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction-alt.html"><strong aria-hidden="true">2.1.3.2.12.</strong> [1.1.0] Block Construction, Validation and Execution_2</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle.html"><strong aria-hidden="true">2.1.3.2.13.</strong> [1.1.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.14.</strong> [1.1.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.15.</strong> [1.1.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.16.</strong> [1.1.0][Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.17.</strong> [1.2.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle.html"><strong aria-hidden="true">2.1.3.2.18.</strong> [1.2.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.19.</strong> [1.2.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.1-mantle.html"><strong aria-hidden="true">2.1.3.2.20.</strong> [1.2.1] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.21.</strong> [1.3.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle.html"><strong aria-hidden="true">2.1.3.2.22.</strong> [1.3.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.23.</strong> [1.3.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-mantle.html"><strong aria-hidden="true">2.1.3.2.24.</strong> [1.4.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.25.</strong> [1.4.0][Analysis] Gas Cost Determination</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.</strong> Cryptoeconomics</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-reward-parameter-calibration.html"><strong aria-hidden="true">2.1.4.1.1.</strong> [Analysis] Block Reward Parameter Calibration</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-rewards.html"><strong aria-hidden="true">2.1.4.1.2.</strong> [Analysis] Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-execution-market.html"><strong aria-hidden="true">2.1.4.1.3.</strong> [Analysis] Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"><strong aria-hidden="true">2.1.4.1.4.</strong> [Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-storage-market.html"><strong aria-hidden="true">2.1.4.1.5.</strong> [Analysis] Storage Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/overview-cryptoeconomics.html"><strong aria-hidden="true">2.1.4.1.6.</strong> [Overview] Cryptoeconomics</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/block-rewards.html"><strong aria-hidden="true">2.1.4.1.7.</strong> Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/execution-market.html"><strong aria-hidden="true">2.1.4.1.8.</strong> Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/storage-markets.html"><strong aria-hidden="true">2.1.4.1.9.</strong> Storage Markets</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.</strong> Blend Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity.html"><strong aria-hidden="true">2.1.5.1.1.</strong> [Analysis] Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity/appendices/literature-review.html"><strong aria-hidden="true">2.1.5.1.1.1.</strong> Literature review</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-communication-on-trees.html"><strong aria-hidden="true">2.1.5.1.2.</strong> [Analysis] Communication on Trees</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-correlation-functions.html"><strong aria-hidden="true">2.1.5.1.3.</strong> [Analysis] Correlation Functions</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-impact-of-the-service-declaration-protocol-on-the-statistical-inference-of-relative-stake.html"><strong aria-hidden="true">2.1.5.1.4.</strong> [Analysis] Impact of the Service Declaration Protocol on the Statistical Inference of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-latency.html"><strong aria-hidden="true">2.1.5.1.5.</strong> [Analysis] Latency</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-queuing-system-in-the-mix-node.html"><strong aria-hidden="true">2.1.5.1.6.</strong> [Analysis] Queuing System in the Mix Node</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity.html"><strong aria-hidden="true">2.1.5.1.7.</strong> [Analysis] Resilience and Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity/appendices/analysis-of-rewarding-in-data-availability-network.html"><strong aria-hidden="true">2.1.5.1.7.1.</strong> Analysis of Rewarding in DA Network</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/blend-protocol.html"><strong aria-hidden="true">2.1.5.1.8.</strong> Blend Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/key-types-and-generation.html"><strong aria-hidden="true">2.1.5.1.9.</strong> Key Types and Generation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-encapsulation.html"><strong aria-hidden="true">2.1.5.1.10.</strong> Message Encapsulation Mechanism</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-formatting.html"><strong aria-hidden="true">2.1.5.1.11.</strong> Message Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/payload-formatting.html"><strong aria-hidden="true">2.1.5.1.12.</strong> Payload Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-quota.html"><strong aria-hidden="true">2.1.5.1.13.</strong> Proof of Quota</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-proof-of-quota.html"><strong aria-hidden="true">2.1.5.2.1.</strong> [1.0.0] Proof of Quota</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.</strong> Cryptography</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/common-cryptographic-components.html"><strong aria-hidden="true">2.1.6.1.1.</strong> Common Cryptographic Components</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/trusted-setup-ceremony.html"><strong aria-hidden="true">2.1.6.1.2.</strong> Trusted Setup Ceremony</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature.html"><strong aria-hidden="true">2.1.6.2.1.</strong> Digital Signature</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/common-ledger-specification.html"><strong aria-hidden="true">2.1.6.2.1.1.</strong> Common Ledger Specification</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/the-logos-blockchain-whitepaper.html"><strong aria-hidden="true">2.1.6.2.1.2.</strong> The Logos Blockchain Whitepaper</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.</strong> Data Availability</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.1.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-cryptographic-protocol.html"><strong aria-hidden="true">2.1.7.1.1.</strong> DA Cryptographic Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-network.html"><strong aria-hidden="true">2.1.7.1.2.</strong> DA Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-rewarding.html"><strong aria-hidden="true">2.1.7.1.3.</strong> DA Rewarding</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.</strong> LEZ</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications.html"><strong aria-hidden="true">2.2.1.1.</strong> LEE v0.3 Specifications</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications/appendices/builtin-programs.html"><strong aria-hidden="true">2.2.1.1.1.</strong> Built-in Programs</a></li></ol></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../storage/index.html"><strong aria-hidden="true">3.</strong> Storage</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/index.html"><strong aria-hidden="true">3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/codex-block-exchange.html"><strong aria-hidden="true">3.1.1.</strong> CODEX-BLOCK-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/manifest.html"><strong aria-hidden="true">3.1.2.</strong> CODEX-MANIFEST</a></li><li class="chapter-item expanded "><a href="../../storage/raw/codex-store.html"><strong aria-hidden="true">3.1.3.</strong> CODEX-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/dataset-store.html"><strong aria-hidden="true">3.1.4.</strong> DATASET-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/datasets.html"><strong aria-hidden="true">3.1.5.</strong> DATASETS</a></li><li class="chapter-item expanded "><a href="../../storage/raw/naming-service.html"><strong aria-hidden="true">3.1.6.</strong> NAME-SERVICE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/draft/index.html"><strong aria-hidden="true">3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/draft/merkle-tree.html"><strong aria-hidden="true">3.2.1.</strong> MERKLE-TREE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/deprecated/index.html"><strong aria-hidden="true">3.3.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/deprecated/community-history.html"><strong aria-hidden="true">3.3.1.</strong> CODEX-COMMUNITY-HISTORY</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/dht.html"><strong aria-hidden="true">3.3.2.</strong> CODEX-DHT</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/erasure-coding.html"><strong aria-hidden="true">3.3.3.</strong> CODEX-ERASUE-CODING</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-marketplace.html"><strong aria-hidden="true">3.3.4.</strong> CODEX-MARKETPLACE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-merkle-tree.html"><strong aria-hidden="true">3.3.5.</strong> CODEX-MERKLE-TREE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-prover.html"><strong aria-hidden="true">3.3.6.</strong> CODEX-PROVER</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/slot-buIlder.html"><strong aria-hidden="true">3.3.7.</strong> CODEX-SLOT-BUILDER</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/index.html"><strong aria-hidden="true">4.</strong> AnonComms</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/index.html"><strong aria-hidden="true">4.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-mls-offchain-consensus.html"><strong aria-hidden="true">4.1.1.</strong> DECENTRALIZED-MLS-OFFCHAIN-CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-messaging-ethereum.html"><strong aria-hidden="true">4.1.2.</strong> ETH-DCGKA</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/eth-mls-onchain.html"><strong aria-hidden="true">4.1.3.</strong> ETH-MLS-ONCHAIN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extended-kad-disco.html"><strong aria-hidden="true">4.1.4.</strong> EXTENDED-KADEMLIA-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extensible-peer-records.html"><strong aria-hidden="true">4.1.5.</strong> EXTENSIBLE-PEER-RECORDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/gossipsub-tor-push.html"><strong aria-hidden="true">4.1.6.</strong> GOSSIPSUB-TOR-PUSH</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/consensus-hashgraphlike.html"><strong aria-hidden="true">4.1.7.</strong> HASHGRAPHLIKE CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-lioness.html"><strong aria-hidden="true">4.1.8.</strong> LIONESS-PAYLOAD-ENCRYPTION-FOR-MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-mixnet.html"><strong aria-hidden="true">4.1.9.</strong> LOGOS-MIXNET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-service-discovery.html"><strong aria-hidden="true">4.1.10.</strong> LOGOS-SERVICE-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-oracle-zone.html"><strong aria-hidden="true">4.1.11.</strong> LON-ORACLE-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix.html"><strong aria-hidden="true">4.1.12.</strong> MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-cover-traffic.html"><strong aria-hidden="true">4.1.13.</strong> Mix Cover Traffic</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection.html"><strong aria-hidden="true">4.1.14.</strong> Mix DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-key-rotation.html"><strong aria-hidden="true">4.1.15.</strong> Mix Key Rotation</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/multi-message_id-burn-rln.html"><strong aria-hidden="true">4.1.16.</strong> Multi-message_id Burn RLN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/noise-x3dh-double-ratchet.html"><strong aria-hidden="true">4.1.17.</strong> NOISE-X3DH-DOUBLE-RATCHET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/payment-streams.html"><strong aria-hidden="true">4.1.18.</strong> Payment Streams</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln.html"><strong aria-hidden="true">4.1.19.</strong> RLN DoS Protection for Mixnet</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-api.html"><strong aria-hidden="true">4.1.20.</strong> RLN-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-interep-spec.html"><strong aria-hidden="true">4.1.21.</strong> RLN-INTEREP-SPEC</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-service.html"><strong aria-hidden="true">4.1.22.</strong> RLN-MEMBERSHIP-SERVICE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-zone.html"><strong aria-hidden="true">4.1.23.</strong> RLN-MEMBERSHIP-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-stealth-commitments.html"><strong aria-hidden="true">4.1.24.</strong> RLN-STEALTH-COMMITMENTS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-v2.html"><strong aria-hidden="true">4.1.25.</strong> RLN-V2</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/sds.html"><strong aria-hidden="true">4.1.26.</strong> SDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/service-discovery-api.html"><strong aria-hidden="true">4.1.27.</strong> SERVICE-DISCOVERY-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln-stake-weighted.html"><strong aria-hidden="true">4.1.28.</strong> Stake-Weighted Mix RLN DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/status-rln-deployment.html"><strong aria-hidden="true">4.1.29.</strong> STATUS-RLN-DEPLOYMENT</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/zerokit-api.html"><strong aria-hidden="true">4.1.30.</strong> Zerokit API</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/draft/index.html"><strong aria-hidden="true">4.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/draft/32/rln-v1.html"><strong aria-hidden="true">4.2.1.</strong> 32/RLN-V1</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/index.html"><strong aria-hidden="true">4.3.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/deleted/25/libp2p-dns-discovery.html"><strong aria-hidden="true">4.3.1.</strong> 25/LIBP2P-DNS-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/eth-secpm.html"><strong aria-hidden="true">4.3.2.</strong> ETH-SECPM</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../identity/index.html"><strong aria-hidden="true">5.</strong> Identity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../identity/raw/profile.html"><strong aria-hidden="true">5.1.</strong> Account Profile</a></li><li class="chapter-item expanded "><a href="../../identity/raw/accountlog.html"><strong aria-hidden="true">5.2.</strong> AccountLog</a></li></ol></li><li class="chapter-item expanded "><a href="../../research/index.html"><strong aria-hidden="true">6.</strong> Research</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/index.html"><strong aria-hidden="true">6.1.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/1/coss.html"><strong aria-hidden="true">6.1.1.</strong> 1/COSS</a></li><li class="chapter-item expanded "><a href="../../research/draft/template.html"><strong aria-hidden="true">6.1.2.</strong> TEMPLATE</a></li></ol></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Logos LIP</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/logos-co/logos-lips" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="analysis-total-stake-inference"><a class="header" href="#analysis-total-stake-inference">ANALYSIS-TOTAL-STAKE-INFERENCE</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Name</td><td>[Analysis] Total Stake Inference</td></tr>
+<tr><td>Slug</td><td>198</td></tr>
+<tr><td>Status</td><td>raw</td></tr>
+<tr><td>Category</td><td>Informational</td></tr>
+<tr><td>Editor</td><td>David Rusu <a href="mailto:davidrusu@logos.co">davidrusu@logos.co</a></td></tr>
+<tr><td>Contributors</td><td>Alexander Mozeika <a href="mailto:alexander.mozeika@logos.co">alexander.mozeika@logos.co</a>, Daniel Kashepava <a href="mailto:danielkashepava@logos.co">danielkashepava@logos.co</a>, Filip Dimitrijevic <a href="mailto:filip@logos.co">filip@logos.co</a></td></tr>
+</tbody></table>
+</div><!-- timeline:start -->
+<h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
+<ul>
+<li><strong>2026-08-19</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a2a85cbe444e9727ae7f42b2f6d6f4c6bf8d63e9/docs/blockchain/raw/analysis-total-stake-inference.md"><code>a2a85cb</code></a> — RFC Bedrock: Cryptarchia with uncle references (#385)</li>
+<li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/analysis-total-stake-inference.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
+<li><strong>2026-05-29</strong> — <a href="https://github.com/logos-co/logos-lips/blob/67e498e2d65e447d954e213ea89bbe3b9b285a8a/docs/blockchain/raw/analysis-total-stake-inference.md"><code>67e498e</code></a> — chore: fix math issues (#350)</li>
+<li><strong>2026-05-28</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d45eed23b04b2375a566bfa406bc621e7b7899c5/docs/blockchain/raw/analysis-total-stake-inference.md"><code>d45eed2</code></a> — Chore: mirror blochain specs into github/mdbook (#347)</li>
+</ul>
+<!-- timeline:end -->
+<h1 id="revision-history"><a class="header" href="#revision-history">Revision History</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Version</th><th>Changes</th><th>Date</th></tr></thead><tbody>
+<tr><td>1.0.0</td><td>Initial revision.</td><td>2026-04-09</td></tr>
+</tbody></table>
+</div>
+<h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
+<blockquote>
+<p><strong>Note:</strong> This analysis covers the total stake inference design without <a href="cryptarchia-v1-protocol.html#uncle-references">uncle references</a>. The analyzed block count includes only the blocks of the honest chain and does not include the referenced uncles that were later added to <a href="cryptarchia-total-stake-inference.html">Total Stake Inference</a>. Therefore, the results below apply to the design without uncle references. Re-analyzing the algorithm with the block count that includes referenced uncles is an open task.</p>
+</blockquote>
+<p>Cryptarchia consensus leadership is determined by a lottery in which the chances of winning are higher for eligible nodes with a greater stake relative to the total active stake. At the same time, the true total active stake cannot be known by participants due to the privacy properties of Logos Blockchain notes. This tension is resolved in Cryptarchia by having the network estimate the total active stake based on the observed activity of the network.</p>
+<h2 id="goals"><a class="header" href="#goals">Goals</a></h2>
+<p>The Cryptarchia total stake inference algorithm must satisfy the following criteria:</p>
+<ol>
+<li>The inference process converges quickly, yielding a mean estimate that closely matches the true total stake. However, mean accuracy alone is not sufficient—if the estimator’s variance remains high at steady state, block production rates may fluctuate significantly. Thus, effective total stake inference requires both rapid, accurate mean convergence and low variance to ensure stable, predictable block production throughout the protocol.</li>
+<li>The process can be approximated well enough with the information we have in Cryptarchia.</li>
+</ol>
+<h1 id="overview"><a class="header" href="#overview">Overview</a></h1>
+<p>This document provides an analysis of the Cryptarchia total stake inference algorithm based on the following criteria:</p>
+<ul>
+<li>Accuracy: The closeness of the mean inferred total stake to the true total stake; it measures systematic bias in the estimator.</li>
+<li>Precision: The degree to which repeated inferences yield similar results at equilibrium; it is quantified by the variance of the estimator and reflects how tightly values cluster around the mean, independent of accuracy.</li>
+<li>Stability Conditions: The range of possible values for the learning rate <span class="math-inline" data-tex="\beta"></span> that result in the stake inference values converging to the true total stake under stable conditions.</li>
+<li>Convergence Speed: The bounds under which the total stake inference values converge exponentially to the true total stake under stable conditions. This analysis also includes an optimal value for <span class="math-inline" data-tex="\beta"></span>.</li>
+</ul>
+<h2 id="total-stake-inference-process"><a class="header" href="#total-stake-inference-process">Total Stake Inference Process</a></h2>
+<p>The inference algorithm is described in <a href="cryptarchia-total-stake-inference.html">Total Stake Inference - Algorithm</a>. In order to analyze the properties of this algorithm, we model it analytically as the following sequence <span class="math-inline" data-tex="\{D_\ell\}_{\ell=0}^\infty"></span>. We then verify that this model aligns with the algorithm to ensure that the analysis accurately reflects the actual process.</p>
+<div class="math-block" data-tex="D_{\ell+1}=D_{\ell}-\frac{\beta}{f}D_\ell\left[f-\frac{\sum_{t=1}^T \mathbf{1}\left[\sum_{i=1}^N s^\ell_i(t)\geq1\right] - n(\ell)}{T}\right]"></div>
+<p>where,</p>
+<ul>
+<li><span class="math-inline" data-tex="D_{\ell}"></span> is the inferred total stake at epoch <span class="math-inline" data-tex="\ell"></span>;</li>
+<li><span class="math-inline" data-tex="\beta"></span> is the learning rate which governs how quickly we adjust our estimate to new information;</li>
+<li><span class="math-inline" data-tex="f"></span> is the target slot occupancy rate;</li>
+<li><span class="math-inline" data-tex="T"></span> is the observation period in which we observe the slot occupancy rate;</li>
+<li><span class="math-inline" data-tex="\mathbf{1}[p]"></span> is the indicator function resolving to <span class="math-inline" data-tex="1"></span> if <span class="math-inline" data-tex="p"></span> is true, <span class="math-inline" data-tex="0"></span> otherwise;</li>
+<li><span class="math-inline" data-tex="N"></span> is the number of nodes in the system;</li>
+<li><span class="math-inline" data-tex="s^\ell_i(t)\in \{0,1\}"></span> is the lottery result of node <span class="math-inline" data-tex="i"></span> at slot <span class="math-inline" data-tex="t"></span>, in epoch <span class="math-inline" data-tex="\ell"></span>; here, 1 signals a win, and 0 signals a loss;</li>
+<li><span class="math-inline" data-tex="n(\ell) \in \lbrace 0,1,...,\sum_{t=1}^T \mathbf{1}\left[\left(\sum_{i=1}^N s^\ell_i(t)\right)\geq1\right] \rbrace"></span> is the number of slots in epoch <span class="math-inline" data-tex="\ell"></span> that could have extended the honest chain but instead were wasted on orphaned blocks.</li>
+</ul>
+<p>We note that the form above captures how the protocol updates its estimate of the total active stake based on observed network activity, and the actual inference process is described at: <a href="cryptarchia-total-stake-inference.html">Total Stake Inference - Algorithm</a>. Specifically, at each epoch <span class="math-inline" data-tex="\ell"></span>, the estimate <span class="math-inline" data-tex="D_\ell"></span> is adjusted according to the difference between the target slot occupancy rate <span class="math-inline" data-tex="f"></span> and the observed average fraction of slots with at least one block extending the honest chain (after accounting for wasted slots, <span class="math-inline" data-tex="n(\ell)"></span>). The learning rate <span class="math-inline" data-tex="\beta"></span> and normalization by <span class="math-inline" data-tex="f"></span> control how aggressively the estimate is updated.</p>
+<h1 id="analysis"><a class="header" href="#analysis">Analysis</a></h1>
+<h2 id="accuracy"><a class="header" href="#accuracy">Accuracy</a></h2>
+<p>The process converges to the following value:</p>
+<div class="math-block" data-tex="\mathbb{E}\left[ D_{\infty}\right] = \frac{\log(1-f)}{\log(1-f/q)}\cdot D_{\mathrm{TRUE}}"></div>
+<p>where,</p>
+<ul>
+<li><span class="math-inline" data-tex="\mathbb{E}\left[D_\infty\right]"></span> is the mean fixed point of the inference process;</li>
+<li><span class="math-inline" data-tex="D_{\mathrm{TRUE}}"></span> is the true total stake active during the consensus protocol execution;</li>
+<li><span class="math-inline" data-tex="q\in(f,1]"></span> is the honest slot utilization rate representing the rate of occupied slots contributing to the honest chain growth.</li>
+</ul>
+<p>We note that for <span class="math-inline" data-tex="q\in(f,1]"></span>, we have that <span class="math-inline" data-tex="\log(1-f)/\log(1-f/q)\leq1"></span>. This suggests that increased network delay, which reduces the honest slot utilization rate through wasted blocks results in a systematic underestimate of true total stake.</p>
+<p>For a derivation of this result, please see <a href="#accuracy-derivation">Accuracy Derivation</a>.</p>
+<p><a id="measuring-q-from-simulations"></a></p>
+<h3 id="measuring--from-simulations"><a class="header" href="#measuring--from-simulations">Measuring <span class="math-inline" data-tex="q"></span> from simulations</a></h3>
+<p>In simulation, we can derive the value <span class="math-inline" data-tex="q"></span> by measuring how many of the active slots contributed towards the honest chain with this formula:</p>
+<div class="math-block" data-tex="q = \frac{\text{total honest chain slots}}{\text{total active slots}}"></div>
+<p>Since <span class="math-inline" data-tex="q"></span> varies by epoch and is impacted by the total stake inference process, measurements should be taken after the system converges to a steady state. From simulations, this tends to be after 5 epochs.</p>
+<p><img src="analysis-total-stake-inference/assets/245261aa-09df-80d5-9dcd-c992d62fb912.png" alt="Diagram" /></p>
+<blockquote>
+<p><sub>Measured <span class="math-inline" data-tex="q"></span> value for each epoch under different network delays. <span class="math-inline" data-tex="q"></span> typically converges after a few epochs for reasonable networks.<br><span class="math-inline" data-tex="f=1/30,T=6k/f,N=100,\beta=1"></span></sub></p>
+</blockquote>
+<h3 id="simulation-results"><a class="header" href="#simulation-results">Simulation Results</a></h3>
+<p>This result predicts that we consistently underestimate true stake by a factor of <span class="math-inline" data-tex="\frac{\log(1-f)}{\log(1-f/q)}"></span>. We verified this prediction in simulations and saw a strong correlation between this prediction and the stake we inferred in simulation:</p>
+<p><img src="analysis-total-stake-inference/assets/242261aa-09df-8012-a38f-ee4a8ba95045.png" alt="Diagram" /></p>
+<blockquote>
+<p><sub>The percent of total stake that we converged to under varying honest slot utilization rates <span class="math-inline" data-tex="q"></span>. The model provides a very accurate prediction of the behaviour in simulation. Here, <span class="math-inline" data-tex="f=1/30,T=6k/f,k=2160,\beta=1"></span>.</sub></p>
+</blockquote>
+<h3 id="connecting-simulation-to-logos-blockchain"><a class="header" href="#connecting-simulation-to-logos-blockchain">Connecting Simulation to Logos Blockchain</a></h3>
+<p>With our choice of Blend Network parameters, we measured a <span class="math-inline" data-tex="q"></span> value of 0.85 in simulation, plugging that into our model gives <span class="math-inline" data-tex="\frac{\log(1-f)}{\log(1-f/q)}\approx 0.847"></span>. That is, if the Blend Network behaves like our simulation, we expect to infer a total stake that is ~84.7% of the true total stake, or ~15% below true total stake. This loss in accuracy is due to not being able to count blocks off the honest branch.</p>
+<h2 id="precision"><a class="header" href="#precision">Precision</a></h2>
+<p>The variance at equilibrium is given by</p>
+<div class="math-block" data-tex="\mathrm{Var}\left[\frac{D_{\infty}}{D_{\mathrm{TRUE}}}\right]=\left(\frac{\beta}{f}\right)^2\frac{q}{T}\left(\frac{\log(1-f)}{\log(1-f/q)}\right)^2(1-f)f"></div>
+<p>Furthermore, because of <span class="math-inline" data-tex="q\in(f,1]"></span> and  <span class="math-inline" data-tex="\log (1-f) / \log (1-f/q) \leq1"></span>, the variance is bounded above by:</p>
+<div class="math-block" data-tex="\mathrm{Var}\left[\frac{D_{\infty}}{D_{\mathrm{TRUE}}}\right]\leq \frac{(\beta/f)^2}{T}(1-f)f"></div>
+<p>The implication is that wasted blocks caused by network delays have a stabilizing effect on the inference process. As the network delay grows, the variance in our estimate decreases.</p>
+<p>For a derivation of this result, see <a href="#precision-derivation">Precision Derivation</a>.</p>
+<h3 id="simulation-results-1"><a class="header" href="#simulation-results-1">Simulation Results</a></h3>
+<p>Checking these predictions in simulations shows very good agreement with analysis:</p>
+<p><img src="analysis-total-stake-inference/assets/239261aa-09df-8090-9a39-d6d700c2da2f.png" alt="Diagram" /></p>
+<blockquote>
+<p><sub>Here we measure the variance of the inferred total stake after the process has converged. We observe low variance across a wide spectrum of <span class="math-inline" data-tex="\beta"></span> values suggesting that our epoch lengths are long enough to give us a sufficiently precise measurement of total stake for any reasonable learning rate. We see strong agreement with predictions from analysis.<br>We note that <span class="math-inline" data-tex="f=1/30,T=6k/f,k=2160"></span> and <span class="math-inline" data-tex="q"></span> is measured as described in <a href="#measuring-q-from-simulations">Measuring <span class="math-inline" data-tex="q"></span> from simulations</a>.</sub></p>
+</blockquote>
+<h2 id="stability-condition"><a class="header" href="#stability-condition">Stability Condition</a></h2>
+<p>The inference process is stable for <span class="math-inline" data-tex="\beta"></span> values that satisfy the following condition</p>
+<div class="math-block" data-tex="\beta \lt \frac{2f}{\left(q -f \right) \log \left(\frac{1}{1-f/q}\right)}"></div>
+<p>where <span class="math-inline" data-tex="q"></span> is the honest slot utilization rate as mentioned above.</p>
+<p>Note that for <span class="math-inline" data-tex="q=1"></span> (perfect network, all active slots are used by the honest chain), we have a lower bound on the stability condition, meaning we can tolerate a higher learning rate <span class="math-inline" data-tex="\beta"></span> and converge faster when the network is inefficient:</p>
+<div class="math-block" data-tex="\frac{2f}{\left(1 -f \right) \log \left(\frac{1}{1-f}\right)} \le  \frac{2f}{\left(q -f \right) \log \left(\frac{1}{1-f/q}\right)}"></div>
+<p>For a derivation of this result, see <a href="#stability-condition-derivation">Stability Condition Derivation</a>.</p>
+<h3 id="simulation-results-2"><a class="header" href="#simulation-results-2">Simulation Results</a></h3>
+<p>In simulations, we see that when we exceed the condition, the spread in <span class="math-inline" data-tex="D_\infty"></span> values explodes for <span class="math-inline" data-tex="\beta \ge \frac{2f}{\left(q -f \right) \log \left(\frac{1}{1-f/q}\right)}"></span>.</p>
+<p><img src="analysis-total-stake-inference/assets/237261aa-09df-808a-b6bf-e43738f04a39.png" alt="Diagram" /></p>
+<blockquote>
+<p><sub>The plot shows the spread of values observed over 45 epochs after the process has been given sufficient time to converge. We observe that we have high precision when <span class="math-inline" data-tex="\beta"></span> is comfortably within the stability condition range and grows rapidly outside of the range. Red line signals the boundary of the convergence condition (<span class="math-inline" data-tex="\beta = \frac{2f}{\left(q -f \right) \log \left(\frac{1}{1-f/q}\right)}"></span>).<br>Here, <span class="math-inline" data-tex="f=1/30,T=6k/f,k=2160"></span> and <span class="math-inline" data-tex="q"></span> is measured as described in <a href="#measuring-q-from-simulations">Measuring <span class="math-inline" data-tex="q"></span> from simulations</a>.</sub></p>
+</blockquote>
+<h2 id="convergence-speed-and-optimal-learning-rate"><a class="header" href="#convergence-speed-and-optimal-learning-rate">Convergence Speed and Optimal Learning Rate</a></h2>
+<p>The process converges exponentially with the following bound:</p>
+<div class="math-block" data-tex="\left| \frac{\mathbb{E}\left[ D_\ell\right] - \mathbb{E}\left[ D_\infty \right]}{D_{\mathrm{TRUE}}} \right|&#10;\leq A\, \left|\frac{D_0 - \mathbb{E}\left[ D_\infty \right]}{D_{\mathrm{TRUE}}} \right| \times \left\vert1-\frac{\beta}{f} \left(q -f \right) \log \left(\frac{1}{1-f/q}\right)\right\vert^\ell"></div>
+<p>That is, for some constant <span class="math-inline" data-tex="A \gt 0"></span>, at epoch <span class="math-inline" data-tex="\ell"></span>, the distance between the value for the total stake <span class="math-inline" data-tex="D_\ell"></span> and the equilibrium estimate <span class="math-inline" data-tex="D_\infty"></span> falls exponentially. Moreover, this result predicts an optimal convergence rate</p>
+<div class="math-block" data-tex="\beta=\frac{f}{\left(q -f \right)\log \left(\frac{1}{1-\frac{f}{q}}\right) }"></div>
+<p>For reasonable <span class="math-inline" data-tex="q"></span> values, this gives us a <span class="math-inline" data-tex="\beta"></span> slightly higher than 1. Choosing a smaller <span class="math-inline" data-tex="\beta"></span> can only improve the stability of the inference algorithm. This fact, combined with the uncertainty in selecting a <span class="math-inline" data-tex="q"></span> value suggests that we should just select <span class="math-inline" data-tex="\beta=1"></span> as our learning rate.</p>
+<p><img src="analysis-total-stake-inference/assets/23b261aa-09df-808f-9bcb-c97e7b92f606.png" alt="Diagram" /></p>
+<blockquote>
+<p><sub>Plotting optimal <span class="math-inline" data-tex="\beta"></span> under varying <span class="math-inline" data-tex="q"></span> values shows that <span class="math-inline" data-tex="\beta=1"></span> is a close enough approximation to the optimal learning rate. Here <span class="math-inline" data-tex="f=1/30"></span>.</sub></p>
+</blockquote>
+<p>For a derivation of this result, see <a href="#convergence-speed-and-optimal-learning-rate-derivation">Convergence Speed and Optimal Learning Rate Derivation</a>.</p>
+<h3 id="simulation-results-3"><a class="header" href="#simulation-results-3">Simulation Results</a></h3>
+<p>We verified these results in simulations, showing that the bound holds for varying <span class="math-inline" data-tex="\beta"></span>’s.</p>
+<p>The plots show the measured normalized error <span class="math-inline" data-tex="\left|\frac{\langle D_\ell\rangle - \langle D_\infty \rangle}{D_{\mathrm{TRUE}}} \right|"></span> decreasing as epoch <span class="math-inline" data-tex="\ell"></span> increases. Cryptarchia parameters for all plots were <span class="math-inline" data-tex="f=1/30,T=6k/f,k=2160,q=0.85"></span>.</p>
+<p><img src="analysis-total-stake-inference/assets/239261aa-09df-8040-8a0e-c23ba6dc18a4.png" alt="Diagram" /></p>
+<p><img src="analysis-total-stake-inference/assets/239261aa-09df-80a9-8c4e-c0d30d48cd6e.png" alt="Diagram" /></p>
+<p><img src="analysis-total-stake-inference/assets/239261aa-09df-80cd-991b-d4386b6386ca.png" alt="Diagram" /></p>
+<p><img src="analysis-total-stake-inference/assets/239261aa-09df-8068-94c9-d29043cb2e19.png" alt="Diagram" /></p>
+<p>Optimal convergence was checked as well showing that with <a href="#convergence-speed-and-optimal-learning-rate">optimal</a>[#convergence-speed-and-optimal-learning-rate)<span class="math-inline" data-tex="\beta"></span>, even with massive shocks to total stake, we can converge within 2 epochs.</p>
+<p>Plots show the distribution of normalized error <span class="math-inline" data-tex="\left|\frac{\langle D_\ell\rangle - \langle D_\infty \rangle}{D_{\mathrm{TRUE}}} \right|"></span> at each epoch <span class="math-inline" data-tex="\ell"></span> for the optimal <span class="math-inline" data-tex="\beta"></span> parameter under different initial conditions. Cryptarchia parameters for all plots were <span class="math-inline" data-tex="f=1/30,T=6k/f,k=2160,q=0.85,\beta=1"></span>.</p>
+<p><img src="analysis-total-stake-inference/assets/239261aa-09df-80ed-a464-e7d667f45c9f.png" alt="Diagram" /></p>
+<blockquote>
+<p><sub>Converging to new equilibrium after losing half active stake.</sub></p>
+</blockquote>
+<p><img src="analysis-total-stake-inference/assets/239261aa-09df-80f7-b62b-c1d4c4d97efb.png" alt="Diagram" /></p>
+<blockquote>
+<p><sub>Converging to new equilibrium after doubling active stake.</sub></p>
+</blockquote>
+<h1 id="details"><a class="header" href="#details">Details</a></h1>
+<h2 id="accuracy-derivation"><a class="header" href="#accuracy-derivation">Accuracy Derivation</a></h2>
+<p>The following is the derivation for the property described in <a href="#accuracy">Accuracy</a>.</p>
+<ul>
+<li>The total stake inference equation is given by</li>
+</ul>
+<div class="math-block" data-tex="D_{\ell+1}=D_{\ell}-h(\ell)\left[f-\frac{1}{T}\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_\ell\bigg)\geq1\bigg]\right],"></div>
+<p>where  <span class="math-inline" data-tex="h(\ell) \gt 0"></span> is the learning rate. In the above, we write <span class="math-inline" data-tex="s_i(t)\vert D_\ell"></span> to emphasise that the random variable <span class="math-inline" data-tex="s_i(t)"></span> is conditional on <span class="math-inline" data-tex="D_\ell"></span>.</p>
+<ul>
+<li>In the <a href="#total-stake-inference-process">equation used in inference of total stake</a>, we take <span class="math-inline" data-tex="h(\ell) = \frac{\beta}{f} D_\ell"></span> but the starting point of our analysis uses a more general learning rate <span class="math-inline" data-tex="h(\ell)"></span>.</li>
+<li>We note that <span class="math-inline" data-tex="\sum_{t=1}^T \mathbf{1}\big[\big(\sum_{i=1}^N s_i(t)\vert D_\ell\big)\geq1\big]"></span> is the number of active slots, i.e. slots with at least one winner, in the <span class="math-inline" data-tex="\ell"></span>-th epoch.</li>
+<li>For the outcome of leader election process <span class="math-inline" data-tex="\mathbf{s}(t)=(s_1(t),\ldots,s_N(t))"></span> at the time-slot <span class="math-inline" data-tex="t"></span>, the probability of outcomes <span class="math-inline" data-tex="\left(\mathbf{s}(1),\ldots,\mathbf{s}(T)\right)"></span> at times <span class="math-inline" data-tex="t\in[T]"></span> is given by</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{P}[\mathbf{s}(1),\ldots,\mathbf{s}(T)\vert D_{\ell}]=\prod_{t=1}^T\prod_{i=1}^N \left[\phi_f(w_i/D_{\ell})\,\delta_{1;s_i(t)}+(1-\phi_f(w_i/D_{\ell}))\,\delta_{0;s_i(t)}\right],"></div>
+<p>where</p>
+<div class="math-block" data-tex="\phi_f(\alpha)=1-(1-f)^{\alpha}"></div>
+<p>is the probability of winning and <span class="math-inline" data-tex="w_i"></span> is the stake of node <span class="math-inline" data-tex="i"></span>.</p>
+<ul>
+<li>We note that <span class="math-inline" data-tex="D_\ell"></span> is a random variable.</li>
+<li>Node <span class="math-inline" data-tex="i"></span> uses its (local) copy of the blockchain in the inference of the total stake and the latter can give a different count for the number of active slots  because of a number of slots being “wasted”.</li>
+<li>To model this scenario, we introduce variable <span class="math-inline" data-tex="n(\ell)\vert \sum_{t=1}^T \mathbf{1}\big[\big(\sum_{i=1}^N s_i(t)\vert D_\ell\big)\geq1\big]\in\lbrace 0,1,\ldots,\sum_{t=1}^T \mathbf{1}\big[\big(\sum_{i=1}^N s_i(t)\vert D_\ell\big)\geq1\big]\rbrace"></span>, i.e. <span class="math-inline" data-tex="n(\ell)"></span> is conditional on <span class="math-inline" data-tex="\sum_{t=1}^T \mathbf{1}\big[\left(\sum_{i=1}^N s_i(t)\vert D_\ell \right)\geq1\big]"></span>, such that</li>
+</ul>
+<div class="math-block" data-tex="\sum_{t=1}^T \mathbf{1}\big[\big(\sum_{i=1}^N s_i(t)\vert D_\ell\big)\geq1\big]-n(\ell)\bigg\vert \sum_{t=1}^T \mathbf{1}\big[\big(\sum_{i=1}^N s_i(t)\vert D_\ell\big)\geq1\big]"></div>
+<p>is the number of blocks on the chain of an honest node, i.e. the number of “honest” slots. The latter will be used for inference by an honest node as follows</p>
+<div class="math-block" data-tex="D_{\ell+1}=D_{\ell}-h(\ell)\left[f-\frac{1}{T}\lbrace \sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_\ell\bigg)\geq1\bigg]-n(\ell)\rbrace\right],"></div>
+<p>where in above <span class="math-inline" data-tex="n(\ell)\equiv n(\ell)\vert \sum_{t=1}^T \mathbf{1}\big[\big(\sum_{i=1}^N s_i(t)\vert D_\ell\big)\geq1\big]"></span>.</p>
+<ul>
+<li>We note that</li>
+</ul>
+<div class="math-block" data-tex="\begin{aligned}&#10;D_{\ell+1} &amp;= D_{\ell}-h(\ell)\left[f-\frac{1}{T}\lbrace \sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_\ell\bigg)\geq1\bigg]-n(\ell)\rbrace\right] \\&#10;  &amp;\leq D_{\ell}-h(\ell)\left[f-\frac{1}{T}\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_\ell\bigg)\geq1\bigg]\right]&#10;\end{aligned}"></div>
+<p>i.e. for the same <span class="math-inline" data-tex="D_\ell"></span>, the <span class="math-inline" data-tex="D_{\ell+1}"></span> of the honest node’s <a href="#accuracy-derivation">equation</a> is bounded above by the <span class="math-inline" data-tex="D_{\ell+1}"></span> of the idealised <a href="#accuracy-derivation">equation</a>.</p>
+<ul>
+<li>Let us assume that <span class="math-inline" data-tex="n(\ell)"></span> is a random variable from the binomial distribution with the parameters <span class="math-inline" data-tex="p(\ell)"></span> and <span class="math-inline" data-tex="\sum_{t=1}^T \mathbf{1}\big[\big(\sum_{i=1}^N s_i(t)\vert D_\ell\big)\geq1\big]"></span>.</li>
+<li>Here <span class="math-inline" data-tex="p(\ell)"></span> is the probability that a slot is “wasted” in epoch <span class="math-inline" data-tex="\ell"></span> and hence there are (on average) <span class="math-inline" data-tex="p(\ell) \sum_{t=1}^T \mathbf{1}\big[\big(\sum_{i=1}^N s_i(t)\vert D_\ell\big)\geq1\big]"></span> number of slots wasted in epoch <span class="math-inline" data-tex="\ell"></span>.</li>
+<li>We note that the above assumption about <span class="math-inline" data-tex="n(\ell)"></span> is mathematically convenient but not necessary true. However it is the simplest non-trivial assumption, and its validity can be tested in simulations.</li>
+<li>We first consider the equation</li>
+</ul>
+<div class="math-block" data-tex="D_{1}=D_0-h(0)\left[f-\frac{1}{T}\lbrace \sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]-n(0)\rbrace\right]"></div>
+<ul>
+<li>Averaging above over the random variable <span class="math-inline" data-tex="n(0)"></span> gives us the equation</li>
+</ul>
+<div class="math-block" data-tex="D_{1}=D_0-h(0)\left[f-\frac{1-p(0)}{T}\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]\right]"></div>
+<ul>
+<li>Now, let us assume that <span class="math-inline" data-tex="D_0"></span> is deterministic and consider the average of <span class="math-inline" data-tex="D_1"></span>, <span class="math-inline" data-tex="\langle D_1\rangle_0"></span>, with respect to the <a href="#accuracy-derivation">distribution</a> as follows</li>
+</ul>
+<div class="math-block" data-tex="\langle D_1\rangle_0=D_{0}-h(0)\left[f-\frac{1-p(0)}{T}\sum_{t=1}^T \left\langle \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]\right\rangle_0\right]\\&#10;=D_{0}-h(0)\left[f-\frac{1-p(0)}{T}\sum_{t=1}^T \left\langle \left[1-\mathbf{1}\!\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)=0\bigg]\right]\right\rangle_0\right]\\&#10;%=D_{0}-h(0)\left[f-\frac{1}{T}\sum_{t=1}^T \eta_i(t)\, \lbrace 1-\left\langle\mathbf{1}\!\bigg[\sum_{i=1}^N s_i(t)=0\bigg]\right\rangle_0\rbrace\right]\\&#10;=D_{0}-h(0)\left[f-  [1-p(0)]\left[1-(1-f)^{D^0[\mathbf{w}]/D_0}\right]\right]"></div>
+<ul>
+<li>Thus using in above the <a href="#accuracy-derivation">definition</a> we obtain the following equation</li>
+</ul>
+<div class="math-block" data-tex="\langle D_1\rangle_0&#10;=D_{0}-h(0)\left[f- [1-p(0)]\phi_f(D^0[\mathbf{w}]/D_0)\right],"></div>
+<p>where in above <span class="math-inline" data-tex="D^0[\mathbf{w}]"></span> is the true total stake.</p>
+<ul>
+<li>We note that for <span class="math-inline" data-tex="p(0)=0"></span> we recover the following equation</li>
+</ul>
+<div class="math-block" data-tex="\langle D_{1}\rangle_0=D_{0}-h(0)\left[f- \phi_f(D^0[\mathbf{w}]/D_0)\right]"></div>
+<ul>
+<li>Next, we define the normalised inferred stake <span class="math-inline" data-tex="\overline{D}_{\ell+1}=\frac{ D_{\ell+1}}{D^0[\mathbf{w}]}"></span>, and the average <span class="math-inline" data-tex="\langle \overline{D}_{\ell+1}\rangle=\langle \overline{D}_{\ell+1}\rangle_\ell"></span>, and postulate that the latter satisfies the equation</li>
+</ul>
+<div class="math-block" data-tex="\langle \overline{D}_{\ell+1}\rangle&#10;=\langle \overline{D}_{\ell}\rangle-\tilde{h}(\ell)\left[f-q(\ell)\,\phi_f(1/\langle \overline{D}_{\ell}\rangle)\right],"></div>
+<p>where <span class="math-inline" data-tex="q(\ell)=1-p(\ell)"></span>, i.e. the probability that a slot is not wasted in epoch <span class="math-inline" data-tex="\ell"></span>.</p>
+<ul>
+<li>We note that <span class="math-inline" data-tex="q(\ell)\,\phi_f(1/\langle \overline{D}_{\ell}\rangle)\,T"></span> is the average number of slots not wasted in epoch <span class="math-inline" data-tex="\ell"></span>.</li>
+<li>Let us assume that <span class="math-inline" data-tex="q(\ell)=q"></span>, i.e. the probability <span class="math-inline" data-tex="p(\ell)"></span> is the same in all epochs, and consider the equation</li>
+</ul>
+<div class="math-block" data-tex="\langle \overline{D}_{\ell+1}\rangle&#10;=\langle \overline{D}_{\ell}\rangle-\tilde{h}(\ell)\left[f-q\, \phi_f(1/\langle \overline{D}_{\ell}\rangle)\right]"></div>
+<ul>
+<li>Then <span class="math-inline" data-tex="\langle \overline{D}_{\ell}\rangle"></span> such that <span class="math-inline" data-tex="f=q\, \phi_f(1/\langle \overline{D}_{\ell}\rangle)"></span> is the fixed point of the above equation. Solving the latter gives us</li>
+</ul>
+<div class="math-block" data-tex="\boxed{\langle \overline{D}_{\ell}\rangle =\frac{\log(1-f)}{\log(1-f/q)}}"></div>
+<ul>
+<li>We note that above solution exists for <span class="math-inline" data-tex="q\in (f,1]"></span>. The function <span class="math-inline" data-tex="\frac{\log(1-f)}{\log(1-f/q)}"></span> is monotonic increasing function of <span class="math-inline" data-tex="q"></span> on the interval <span class="math-inline" data-tex="(f,1]"></span> and hence</li>
+</ul>
+<div class="math-block" data-tex="\boxed{\frac{\log(1-f)}{\log(1-f/q)}\leq1}."></div>
+<h2 id="precision-derivation"><a class="header" href="#precision-derivation">Precision Derivation</a></h2>
+<p>The following is a derivation for the property described in <a href="#precision">Precision</a>.</p>
+<ul>
+<li>We consider the equation</li>
+</ul>
+<div class="math-block" data-tex="D_{1}=D_{0}-h(0)\left[f-\frac{1}{T}\lbrace \sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]-n(0)\bigg\vert\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]\rbrace\right]"></div>
+<p>where <span class="math-inline" data-tex="n(0)"></span> is random variable from the binomial distribution with the parameters <span class="math-inline" data-tex="p(0)"></span> and <span class="math-inline" data-tex="\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]"></span>.</p>
+<ul>
+<li>The variance of <span class="math-inline" data-tex="D_1"></span> is given by</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}[D_{1}]=~~\frac{h^2(0)}{T^2}\mathrm{Var}\left[\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]-n(0)\bigg\vert\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]\right]"></div>
+<ul>
+<li>We note that</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}\left[{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}-n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]\\&#10;=\mathrm{Var}\left[{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]-2\,\mathrm{Cov}\left[{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]},n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]+\mathrm{Var}\left[n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]"></div>
+<p>by the <a href="#covariance-identities">identity</a>.</p>
+<ul>
+<li>First, we consider</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}\left[{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]= T(1-f)f"></div>
+<ul>
+<li>Second, we consider</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Cov}\left[{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]},n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]\\&#10;\quad =\left\langle{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\,n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right\rangle-\left\langle{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right\rangle \left\langle n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right\rangle\\&#10;=p(0)\left\langle\lbrace {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\rbrace^2\right\rangle-p(0)(Tf)^2\\&#10;=p(0)\left[T(1-f)f+(Tf)^2\right]-p(0)(Tf)^2\\&#10;=p(0)T(1-f)f"></div>
+<ul>
+<li>Hence</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Cov}\left[{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]},n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]\\&#10;\quad =p(0)T(1-f)f"></div>
+<ul>
+<li>Third, we consider the variance</li>
+</ul>
+<div class="math-block" data-tex="\begin{aligned}&#10;\mathrm{Var}\left[n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]&#10;&amp;=\left\langle \lbrace n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\rbrace^2\right\rangle \\&#10;&amp;\quad -\left\langle n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right\rangle^2 \\&#10;&amp;=(1-p(0))\,p(0) \left\langle{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right\rangle \\&#10;&amp;\quad +p^2(0) \left\langle\lbrace {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\rbrace^2\right\rangle \\&#10;&amp;\quad -p^2(0)(Tf)^2 \\&#10;&amp;=(1-p(0))\,p(0)Tf+p^2(0)\left[T(1-f)f+(Tf)^2\right]-p^2(0)(Tf)^2 \\&#10;&amp;=(1-p(0))\,p(0)Tf+p^2(0)T(1-f)f \\&#10;&amp;=p(0)Tf[1-p(0)+p(0)(1-f)]&#10;\end{aligned}"></div>
+<ul>
+<li>Hence</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}\left[n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]\\&#10;\quad =p(0)T(1-f)f"></div>
+<ul>
+<li>To obtain above, we used identities described in the <a href="analysis-total-stake-inference.html">Annex</a> and the following results</li>
+</ul>
+<div class="math-block" data-tex="\left\langle{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right\rangle= Tf\\&#10;\mathrm{Var}\left[{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]= T(1-f)f\\&#10;\left\langle n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right\rangle\bigg\vert_{{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}}\\\quad =p(0){\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}"></div>
+<ul>
+<li>Finally, combining all of the above we obtain the following result</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}\left[{\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}-n(0)\bigg\vert {\sum_{t=1}^T \mathbf{1}\bigg[\bigg(\sum_{i=1}^N s_i(t)\vert D_0\bigg)\geq1\bigg]}\right]\\&#10;=T(1-f)f\\\quad -2 \,p(0)T(1-f)f\\\quad +p(0)T(1-f)f\\&#10;\quad \quad =q(0)\,T(1-f)f,"></div>
+<p>where <span class="math-inline" data-tex="q(0)=1-p(0)"></span>.</p>
+<ul>
+<li>Thus we obtain</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}[D_{1}]=~~\frac{h^2(0)}{T}q(0)\,(1-f)f."></div>
+<ul>
+<li>Based on the above, the variance of the normalised total stake <span class="math-inline" data-tex="\overline{D}_1=D_1/D^0[\mathbf{w}]"></span> is given by</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}[\overline{D}_{1}]=\frac{h^2(0)}{T(D^0[\mathbf{w}])^2}q(0)(1-f)f."></div>
+<ul>
+<li>Now, for <span class="math-inline" data-tex="h(0)=h\, D_0"></span>, where <span class="math-inline" data-tex="h \gt 0"></span>,  we obtain</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}[\overline{D}_{1}]=\frac{h^2\,\overline{D}^2_0}{T}q(0)(1-f)f."></div>
+<ul>
+<li>Furthermore, if we assume that above is true for all <span class="math-inline" data-tex="\ell"></span>, i.e.</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}[\overline{D}_{\ell+1}]=\frac{h^2q(\ell)}{T}\langle \overline{D}_{\ell}\rangle^2(1-f)f,"></div>
+<p>where <span class="math-inline" data-tex="q(\ell)=1-p(\ell)"></span>.  For <span class="math-inline" data-tex="q(\ell)=q"></span> and <span class="math-inline" data-tex="\ell\rightarrow\infty"></span> we have <span class="math-inline" data-tex="\langle \overline{D}_{\infty}\rangle =\frac{\log(1-f)}{\log(1-f/q)}"></span> and hence</p>
+<div class="math-block" data-tex="\boxed{\mathrm{Var}[\overline{D}_{\infty}]=\frac{h^2q}{T}\left(\frac{\log(1-f)}{\log(1-f/q)}\right)^2(1-f)f}"></div>
+<ul>
+<li>We note that for <span class="math-inline" data-tex="q\in(f,1]"></span> we have <span class="math-inline" data-tex="\frac{\log(1-f)}{\log(1-f/q)}\leq1"></span> and from the latter follows</li>
+</ul>
+<div class="math-block" data-tex="\frac{h^2q}{T}\left(\frac{\log(1-f)}{\log(1-f/q)}\right)^2(1-f)f\leq \frac{h^2}{T}(1-f)f."></div>
+<ul>
+<li>Thus assuming that the <a href="#precision-derivation">equation</a> is correct, we have shown that</li>
+</ul>
+<div class="math-block" data-tex="\boxed{\mathrm{Var}[\overline{D}_{\infty}]\leq \frac{h^2}{T}(1-f)f},"></div>
+<p>i.e. the variance for <span class="math-inline" data-tex="q\leq1"></span> is bounded from above by the variance for <span class="math-inline" data-tex="q=1"></span>.</p>
+<h2 id="stability-condition-derivation"><a class="header" href="#stability-condition-derivation">Stability Condition Derivation</a></h2>
+<p>The following is a derivation for the property described in <a href="#stability-condition">Stability Condition</a>.</p>
+<ul>
+<li>Let us assume that <span class="math-inline" data-tex="\tilde{h}(\ell)=h\langle \overline{D}_{\ell}\rangle"></span> and consider the <a href="#accuracy-derivation">equation</a> for <span class="math-inline" data-tex="\langle \overline{D}_{\ell}\rangle=\frac{\log(1-f)}{\log(1-f/q)}+\epsilon(\ell)"></span>, where <span class="math-inline" data-tex="\vert\epsilon(\ell)\vert\ll1"></span>, as follows</li>
+</ul>
+<div class="math-block" data-tex="\begin{aligned}&#10;\epsilon(\ell+1)&#10;&amp;=\epsilon(\ell)-h\left[\frac{\log(1-f)}{\log(1-f/q)}+\epsilon(\ell)\right]\left[f-q \left[1-(1-f)^{\frac{1}{\frac{\log(1-f)}{\log(1-f/q)}+\epsilon(\ell)}}\right]\right]\\&#10;&amp;=\left[1-h \left(f -q \right) \log \left(\frac{q -f}{q}\right)\right]\epsilon(\ell)+O(\epsilon^2(\ell)).&#10;\end{aligned}"></div>
+<ul>
+<li>The above suggests that the solution <span class="math-inline" data-tex="\langle \overline{D}_{\ell}\rangle =\frac{\log(1-f)}{\log(1-f/q)}"></span>is stable when</li>
+</ul>
+<div class="math-block" data-tex="\left\vert1-h \left(q -f \right) \log \left(\frac{1}{1-f/q}\right)\right\vert&lt;1."></div>
+<ul>
+<li>We note that above is equivalent to</li>
+</ul>
+<div class="math-block" data-tex="0&lt;h \left(q -f \right) \log \left(\frac{1}{1-f/q}\right)  &lt;2."></div>
+<ul>
+<li>Thus the solution <span class="math-inline" data-tex="\langle \overline{D}_{\ell}\rangle =\frac{\log(1-f)}{\log(1-f/q)}"></span> is stable for</li>
+</ul>
+<div class="math-block" data-tex="\boxed{h   &lt;\frac{2}{\left(q -f \right) \log \left(\frac{1}{1-f/q}\right)}}."></div>
+<ul>
+<li>Furthermore, <span class="math-inline" data-tex="\frac{2}{\left(q -f \right) \log \left(\frac{1}{1-f/q}\right)}"></span> is a monotonic decreasing function of <span class="math-inline" data-tex="q\in(0,1]"></span> and hence</li>
+</ul>
+<div class="math-block" data-tex="\frac{2}{\left(1 -f \right) \log \left(\frac{1}{1-f}\right)}   \leq\frac{2}{\left(q -f \right) \log \left(\frac{1}{1-f/q}\right)},"></div>
+<p>i.e. the <a href="#accuracy-derivation">equation</a> is stable for larger values of the learning rate <span class="math-inline" data-tex="h"></span> when <span class="math-inline" data-tex="q \lt 1"></span>.</p>
+<h2 id="convergence-speed-and-optimal-learning-rate-derivation"><a class="header" href="#convergence-speed-and-optimal-learning-rate-derivation">Convergence Speed and Optimal Learning Rate Derivation</a></h2>
+<p>The following is a derivation for the properties described in <a href="#convergence-speed-and-optimal-learning-rate">Convergence Speed and Optimal Learning Rate</a>.</p>
+<ul>
+<li>Applying <a href="#bibliography">Corollary 2.1</a> to the <a href="#accuracy-derivation">equation</a> with <span class="math-inline" data-tex="\tilde{h}(\ell)=h\langle \overline{D}_{\ell}\rangle"></span> we obtain</li>
+</ul>
+<div class="math-block" data-tex="\boxed{\vert \langle \overline{D}_{\ell}\rangle-\langle \overline{D}_{\infty}\rangle\vert\leq A\,\vert \overline{D}_0-\langle \overline{D}_{\infty}\rangle\vert\times\left\vert1-h \left(q -f \right) \log \left(\frac{1}{1-f/q}\right)\right\vert^\ell}"></div>
+<p>where <span class="math-inline" data-tex="\langle \overline{D}_{\infty}\rangle =\frac{\log(1-f)}{\log(1-f/q)}"></span>, for some constant <span class="math-inline" data-tex="A \gt 0"></span>.</p>
+<ul>
+<li>We note that for the learning rate  <span class="math-inline" data-tex="h=h_0"></span>, where</li>
+</ul>
+<div class="math-block" data-tex="h_0=\frac{1}{\left(q -f \right)\log \left(\frac{1}{1-\frac{f}{q}}\right) }"></div>
+<p>the base function <span class="math-inline" data-tex="\left\vert1-h \left(q -f \right) \log \left(\frac{1}{1-f/q}\right)\right\vert"></span> is exactly zero suggesting that <span class="math-inline" data-tex="\vert \langle \overline{D}_{\ell}\rangle-\langle \overline{D}_{\infty}\rangle\vert=0"></span> for any <span class="math-inline" data-tex="\ell"></span>  at <span class="math-inline" data-tex="h=h_0"></span>.  The latter is not possible and hence the <a href="#convergence-speed-and-optimal-learning-rate-derivation">bound</a>, which assumes that the first order derivative of the <a href="#accuracy-derivation">map</a> exists, can not be applied when <span class="math-inline" data-tex="h=h_0"></span>.</p>
+<ul>
+<li>However, for any <span class="math-inline" data-tex="\vert\delta\vert \gt 0"></span> and learning rate <span class="math-inline" data-tex="h=h_0(1+\delta)"></span> the <a href="#convergence-speed-and-optimal-learning-rate-derivation">bound</a> can be used and the speed of convergence is <span class="math-inline" data-tex="\propto \vert\delta\vert^\ell"></span>.</li>
+<li>What happens when <span class="math-inline" data-tex="h=h_0"></span>? Considering the <a href="#stability-condition-derivation">equation</a> for <span class="math-inline" data-tex="h=h_0"></span>, the latter gives us</li>
+</ul>
+<div class="math-block" data-tex="\epsilon(\ell+1)&#10;=\frac{\log \left(1-\frac{f}{q}\right)^{2}}{2 \log \left(1-f \right)}\epsilon^2(\ell)+O(\epsilon^3(\ell))."></div>
+<ul>
+<li>Ignoring the higher order terms in above and solving $\epsilon(\ell+1)
+=A(q,f)\epsilon^2(\ell)<span class="math-inline" data-tex=", where "></span>A(q,f)=\frac{\log \left(1-\frac{f}{q}\right)^{2}}{2 \log \left(1-f \right)}<span class="math-inline" data-tex=", for some initial "></span>\epsilon(0)$  gives us the equation</li>
+</ul>
+<div class="math-block" data-tex="\boxed{\epsilon(\ell)&#10;=\frac{1}{A(q,f)}[A(q,f)\,\epsilon(0)]^{2^\ell}}"></div>
+<ul>
+<li>We note that for <span class="math-inline" data-tex="\vert A(q,f)\,\epsilon(0)\vert \lt 1"></span> the  <span class="math-inline" data-tex="\epsilon(\ell)\rightarrow0^{-}"></span> is doubly-exponential  as <span class="math-inline" data-tex="\ell\rightarrow\infty"></span>.</li>
+<li>Thus locally, i.e. for  <span class="math-inline" data-tex="\langle \overline{D}_{\ell}\rangle=\frac{\log(1-f)}{\log(1-f/q)}+\epsilon(\ell)"></span> with <span class="math-inline" data-tex="\vert\epsilon(\ell)\vert\ll1"></span>, the speed of convergence to <span class="math-inline" data-tex="\langle\overline{D}_{\infty}\rangle=\frac{\log(1-f)}{\log(1-f/q)}"></span> is doubly-exponential. The latter suggests that for <span class="math-inline" data-tex="q\in(f,1]"></span> the learning rate</li>
+</ul>
+<div class="math-block" data-tex="\boxed{h=\frac{1}{\left(q -f \right)\log \left(\frac{1}{1-\frac{f}{q}}\right) }}"></div>
+<p>is optimal.</p>
+<ul>
+<li>The <a href="#convergence-speed-and-optimal-learning-rate-derivation">double exponential</a> form dominates convergence to the fixed point <span class="math-inline" data-tex="\langle \overline{D}_{\infty}\rangle"></span> for small <span class="math-inline" data-tex="\epsilon(0)= \overline{D}_{0} -\langle\overline{D}_{\infty}\rangle"></span> as can be seen in the figures below</li>
+</ul>
+<p><img src="analysis-total-stake-inference/assets/24d261aa-09df-8000-8137-e8418c6b9a10.png" alt="Diagram" /></p>
+<p><img src="analysis-total-stake-inference/assets/24d261aa-09df-8041-9021-e9756d250cfb.png" alt="Diagram" /></p>
+<p><img src="analysis-total-stake-inference/assets/24d261aa-09df-8077-aa59-dda1d42b72b5.png" alt="Diagram" /></p>
+<p><img src="analysis-total-stake-inference/assets/24d261aa-09df-80c8-aa35-d94ac5a8fa72.png" alt="Diagram" /></p>
+<p>The difference between average (normalised) stake at epoch <span class="math-inline" data-tex="\ell"></span> and its equilibrium value <span class="math-inline" data-tex="\epsilon(\ell)=\langle \overline{D}_{\ell}\rangle-\frac{\log(1-f)}{\log(1-f/q)}"></span> plotted as a function of <span class="math-inline" data-tex="\ell"></span> for <span class="math-inline" data-tex="f=1/30"></span> and <span class="math-inline" data-tex="q=0.85"></span>. The solid (red) line is  the solution of the <a href="#stability-condition-derivation">difference equation</a> using <a href="#convergence-speed-and-optimal-learning-rate-derivation">optimal learning rate</a> and the dashed (blue) line is the <a href="#convergence-speed-and-optimal-learning-rate-derivation">double exponential</a>. Here for <span class="math-inline" data-tex="\log(1-f)/\log(1-f/q)\approx0.847"></span> and  <span class="math-inline" data-tex="\epsilon(0)\in \{2\times0.847,0.847/2,0.847/10,0.847/100\}"></span> (top left, top right, bottom left, bottom right) the <span class="math-inline" data-tex="\epsilon(1)"></span> is, respectively, of order <span class="math-inline" data-tex="\{10^{-2} , 10^{-3}, 10^{-4} , 10^{-6}\}"></span>.</p>
+<h1 id="annex"><a class="header" href="#annex">Annex</a></h1>
+<h2 id="why-use-total-active-stake-instead-of-total-supply"><a class="header" href="#why-use-total-active-stake-instead-of-total-supply">Why Use Total Active Stake instead of Total Supply</a></h2>
+<p>Rather than inferring total stake participating in consensus, we could conceivably relativize stake values for the leadership election by dividing by total supply. A good way to analyze this possibility is by using metrics from Cardano. As of January 23, 2023, there are <strong>22.81B</strong> ADA staked vs. a total supply of <strong>36.56B</strong>, meaning that ~62% of ADA is staked.</p>
+<p>For a sense of how using total supply would affect block proposal rates in Cardano, consider the simple case where one validator controls all the stake. In this scenario, the ratio of the probability of producing a block when relativized with total supply compared to with total stake is</p>
+<div class="math-block" data-tex="\frac{\phi_f\left(\frac{22.81}{36.56}\right)}{\phi_f\left(\frac{22.81}{22.81}\right)} \simeq \frac{\phi_f(0.62)}{\phi_f(1)} \simeq \frac{\phi_f(0.62)}{f}\simeq0.62 \quad \text{for } f = 1/30"></div>
+<p>In other words, roughly a 40% suppression in occupied slots. This goes against Cryptarchia’s target of maintaining an average of <span class="math-inline" data-tex="f"></span> occupied slots (i.e. roughly <span class="math-inline" data-tex="\frac{1}{f}"></span> seconds between blocks).</p>
+<p>Additionally, since we do not adjust our block production rate to compensate for variable participation, we can expect to see fluctuations in block production rates as the percentage of participation changes. This can lead to uncertain finality times, making it difficult to maintain the epoch schedule.</p>
+<h2 id="prior-work"><a class="header" href="#prior-work">Prior Work</a></h2>
+<h3 id="darkfi"><a class="header" href="#darkfi">DarkFi</a></h3>
+<p>An earlier version of DarkFi also implemented Crypsinous and ran into the same problem. Their solution was to use a Proportional-Integral-Derivative (PID) controller to control the block rate:</p>
+<blockquote>
+<p>A discrete PID controller has been implemented to stabilize the leader selection frequency. In simple terms, the controller is auto-tuning to produce a single leader per slot as often as possible. <a href="https://dark.fi/insights/testnet-v1a.html">DarkFi Testnet v0.1 alpha</a></p>
+</blockquote>
+<p>This has several problems:</p>
+<ul>
+<li>
+<p>Ouroboros Praos and its successors, including Crypsinous and Cryptarchia, deliberately select a small active slot coefficient <span class="math-inline" data-tex="f"></span> to ensure there is sufficient time for blocks to propagate across the network before the next slot is activated. If <span class="math-inline" data-tex="f"></span> were set higher—such that nearly every slot was expected to be filled—there would be insufficient time for block dissemination, leading to a significant increase in blockchain forks. This design choice is fundamental to maintaining network stability and minimizing chain splits in these protocols.</p>
+</li>
+<li>
+<p>The PID controller in the earlier DarkFi implementation was used to dynamically adjust the active slot coefficient <span class="math-inline" data-tex="f"></span> in an attempt to regulate block production rates. However, in protocols like Praos, Genesis, and Crypsinous, <span class="math-inline" data-tex="f"></span> is a critical security parameter that must remain fixed for the underlying security proofs to hold. Dynamically changing <span class="math-inline" data-tex="f"></span> undermines these proofs and could compromise protocol guarantees. Therefore, <span class="math-inline" data-tex="f"></span> should be held constant rather than tuned by a PID controller <em>during protocol execution</em>.</p>
+</li>
+<li>
+<p>PID is a heavy tool for the job. It requires careful tuning to system dynamics in order for the PID to behave optimally and modelling the system well enough is difficult.</p>
+</li>
+</ul>
+<h2 id="bibliography"><a class="header" href="#bibliography">Bibliography</a></h2>
+<ol>
+<li>
+<p>Ortega JM. <a href="https://epubs.siam.org/doi/abs/10.1137/0710026">Stability of difference equations and convergence of iterative processes</a>. SIAM Journal on Numerical Analysis. 1973 Apr; 10(2): 268-82.</p>
+</li>
+<li>
+<p>DarkFi: anonymous, uncensored, sovereign. 2021 [cited 2025 Aug 9]. Available from: <a href="https://dark.fi/">https://dark.fi/</a></p>
+</li>
+<li>
+<p>David B, Gaži P, Kiayias A, Russell A. <a href="https://eprint.iacr.org/2017/573">Ouroboros Praos: An adaptively-secure, semi-synchronous proof-of-stake protocol</a>. EUROCRYPT 2018.</p>
+</li>
+<li>
+<p>Kerber T, Kohlweiss M, Kiayias A, Zikas V. <a href="https://eprint.iacr.org/2018/1132">Ouroboros Crypsinous: Privacy-preserving proof-of-stake.</a> IEEE Symposium on Security and Privacy 2019 .</p>
+</li>
+</ol>
+<h2 id="covariance-identities"><a class="header" href="#covariance-identities">Covariance Identities</a></h2>
+<ul>
+<li>Let us consider <span class="math-inline" data-tex="\mathrm{Var}[Y-X\vert Y]"></span>, where <span class="math-inline" data-tex="Y"></span> is a random variable and <span class="math-inline" data-tex="X\vert Y"></span> is a random variable conditional on <span class="math-inline" data-tex="Y"></span>, as follows</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}[Y-X\vert Y]=\langle(Y-X\vert Y)^2\rangle-\langle(Y-X\vert Y)\rangle^2\\\quad =\langle Y^2\rangle-2\langle YX\vert Y\rangle+\langle(X\vert Y)^2\rangle\\\quad -\left(\langle Y\rangle^2-2\langle Y\rangle \langle X\vert Y\rangle+\langle X\vert Y\rangle^2\right)\\\quad =\mathrm{Var}[Y]-2\,\mathrm{Cov}[Y,X\vert Y]+\mathrm{Var}[X\vert Y]"></div>
+<ul>
+<li>Hence</li>
+</ul>
+<div class="math-block" data-tex="\boxed{\mathrm{Var}[Y-X\vert Y]=\mathrm{Var}[Y]-2\,\mathrm{Cov}[Y,X\vert Y]+\mathrm{Var}[X\vert Y]}"></div>
+<ul>
+<li>The covariance <span class="math-inline" data-tex="\mathrm{Cov}[Y,X\vert Y]"></span> can be computed as follows</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Cov}[Y,X\vert Y]=\langle YX\vert Y\rangle-\langle Y\rangle \langle X\vert Y\rangle\\\quad =\sum_{y,x}\mathrm{P}(y,x)\,y\,x\vert y-\langle Y\rangle\sum_{y,x}\mathrm{P}(y,x)x\vert y\\\quad =\sum_{y}\mathrm{P}(y)\,y\,\sum_{x}\mathrm{P}(x\vert y)\,x\vert y\\\quad -\langle Y\rangle\sum_{y}\mathrm{P}(y)\,\sum_{x}\mathrm{P}(x\vert y)\,x\vert y"></div>
+<p>and hence</p>
+<div class="math-block" data-tex="\boxed{\mathrm{Cov}[Y,X\vert Y]=\sum_{y}\mathrm{P}(y)\,y\,\sum_{x}\mathrm{P}(x\vert y)\,x\vert y-\langle Y\rangle\sum_{y}\mathrm{P}(y)\,\sum_{x}\mathrm{P}(x\vert y)\,x\vert y}"></div>
+<ul>
+<li>The variance <span class="math-inline" data-tex="\mathrm{Var}[X\vert Y]"></span> can be computed as follows</li>
+</ul>
+<div class="math-block" data-tex="\mathrm{Var}[X\vert Y]=\langle (X\vert Y)^2\rangle- \langle X\vert Y\rangle^2\\\quad =\sum_{y,x}\mathrm{P}(y,x)\,(x\vert y)^2-\left(\sum_{y,x}\mathrm{P}(y,x)x\vert y\right)^2\\\quad =\sum_{y}\mathrm{P}(y)\,\sum_{x}\mathrm{P}(x\vert y)\,(x\vert y)^2\\\quad -\left(\sum_{y}\mathrm{P}(y)\,\sum_{x}\mathrm{P}(x\vert y)\,x\vert y\right)^2"></div>
+<p>and hence</p>
+<div class="math-block" data-tex="\boxed{\mathrm{Var}[X\vert Y]=\sum_{y}\mathrm{P}(y)\,\sum_{x}\mathrm{P}(x\vert y)\,(x\vert y)^2-\left(\sum_{y}\mathrm{P}(y)\,\sum_{x}\mathrm{P}(x\vert y)\,x\vert y\right)^2}"></div>
+<h2 id="cryptarchia-metrics"><a class="header" href="#cryptarchia-metrics">Cryptarchia Metrics</a></h2>
+<p>The following plot shows various metrics from Cryptarchia as we run the total stake inference protocol. We can see that the total stake inference protocol is able to control the honest chain growth to maintain a growth rate of <span class="math-inline" data-tex="f"></span> blocks/slot, the side-effect of this is an increased block production rate, more active slots and an underestimation of total stake.</p>
+<p><img src="analysis-total-stake-inference/assets/23e261aa-09df-80eb-8df9-ffcafa1afc10.png" alt="Diagram" /></p>
+<blockquote>
+<p><sub>Parameters: <span class="math-inline" data-tex="f=1/30"></span>, and <span class="math-inline" data-tex="\beta=0.8"></span>; Logos Blockchain blend network: 3 hops, 2-second per‑hop delay, 6-second mean end‑to‑end network delay. The yellow horizontal lines show the ideal values for each metric given a perfect network (no block delay).</sub></p>
+</blockquote>
+<h2 id="simulation-code"><a class="header" href="#simulation-code">Simulation Code</a></h2>
+<p><a href="https://github.com/logos-co/nomos-pocs/blob/master/cryptarchia/cryptarchia-with-total-stake-inference.ipynb">cryptarchia-with-total-stake-inference.ipynb</a></p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../blockchain/raw/cryptarchia-v1-bootstr-sync.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../blockchain/raw/cryptarchia-v1-bootstr-sync.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/katex/katex.min.js"></script>
+        <script src="../../theme/katex/auto-render.min.js"></script>
+        <script src="../../scripts/katex-render.js"></script>
+        <script src="../../scripts/logos-lips.js"></script>
+
+
+    </div>
+    </body>
+</html>
