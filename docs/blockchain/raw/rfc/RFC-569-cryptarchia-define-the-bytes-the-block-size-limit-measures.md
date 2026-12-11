@@ -7,20 +7,20 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
-| v2 | Replaced the author question on the fork digest with a statement of how the node's 32-byte fork digest relates to rule 2 and to PR #439; removed the Compatibility section | 2026-12-01 |
+| v2 | Replaced the author question on the fork digest with a statement of how the node's 32-byte fork digest relates to rule 1 and to PR #439; removed the Compatibility section | 2026-12-01 |
 
 ## Reviewer Orientation
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
-| 1 | Critical | **Start here**: [Cryptarchia Protocol](#affected-specifications), [rule 2](#1-the-operand-of-rule-2) | the sum counts each `SignedMantleTx` encoding and nothing else; the body wording agrees with rule 4 |
-| 2 | Low | [Block Construction](#affected-specifications), [the `Block` sentence](#2-the-block-section-links-rule-2) | skim: one sentence pointing at rule 2 |
+| 1 | Critical | **Start here**: [Cryptarchia Protocol](#affected-specifications), [rule 1](#1-the-operand-of-rule-1) | the sum counts each `SignedMantleTx` encoding and nothing else; the body wording agrees with rule 3 |
+| 2 | Low | [Block Construction](#affected-specifications), [the `Block` sentence](#2-the-block-section-links-rule-1) | skim: one sentence pointing at rule 1 |
 
 # Discussion
 
 ## What is measured
 
-Rule 2 measures each transaction by the bytes of its own `SignedMantleTx` encoding and adds them up. The count of the list is not part of the sum, so the limit is the same whatever framing carries a block: the count of a stored block, the length prefix of a network message, or none. The header and the uncle headers are outside the limit; `MAX_UNCLES` bounds the uncle headers and `MAX_BLOCK_TXS` the number of transactions, so the count adds at most a fixed number of bytes that no limit needs to cover.
+Rule 1 measures each transaction by the bytes of its own `SignedMantleTx` encoding and adds them up. The count of the list is not part of the sum, so the limit is the same whatever framing carries a block: the count of a stored block, the length prefix of a network message, or none. The header and the uncle headers are outside the limit; `MAX_UNCLES` bounds the uncle headers and `MAX_BLOCK_TXS` the number of transactions, so the count adds at most a fixed number of bytes that no limit needs to cover.
 
 A leader fills a block by adding transactions one at a time. With this measure, it adds the size of each transaction to a running total and stops before the total passes `MAX_BLOCK_SIZE`. Every node computes the same total from the transactions alone.
 
@@ -36,16 +36,16 @@ The node counts the same bytes on every path:
 
 So the change is a specification-only clarification, and the two specifications take a patch revision.
 
-The node's `SignedMantleTx` encoding begins with a 32-byte fork digest (`OpRefs` in `core/src/mantle/transactions/tx_list/op_refs.rs`), which the Mantle Transaction Encoding of this base does not carry and the era-based versioning RFC ([PR #439](https://github.com/logos-co/logos-lips/pull/439)) adds as the first field of `MantleTx`. Rule 2 measures the `SignedMantleTx` encoding whatever fields it holds, so the node and the specification count the same bytes once that field is specified, with no change to rule 2.
+The node's `SignedMantleTx` encoding begins with a 32-byte fork digest (`OpRefs` in `core/src/mantle/transactions/tx_list/op_refs.rs`), which [Mantle Transaction Encoding](../bedrock-mantle-encoding.md#mantle-tx) carries as `ForkDigest`, the first field of `MantleTx`, from the era-based versioning RFC ([PR #439](https://github.com/logos-co/logos-lips/pull/439)). Rule 1 measures the `SignedMantleTx` encoding whatever fields it holds, so the node and the specification count the same bytes.
 
 # Details
 
-## 1. The operand of rule 2
+## 1. The operand of rule 1
 
-Rule 2 of [Block Header Validation](../cryptarchia-protocol.md#block-header-validation) defines `bytes(transactions)` as a sum over the transactions of the block, each measured by its encoding from [Mantle Transaction Encoding](../bedrock-mantle-encoding.md#signed-mantle-tx). It speaks of the transactions of the block body, as rule 4 defines the body as the uncle headers and the transactions.
+Rule 1 of [Block Header Validation](../cryptarchia-protocol.md#block-header-validation) defines `bytes(transactions)` as a sum over the transactions of the block, each measured by its encoding from [Mantle Transaction Encoding](../bedrock-mantle-encoding.md#signed-mantle-tx). It speaks of the transactions of the block body, as rule 3 defines the body as the uncle headers and the transactions.
 
 ```diff
- 2. bytes(transactions) <= MAX_BLOCK_SIZE
+ 1. bytes(transactions) <= MAX_BLOCK_SIZE
 -  Ensure the block body, i.e. the serialized sequence of transactions, does
 -  not exceed the maximum allowed size. The header is not part of the body and
 -  does not count towards this limit.
@@ -63,23 +63,23 @@ The `MAX_BLOCK_SIZE` row of the [Constants](../cryptarchia-protocol.md#constants
 
 ```diff
 -| MAX_BLOCK_SIZE | max block size | The maximum size of the block body (not including the header) | 2 MiB (2,097,152 bytes) |
-+| MAX_BLOCK_SIZE | max block size | The maximum size of the transactions of the block body, measured as in rule 2 of Block Header Validation | 2 MiB (2,097,152 bytes) |
++| MAX_BLOCK_SIZE | max block size | The maximum size of the transactions of the block body, measured as in rule 1 of Block Header Validation | 2 MiB (2,097,152 bytes) |
 ```
 
-The Cryptarchia Protocol revision is 1.3.3.
+The Cryptarchia Protocol revision is 1.5.4.
 
-## 2. The `Block` section links rule 2
+## 2. The `Block` section links rule 1
 
-The closing paragraph of [Block](../bedrock-block-construction.md#block) states what `MAX_BLOCK_SIZE` bounds and points at rule 2 for the measure. Its first sentence reads:
+The closing paragraph of [Block](../bedrock-block-construction.md#block) states what `MAX_BLOCK_SIZE` bounds and points at rule 1 for the measure. Its first sentence reads:
 
 ```markdown
 As with the header, `uncle_headers` does not count towards `MAX_BLOCK_SIZE`,
 which bounds the `transactions` of the block body only: the sum of the lengths
-of their `SignedMantleTx` encodings, as rule 2 of Block Header Validation
+of their `SignedMantleTx` encodings, as rule 1 of Block Header Validation
 measures it.
 ```
 
-The Block Construction revision is 1.5.1.
+The Block Construction revision is 1.8.2.
 
 # Implementation
 
@@ -91,5 +91,5 @@ The Block Construction revision is 1.5.1.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.3.3 |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.5.1 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.5.4 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.8.2 |
