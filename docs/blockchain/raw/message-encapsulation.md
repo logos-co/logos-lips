@@ -577,9 +577,6 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
     3. If $`\Omega \in \mathbf b_1`$ is neither $`0`$ nor $`1`$, discard the message.
     4. If $`\Omega \in \mathbf b_1`$ equals $`0`$ and the proof of quota the blending header carries, for the key $`K^{n}_{l-1}`$ it also carries, is incorrect, discard the message. This is $`\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1`$, not the proof of quota of the public header.
 
-    A message that fails any of these is discarded, and the decapsulated message is not released.
-
-
 4. Using the blending header $`\mathbf b_1`$, set the public header:
 
     $`\mathbf H_l = \{K^{n}_{l-1} \in \mathbf b_1, \pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1, \sigma_{K^{n}_{l-1}}(\mathbf h_{E_{l-1}}|\mathbf P_{l-1}) \in \mathbf b_1\}`$.

@@ -10,7 +10,7 @@
 
 | v2 | Master merged: the public header keeps no version field, the overhead calculation keeps master's 256-byte public header and 18,190-byte payload, and the rows become Blend 1.10.0, Message Encapsulation 1.5.0 and Message Formatting 1.2.0. | 2026-12-02 |
 
-| v3 | `PublicHeader.SIZE` drops the version byte the master merge removed, so it is 256 bytes, and the Blend Protocol no longer claims an overhead correction. | 2026-12-11 |
+| v3 | `PublicHeader.SIZE` drops the version byte the master merge removed, so it is 256 bytes, and the Blend Protocol no longer claims an overhead correction. Decapsulation step 3 drops its closing sentence, which said a failed message is discarded, against Processing's release of a message whose next layer is not for the node. | 2026-12-11 |
 
 ## Reviewer Orientation
 
