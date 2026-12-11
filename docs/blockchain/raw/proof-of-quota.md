@@ -28,7 +28,7 @@
 | 1.0.1 | Remove the protection against adaptive adversary from PoL. It impacts the PoL section of PoQ. Update the performance according to the new circuit. Remove old project name from DSTs | 2026-04-09 |
 | 1.1.0 | [RFC] Remove Concept of a Session | 2026-06-22 |
 | 1.2.0 | Add the proof of work branch: third selector value, `pow_quota` and `pow_blend_difficulty` public inputs, a private `pow_nonce` witness, and Lagrange branch selection; benchmark the three branch circuit | 2026-09-08 |
-| 1.3.0 | Follow the Proof of Leadership of the private ledger: the leader branch proves the note commitment in its note set under the eligible root of the time the stake distribution was frozen, and its nullifier absent from the nullifier IMT of that set at that time. Paths and selectors follow the Merkle path convention of Mantle, from the leaf level up, the commitment path and the path in the eligible tree having depth 40. `pol_epoch_nonce`, `pol_t0` and `pol_t1` are field elements, as in the Proof of Leadership, and `core_sk` is the Non-ephemeral Quota Key | 2026-11-06 |
+| 1.3.0 | Follow the Proof of Leadership of the private ledger: the leader branch proves the note commitment in its note set under the eligible root of the time the stake distribution was frozen, and its nullifier absent from the nullifier IMT of that set at that time. Paths and selectors follow the Merkle path convention of Mantle, from the leaf level up, the commitment path and the path in the eligible tree having depth 40. `pol_epoch_nonce`, `pol_t0` and `pol_t1` are field elements, as in the Proof of Leadership, and `core_sk` is the Non-ephemeral Quota Key. The proof is bound to the one-time signing key through `K_part_one` and `K_part_two` | 2026-11-06 |
 | 1.3.1 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
 | 1.4.0 | Require `pol_sl` to be a slot of the epoch in every branch, with the public inputs `pol_window_first_slot` and `pol_window_last_slot` | 2026-11-10 |
 | 1.5.0 | The leader branch takes the nullifier key and the staking secret key of the PoL note, `pol_nullifier_key` and `pol_staking_secret_key`, follows the Proof of Leadership over the staking key of the note, and derives the selection randomness of a leader from the staking secret key. The proof is encoded as a `Groth16Proof` | 2026-11-25 |
@@ -51,6 +51,8 @@ The Proof of Quota (PoQ) verifies that a node's public key is within a limit for
 3. Proof of Work Quota (`PoQ_W`): Ensures that the prover holds a puzzle solution below the Blend threshold `pow_blend_difficulty` and hasn’t already produced more keys than the proof of work quota `Q_W` for that solution. Unlike the other two, this branch requires no stake and no declaration, so it admits provers that hold neither.
 
 The final proof `PoQ` is valid if any of `PoQ_C`, `PoQ_L` or `PoQ_W` holds. Which of them held is not revealed: the selector is a private witness.
+
+Whatever the branch, the proof is bound to the one-time signing key of the Blend protocol through `K_part_one` and `K_part_two`.
 
 ## Zero-Knowledge Proof Statement
 
@@ -82,7 +84,7 @@ The proof's public signal vector is fixed by the circuit: the output first, then
 
 `pow_blend_difficulty` is $`d_{blend}`$ for the epoch, derived in [Blend Difficulty](proof-of-work.md#blend-difficulty).
 
-For the epoch $`ep`$, `pol_window_first_slot` is $`ep \cdot \text{EPOCH\_LENGTH}`$ and `pol_window_last_slot` is $`(ep + 1) \cdot \text{EPOCH\_LENGTH} - 1`$, where $`\text{EPOCH\_LENGTH}`$ is the [epoch length](cryptarchia-protocol.md#epoch-schedule) in slots.
+For the epoch $`ep`$, `pol_window_first_slot` is $`\textbf{first\_slot}(ep)`$ and `pol_window_last_slot` is $`\textbf{first\_slot}(ep + 1) - 1`$, where $`\textbf{first\_slot}`$ is the first slot of an epoch ([Era Boundaries](bedrock-eras.md#era-boundaries)).
 
 ### Witness
 
@@ -159,7 +161,7 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 
   Here we use two hashes because the selection randomness is used in the Proof of Selection in order to prove the ownership of a valid PoQ (see [Proof of Selection](blend-protocol.md#proof-of-selection)).
 
-**Step 6**: The prover attaches a one-time signature key used in the blend protocol. This public key is split into two 16-byte parts: `K_part_one` and `K_part_two`. When written in little-endian byte order, the complete public key equals the concatenation `K_part_one||K_part_two`.
+**Step 6**: The prover attaches a one-time signature key used in the blend protocol. This public key is split into two 16-byte parts: `K_part_one` and `K_part_two`. When written in little-endian byte order, the complete public key equals the concatenation `K_part_one||K_part_two`. The proof is bound to `K_part_one` and `K_part_two`, and through them to this key and to the message signed under it, so that a proof and its `key_nullifier` serve no other key.
 
 ### Pseudocode
 
@@ -230,6 +232,9 @@ selection_randomness = zkhash(
         index,
         pol_epoch_nonce + (pol_sl - pol_epoch_nonce) * L1)
 key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
+
+# The proof is bound to the one-time signing key: it holds only for the
+# K_part_one and K_part_two it was generated with.
 ```
 
 ## Proof Compression
