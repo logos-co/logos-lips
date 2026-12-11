@@ -28,7 +28,7 @@
 | 1.1.0 | The claim clock is the highest slot in the block tree, rebuilt on recovery, so a recovered claim expires at its deadline. | 2026-12-02 |
 | 1.2.0 | A transaction is decoded under the era its fork digest names, admitted only when the era in force accepts that digest, applied under the era of the block's slot, and retired when the era in force stops accepting its digest or a block of the block's era cannot carry it ([Bedrock Eras](bedrock-eras.md)). | 2026-12-02 |
 | 1.3.0 | `TRANSACTION_TTL` is an era parameter in place of a node setting, and expiry cannot be disabled; `RETIREMENT_GRACE` is an era parameter too, and must outlast the propagation of a selected transaction. | 2026-12-02 |
-| 1.4.0 | Follows the private ledger of Mantle: `preverify` checks no output value, which a commitment hides, and no `CHANNEL_TRANSFER` or `transfer_threshold`, and block building checks no signature of a reward claim. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md` and `cryptarchia-protocol.md` | 2026-12-11 |
+| 1.4.0 | Follows the private ledger of Mantle: `preverify` checks no output value, which a commitment hides, and no `CHANNEL_TRANSFER` or `transfer_threshold`, but checks that a `ZK_CHANNEL_DEPOSIT` and each transfer of a `ZK_CHANNEL_PROVE` has an input, and block building checks no signature of a reward claim. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md` and `cryptarchia-protocol.md` | 2026-12-11 |
 
 # Introduction
 
@@ -301,9 +301,9 @@ The payload is the canonical encoding defined in [Mantle Transaction Encoding](b
 
 `preverify` applies these rules of Mantle's [Validation](bedrock-mantle.md#validation), under the era in force, none of which reads ledger state:
 
-1. Rule 1 of [Validation](bedrock-mantle.md#validation) holds, with an empty proof for a `CLAIM_POW_REWARD`.
+1. Rule 1 of [Validation](bedrock-mantle.md#validation) holds.
 2. Each proof bound only to the transaction hash and the operation payload verifies.
-3. A `TRANSFER`, `CHANNEL_DEPOSIT` or `CHANNEL_WITHDRAW` has at least one input.
+3. A `TRANSFER`, `CHANNEL_DEPOSIT`, `CHANNEL_WITHDRAW` or `ZK_CHANNEL_DEPOSIT`, and each transfer of a `ZK_CHANNEL_PROVE`, has at least one input.
 4. A `CHANNEL_CONFIG` has a `configuration_threshold` greater than `0`, and at least one key.
 
 ### Reorganisation

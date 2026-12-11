@@ -183,11 +183,11 @@ def get_blend_reward(e: epoch): # rewards for the epoch e
     return blend_rewards
 ```
 
-For each block, the leader reward is 40% of the block reward, rounded down, plus the Execution market tips of the block. The rounding remainder goes to the Blend reward, so the two shares add up to the block reward:
+For each block, the leader reward is 40% of the block reward, what the Blend share `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) leaves, rounded down, plus the Execution market tips of the block. The rounding remainder goes to the Blend reward, so the two shares add up to the block reward:
 
 ```python
 def leader_share(b: block) -> TokenValue: # 40% of the rewards of the block b, rounded down
-    return 2 * get_block_rewards(b) // 5
+    return get_block_rewards(b) * (BLEND_SHARE_DENOMINATOR - BLEND_SHARE_NUMERATOR) // BLEND_SHARE_DENOMINATOR
 
 def get_leader_reward(b: block) -> TokenValue: # reward of the leader of the block b
     leader_reward = leader_share(b)

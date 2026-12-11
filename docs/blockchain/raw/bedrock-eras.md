@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
-| 1.2.0 | Follows the private ledger of Mantle: `gas_profile` holds no `channel_transfer` or `leader_claim`, `max_emission_per_block` is the release ratio of the integer block reward, `blend_share` is the share of a block reward that `leader_share` leaves to the Blend nodes, and a reward claim is for the epoch of the block it references. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md`, `cryptarchia-protocol.md` and `cryptarchia-bootstr-sync.md` | 2026-12-11 |
+| 1.2.0 | Follows the private ledger of Mantle: `gas_profile` holds no `channel_transfer` or `leader_claim`, `block_rewards` holds the parameters of [Block Rewards](block-rewards.md#parameters) and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md`, `cryptarchia-protocol.md` and `cryptarchia-bootstr-sync.md` | 2026-12-11 |
 
 # Introduction
 
@@ -214,7 +214,8 @@ A node interprets each piece of chain data under one era:
 
 - a block or proposal, and everything it carries: the era of its slot;
 - a transaction, when parsing it: the era whose fork digest it carries;
-- an active message or a reward claim, when verifying it: the era of the epoch it is for;
+- an active message, when verifying it: the era of the epoch it is for;
+- the acceptance window of a reward claim: the era of the slot of the block it references;
 - a comparison of two chains: the era of the slot of their common ancestor.
 
 [Era of Chain Data](#era-of-chain-data) specifies the rules behind this list:
@@ -410,11 +411,14 @@ A field holds the value of its source constant under the rules of the era. The E
 | `execution_market` | `ema_smoothing_factor` | `ratio` | $`q`$ of [Notation](execution-market.md#notation), the weight of the previous average |
 | `storage_market` | `max_adjustment_factor` | `ratio` | $`\alpha`$ of [Protocol Constants](storage-markets.md#protocol-constants) |
 | `storage_market` | `ema_smoothing_factor` | `ratio` | $`\beta`$ of [Protocol Constants](storage-markets.md#protocol-constants), the weight of the latest usage |
-| `block_rewards` | `stake_target` | `UINT64` | `STAKE_TARGET` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) |
-| `block_rewards` | `emission_factor_scale` | `UINT64` | `A_SCALE` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) |
-| `block_rewards` | `fee_average_numerator` | `UINT64` | `FEE_AVG_NUMERATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) |
-| `block_rewards` | `max_emission_per_block` | `ratio` | `RELEASE_NUMERATOR` over `RELEASE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) |
-| `block_rewards` | `blend_share` | `ratio` | The share of a block reward that `leader_share` of [Blend Service and Consensus Leaders](overview-cryptoeconomics.md#blend-service-and-consensus-leaders) leaves to the Blend nodes |
+| `block_rewards` | `max_emission_rate` | `ratio` | $`I_{max}`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `min_emission_rate` | `ratio` | $`I_{min}`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `stake_target` | `ratio` | $`D_{0,target}`$ over $`S_{cap}`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `pooled_fees_target` | `ratio` | $`D_{1,target}`$ over $`S_{cap}`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `stake_deviation_weight` | `ratio` | $`\alpha_d`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `pooled_fees_weight` | `ratio` | $`\alpha_a`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `pooled_fees_window` | `UINT16` | $`T`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `blend_share` | `ratio` | `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) |
 | `gas_profile` | `transfer` | `UINT64` | `EXECUTION_TRANSFER_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
 | `gas_profile` | `channel_config` | `UINT64` | `EXECUTION_CHANNEL_CONFIG_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
 | `gas_profile` | `channel_inscribe` | `UINT64` | `EXECUTION_CHANNEL_INSCRIBE_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
@@ -490,9 +494,9 @@ In every record, `expected_deliveries_per_observation_window` is at least 1. Oth
 
 In every record, `max_gas_per_block` is at least 2. Otherwise $`G_{\mathrm{target}}`$ of [Notation](execution-market.md#notation) is 0, and the base fee update divides by zero. Each field of `gas_profile` is at most `max_gas_per_block`. Otherwise no block can include an Operation that costs that field or more.
 
-In every record, the ratios of `execution_market` and `storage_market` and `blend_share` lie strictly between 0 and 1. Otherwise a price can fall to 0 or stop following usage, an average can stop smoothing usage, or the Blend nodes or the leaders receive no share of the block reward.
+In every record, the ratios of `execution_market` and `storage_market`, and `max_emission_rate`, `stake_target` and `blend_share`, lie strictly between 0 and 1. Otherwise a price can fall to 0 or stop following usage, an average can stop smoothing usage, the reserve releases nothing or at least the supply cap in a year, the stake target is 0 or at least the supply cap, or the Blend nodes or the leaders receive no share of the block reward.
 
-In every record, `emission_factor_scale` is at least 1. Otherwise `block_reward` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) divides by zero.
+In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 and `pooled_fees_window` is at least 1. The constants that [Deterministic Implementation](block-rewards.md#deterministic-implementation) derives from `block_rewards` each fit in 64 bits, `A_SCALE` is at least 1, and every step of `block_reward` stays within an `int128` while each pooled fee is at most $`S_{cap}`$. Otherwise deriving the constants divides by zero, or `block_reward` divides by zero or overflows.
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
 
@@ -571,7 +575,7 @@ def fork_digest(n: int) -> hash:
 
 ## Era of Chain Data
 
-A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, and an active message or reward claim, which is verified as [Era Migration](#era-migration) specifies. `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
+A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message, which is verified as [Era Migration](#era-migration) specifies, and the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references. `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
 
 Every transaction begins with its fork digest ([Mantle Transaction](bedrock-mantle.md#mantle-transaction)), in the same encoding in every era. Otherwise a node cannot parse a transaction before it knows the transaction's era. The `MAX_OPERATION_DATA_SIZE` that parsing checks ([Channel Operations](bedrock-mantle-encoding.md#channel-operations)) is that of the era that validates the transaction: the era of the slot of the block that carries it, or the era in force when the mempool admits it. A transaction that arrives on the [mempool topic](mempool.md#dissemination) of an era, or in a Blend data message on a connection of an era, must also meet that era's `MAX_OPERATION_DATA_SIZE`. A transaction is valid under era `n` only if `accepts_fork_digest` holds for `n` and the transaction's `fork_digest`:
 
@@ -626,7 +630,9 @@ The storage price is derived once per epoch under its own rule ([Price Update Al
 
 For example, the Epoch State of epoch $`E_n`$ uses the learning rate of era $`n`$. Its observation period is the first `PERIOD` slots of epoch $`E_n - 1`$ ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)), with the parameters of era $`n-1`$. Its eligible notes come from the state as of the first slot of epoch $`E_n - 1`$, migrated to era $`n`$. Its stake inference starts from the $`D`$ that era $`n-1`$ derived for epoch $`E_n - 1`$.
 
-A node verifies an active message ([Active Message](blend-protocol.md#active-message)) or a [CLAIM_POW_REWARD](proof-of-work.md#claim_pow_reward) under the rules of the era of the epoch it is for, whatever the era of the block that carries it. Otherwise the rewards of the last epoch of an era, which are claimed in the next era, are lost. Two things are excepted. The [acceptance window](proof-of-work.md#acceptance-window) of a claim is the one that section specifies. The Execution Gas of the Operation that carries an active message or a claim is that of the era of the block's slot. An active message is for the epoch in its `epoch_number`. A claim is for the epoch of the slot of the block it references.
+A node verifies an active message ([Active Message](blend-protocol.md#active-message)) under the rules of the era of the epoch it is for, whatever the era of the block that carries it. Otherwise the rewards of the last epoch of an era, which are claimed in the next era, are lost. The Execution Gas of the Operation that carries it is excepted: it is that of the era of the block's slot. An active message is for the epoch in its `epoch_number`.
+
+A node verifies a [CLAIM_POW_REWARD](proof-of-work.md#claim_pow_reward) under the rules of the era of the slot of the block that carries it, against the `difficulty_reward` and `epoch_pow_reward` in force at that block. Its acceptance window is excepted: it is the `WINDOW` of the era of the slot of the block it references ([Acceptance Window](proof-of-work.md#acceptance-window)).
 
 ## Era Change
 

@@ -28,9 +28,9 @@
 | 1.1.0 | Updated `Max_Body_Length` to 34574 bytes, the maximum block proposal size once a proposal carries the signed headers of the uncles it references (see [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md)). | 2026-08-06 |
 | 1.1.1 | Updated `Max_Body_Length` to 18192 bytes, following the compression of transaction references to 16-byte prefixes and their encoding as a variable-length list (see [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md)). | 2026-08-18 |
 | 1.2.0 | Add the transaction `body_type`, bound a carried transaction to `Max_Body_Length`, and state the fixed-length padding cost it inherits | 2026-09-08 |
-| 1.2.1 | Updated `Max_Body_Length` to 17747 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers (see [Block Construction, Validation and Execution](bedrock-block-construction.md#block-proposal)) | 2026-10-14 |
+| 1.2.1 | Updated `Max_Body_Length` to 17752 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers (see [Block Construction, Validation and Execution](bedrock-block-construction.md#block-proposal)) | 2026-10-14 |
 | 1.2.2 | Updated `Max_Body_Length` to 18187 bytes, following the removal of the `bedrock_version` header field, and took it from the maximum proposal of the era the message is sent under ([Bedrock Eras](bedrock-eras.md)). | 2026-11-02 |
-| 1.2.3 | Links to Block Construction point to `bedrock-block-construction.md` | 2026-11-25 |
+| 1.2.3 | Updated `Max_Body_Length` to 17747 bytes, following both the removal of the `bedrock_version` header field and that of the leader key and of the signatures from block proposals. Links to Block Construction point to `bedrock-block-construction.md` | 2026-11-25 |
 
 # Introduction
 
