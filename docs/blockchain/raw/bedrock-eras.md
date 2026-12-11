@@ -473,17 +473,15 @@ def encode(p: EraParameters) -> bytes:
 
 `FIELDS` maps each section of the table above, in table order, to its rows, as pairs of a field and its encoding. A ratio's parts are `num` and `den`, encoded as the record gives them, without reduction. `service_params` is an array with one entry per [`ServiceType`](bedrock-service-declaration-protocol.md#service-types): the entry at index `i` holds the `inactivity_period` of the service type whose byte is `i`. `min_stake` has `threshold`. A record that `encode` rejects is invalid.
 
-In every record, the slot length $`\Delta_n`$ is at least 1. Otherwise $`\textbf{slot}(t)`$ divides by zero.
+In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{slot}(t)`$ divides by zero.
 
 In every record, the third entry of `epoch_config` is at least 2. Otherwise the Lottery Constants Finalization phase of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) is shorter than the $`2K - 1`$ slots that Epoch Schedule requires.
 
 In every record, the Stake Distribution Snapshot and Buffer phases of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) together last at least the $`\ell`$ that Epoch Schedule derives under the record's values. Otherwise a condition that Epoch Schedule sets on these phases can fail with a chance above $`\varepsilon`$, or `PERIOD` can be 0 and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) divides by zero.
 
-In every record, the sum of the entries of `epoch_config` times $`\lfloor k/f \rfloor`$ is below $`2^{64}`$. Otherwise `epoch_length(n)` does not fit the `uint64` it returns, and the bound [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) states on its intermediate values no longer holds.
+In every record, the sum of the entries of `epoch_config` times $`K`$ is below $`2^{64}`$. Otherwise `epoch_length(n)` does not fit the `uint64` it returns, and the bound [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) states on its intermediate values no longer holds.
 
 In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#circuit-public-inputs) take the logarithm of 0.
-
-In every record, `learning_rate` is above 0 and at most 2. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) never changes the estimate, or can fail the [Stability Condition](analysis-total-stake-inference.md#stability-condition) of its analysis, which holds for every learning rate up to 2.
 
 In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$ of [Fork Choice](fork-choice.md#definitions) is 0, and the density check of the bootstrap rule compares empty windows.
 
@@ -491,7 +489,7 @@ In every record, `finality_window_in_slots` meets the conditions of [Finality Wi
 
 In every record, `finality_floor_in_slots` is the value that [Finality Floor](cryptarchia-v1-protocol.md#finality-floor) derives from `finality_window_in_slots`, `slot_activation_coeff` and $`T_M`$ ([Transition Period](blend-protocol.md#transition-period)) under the record's values. Otherwise the chain misses the floor with a chance above $`\varepsilon`$, or [Commit](cryptarchia-v1-protocol.md#commit) makes blocks immutable on a sparser chain than the derivation allows.
 
-In every record, `learning_rate` and `retained_share` meet the bounds that [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) sets for `beta` and `gamma`, with the stake limit of [Finality Window](cryptarchia-v1-protocol.md#finality-window) under the record's values. Otherwise the estimate does not settle on the stake that builds or cannot fall, or two observation periods without an occupied slot take the total active stake past that limit times the estimate.
+In every record, `learning_rate` and `retained_share` meet the bounds that [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) sets for `beta` and `gamma`, with the stake limit of [Finality Window](cryptarchia-v1-protocol.md#finality-window) under the record's values.
 
 In every record, `max_transactions` is at least 1. Otherwise no block can carry a transaction.
 
