@@ -26,9 +26,9 @@ The epoch nonce `η` is the one value of Cryptarchia that every node derives fro
 
 ## When the value is fixed
 
-`η^{e+1}` is the nonce after the last block before the Lottery Constants Finalization phase of epoch `e`, at slot `6⌊k/f⌋` of a `10⌊k/f⌋`-slot epoch ([Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode); `nonce_snapshot` in `ledger/src/config.rs`). That phase lasts `4⌊k/f⌋` slots, more than the `3⌊k/f⌋`-slot finality period, so the value is final by the end of epoch `e`. The Active Message section states this: the message is built after the epoch, once its tokens are collected and the randomness is final.
+`η^{e+1}` is the nonce after the last block before the Lottery Constants Finalization phase of epoch `e`, at slot `PERIOD`, that is slot `6⌊k/f⌋` of a `10⌊k/f⌋`-slot epoch at the reference `epoch_config` of `(3, 3, 4)` ([Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode); `nonce_snapshot` in `ledger/src/config.rs`). That phase lasts `4⌊k/f⌋` slots, more than the `3⌊k/f⌋`-slot finality period, so the value is final by the end of epoch `e`. The Active Message section states this: the message is built after the epoch, once its tokens are collected and the randomness is final.
 
-The cost is an early-knowledge window. From slot `6⌊k/f⌋` of epoch `e`, the last `4⌊k/f⌋` slots or 40% of the epoch, a core node can evaluate the tokens it holds against `H(R_{e+1})`. A node that already holds a token within the activity threshold keeps its base reward if it stops processing, so for the rest of the epoch its incentive to process is the premium reward alone.
+The cost is an early-knowledge window. From slot `PERIOD` of epoch `e`, the last `4⌊k/f⌋` slots or 40% of the epoch at the reference `epoch_config`, a core node can evaluate the tokens it holds against `H(R_{e+1})`. A node that already holds a token within the activity threshold keeps its base reward if it stops processing, so for the rest of the epoch its incentive to process is the premium reward alone.
 
 # Details
 
@@ -51,7 +51,7 @@ In [Active Message](../blend-protocol.md#active-message):
 +The active message is constructed after the current epoch, once its blending tokens are collected and the next epoch randomness, fixed during the epoch, is final (see [Epoch Randomness](#epoch-randomness)).
 ```
 
-The Blend Protocol revision is 1.8.3.
+The Blend Protocol revision is 1.9.4.
 
 # Implementation
 
@@ -62,4 +62,4 @@ The Blend Protocol revision is 1.8.3.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.8.3 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.9.4 |
