@@ -38,6 +38,7 @@
 | 1.4.1 | Links to Mantle point to `bedrock-mantle.md`, links to `SDP_DECLARE` to `bedrock-service-declaration-protocol.md`, links to Block Construction to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.5.0 | The public key of each initial note is also its staking key, and each initial declaration names the staking key `note_stake_pk` of its service note. The genesis channel, a channel whose only accredited key is the null key, exists before Genesis with the note set of index `2`, a third empty note set of the Ledger, and the inscription of the Genesis Parameters extends it from its `tip_hash`, `ZERO`. The Genesis inscriptions are exempt from the rejection of the genesis channel by every channel Operation. The null proof of leadership is 128 zero bytes. The distribution inscription names the `op_id` of the inscription of the Genesis Parameters as its parent | 2026-11-25 |
 | 1.5.1 | Renamed the token LGO to LOGOS | 2026-12-02 |
+| 1.5.2 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
 
 # Introduction
 
@@ -391,6 +392,8 @@ The pow reward pool is initialized at the same time:
 4. `difficulty_reward` is set to the genesis value given in [Reward Difficulty](proof-of-work.md#reward-difficulty), and `pow_nullifiers` is empty.
 
 The block reward stocks are initialized with them: `rewards_reserve` is set to its initial balance $`B_0`$, `rewards_pool`, `blend_rewards_closed` and `blend_rewards_pending` to `0`, and `pooled_fees_window` to $`120`$ zeros, as defined in [Block Rewards](block-rewards.md#deterministic-implementation). The values of the published distribution, the amounts of the `SDP_DECLARE` Operations, the pow reward pool and the rewards reserve must sum to the maximum supply $`S_{cap}`$, and a node for which they do not must reject the Genesis block.
+
+The state of the Permanent Storage market is initialized from its constants: the price per Logos Blockchain Storage Gas is set to $`P_{\text{storage}}(0)`$, the usage EMA to $`T_{\text{RA}}(-1) = 0`$ and the usage of epoch 0 to `0`, as defined in [Storage Markets](storage-markets.md#state-variables).
 
 Once the Genesis Mantle Transaction is executed, every note set whose commitment MMR it changed records its commitment MMR root, as at the end of any block ([Block Execution](bedrock-block-construction.md#block-execution)), so that the transactions of the next blocks can spend the notes created at Genesis.
 
