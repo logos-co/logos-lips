@@ -112,7 +112,7 @@ Users (L1 wallets, node operators, or leaders) pay [fees in Logos Blockchain for
 - The Execution fee market covers the validation and execution of Mantle Transactions. The consensus does not directly limit the number of CPU cycles or Execution Gas per block but a fee regulating mechanism is necessary to be compliant with minimum hardware requirements of a node. The fees must regulate the use of CPU cycles for validation and execution of the blockchain.
 - The Permanent Storage fee market covers the permanent storage of encoded Mantle Transactions. Blocks are limited to 2MiB with a maximum of 1024 Mantle Transactions per block. However, the fees must reduce the maximum amount of Storage to meet the minimum hardware requirements.
 
-Both markets recompute their price with integer arithmetic, so that the result is identical on every node, and both round the updated price upwards. Each update multiplies the current price by an adjustment factor, so a price rounded downwards would reach 0 at the bottom of its range and remain there, leaving the resource permanently free. With upward rounding, a price of 7 LEPTA per gas unit or less is never lowered, and a higher price never falls below 7. The usage signals driving these updates measure consumption rather than price and are rounded downwards.
+Both markets recompute their price with integer arithmetic, so that the result is identical on every node, and both round the updated price upwards. Each update multiplies the current price by an adjustment factor, so a price rounded downwards would reach 0 at the bottom of its range and remain there, leaving the resource permanently free. With upward rounding, each price has a floor, 7 LEPTA per gas unit while an update lowers a price by at most one eighth. A price at or below the floor is never lowered, and a higher price never falls below it. The usage signals driving these updates measure consumption rather than price and are rounded downwards.
 
 All fee markets aim to ensure fair compensation, sustainability, proper incentives, and to address specific market needs. Because every Operation (except the Channel Inscribe, the Channel Config and the Claim PoW Reward Operations), whether it involves computation, or permanent storage, requires some execution to be validated and processed, reaching the execution limit effectively constrains the Permanent Storage market (except for Channel Inscribe, Channel Config and Claim PoW Reward). In practice, this means that the Permanent Storage market is limited in the number of transactions it can process per block except for Channel Inscribe, Channel Config and Claim PoW Reward Operations.
 
@@ -183,11 +183,11 @@ def get_blend_reward(e: epoch): # rewards for the epoch e
     return blend_rewards
 ```
 
-For each block, the leader reward is 40% of the block reward, rounded down, plus the Execution market tips of the block. The rounding remainder goes to the Blend reward, so the two shares add up to the block reward:
+For each block, the leader reward is 40% of the block reward, what the Blend share `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) leaves, rounded down, plus the Execution market tips of the block. The rounding remainder goes to the Blend reward, so the two shares add up to the block reward:
 
 ```python
 def leader_share(b: block) -> TokenValue: # 40% of the rewards of the block b, rounded down
-    return 2 * get_block_rewards(b) // 5
+    return get_block_rewards(b) * (BLEND_SHARE_DENOMINATOR - BLEND_SHARE_NUMERATOR) // BLEND_SHARE_DENOMINATOR
 
 def get_leader_reward(b: block) -> TokenValue: # reward of the leader of the block b
     leader_reward = leader_share(b)
