@@ -10,6 +10,8 @@
 
 | v2 | Master merged: the public header keeps no version field, the overhead calculation keeps master's 256-byte public header and 18,190-byte payload, and the rows become Blend 1.10.0, Message Encapsulation 1.5.0 and Message Formatting 1.2.0. | 2026-12-02 |
 
+| v3 | `PublicHeader.SIZE` drops the version byte the master merge removed, so it is 256 bytes, and the Blend Protocol no longer claims an overhead correction. | 2026-12-11 |
+
 ## Reviewer Orientation
 
 Read the PR's Motivation first; it states the two defects being closed.
@@ -99,7 +101,7 @@ Encapsulation step 5.1.1 states the rule alone: a key nullifier of $`32`$ random
 
 ## The public header's length is stated from its fields
 
-[Message Formatting](../message-formatting.md) puts a version byte first in the public header, so the header is 257 bytes. The length was never stated, and the [Blend Protocol](../blend-protocol.md)'s overhead note used 256, giving 1123 bytes for three hops. `PublicHeader.SIZE` is now `1 + KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE`, which is 257, and the overhead note reads 1124. One byte of frame shift makes every blending header decrypt to noise, which surfaces as nobody ever being the recipient, so a reader needs the length to know where the private header starts. What remains open is the implementation, whose public header has no version field at all; it is raised in the second RFC stacked on this one.
+The reference code slices the message at `PublicHeader.SIZE`, which no class defined. It is now `KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE`, which is 256 bytes, the size the [Blend Protocol](../blend-protocol.md)'s overhead note already uses. One byte of frame shift makes every blending header decrypt to noise, which surfaces as nobody ever being the recipient, so a reader needs the length to know where the private header starts.
 
 ## Processing does not repeat decapsulation's checks
 
@@ -129,5 +131,5 @@ Encapsulation step 5.1.1 states the rule alone: a key nullifier of $`32`$ random
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Message Encapsulation](../message-encapsulation.md) | Modified | The signature's scope and the state it covers, the decapsulation check order and the steps the last hop runs, the private header's length rule, the last flag's domain, the dummy proof of quota, and the public header's length |
-| [Blend Protocol](../blend-protocol.md) | Modified | The signature over the private header in the message structure and in the relaying check, which public header a blending token reads, the removal of three checks that decapsulation performs, and the public header's size in the overhead calculation |
+| [Blend Protocol](../blend-protocol.md) | Modified | The signature over the private header in the message structure and in the relaying check, which public header a blending token reads, and the removal of three checks that decapsulation performs |
 | [Message Formatting](../message-formatting.md) | Modified | The byte order of the public header and blending header signature fields |
