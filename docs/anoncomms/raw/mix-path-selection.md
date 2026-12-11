@@ -13,7 +13,7 @@
 
 This specification defines a generic/pluggable component for selecting a Mix path and lists two ways for an initiator to select a path through the [Mix protocol](mix.md). The default random selector samples fresh relays for each packet. The session selector draws relays for some positions from candidate sets (possibly trusted) retained across related packets, such as the requests and replies in an anonymous download/upload. Retaining those sets limits how many different peers a session uses at those positions. 
 
-The document is organized as follows. [Section 1](#1-path-selector) defines what a path selector does and the interface Mix uses to request a path. [Section 2](#2-how-mix-uses-the-selector) describes how Mix uses that interface for forward packets, SURBs, and cover traffic. [Section 3](#3-validation) lists the checks applied to every request and every returned path. [Section 4](#4-random-path-selection-random) and [Section 5](#5-session-based-path-selection-session) specify the two selectors, `RANDOM` and `SESSION`: how each is created, how it selects a path, its de-anonymization probability, and implementation suggestions. [Section 6](#6-security-considerations) covers security considerations and [Section 7](#7-future-work) future work.
+The document is organized as follows. [Section 1](#1-path-selector) defines what a path selector does and the interface Mix uses to request a path. [Section 2](#2-how-mix-uses-the-selector) describes how Mix uses that interface for forward packets, SURBs, and cover traffic, and the checks every returned path must pass. [Section 3](#3-random-path-selection-random) and [Section 4](#4-session-based-path-selection-session) specify the two selectors, `RANDOM` and `SESSION`: how each is created, how it selects a path, its de-anonymization probability, and implementation suggestions. [Section 5](#5-security-considerations) covers security considerations and [Section 6](#6-future-work) future work.
 
 ## Definitions
 
@@ -60,7 +60,7 @@ The selector owns the path length `L`. If the request has an endpoint, it is the
 
 An implementation MAY add further exclusions to a request from its own local state, for example to keep a peer it cannot currently reach out of the first hop. A selector MUST honour every exclusion in the request it is given.
 
-Given a request, a selector returns a path in packet traversal order or reports failure. See [Section 3](#3-validation) for the conditions every selector must enforce.
+Given a request, a selector returns a path in packet traversal order or reports failure. See [Section 2.2](#22-validation) for the conditions every selector must enforce.
 
 ### 1.2 Selectors defined in this document
 
@@ -173,7 +173,7 @@ RandomPathSelector.new(pool, rng, pathLength = 3)
 RandomPathSelector.new(pool, rng, pathLength = 3, sampleFrom = trustedIds)
 ```
 
-Here `sampleFrom` supplies the allowlist described in [Section 4.1](#41-creating-the-selector). Mix uses a three-hop random selector when the caller supplies none.
+Here `sampleFrom` supplies the allowlist described in [Section 3.1](#31-creating-the-selector). Mix uses a three-hop random selector when the caller supplies none.
 
 ## 4. Session-Based Path Selection (`SESSION`)
 
@@ -191,31 +191,56 @@ The initiator configures relay positions in order from its end of the path. Any 
 
 ### 4.1 Creating the selector
 
-When creating the selector, the initiator MUST be able to specify the total path length and optionally supply trusted peer identities as an allowlist. The length includes the endpoint of a request, if it has one. The selector draws its retained candidate sets from the allowlist at session creation. Each selected relay still needs a usable routing record in the local pool.
+A session selector is created from two things:
 
-The selector MUST also let the initiator configure individual relay positions, ordered from the initiator outward. At each configured position, the initiator MUST be able to choose any of the following behaviors and optionally exclude specific peer identities for the entire session.
+- the total path length $`L`$, from 3 to 5, which includes the endpoint of a request if it has one;
+- an ordered list of hop descriptions, one for each relay position the initiator wants to control, starting with the relay next to the initiator.
 
-| Choice for one session position | How the relay is chosen |
-| --- | --- |
-| Draw a fresh relay (`randomHop()`) | For each path, draw an eligible relay from the general pool. |
-| Sample a retained set (`sampledHop(count)`) | At session creation, draw the requested number of distinct eligible identities from the general pool or a position-specific allowlist. For each path, choose an eligible member of that set. |
-| Supply the exact candidate set (`explicitHop(ids)`) | Retain the identities supplied for that position. For each path, choose an eligible member of that set. |
+A hop description, and the creation of a selector from a list of them, can be represented as follows:
 
-Per-position exclusions apply in addition to the exclusions on each path request. If an allowlist or retained set has no eligible member for a required draw, the selector MUST report failure.
+```text
+HopDescription =
+    FreshDraw   { excluded: Set<NodeId> }
+  | SampledSet  { count: Int, allowlist: Option<Set<NodeId>>, excluded: Set<NodeId> }
+  | ExplicitSet { candidates: Set<NodeId>, excluded: Set<NodeId> }
 
-The session profiles use the following parameters. A custom session can configure each relay position individually.
+createSessionSelector(pathLength: Int, hops: seq[HopDescription]) -> Result<PathSelector, Error>
+```
 
-| Parameter | Meaning | Valid range |
+`hops[0]` describes the relay next to the initiator, `hops[1]` the one after it, and so on.
+
+Each hop description says how the relay at that position is chosen. The selector MUST support the three options, which behave as follows.
+
+| Hop option | At session creation | For each path |
 | --- | --- | --- |
-| `pathLength` ($`L`$) | Number of Mix hops, including the endpoint of a request, if any | 3 to 5 |
-| `hopCount` ($`L_f`$) | Number of retained candidate sets | 1 to $`L-1`$ |
-| `candidatesPerHop` ($`K`$) | Identities in each candidate set | At least 1 |
+| `FreshDraw` | Nothing is retained. | Draw an eligible relay from the general pool. |
+| `SampledSet` | Draw `count` distinct identities from `allowlist`, or from the general pool if no `allowlist` is given, and retain them. | Choose an eligible member of the retained set. |
+| `ExplicitSet` | Retain `candidates` as supplied by the initiator. | Choose an eligible member of `candidates`. |
 
-At session creation, the initiator describes between one and $`L-1`$ relay positions in order, leaving room for a request's endpoint. At least one position must have a retained candidate set.
+A `SampledSet` or an `ExplicitSet` gives its position a retained candidate set: the identities stay the same for the whole session.
 
-The selector first reserves the identities in all directly supplied sets. It rejects empty sets, duplicate identities within or across these sets, and candidates excluded at their own position. It then fills sampled sets in configuration order. It draws uniformly from usable identities in the specified source, skips reserved identities and exclusions for this position, and reserves each draw so all retained sets are disjoint. Each sampled set must request at least one identity. If a draw cannot fill the set, initialization returns an error.
+The fields have the following meaning:
 
-The selector stores peer identities and per-position exclusions for the session. A profile assigns a retained set of size $`K`$ to each of its first $`L_f`$ positions. Any open positions beyond the configured ones draw from the general pool on each path.
+- `count` is the size of a sampled set.
+- `allowlist` names the identities a sampled set is drawn from, for example peers the initiator trusts. An `ExplicitSet` needs no allowlist, since the initiator names its members directly, and a `FreshDraw` always uses the general pool.
+- `candidates` are the members of an explicit set.
+- `excluded` names identities that are never used at that position during the session, neither when a set is sampled nor when a relay is chosen for a path. It applies in addition to the exclusions of each path request, and may be empty.
+
+A list of hop descriptions is valid if it meets all of the following:
+
+1. It describes between one and $`L-1`$ positions, which leaves room for a request's endpoint. Any position beyond the described ones behaves as a `FreshDraw` with an empty `excluded`.
+2. At least one position has a retained candidate set.
+3. The `candidates` of an `ExplicitSet` are not empty and contain no identity from its own `excluded`.
+4. No identity appears in the `candidates` of two hops, or twice in one.
+5. The `count` of a `SampledSet` is at least one.
+
+The selector builds its state in this order:
+
+1. Reserve the identities of all explicit sets.
+2. Fill the sampled sets in the order of their positions. For each one, draw uniformly from the usable identities of its source (`allowlist`, or the general pool), skipping reserved identities and the hop's `excluded`, and reserve each identity drawn. All retained sets are therefore disjoint.
+3. If a sampled set cannot be filled, creation fails.
+
+The selector stores only peer identities and each hop's `excluded`. Routing information is resolved from the local pool for each path, so every selected relay still needs a usable routing record there. If a retained set has no eligible member when a path needs one, the selector MUST report failure for that request.
 
 ### 4.2 Selecting a path
 
@@ -293,11 +318,15 @@ SessionProfile =
 - `STANDARD` balances path diversity, availability, and exposure to malicious candidates.
 - `STRICT` prioritizes anonymity and limiting exposure to new nodes/candidates at the cost of lower path diversity and a greater chance that a path request fails when candidates are unavailable.
 
-Each profile determines:
+A profile is a shortcut for a list of hop descriptions. It is defined by three parameters:
 
-- the path length $`L`$
-- the number of positions served by candidate sets $`L_f`$
-- the candidate-set size $`K`$
+| Parameter | Meaning | Valid range |
+| --- | --- | --- |
+| `pathLength` ($`L`$) | Number of Mix hops, including the endpoint of a request, if any | 3 to 5 |
+| `hopCount` ($`L_f`$) | Number of retained candidate sets | 1 to $`L-1`$ |
+| `candidatesPerHop` ($`K`$) | Identities in each candidate set | At least 1 |
+
+A profile gives each of its first $`L_f`$ positions a sampled set of size $`K`$, and leaves the remaining positions as fresh draws. One allowlist can be supplied for the whole profile, and all its sets are then drawn from it. Every set of a profile has the same size and the same source. A session that needs different sizes, explicit sets, or exclusion lists is created from hop descriptions ([Section 4.1](#41-creating-the-selector)).
 
 The profile length includes the fixed endpoint. The table shows the layout of a forward path to a destination that acts as the exit. Each `S` denotes one draw from its corresponding candidate set, and each `R` denotes one fresh general-pool draw.
 
@@ -320,24 +349,54 @@ The table below gives the estimated de-anonymization probabilities for the three
 | `STANDARD` | 4 | 10.9% | 16.8% | 16.8% | 17% |
 | `STRICT` | 5 | 1.3% | 2.0% | 2.0% | 2% |
 
-The `RANDOM` rows use $`\texttt{S-DLM}(N) \approx 1-(1-\beta^R)^N`$ with $`R=L-1`$. The profile rows are the upper bound from [Section 5.3](#53-de-anonymization-probability). The bound is loose for small $`N`$, where it can exceed the `RANDOM` value for the same length. The actual session probability is lower: when $`\beta_f=\beta`$, each path of a session is fully malicious with the same probability as a random path, and reusing the candidate sets makes these events correlated, so the session probability does not exceed that of `RANDOM` with the same length.
+The `RANDOM` rows use $`\texttt{S-DLM}(N) \approx 1-(1-\beta^R)^N`$ with $`R=L-1`$. The profile rows are the upper bound from [Section 4.3](#43-de-anonymization-probability). The bound is loose for small $`N`$, where it can exceed the `RANDOM` value for the same length. The actual session probability is lower: when $`\beta_f=\beta`$, each path of a session is fully malicious with the same probability as a random path, and reusing the candidate sets makes these events correlated, so the session probability does not exceed that of `RANDOM` with the same length.
 
 As $`N`$ grows, the probability for `RANDOM` approaches one, while a profile stays below the probability that each of its candidate sets contains a malicious candidate. Session selection therefore pays off for sessions with many packets.
 
 ### 4.5 Implementation suggestions
 
+Each hop option of [Section 4.1](#41-creating-the-selector) has a constructor that returns a hop description. The exclusion list is optional in all of them.
+
 ```text
-SessionPathSelector.new(pool, rng, params)
-SessionPathSelector.new(pool, rng, params, sampleFrom = trustedIds)
-SessionPathSelector.new(pool, rng, hops = [hop1, hop2, ...], pathLength = 3)
+randomHop(excluded = [])                          // fresh draw for every path
+sampledHop(count, excluded = [])                  // set of `count`, drawn once from the general pool
+sampledHopFrom(allowlist, count, excluded = [])   // set of `count`, drawn once from the allowlist
+explicitHop(ids, excluded = [])                   // set supplied by the caller
 ```
 
-Here `params` specifies the path length, candidate-set count, and set size, either explicitly or through a profile, and `sampleFrom` supplies the allowlist described in [Section 5.1](#51-creating-the-selector). The following example configures the relay nearest Alice to be any eligible pool member except X and the second relay to be A or B.
+The selector is created from a list of hop descriptions, or from the parameters of a profile:
+
+```text
+SessionPathSelector.new(pool, rng, hops = [hop1, hop2, ...], pathLength = 3)
+SessionPathSelector.new(pool, rng, params)
+SessionPathSelector.new(pool, rng, params, sampleFrom = trustedIds)
+```
+
+Here `params` holds the three parameters of [Section 4.4](#44-session-anonymity-profiles), given directly or taken from a profile, and `sampleFrom` is the allowlist for all sets of that profile.
+
+The following example configures the relay nearest Alice to be any eligible pool member except X and the second relay to be A or B.
 
 ```text
 session = SessionPathSelector.new(pool, rng, hops = [
     randomHop(excluded = [X]), explicitHop([A, B])
 ], pathLength = 3)
+```
+
+A longer example, for a five-hop path with a destination that acts as the exit: a fresh draw that is never X, one of three named relays, another fresh draw, and a set of two drawn once from an allowlist `T`.
+
+```text
+session = SessionPathSelector.new(pool, rng, hops = [
+    randomHop(excluded = [X]),
+    explicitHop([C1, C2, C3]),
+    randomHop(),
+    sampledHopFrom(T, 2)
+], pathLength = 5)
+```
+
+With `D1` and `D2` the two identities drawn from `T` at creation, forward paths have the following layout.
+
+```text
+Alice -> R (not X) -> C1, C2 or C3 -> R -> D1 or D2 -> Bob
 ```
 
 ## 5. Security considerations
@@ -348,12 +407,7 @@ session = SessionPathSelector.new(pool, rng, hops = [
 - Repeated use of fixed paths may allow nodes on these paths to infer that they belong to some fixed path. The degree of certainty depends on multiple factors, including traffic volume, path reuse, mixing delays, and the cover-traffic strategy. Further research is required to determine whether this creates a practical side channel.
 - Concentrating traffic on a small set of fixed nodes may increase load and create congestion. Nodes selected for fixed paths should provide sufficient bandwidth and are expected to tolerate rate-limit/RLN restrictions. The selector can then choose the appropriate nodes for the mix pool passed to the selector.
 - Restricting traffic to a smaller set of paths may also give a global passive adversary (GPA) more opportunities to link observations over time. Mixing and cover traffic may reduce this advantage, but their effectiveness under persistent path reuse requires further research and analysis.
-
-### 5.1 Request exclusions
-
-Exclusions need to be handled carefully so as not to help the adversary with confirmation attacks, i.e., confirming certain mix nodes are used within the fixed paths. Therefore, the path selector must not behave predictably based on the exclusions. For example, the path selector failing to produce a path for some destinations/exits would confirm that these destinations/exits are likely used in the path selector state since requests involving that node repeatedly fail.
-
-Both forward and SURB path requests exclude the destination and exit ([Section 2.1](#21-path-requests)). For path selection strategies with fixed nodes or paths, these exclusions can prevent the selector from constructing a path with `L` distinct hops. Repeated failures may reveal that a peer belongs to a retained set. For a position with a candidate set, the selector tries other eligible members of that set.
+- Exclusions need to be handled carefully so as not to help the adversary with confirmation attacks, i.e., confirming certain mix nodes are used within the fixed paths. Therefore, the path selector must not behave predictably based on the exclusions. For example, the path selector failing to produce a path for some destinations/exits would confirm that these destinations/exits are likely used in the path selector state since requests involving that node repeatedly fail. Both forward and SURB path requests exclude the destination and exit ([Section 2.1](#21-path-requests)). For path selection strategies with fixed nodes or paths, these exclusions can prevent the selector from constructing a path with `L` distinct hops. Repeated failures may reveal that a peer belongs to a retained set. For a position with a candidate set, the selector tries other eligible members of that set.
 
 ## 6. Future work
 
