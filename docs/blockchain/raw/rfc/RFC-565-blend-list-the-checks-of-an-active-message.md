@@ -65,7 +65,7 @@ The [Active Message](../blend-protocol.md#active-message) section of the Blend P
 
 - Check 1 carries two sentences of rationale, given in [Discussion](#the-ledger-accepts-messages-only-for-an-epoch-it-holds).
 - Each check refers to an existing definition; the change adds no identifier, parameter or encoding.
-- The Blend Protocol revision is 1.8.3, a patch: the reference node already applies every check.
+- The Blend Protocol revision is 1.9.4, a patch: the reference node already applies every check.
 
 # Implementation
 
@@ -77,4 +77,4 @@ The [Active Message](../blend-protocol.md#active-message) section of the Blend P
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.8.3 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.9.4 |
