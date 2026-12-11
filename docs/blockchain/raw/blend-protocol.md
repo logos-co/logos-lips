@@ -42,6 +42,7 @@
 | 1.8.1 | Derived $`M_W`$ from the messages a neighbor is expected to deliver in an observation window and from the peering degree, in place of a fixed value. | 2026-10-30 |
 | 1.9.0 | Removed the message `version` byte, put the fork digest in the libp2p protocol name, linked the era rules for the transition period, for releasing and for broadcasting, made the transition period the larger of $`\lfloor 1/f \rfloor`$ and $`T_M + 1`$ rounds, bounded the clock difference between honest nodes, and stopped blacklisting for a next-epoch proof in an epoch's last round ([Bedrock Eras](bedrock-eras.md)). A round lasts one slot, and $`\beta_{max}`$ replaces $`\beta_C`$ and $`\beta_D`$. | 2026-11-10 |
 | 1.9.1 | Updated `Max_Payload_Length` to 18190 bytes in the overhead calculation, and an encapsulated message to 19313 bytes, following the removal of the `bedrock_version` header field ([Bedrock Eras](bedrock-eras.md)). | 2026-11-02 |
+| 1.10.0 | Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs. | 2026-12-11 |
 
 # Introduction
 
@@ -386,19 +387,16 @@ Every message that passes Relaying verification is processed as follows:
 
 1. The message is decapsulated as defined in the decapsulation section of the [Message Encapsulation Mechanism](message-encapsulation.md). This means the node successfully decrypted the *blending header* and can now read and process it.
 2. If decapsulation succeeds, the decrypted *blending header* is processed:
-    1. If the proof of selection is invalid, discard the message.
-    2. Information is extracted from the message and saved as proof of processing a blending token and is used to claim rewards.
-    3. If the *last flag* of the decrypted *blending header* is turned on, **the message is completely decapsulated.** The *payload* can then be processed according to the [Payload Formatting](payload-formatting.md):
+    1. Information is extracted from the message and saved as proof of processing a blending token and is used to claim rewards.
+    2. If the *last flag* of the decrypted *blending header* is turned on, **the message is completely decapsulated.** The *payload* can then be processed according to the [Payload Formatting](payload-formatting.md):
         1. If the type is a block proposal, add the payload to the broadcasting queue.
         2. If the type is a transaction, submit the payload to the mempool; a payload that does not parse as a transaction is discarded.
         3. If the type is a cover message, discard the payload.
-    4. Otherwise, examine the decapsulated header:
-        1. Verify the proof of quota is valid; if not, discard the message.
-        2. Verify the signature is valid; if not, discard the message.
-        3. Verify the public key is unique; if not, discard the message.
-        4. Format the message according to the [Message Formatting](message-formatting.md).
-        5. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
-        6. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.
+    3. Otherwise, examine the decapsulated header:
+        1. Verify the PoQ nullifier of the decapsulated public header was not already seen; if it was, discard the message.
+        2. Format the message according to the [Message Formatting](message-formatting.md).
+        3. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
+        4. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.
 3. If decapsulation fails, return the appropriate decapsulation failure message.
 
 For a complete description of the processing logic, refer to [Processing](#processing).
@@ -850,12 +848,12 @@ A node $`n`$ constructs a message $`\mathbf M = (\mathbf H, \mathbf h, \mathbf P
 1. $`\mathbf H`$ is a public header:
     1. $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$.
     2. $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the $`\mathbf K^n_h`$ and contains its PoQ nullifier $`\nu_i`$.
-    3. $`\sigma_{K^{n}_{i}}(\mathbf P_i)`$, a signature of the $`i`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{i}`$.
+    3. $`\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i)`$, a signature of the concatenation of the private header $`\mathbf h`$ and the $`i`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{i}`$.
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private header $`\mathbf b_l`$, which contains:
     1. $`K^{n}_{l}`$, a public key from the set $`\mathbf K^n_h`$.
     2. $`\pi^{K^{n}_{l}}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_l`$ from the $`\mathbf K^n_h`$ and contains its PoQ nullifier $`\nu_l`$.
-    3. $`\sigma_{K^{n}_{l}}(\mathbf P_l)`$, a signature of the $`l`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{l}`$.
+    3. $`\sigma_{K^{n}_{l}}(\mathbf h|\mathbf P_l)`$, a signature of the concatenation of the private header $`\mathbf h`$ and the $`l`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{l}`$.
     4. $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming a public key $`K^{n}_{l+1}`$.
     5. $`\Omega`$, a flag that indicates that this is the last blending header.
 
@@ -900,8 +898,8 @@ The relaying logic is defined as follows:
     2. If the neighbor is an edge node, then close the connection with the neighbor.
     3. If the header of the message is incorrect, then discard the message, close the connection and blacklist the neighbor ([Connectivity Maintenance](#connectivity-maintenance)). We assume that an adversary cannot inject any spoofed message to the connection.
     4. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the [Transition Period](#transition-period).
-    5. If the signature $`\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H`$ from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted ([Connectivity Maintenance](#connectivity-maintenance)).
-    6. If the proof of quota $`\pi^{K^{n}_i}_{Q} \in \mathbf H`$ from the public header is invalid, then the message must be discarded and must not be relayed. The node reacts to the neighbor as defined in [Connectivity Maintenance](#connectivity-maintenance).
+    5. If the signature $`\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i) \in \mathbf H`$ from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted ([Connectivity Maintenance](#connectivity-maintenance)).
+    6. If the proof of quota $`\pi^{K^{n}_i}_{Q} \in \mathbf H`$ from the public header is invalid, then the message must be discarded and must not be relayed. The connection is closed and the neighbor blacklisted, as defined in [Connectivity Maintenance](#connectivity-maintenance).
 2. Release the message according to the [Releasing](#releasing) logic.
 3. Concurrently to the above step, add the message to the processing queue, where it is handled by the [Processing](#processing) logic.
 
@@ -927,22 +925,18 @@ When a message $`\mathbf M`$ has passed the [Relaying](#relaying) checks, it is 
 
 1. Decapsulate the message as defined in the decapsulation section of the [Message Encapsulation Mechanism](message-encapsulation.md).
 2. If the decapsulation is successful, then:
-    1. If the proof of selection ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1`$) is invalid, then the message is discarded. A valid proof of selection points to the index of the node $`l`$ in the list of nodes returned from the SDP.
-    2. Store the blending token which is the collection of the proof of quota from the header ($`\pi^{K^{n}_l}_{Q} \in \mathbf H`$), and the proof of selection from the private header ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h`$):
+    1. Store the blending token which is the collection of the proof of quota from the public header of the message as it was received ($`\pi^{K^{n}_l}_{Q} \in \mathbf H`$), and the proof of selection from the private header ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h`$):
        $$
        t = ( \pi^{K^{n}_l}_{Q} \in \mathbf H, \pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h).
        $$
 
-    3. If the last flag is set ($`\Omega == 1`$) then examine the header type of the payload as defined in the [Payload Formatting](payload-formatting.md), then:
+    2. If the last flag is set ($`\Omega == 1`$) then examine the header type of the payload as defined in the [Payload Formatting](payload-formatting.md), then:
         1. If the payload is a block proposal, then the payload structure is verified and broadcast, as defined in the [Broadcasting](#broadcasting) section.
         2. If the payload is a transaction, then the payload structure is verified and the transaction is submitted to the node's mempool, which disseminates it as its own rules specify. As with a block proposal, only the structure is checked here; whether the transaction is valid against the ledger is decided by Mantle and is out of scope for this protocol. A transaction must fit within the fixed payload body defined in [Payload Formatting](payload-formatting.md), so one that does not is not sendable over this protocol at all.
         3. If the payload is a cover message, then the payload is discarded.
 
-    4. Else:
-        1. Examine the decapsulated public header:
-            1. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the public header of the message was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by [Relaying](#relaying).
-            2. If the signature $`\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H`$ from the public header of the message is invalid, then the message must be discarded.
-            3. If the proof of quota $`\pi^{K^{n}_i}_{Q} \in \mathbf H`$ from the public header of the message is not correct, then the message must be discarded.
+    3. Else:
+        1. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the decapsulated public header was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by [Relaying](#relaying).
         2. Format the message according to the [Message Formatting](message-formatting.md).
         3. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
         4. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release the formatted message according to the [Releasing](#releasing) logic.

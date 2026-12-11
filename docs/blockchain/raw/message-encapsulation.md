@@ -30,6 +30,7 @@
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
 | 1.3.0 | Removed the `version` field from the public header ([Bedrock Eras](bedrock-eras.md)), and set `PAYLOAD_BODY_SIZE` to `Max_Body_Length`. | 2026-10-20 |
 | 1.4.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-02 |
+| 1.5.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-11 |
 
 # Introduction
 
@@ -56,9 +57,14 @@ This document outlines the cryptographic notation, data structures, and algorith
   ```python
   Ed25519PublicKey = bytes
   Ed25519PrivateKey = bytes
+  # Every signature in this document is verified strictly: a public key that is not
+  # of prime order is refused, the signature scalar must be canonical, and the
+  # equation is checked without the cofactor.
   KEY_SIZE = 32
   ProofOfQuota = bytes
-  PROOF_OF_QUOTA_SIZE = 160
+  KEY_NULLIFIER_SIZE = 32
+  PROOF_SIZE = 128
+  PROOF_OF_QUOTA_SIZE = KEY_NULLIFIER_SIZE + PROOF_SIZE
 
   KeyCollection = List[KeyPair]
 
@@ -68,8 +74,11 @@ This document outlines the cryptographic notation, data structures, and algorith
       proof_of_quota: ProofOfQuota
 
   class ProofOfQuota:
-      key_nullifier: zkhash # 32 bytes
-      proof: bytes # 128 bytes
+      key_nullifier: zkhash
+      proof: bytes
+
+  # The modulus of the BN254 scalar field that Poseidon2 uses.
+  FIELD_MODULUS: int
   ```
 
   For more information about key generation mechanism please refer to [Key Types and Generation](key-types-and-generation.md).
@@ -195,7 +204,7 @@ class Message:
 1. $`\mathbf H`$ is a public header:
     1. $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$.
     2. $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the set $`\mathbf K^n_h`$ and contains its proof nullifier.
-    3. $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature of the concatenation of the $`i`$-th encapsulation of the payload $`\mathbf P`$ and the private header $`\mathbf h`$, that can be verified by the public key $`K^{n}_{i}`$.
+    3. $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature over the $`|\mathbf h|`$ bytes of the private header followed by the bytes of the $`i`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by the public key $`K^{n}_{i}`$.
 
     ```python
     Signature = bytes
@@ -205,14 +214,16 @@ class Message:
         signing_public_key: Ed25519PublicKey
         proof_of_quota: ProofOfQuota
         signature: Signature
+
+        SIZE = KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
     ```
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private blending header $`\mathbf b_l`$:
     1. $`K^{n}_{l}`$, a public key from the set $`\mathbf K^n_h`$.
     2. $`\pi^{K^{n}_{l}}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_l`$ from the $`\mathbf K^n_h`$ and contains its proof nullifier.
-    3. $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature of the concatenation of the $`l`$-th encapsulation of the payload $`\mathbf P`$ and the private header $`\mathbf h`$, that can be verified by public key $`K^{n}_{l}`$.
+    3. $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature over the $`|\mathbf h|`$ bytes of the private header followed by the bytes of the $`l`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by public key $`K^{n}_{l}`$.
     4. $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming public key $`K^{n}_{l+1}`$.
-    5. $`\Omega`$, a flag that indicates that this is the last blending header.
+    5. $`\Omega`$, a flag that indicates that this is the last blending header. It is $`0`$ or $`1`$.
 
     ```python
     PrivateHeader = List[EncryptedBlendingHeader]  # length: ENCAPSULATION_COUNT
@@ -427,9 +438,9 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
     $`(K^n_0, k^n_0) \notin \mathbf K^n_h`$.
 
-2. Calculate the signature of the concatenation of the *current* header and payload:
+2. Calculate the signature of the concatenation of the header and payload as the previous layer left them:
 
-    $`\sigma_{K^{n}_{i-1}}(\mathbf h_{i-1}| \mathbf P_{i-1})`$.
+    $`\sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}| \mathbf P_{i-1})`$.
 
 3. Using the shared key $`\kappa^{n,l_i}_i`$, encrypt the payload:
 
@@ -445,10 +456,7 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
 5. Fill the blending header $`\mathbf b_1`$, where $`1`$ refers to the top position:
     1. If $`i=1`$ then:
-        1. Fill the proof of quota with random data:
-        
-            $`\pi^{K^{n}_0}_{Q}= \text {CSPRBG}(H_\mathbf{I}(k^{n}_0))_{|\pi^{K}_{Q}|}`$
-        
+        1. Fill the proof of quota with a key nullifier, which is $`32`$ random bytes reduced into the field of [$`\text{zkhash}`$](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function), and with random bytes in place of the proof.
         2. Set the last flag to 1:
         
             $`\Omega=1`$
@@ -457,13 +465,13 @@ For $`i \in \{ 1,…,h \}`$ do the following:
     
         $`\Omega = 0`$
     
-    3. $`\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{i-1}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}`$.
+    3. $`\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}`$.
 
 6. Using shared key $`\kappa^{n,l_i}_i`$, encrypt the private header with one key stream:
 
     $`\mathbf{h}_{E_{i}} = E_{H_{\mathbf b}(\kappa^{n,l_i}_i)}(\mathbf{h}_i) = \mathbf{h}_i \oplus \text {CSPRBG}(H_{\mathbf b}(\kappa^{n,l_i}_i))_{[0,~ |\mathbf h|)}`$.
 
-Fill in the public header: $`\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf P_h) \}`$.
+Fill in the public header: $`\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf h_{E_h}|\mathbf P_h) \}`$.
 
 The message is encapsulated.
 
@@ -476,7 +484,13 @@ def encapsulate(
         list_of_pos: List[ProofOfSelection]
 ) -> bytes:
     # Step 1 ~ 6: Encapsulate private header and payload
+    # Step 5.1: the innermost blending header carries a fresh key and, in place of a
+    # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
+    nullifier = modular_bytes(entropy(), FIELD_MODULUS)
+    prev_keypair.proof_of_quota = nullifier.to_bytes(
+        KEY_NULLIFIER_SIZE, "little"
+    ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
     is_first_selected = True
     for shared_key, keypair, proof_of_selection) in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
@@ -553,19 +567,19 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
     $`\kappa^{n,l}_l = K^{n}_l \cdot p^l`$.
 
-2. Decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
+2. If fewer than $`|\mathbf h|`$ bytes follow the public header, discard the message. Otherwise decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
 
     $`\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}`$.
 
 3. Verify the header:
-    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. That is, if the node index $`l`$ does not correspond to the $`K^{n}_l\in \mathbf H`$, then the message must be rejected.
-    2. If the key $`K^{n}_l \in \mathbf b_1`$ was already seen, discard the message.
-    3. If the proof $`\pi^{K^{n}_l,l}_{Q} \in \mathbf b_1`$ is incorrect, discard the message.
-    4. If $`\Omega \in \mathbf b_1`$ equals $`1`$, then stop processing the message and process the payload.
+    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. Every condition of the [Proof of Selection](blend-protocol.md#proof-of-selection) is verified, including the one that ties it to the proof of quota of the public header.
+    2. If the key $`K^{n}_{l-1} \in \mathbf b_1`$ was already seen, discard the message. A key enters the set of seen keys once the message is accepted, not when it is looked up.
+    3. If $`\Omega \in \mathbf b_1`$ is neither $`0`$ nor $`1`$, discard the message.
+    4. If $`\Omega \in \mathbf b_1`$ equals $`0`$ and the proof of quota the blending header carries, for the key $`K^{n}_{l-1}`$ it also carries, is incorrect, discard the message. This is $`\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1`$, not the proof of quota of the public header.
 
 4. Using the blending header $`\mathbf b_1`$, set the public header:
 
-    $`\mathbf H_l = \{K^{n}_l \in \mathbf b_1,\pi^{K^{n}_l,l}_{Q} \in \mathbf b_1 ,\sigma_{K^{n}_l}(\mathbf {h|P}) \in \mathbf b_1\}`$.
+    $`\mathbf H_l = \{K^{n}_{l-1} \in \mathbf b_1, \pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1, \sigma_{K^{n}_{l-1}}(\mathbf h_{E_{l-1}}|\mathbf P_{l-1}) \in \mathbf b_1\}`$.
 
 5. Decrypt the payload, using the shared key $`\kappa^{n,l}_l`$:
 
@@ -587,17 +601,17 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
     $`\mathbf b_z \rightarrow \mathbf b_{z-1}`$ for $`z \in \{ 1,…,\beta_{max} \}`$. The first blending header is truncated, and the last blending header is empty.
 
-9. Reconstruct the private header:
+9. Reconstruct the private header. This is the header as layer $`l-1`$ left it:
 
-    $`\mathbf h_{E_{l}} = \{`$ $`…`$ $`\mathbf{b}_{\beta_{max}} = \hat b`$, $`\}`$.
+    $`\mathbf h_{E_{l-1}} = \{`$ $`…`$ $`\mathbf{b}_{\beta_{max}} = \hat b`$, $`\}`$.
 
-10. If the signature from the public header does not match the signature of the reconstructed header and the decrypted payload, discard the message:
+10. If the signature carried by the blending header $`\mathbf b_1`$ does not match the reconstructed header and the decrypted payload, discard the message:
 
-    $`\text{verify\_sig}(\sigma_{K^n_l}(\mathbf{h}_{E_l}| \mathbf{P}_l), \mathbf{h}| \mathbf{P},{K^n_l})`$.
+    $`\text{verify\_sig}(\sigma_{K^{n}_{l-1}}(\mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}) \in \mathbf b_1, \mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}, K^{n}_{l-1} \in \mathbf b_1)`$.
 
 11. The message is decapsulated.
 
-12. Follow the message processing logic: [Processing](blend-protocol.md#processing).
+12. Follow the message processing logic: [Processing](blend-protocol.md#processing). A node that read $`\Omega = 1`$ is the last node there.
 
 ```python
 def decapsulate(
@@ -776,4 +790,4 @@ Node $`l_{1}`$ reveals $`\mathbf B_{1}`$ at position $`1`$ and reconstructs $`\m
 | $`3`$ | $`\mathbf R_{2} \oplus \mathbf s_{4}(\kappa_{1}) \oplus \mathbf s_{5}(\kappa_{2})`$ |
 | $`4`$ | $`\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})`$ |
 
-The last table is the state of step 4, which is $`\mathbf h_{E_0}`$. Each decapsulation table is the encapsulation table of the layer below it.
+The last table is the state of step 4, which is $`\mathbf h_{E_0}`$. Each hop's reconstruction is the state the sender signed for that layer, which step 10 verifies.
