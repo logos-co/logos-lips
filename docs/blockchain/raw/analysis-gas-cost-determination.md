@@ -37,6 +37,7 @@
 | 1.8.0 | Follow the private ledger of Mantle: the notes are proven with a ZkTransfer and spent by nullifier, channel inscriptions carry the ZkTransfer of their steps, channel withdrawals and SDP withdrawals carry a ZkTransfer, the proof of work claim carries no proof, and the `CHANNEL_TRANSFER` and `LEADER_CLAIM` Operations are removed. The ZkTransfer is priced from the measured batch verification of Groth16 proofs, a fixed part per block and 619 Execution Gas per proof | 2026-10-07 |
 | 1.8.1 | Links to Mantle point to `bedrock-mantle.md`, links to `CHANNEL_INSCRIBE` to `bedrock-mantle-channels.md` and links to Block Construction to `bedrock-block-construction.md` | 2026-11-25 |
 | 1.8.2 | The execution of a channel inscription applies its steps to the note set of an existing channel and updates its tip | 2026-11-25 |
+| 1.8.3 | The Execution Gas of `CLAIM_POW_REWARD` covers the lookup of the referenced block on the chain the including block extends | 2026-12-01 |
 
 # Introduction
 
@@ -208,7 +209,7 @@ This gas funds the verification of the provider_id signature through an Eddsa255
 
 ## Claim PoW Reward
 
-This gas covers the re-derivation of the puzzle ticket from the Operation payload, the comparison of that ticket against the reward difficulty, the lookup confirming the referenced block is canonical and within the acceptance window, the check that the ticket is not already in the nullifier set, and the check that the pool can cover a reward. The Operation carries no proof. Execution then inserts the nullifier, creates a single output note and decrements the pool.
+This gas covers the re-derivation of the puzzle ticket from the Operation payload, the comparison of that ticket against the reward difficulty, the lookup confirming the referenced block is on the chain the including block extends and within the acceptance window, the check that the ticket is not already in the nullifier set, and the check that the pool can cover a reward. The Operation carries no proof. Execution then inserts the nullifier, creates a single output note and decrements the pool.
 
 Execution: negligible.
 
