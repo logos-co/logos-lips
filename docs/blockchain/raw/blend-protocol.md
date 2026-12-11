@@ -45,6 +45,7 @@
 | 1.9.1 | Updated `Max_Payload_Length` to 18190 bytes in the overhead calculation, and an encapsulated message to 19313 bytes, following the removal of the `bedrock_version` header field ([Bedrock Eras](bedrock-eras.md)). | 2026-11-02 |
 | 1.9.2 | Updated `Max_Payload_Length` to 17750 bytes in the overhead calculation, and an encapsulated message to 18873 bytes, following both the removal of the `bedrock_version` header field and that of the leader key and of the signatures from block proposals. Links to Block Construction point to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.9.3 | A node generates one less cover message for every data message carrying a block proposal | 2026-12-03 |
+| 1.9.4 | The activity proof verifies its proof of selection against the index, in the set of core nodes of the epoch, of the node whose declaration its active message names | 2026-12-01 |
 
 # Introduction
 
@@ -1006,13 +1007,13 @@ The rewarding protocol requires a common and unbiased randomness. We assume that
 
 ### Activity Proof
 
-The node activity proof ($`\pi_{A}^{l,t,e}`$) is a construction that attests in a probabilistic manner that a node $`l`$ was active during the epoch $`e`$, by presenting a blending token $`t`$.
+The node activity proof ($`\pi_{A}^{l,t,e}`$) is a construction that attests in a probabilistic manner that a node $`l`$ was active during the epoch $`e`$, by presenting a blending token $`t`$. The node $`l`$ is the node whose declaration the `declaration_id` of the [Active Message](#active-message) carrying the proof names.
 
 In other words, the activity proof is $`\text{true}`$ when:
 
 - A node $`l`$ has a [blending token](blend-protocol.md#activity-proof) $`t \in \mathcal{T}^{l,s}`$ collected during epoch $`e`$, and that:
   - [Proof of Quota](#proof-of-quota) $`\pi^{K^{n}_l}_{Q} \in t`$ is true assuming epoch $`e`$.
-  - [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$ is true assuming epoch $`e`$.
+  - [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$ is true assuming epoch $`e`$, with $`m_l`$ the index of the node $`l`$ in $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)); a node absent from $`\mathcal N`$ has no index, and its activity proof is false. The sender of a message chooses the selection randomness $`\rho`$ of every layer it builds, so it holds a valid proof of quota and proof of selection for each of them; the index ties the token to the one node the selection points to, the node that processed the message.
   - $`K^{n}_l`$, a public key from the set $`\mathbf K^n_h`$, that is used to verify the above proofs.
 
 - The Hamming distance ($`\Delta_{\mathcal H}(a,b)`$ — returns the number of different bits between $`a`$ and $`b`$ binary strings) between the blending token $`t`$ and the next epoch randomness $`R_{e+1}`$ is not greater than the node activity threshold $`\mathcal A _{\epsilon}`$. That is:
