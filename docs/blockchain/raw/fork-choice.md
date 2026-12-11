@@ -28,7 +28,7 @@
 | 1.0.0 | Initial revision. | 2026-02-17 |
 | 1.1.0 | Clarified that `density` counts only the blocks of the chain being measured and excludes the [uncle references](cryptarchia-v1-protocol.md#uncle-references) those blocks carry, since uncles carry no fork-choice weight. | 2026-07-09 |
 | 1.1.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
-| 1.2.0 | Read the age of a fork in slots: the Bootstrap rule compares by density a fork that diverged at least `K` slots before the later tip. Both rules visit the forks in order of block ID and ignore a fork that does not descend from `B_imm`. On equal density the Bootstrap rule takes the longer chain. | 2026-11-30 |
+| 1.2.0 | Read the age of a fork in slots: the Bootstrap rule compares by density a fork that diverged at least `K` slots before the later tip. Both rules visit the forks in order of block ID. On equal density the Bootstrap rule takes the longer chain. | 2026-12-11 |
 
 # Introduction
 
@@ -36,7 +36,7 @@ Cryptarchia makes use of two fork choice rules, one during bootstrapping and a s
 
 During bootstrapping, we must be resilient to malicious peers feeding us false chains. This calls for a more expensive fork choice rule that can differentiate between malicious long-range attacks and the honest chain.
 
-Once bootstrapping completes, the node switches to a different fork choice rule that takes the longest chain among the forks that descend from the [latest immutable block](cryptarchia-protocol.md#latest-immutable-block), and commits to the best chain it has seen so far.
+Once bootstrapping completes, the node switches to a different fork choice rule that takes the longest chain among the [adoptable chains](cryptarchia-protocol.md#adoptable-chains), and commits to the best chain it has seen so far.
 
 # Overview
 
@@ -69,16 +69,15 @@ Under two assumptions:
 1. A node has successfully bootstrapped and found the honest chain.
 2. Nodes see honest blocks reasonably quickly.
 
-Nodes will remain on the honest chain if they reject forks that diverge before the [latest immutable block](cryptarchia-protocol.md#latest-immutable-block) $`B_\text{imm}`$ without further inspection. $`B_\text{imm}`$ lay at least the finality window $`K`$ behind the tip of the local chain when it moved. In order for an adversary to succeed, it would need a chain that does not hold a block of the honest chain and is at least as long as the honest chain, $`K`$ slots after that block or later ([Finality Window](cryptarchia-protocol.md#finality-window)). The adversary must build this chain live, alongside the honest chain. They cannot build this chain after-the-fact since online nodes will be rejecting any fork that diverges before their $`B_\text{imm}`$.
+Nodes will remain on the honest chain if they never adopt a fork that diverges before the [latest immutable block](cryptarchia-protocol.md#latest-immutable-block) $`B_\text{imm}`$. $`B_\text{imm}`$ lay at least the finality window $`K`$ behind the tip of the local chain when it moved. In order for an adversary to succeed, it would need a chain that does not hold a block of the honest chain and is at least as long as the honest chain, $`K`$ slots after that block or later ([Finality Window](cryptarchia-protocol.md#finality-window)). The adversary must build this chain live, alongside the honest chain. They cannot build this chain after-the-fact since online nodes will never adopt a fork that diverges before their $`B_\text{imm}`$.
 
 # Protocol
 
 ## Definitions
 
 - $`k`$, $`K`$ : the security parameter and the finality window, from [Constants](cryptarchia-protocol.md#constants)
-- divergence block : the latest block that two chains share.
 - $`s_{gen}`$ : sufficient time measured in slots to measure the density of block production with enough statistical significance.
-  *In practice, we say* $`s_{gen} = \lfloor\frac{k}{4f}\rfloor`$*, where* $`f`$ *is the active slot coefficient from the leader lottery. (see* [Theorem 2 of Badertscher et al., 2018 “Ouroboros Genesis”](https://eprint.iacr.org/2018/378.pdf)*)* $`2s_{gen}`$ *must not exceed* $`K`$*, or the Bootstrap rule compares densities before the two windows of* $`s_{gen}`$ *slots that the proof of that theorem reads after the divergence block have passed.*
+  *In practice, we say* $`s_{gen} = \lfloor\frac{k}{4f}\rfloor`$*, where* $`f`$ *is the active slot coefficient from the leader lottery. (see* [Theorem 2 of Badertscher et al., 2018 “Ouroboros Genesis”](https://eprint.iacr.org/2018/378.pdf)*)* $`2s_{gen}`$ *must not exceed* $`K`$*, or the Bootstrap rule compares densities before the two windows of* $`s_{gen}`$ *slots that the proof of that theorem reads after the common ancestor have passed.*
 - $`\textbf{era}(sl)`$ : the era of a slot, `era_of_slot(sl)` of [Era Boundaries](bedrock-eras.md#era-boundaries)
 - $`K[n]`$, $`s_{gen}[n]`$ : $`K`$ and $`s_{gen}`$ under the parameter record of era $`n`$ ([Era Parameters](bedrock-eras.md#era-parameters))
 
@@ -113,18 +112,14 @@ Nodes will remain on the honest chain if they reject forks that diverge before t
 
 ## Bootstrap Fork Choice Rule
 
-During bootstrapping, we use the Ouroboros Genesis fork choice rule (`maxvalid-bg`), with the age of the divergence block in slots in place of the depth of the fork. The age is measured from the later of the two tips. Here we ignore any fork that does not descend from the [latest immutable block](cryptarchia-protocol.md#latest-immutable-block) $`B_\text{imm}`$, with the `is_ancestor` check that step 7 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) uses when pruning is incomplete. It visits the forks in increasing lexicographic order of the bytes of their [Block ID](cryptarchia-protocol.md#block-id).
+During bootstrapping, we use the Ouroboros Genesis fork choice rule (`maxvalid-bg`), with the age in slots of the common ancestor of the two chains ([Notation](cryptarchia-protocol.md#notation)) in place of the depth of the fork. The age is measured from the later of the two tips. It visits the forks in increasing lexicographic order of the bytes of their [Block ID](cryptarchia-protocol.md#block-id).
 
 ```python
-def bootstrap_fork_choice(c_local, forks, B_imm):
+def bootstrap_fork_choice(c_local, forks):
     c_max = c_local
     for c_fork in sorted(forks, key=block_id):
-        if not is_ancestor(B_imm, c_fork):
-            # The fork diverged before `B_imm`.
-            # Ignore this fork.
-            continue
         depth_max, depth_fork = common_prefix_depth(c_max, c_fork)
-        # The divergence block is the depth_max-th grandparent of c_max.
+        # The common ancestor is the depth_max-th grandparent of c_max.
         sl_div = grandparent(c_max, depth_max).slot
         sl_top = max(c_max.slot, c_fork.slot)
         if sl_div + K[era(sl_div)] > sl_top:
@@ -148,16 +143,12 @@ def bootstrap_fork_choice(c_local, forks, B_imm):
 
 ## Online Fork Choice Rule
 
-During normal operations, we use the longest chain rule of Ouroboros Praos (`maxvalid-mc`) without its depth bound. Here too we ignore any fork that does not descend from $`B_\text{imm}`$, and visit the forks in the order of the Bootstrap rule.
+During normal operations, we use the longest chain rule of Ouroboros Praos (`maxvalid-mc`) without its depth bound. It visits the forks in the order of the Bootstrap rule.
 
 ```python
-def online_fork_choice(c_local, forks, B_imm):
+def online_fork_choice(c_local, forks):
     c_max = c_local
     for c_fork in sorted(forks, key=block_id):
-        if not is_ancestor(B_imm, c_fork):
-            # The fork diverged before `B_imm`.
-            # Ignore this fork.
-            continue
         depth_max, depth_fork = common_prefix_depth(c_max, c_fork)
         if depth_max < depth_fork:
             # strict inequality: a tie keeps c_max

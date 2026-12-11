@@ -25,7 +25,7 @@
 | 1.3.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-11 |
 | 1.4.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-11 |
 | 1.5.0 | Bounded the uncle reference window of each record by its Lottery Constants Finalization phase and by `T_M`, and of each era by the Lottery Constants Finalization phase of the era before it, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-11 |
-| 1.6.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice, the latest immutable block and the uncle reference window read `K`. | 2026-12-11 |
+| 1.6.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice and the latest immutable block read `K`. | 2026-12-11 |
 
 # Introduction
 
@@ -184,7 +184,7 @@ A schedule changes only under these rules ([Era Schedule](#era-schedule)):
 - a release may add or change an era only for an epoch that has not begun;
 - a release must not move a published era to an earlier first epoch;
 - a release must not change the rules of a published era, or the migration into it, without giving the era a new version;
-- an era must not change how the [Cryptarchia Fork Choice Rule](fork-choice.md) compares chains whose divergence block lies less than $`K`$ slots before the later of their tips, where $`K`$ is the smaller of the finality windows ([Constants](cryptarchia-protocol.md#constants)) of the era and the era before it.
+- an era must not change how the [Cryptarchia Fork Choice Rule](fork-choice.md) compares chains whose common ancestor lies less than $`K`$ slots before the later of their tips, where $`K`$ is the smaller of the finality windows ([Constants](cryptarchia-protocol.md#constants)) of the era and the era before it.
 
 ## Fork and Era Digests
 
@@ -357,7 +357,7 @@ SCHEDULE: list[tuple[EpochNumber, EraParameters]] = [(0, P_0)]  # (E_n, P_n) of 
 
 The era schedule is embedded in each release and is not read from the chain. Each network has its own schedule. The schedule is a list of entries, each an epoch number and a [parameter record](#era-parameters). The epoch numbers strictly increase, and the first of them is 0. Every era lasts longer than the [Era Transition Period](#era-transition-period) into it. Otherwise the next era begins before that period ends, and a node holds the identifiers of three eras.
 
-An era must not change the comparison of chains whose divergence block lies less than $`K`$ slots before the later of their tips ([Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule)), with $`K`$ the smaller of its own and the previous era's. Otherwise fork choice depends on the order in which forks were seen for the first $`K`$ slots of the era.
+An era must not change the comparison of chains whose common ancestor lies less than $`K`$ slots before the later of their tips ([Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule)), with $`K`$ the smaller of its own and the previous era's. Otherwise fork choice depends on the order in which forks were seen for the first $`K`$ slots of the era.
 
 The rules of an era decide which blocks, transactions and messages are valid under it, how they execute, how chains compare, and how the state migrates into it. An era is published once a release that schedules it is distributed.
 

@@ -464,7 +464,7 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
   $`c \coloneqq \begin{cases} B &\text{if } \textbf{parent}(B) = c_{loc} \land B \in C_{T'}\\ c_{loc} &\text{otherwise} \end{cases}`$
 
-  $`c_{loc}' \coloneqq \begin{cases} \textbf{bootstrap\_fork\_choice}(c, C_{T'}, B_\text{imm}) &\text{if } \text{fork\_choice\_rule} = \text{BOOTSTRAP}\\ \textbf{online\_fork\_choice}(c, C_{T'}, B_\text{imm}) &\text{if } \text{fork\_choice\_rule} = \text{ONLINE} \end{cases}`$
+  $`c_{loc}' \coloneqq \begin{cases} \textbf{bootstrap\_fork\_choice}(c, C_{T'}) &\text{if } \text{fork\_choice\_rule} = \text{BOOTSTRAP}\\ \textbf{online\_fork\_choice}(c, C_{T'}) &\text{if } \text{fork\_choice\_rule} = \text{ONLINE} \end{cases}`$
 
   $`\text{if } \text{fork\_choice\_rule} = \text{ONLINE}:`$
 
@@ -482,7 +482,7 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
   $`\textbf{assert } \text{fork\_choice\_rule} = \text{ONLINE}`$
 
-> Advance $`B`$ along the chain of $`c_{loc}`$, one block at a time. The condition below reads the $`K`$ and $`\phi`$ of the era of the slot of $`B`$ ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise a smaller $`K`$ in a later era makes blocks of an earlier era immutable while the fork choice rule, which compares two chains under the era of their divergence block ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), can still replace them.
+> Advance $`B`$ along the chain of $`c_{loc}`$, one block at a time. The condition below reads the $`K`$ and $`\phi`$ of the era of the slot of $`B`$ ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise a smaller $`K`$ in a later era makes blocks of an earlier era immutable while the fork choice rule, which compares two chains under the era of the slot of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), can still replace them.
 
   $`B \coloneqq B_\text{imm}`$
 
@@ -508,7 +508,7 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
 $`K`$ must meet two conditions.
 
-- It meets the bounds stated for $`W`$ in [Constants](#constants), for $`T_\text{offline}`$ in [Constants](cryptarchia-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
+- It meets the bounds stated for $`T_\text{offline}`$ in [Constants](cryptarchia-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
 - A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below and in each pair of its three disturbances.
 
 A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery).
@@ -592,8 +592,6 @@ $`\text{define } \textbf{prune\_blocks}(B_\text{new}, B_\text{old}, T)\to T':`$
 &nbsp;&nbsp;&nbsp;&nbsp;$`B \coloneqq \textbf{parent}(B)`$
 
   $`\textbf{return } T'`$
-
-A node keeps $`T`$ across a restart, and for each of its blocks whether `broadcast` holds ([Uncle Selection](#uncle-selection)). It keeps the ledger state after each block that a block admitted by step 7 of [Block Header Validation](#block-header-validation) can extend.
 
 ### Versioning and Protocol Upgrades
 
