@@ -30,6 +30,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2025-08-22 |
 | 1.0.1 | Renamed Nomos to Logos Blockchain | 2026-04-17 |
+| 1.0.2 | An AutoNAT probe tests one address with one server chosen at random among the dialed peers that support AutoNAT, and the node follows the result of a single probe; a probe that times out decides nothing | 2026-12-03 |
 
 # Introduction
 
@@ -96,9 +97,9 @@ graph TD
         MapPorts -->|Successful port map| ConfirmMapPorts[AutoNAT]
     end
     ConfirmPublic -->|Node's IP address reachable by AutoNAT server| Public[**Public** Node]
-    ConfirmPublic -->|Node's IP address not reachable by AutoNAT server or Timeout| MapPorts
+    ConfirmPublic -->|Node's IP address not reachable by AutoNAT server| MapPorts
     ConfirmMapPorts -->|Mapped IP address and port reachable by AutoNAT server| Public
-    ConfirmMapPorts -->|Mapped IP address and port not reachable by AutoNAT server or Timeout| Private
+    ConfirmMapPorts -->|Mapped IP address and port not reachable by AutoNAT server| Private
     MapPorts -->|Failure or Timeout| Private[**Private** Node]
     subgraph Phase 3
         Public -->Monitor
@@ -122,6 +123,8 @@ The node then moves to the next phase.
 **Phase 1: NAT Detection**
 
 The node starts an AutoNAT client and inspects its own addresses. Using the AutoNAT client, for each of its own addresses, the node checks that the address is indeed publicly reachable. If any of the IP addresses are confirmed to be public via AutoNAT, the node assumes Public status and the procedure moves to [Phase 3: Network Monitoring](p2p-nat-solution.md#phase-3-network-monitoring). Otherwise, the node continues to the next phase.
+
+An AutoNAT probe tests one address with one AutoNAT server, chosen uniformly at random among the peers the node has dialed that support `/libp2p/autonat/2/dial-request`. The probe succeeds when the server reports the address reachable and the node has received the dial-back carrying the nonce of the probe. It fails when the server reports that its dial or its dial-back to the address failed. A probe that times out, or that the server rejects, refuses or cannot complete, decides nothing, and the node probes the address again with a server chosen the same way. The node follows the result of a single probe: one successful probe confirms an address, and one failed probe of the confirmed address of a Public node ends its Public status. One probe per address keeps detection to one round trip, and a server can make a probe fail but cannot make it succeed, since success needs the dial-back nonce.
 
 **Phase 2: Automated Port Mapping**
 
@@ -202,7 +205,7 @@ Unless explicitly configured by the operator, it is assumed the node can leave a
 
 A Public node must do this when:
 
-- AutoNAT client no longer confirms that at least one of the node’s addresses is publicly reachable.
+- An AutoNAT probe of its confirmed address fails.
 - A previously successful port mapping has been lost or refreshing of the mapping failed.
 
 ```mermaid
@@ -233,7 +236,7 @@ sequenceDiagram
             AutoNAT Server ->> AutoNAT Client: Dialback successful
         end
         break
-            AutoNAT Server ->> AutoNAT Client: Dialback failed or Timeout
+            AutoNAT Server ->> AutoNAT Client: Dialback failed
             AutoNAT Client ->> NAT State Machine: Public reachability lost
             NAT State Machine ->> NAT State Machine: Restart
         end
