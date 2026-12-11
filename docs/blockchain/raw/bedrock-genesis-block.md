@@ -38,6 +38,7 @@
 | 1.4.1 | Links to Mantle point to `bedrock-mantle.md`, links to `SDP_DECLARE` to `bedrock-service-declaration-protocol.md`, links to Block Construction to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.5.0 | The public key of each initial note is also its staking key, and each initial declaration names the staking key `note_stake_pk` of its service note. The genesis channel, a channel whose only accredited key is the null key, exists before Genesis with the note set of index `2`, a third empty note set of the Ledger, and the inscription of the Genesis Parameters extends it from its `tip_hash`, `ZERO`. The Genesis inscriptions are exempt from the rejection of the genesis channel by every channel Operation. The null proof of leadership is 128 zero bytes. The distribution inscription names the `op_id` of the inscription of the Genesis Parameters as its parent | 2026-11-25 |
 | 1.5.1 | Renamed the token LGO to LOGOS | 2026-12-02 |
+| 1.5.2 | The `epoch_nonce` of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce | 2026-12-01 |
 
 # Introduction
 
@@ -410,7 +411,7 @@ Cryptarchia progresses in epochs where the variables governing the lottery are f
 
 To initialize the Epoch State, we derive the epoch variables from the genesis block.
 
-1. $`\eta`$ : the epoch nonce is taken directly from the `epoch_nonce` of the [Genesis Parameters](#genesis-parameters).
+1. $`\eta`$ : the epoch nonce is taken directly from the `epoch_nonce` of the [Genesis Parameters](#genesis-parameters). The same value is the nonce of the Genesis block, from which the first block after Genesis derives its own nonce, as [Epoch Nonce](cryptarchia-protocol.md#epoch-nonce) specifies.
 2. `eligible_aged`: Eligible leader commitment is set to the eligible root after the execution of the Genesis Mantle Transaction. The derivation of this root is specified in [Eligible Sets](cryptarchia-proof-of-leadership.md#eligible-sets).
 3. $`D`$: The initial estimate of total stake is the total of the tokens distributed at genesis, the amounts of the `SDP_DECLARE` Operations included, leaving out the notes of the keys in [`consensus_excluded_keys`](#genesis-parameters).
 
