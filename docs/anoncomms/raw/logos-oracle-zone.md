@@ -964,7 +964,7 @@ Counted in LEZ blocks (~1 s each), since the LEZ contract checks it against its 
 | reward period length |  | 7 days* | Weekly settlement. |
 | Reward backing |  | fee-backed preferred* | Fees over pure emissions for sustainable franchise value. |
 | LBC block time | `T_block` | 30 s | Average time between two LBC blocks; Logos default assumed here. |
-| LBC finality window | `K` | immutable bound (reference) | Number of slots behind the tip of LBC after which [Commit](../../blockchain/raw/cryptarchia-v1-protocol.md#commit) can make a block, and the inscriptions in it, immutable, once the [finality floor](../../blockchain/raw/cryptarchia-v1-protocol.md#finality-floor) is met; practical confirmation comes much sooner. |
+| LBC finality window | `K` | immutable bound (reference) | Number of slots behind the tip of LBC after which [Commit](../../blockchain/raw/cryptarchia-protocol.md#commit) can make a block, and the inscriptions in it, immutable, once the [finality floor](../../blockchain/raw/cryptarchia-protocol.md#finality-floor) is met; practical confirmation comes much sooner. |
 
 ## Security Considerations
 

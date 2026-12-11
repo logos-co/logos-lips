@@ -22,11 +22,12 @@
 | Version | Changes | Date |
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-04-09 |
-| 1.0.1 | Stated the effect of participation on finality through the finality floor. | 2026-11-30 |
+| 1.0.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.0.2 | Stated the effect of participation on finality through the finality floor. | 2026-12-11 |
 
 # Introduction
 
-> **Note:** This analysis covers the total stake inference design without [uncle references](cryptarchia-v1-protocol.md#uncle-references). The analyzed block count includes only the blocks of the honest chain and does not include the referenced uncles that were later added to [Total Stake Inference](cryptarchia-total-stake-inference.md). Therefore, the results below apply to the design without uncle references. Re-analyzing the algorithm with the block count that includes referenced uncles is an open task.
+> **Note:** This analysis covers the total stake inference design without [uncle references](cryptarchia-protocol.md#uncle-references). The analyzed block count includes only the blocks of the honest chain and does not include the referenced uncles that were later added to [Total Stake Inference](cryptarchia-total-stake-inference.md). Therefore, the results below apply to the design without uncle references. Re-analyzing the algorithm with the block count that includes referenced uncles is an open task.
 
 Cryptarchia consensus leadership is determined by a lottery in which the chances of winning are higher for eligible nodes with a greater stake relative to the total active stake. At the same time, the true total active stake cannot be known by participants due to the privacy properties of Logos Blockchain notes. This tension is resolved in Cryptarchia by having the network estimate the total active stake based on the observed activity of the network.
 
@@ -587,7 +588,7 @@ $$
 
 In other words, roughly a 40% suppression in occupied slots. This goes against Cryptarchia’s target of maintaining an average of $`f`$ occupied slots (i.e. roughly $`\frac{1}{f}`$ seconds between blocks).
 
-Additionally, since we do not adjust our block production rate to compensate for variable participation, we can expect to see fluctuations in block production rates as the percentage of participation changes. A chain sparse enough to miss the [finality floor](cryptarchia-v1-protocol.md#finality-floor) delays finality.
+Additionally, since we do not adjust our block production rate to compensate for variable participation, we can expect to see fluctuations in block production rates as the percentage of participation changes. A chain sparse enough to miss the [finality floor](cryptarchia-protocol.md#finality-floor) delays finality.
 
 ## Prior Work
 
