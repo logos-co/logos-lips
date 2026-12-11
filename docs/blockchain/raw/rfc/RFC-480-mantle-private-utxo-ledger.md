@@ -240,7 +240,7 @@ The system design figure is redrawn around the reserve, the pool and the per-blo
 - The aged eligible root of the epoch state, `eligible_aged` as in the Proof of Leadership, is `eligible_root_at_slot` at the start of the previous epoch.
 - An uncle's Proof of Leadership is verified against `eligible_latest` as of its parent block, and against its `block_id` as `msg`.
 - The `block_id` preimage and the header absorb `reward_commitment` and `reward_value` in place of `leader_voucher`.
-- The PoQ leader branch takes `pol_eligible_aged`, and its witness takes `pol_note_nonce`, the aged commitment path, the low leaf of the set's aged nullifier IMT with its path, and the set path. It proves the nullifier of the note absent from that IMT. Message Encapsulation retrieves `pol_eligible_aged`.
+- The PoQ leader branch takes `pol_eligible_aged`, and its witness takes `pol_note_nonce`, the aged commitment path, the low leaf of the set's aged nullifier IMT with its path, and the set path. It proves the nullifier of the note absent from that IMT. The proof is bound to the one-time signing key through `K_part_one` and `K_part_two`. Message Encapsulation retrieves `pol_eligible_aged`.
 
 ## 9. Genesis
 

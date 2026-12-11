@@ -41,6 +41,7 @@
 | 1.8.0 | Refused a neighbor closed as not live for $`W`$ rounds, restarting its liveness count, in place of shutting it out for the rest of the epoch. | 2026-10-30 |
 | 1.8.1 | Updated the encapsulation-overhead calculation to the `Max_Payload_Length` of 17755 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers. The leader reward is referenced in [Block Execution](bedrock-block-construction.md#block-execution). The base reward is rounded down, and none is calculated without an activity proof | 2026-10-14 |
 | 1.8.2 | Links to Block Construction point to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
+| 1.8.3 | A node generates one less cover message for every data message carrying a block proposal | 2026-12-03 |
 
 # Introduction
 
@@ -246,7 +247,7 @@ We address the above motivations in the following manner:
 
 1. Cover message **generation** is motivated by the node’s individual need for privacy.
   - The node must generate and emit cover messages to keep itself private. Otherwise, it will lose the protection given by the protocol.
-  - The node must also limit the number of cover messages to generate to be indistinguishable from all other nodes. That is, for every block proposal a node generates it must generate one less cover message; otherwise the node could be distinguished from other nodes based on the number of emitted messages.
+  - The node must also limit the number of cover messages to generate to be indistinguishable from all other nodes. That is, for every data message carrying a block proposal a node generates it must generate one less cover message; otherwise the node could be distinguished from other nodes based on the number of emitted messages.
 
 2. Message **relaying** is motivated by monitoring the connection quality with the node by its neighbors.
   - The node must relay messages according to a network-defined limit. Otherwise, the neighbors will close the connection with the node. This will lead to a network-level isolation of that node, and if the node is isolated, it will not receive any messages to process, so it will earn no rewards.
