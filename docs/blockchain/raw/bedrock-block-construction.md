@@ -40,6 +40,7 @@
 | 1.7.0 | The leader reward note has `reward_public_key` as both its public key and its staking key. The ZkTransfers of a `ZK_CHANNEL_PROVE` are verified in the batch of the block, and each STF proof is verified alone under the current key of its ZK channel. The proof of leadership is a `Groth16Proof` | 2026-11-25 |
 | 1.8.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes, a signed header 360, and the maximum proposal 18,187 bytes, which follows the `MAX_UNCLES` and `MAX_BLOCK_TXS` of the era of the block's slot. A block's total Execution Gas is a validation rule. | 2026-12-02 |
 | 1.8.1 | The depth of the transaction Merkle tree is bound because its leaves are tagged `mantle_txhash` values, which holds only while every leaf is a tagged hash. Without the `bedrock_version` header field, the leader key and the signatures, the header and an uncle entry are 272 bytes and the maximum proposal 17,747 bytes | 2026-12-03 |
+| 1.8.2 | `MAX_BLOCK_SIZE` bounds the sum of the lengths of the `SignedMantleTx` encodings of the transactions of a [Block](#block), as rule 1 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) measures them | 2026-12-01 |
 
 # Introduction
 
@@ -226,7 +227,7 @@ Where:
 
 The `uncle_headers` list is part of the block rather than only of the proposal because both [Block Header Validation](cryptarchia-protocol.md#block-header-validation) and the [Total Stake Inference](cryptarchia-protocol.md#total-stake-inference) need it. A node that obtained the chain by synchronizing from its peers — which transfers blocks, not proposals — would otherwise hold no record of the referenced uncles at all: it could not apply the validity rules of [Uncle References](cryptarchia-protocol.md#uncle-references) to the blocks it downloads, could not compute $`N_\text{BLOCKS}`$, and therefore could not derive the difficulty $`D`$ that gates Proof-of-Leadership validity in the following epoch. Carrying the list in the block makes both the validation and the inference reproducible from chain data alone, for a bootstrapping node exactly as for a node that followed the chain live.
 
-As with the header, `uncle_headers` does not count towards `MAX_BLOCK_SIZE`, which bounds the block body — the serialized `transactions` — only. The uncle payload is bounded independently by `MAX_UNCLES` entries per block.
+As with the header, `uncle_headers` does not count towards `MAX_BLOCK_SIZE`, which bounds the `transactions` of the block body only: the sum of the lengths of their `SignedMantleTx` encodings, as rule 1 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) measures it. The uncle payload is bounded independently by `MAX_UNCLES` entries per block.
 
 ## Proposal Construction
 

@@ -41,6 +41,7 @@
 | 1.5.1 | Without the `bedrock_version` header field, the leader key and the block signatures, the header and an uncle entry are 272 bytes, rule 3 is checked before rule 9 and the validation of the transactions on every path, and a failure of rule 1 or rule 2 found before it is a bad copy. The document is published as `cryptarchia-protocol.md`. Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md`, links to Bootstrapping and Synchronization to `cryptarchia-bootstr-sync.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.5.2 | The transaction Merkle root, body root and block ID test vectors cover the ZK channel Operations and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
 | 1.5.3 | The epoch nonce is the Poseidon2 hash of the four field elements `EPOCH_NONCE_V1`, the parent nonce, the entropy contribution and the slot. `merkle_root` hashes each node as BLAKE2b-256 of its two children with no tag, pads the leaves with all-zero leaves, and gives an empty list the root of 32 zero bytes | 2026-12-03 |
+| 1.5.4 | Rule 1 of [Block Header Validation](#block-header-validation) measures the transactions of a block as the sum of the lengths of their `SignedMantleTx` encodings, and `MAX_BLOCK_SIZE` bounds the transactions of the block body | 2026-12-01 |
 
 # Introduction
 
@@ -106,7 +107,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
 | $`k`$ | security parameter | Block depth finality. Blocks deeper than $`k`$ on any given chain are considered immutable. | 2160 blocks |
 | *none* | slot length | The duration of a single slot. | 1 second |
-| MAX_BLOCK_SIZE | max block size | The maximum size of the block body (not including the header) | 2 MiB (2,097,152 bytes) |
+| MAX_BLOCK_SIZE | max block size | The maximum size of the transactions of the block body, measured as in rule 1 of [Block Header Validation](#block-header-validation) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
 | $`W`$ | uncle reference window | The window width in expected block-intervals (each of $`f^{-1}`$ slots): the slot of the **parent** of a referenced [uncle](#uncle-references) must precede the slot of the referencing block by at most $`W\cdot f^{-1}`$ slots (360 at $`W=12`$). Anchoring the window to the parent bounds how far back the referencing chain must be retained to verify the uncle; a virtual upper bound on $`W`$ applies (see the note in [Uncle Selection](#uncle-selection)). | 12 |
 | MAX_UNCLES | max uncle references | The maximum number of [uncles](#uncle-references) a block may reference. | 4 |
@@ -417,7 +418,7 @@ Given block $`B=(header, uncle\_headers, transactions)`$ and the block tree $`T`
 We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constraints hold, otherwise it returns False.
 
 1. $`\textbf{bytes}(transactions) \le \text{MAX\_BLOCK\_SIZE}`$
-  Ensure the block body, i.e. the serialized sequence of transactions, does not exceed the maximum allowed size. The header is not part of the body and does not count towards this limit.
+  Ensure the transactions of the block body do not exceed the maximum allowed size. Their size is $`\textbf{bytes}(transactions) = \sum_{tx \in transactions} \textbf{bytes}(tx)`$, where $`\textbf{bytes}(tx)`$ is the length in bytes of the `SignedMantleTx` encoding of $`tx`$ ([Mantle Transaction Encoding](bedrock-mantle-encoding.md#signed-mantle-tx)). Each transaction counts for the bytes of its own encoding, so a leader can add up the sizes of the transactions as it selects them, and the measure is the same whatever framing carries the block over the network or in storage. The header and the uncle headers do not count towards this limit; the uncle headers are bounded by `MAX_UNCLES`.
 
 2. $`\textbf{length}(transactions) \le \text{MAX\_BLOCK\_TXS}`$
   Ensure the number of transactions in the block does not exceed the limit.
