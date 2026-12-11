@@ -27,10 +27,10 @@
 | 1.1.1 | Precise that greedy inclusion selects a candidate only if it is valid in the state the already selected transactions leave | 2026-08-24 |
 | 1.1.2 | Changing from burning/minting to pooling/distributing | 2026-08-26 |
 | 1.2.0 | The base fee is routed to the rewards pool less the share diverted to the proof of work reward pool | 2026-08-31 |
-| 1.2.1 | Correct the reachable floor of the base fee from 1 to 7 | 2026-10-26 |
 | 1.3.0 | The priority fees of a block are paid to its builder in the block, within its leader reward. $`G_\text{max}`$ and $`G_\text{target}`$ follow the Execution Gas limit derived from the measured batch verification of the ZkTransfer. The lifecycle figure follows | 2026-10-07 |
 | 1.4.0 | The base fee update uses the $`q`$, $`\phi`$ and $`G_{\max}`$ of the era of the block ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
 | 1.4.1 | Links to Block Construction point to `bedrock-block-construction.md` | 2026-11-25 |
+| 1.4.2 | Correct the reachable floor of the base fee from 1 to $`\lceil 1/\phi \rceil - 1`$, which is 7 | 2026-12-02 |
 
 > Disclaimer:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -214,7 +214,7 @@ def update_base_fee(base_fee: int, g_avg: int) -> int:
     return ceil_div(numerator, FEE_RATE_DENOMINATOR * G_TARGET)
 ```
 
-The two rounding directions are not interchangeable. The base fee is multiplied by a factor smaller than one whenever the smoothed average is below the target, so rounding it downwards would make 0 an absorbing state: a base fee of 1 would be mapped to 0 by the first downward update, and every subsequent update would keep it at 0, making execution permanently free. With upward rounding, an update lowers the base fee $`b_{\mathrm{exec}}[s]`$ by at most $`\lfloor b_{\mathrm{exec}}[s] / 8 \rfloor`$. A base fee of 7 or less is therefore never lowered, and a base fee above 7 never falls below 7. The smoothed average is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as demand resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle network.
+The two rounding directions are not interchangeable. The base fee is multiplied by a factor smaller than one whenever the smoothed average is below the target, so rounding it downwards would make 0 an absorbing state: a base fee of 1 would be mapped to 0 by the first downward update, and every subsequent update would keep it at 0, making execution permanently free. With upward rounding, an update lowers the base fee $`b_{\mathrm{exec}}[s]`$ by at most $`\lfloor \phi \cdot b_{\mathrm{exec}}[s] \rfloor`$. A base fee of $`\lceil 1/\phi \rceil - 1`$ or less is therefore never lowered, and a higher base fee never falls below $`\lceil 1/\phi \rceil - 1`$. At $`\phi = 1/8`$ this floor is 7. The smoothed average is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as demand resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle network.
 
 ### Fee Distribution
 

@@ -27,8 +27,8 @@
 | 1.1.0 | Round the price update upwards and align the reference code with the zero target guard | 2026-07-28 |
 | 1.1.1 | Changing from burning/minting to pooling/distributing/releasing | 2026-08-25 |
 | 1.2.0 | The storage fee is routed to the rewards pool less the share diverted to the proof of work reward pool | 2026-08-31 |
-| 1.3.0 | Set the initial price to $`8 \cdot 10^{5}`$ LEPTA per Permanent Storage Gas | 2026-10-26 |
-| 1.4.0 | The integer price update follows any $`\alpha`$ and $`\beta`$ an era sets, those of the era of the timeframe ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
+| 1.3.0 | The integer price update follows any $`\alpha`$ and $`\beta`$ an era sets, those of the era of the timeframe ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
+| 1.3.1 | Set the initial price to $`8 \cdot 10^{5}`$ LEPTA per Permanent Storage Gas | 2026-12-02 |
 
 > **Disclaimer:**
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -231,4 +231,4 @@ def update_storage_fee(total_gas_consumed: int, prev_price: int, prev_usage: int
     return price, usage
 ```
 
-The two rounding directions are not interchangeable. The price is multiplied by a factor smaller than one whenever usage falls below the target, so rounding it downwards would make 0 an absorbing state: a price of 1 LEPTON per Permanent Storage Gas would be mapped to 0 by the next downward adjustment, and every subsequent update would keep it at 0, making Permanent Storage permanently free. With upward rounding, an update lowers the price $`P_{\text{storage}}(s)`$ by at most $`\lfloor P_{\text{storage}}(s) / 8 \rfloor`$. A price of 7 LEPTA per Permanent Storage Gas or less is therefore never lowered, and a price above 7 never falls below 7. The usage EMA is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as usage resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle market.
+The two rounding directions are not interchangeable. The price is multiplied by a factor smaller than one whenever usage falls below the target, so rounding it downwards would make 0 an absorbing state: a price of 1 LEPTON per Permanent Storage Gas would be mapped to 0 by the next downward adjustment, and every subsequent update would keep it at 0, making Permanent Storage permanently free. With upward rounding, an update lowers the price $`P_{\text{storage}}(s)`$ by at most $`\lfloor \alpha \cdot P_{\text{storage}}(s) \rfloor`$. A price of $`\lceil 1/\alpha \rceil - 1`$ LEPTA per Permanent Storage Gas or less is therefore never lowered, and a higher price never falls below $`\lceil 1/\alpha \rceil - 1`$. At $`\alpha = 1/8`$ this floor is 7. The usage EMA is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as usage resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle market.

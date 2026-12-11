@@ -100,7 +100,7 @@ Version 1.3.1. Proof of Work specifies `## Proof of Work Operations` under `# Pr
 | [Analysis: Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.1, link target only |
 | [Overview: Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.2.1, link target only |
 | [Blend Protocol](../blend-protocol.md) | Modified | 1.9.2, link targets only |
-| [Block Rewards](../block-rewards.md) | Modified | 1.5.1, link targets only |
+| [Block Rewards](../block-rewards.md) | Modified | 1.4.1, link targets only |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.2.1, link targets only |
 | [Execution Market](../execution-market.md) | Modified | 1.4.1, link targets only |
 | [Cryptarchia Fork Choice Rule](../fork-choice.md) | Modified | 1.1.1, link target only |

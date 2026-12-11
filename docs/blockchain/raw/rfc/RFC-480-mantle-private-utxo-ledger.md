@@ -298,7 +298,7 @@ A wallet should draw the nonce of each reward note at random, and keeps the note
 | [Mantle](../bedrock-mantle.md) | Modified | Revision 2.0.0 |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | Revision 1.2.0 |
 | [Block Construction](../bedrock-block-construction.md) | Modified | Revision 1.5.0 |
-| [Block Rewards](../block-rewards.md) | Modified | Revision 1.4.0 |
+| [Block Rewards](../block-rewards.md) | Modified | Revision 1.3.0 |
 | [Cryptoeconomics Overview](../overview-cryptoeconomics.md) | Modified | Revision 1.5.0 |
 | [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.0.0 |
 | [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.4.0 |
@@ -319,7 +319,7 @@ A wallet should draw the nonce of each reward note at random, and keeps the note
 | [Payload Formatting](../payload-formatting.md) | Modified | Revision 1.2.1 |
 | [Message Formatting](../message-formatting.md) | Modified | Revision 1.1.2 |
 | [Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.0.3 |
-| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.1.2 |
+| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.1.1 |
 | [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.2.0 |
 | [Mempool](../mempool.md) | Modified | Revision 1.4.0 |
 | [Cross-Channel Messaging Template](../../deprecated/template-cross-channel-messaging.md) | Deprecated | moved to `deprecated/` |
