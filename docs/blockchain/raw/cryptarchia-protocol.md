@@ -43,7 +43,7 @@
 | 1.5.3 | The epoch nonce is the Poseidon2 hash of the four field elements `EPOCH_NONCE_V1`, the parent nonce, the entropy contribution and the slot. `merkle_root` hashes each node as BLAKE2b-256 of its two children with no tag, pads the leaves with all-zero leaves, and gives an empty list the root of 32 zero bytes | 2026-12-03 |
 | 1.6.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-11 |
 | 1.7.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. Commit counts an uncle entry only if it is valid at the node. | 2026-12-11 |
-| 1.8.0 | Set the finality window `K` to 36,000 slots, sized for one disturbance at a time under the sharper bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins. | 2026-12-11 |
+| 1.8.0 | Set the finality window `K` to 36,000 slots, sized for one disturbance at a time under the bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins. | 2026-12-11 |
 
 # Introduction
 
@@ -514,7 +514,7 @@ $`K`$ meets two conditions.
 
 The value of $`K`$ in [Constants](#constants) is the least whole number of hours that meets them.
 
-A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery) with the rules below. [The sharper bound](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-533-cryptarchia-shorten-the-finality-window-to-10-hours.md#the-sharper-bound) gives their proofs.
+A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery) with the rules below.
 
 The bound follows two quantities of Theorem 2 over the slots after $`s`$: the reach $`\rho`$ and the margin $`\mu`$. It takes the slots in steps:
 
