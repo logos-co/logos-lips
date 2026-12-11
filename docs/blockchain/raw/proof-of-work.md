@@ -160,9 +160,9 @@ The parameters must give an `epoch_pow_reward` above the fee of a claim transact
 
 `TARGET_TXS_PER_BLOCK` is the transaction rate the Blend network carries, $`F_T / F_D = 130`$ transactions per block ([Global Parameters](blend-protocol.md#global-parameters)).
 
-`BLEND_DAMPING_NUM` must be at least 1, and `BLEND_DAMPING_DEN` at least `BLEND_DAMPING_NUM` and at most 4. With $`a = 0`$, `difficulty_blend` does not follow the load. With $`a \le b`$, $`\alpha \le 1`$, which the bound on `BLEND_DIFFICULTY_BASE` relies on. Without an upper bound, $`b`$ can exceed $`2^{32}`$ in an era record, and `BLEND_DIFFICULTY_BASE ** b` cannot be computed.
+`BLEND_DAMPING_NUM` must be at least 1, and `BLEND_DAMPING_DEN` at least `BLEND_DAMPING_NUM` and at most 4. With $`a = 0`$, `difficulty_blend` does not follow the load. With $`a \gt b`$, $`\alpha`$ exceeds 1, and the bound on `BLEND_DIFFICULTY_BASE` no longer keeps `difficulty_blend` above 0. Without an upper bound, $`b`$ can exceed $`2^{32}`$ in an era record, and `BLEND_DIFFICULTY_BASE ** b` cannot be computed.
 
-`BLEND_DIFFICULTY_BASE` must be at least $`2^{16}`$ and at most $`p - 1`$. A block holds fewer than $`2^{16}`$ transactions, as `max_transactions` of [Era Parameters](bedrock-eras.md#era-parameters) is a `UINT16`. With `TARGET_TXS_PER_BLOCK` at least 1, the load ratio of [Blend Difficulty](#blend-difficulty) is below $`2^{16}`$, and with $`\alpha \le 1`$ the target before the clamp is at least 1. With a smaller base, a run of full blocks can drive `difficulty_blend` to 0, and the clamp of every later update keeps it there. Above $`p - 1`$, the base is not a field element.
+`BLEND_DIFFICULTY_BASE` must be at least $`2^{16}`$ and at most $`p - 1`$. A block holds fewer than $`2^{16}`$ transactions, as `max_transactions` of [Era Parameters](bedrock-eras.md#era-parameters) is a `UINT16`. With `TARGET_TXS_PER_BLOCK` at least 1, the load ratio of [Blend Difficulty](#blend-difficulty) is below $`2^{16}`$, and with $`\alpha \le 1`$ the target before the clamp is at least 1. With a smaller base and $`\alpha = 1`$, a load ratio above the base gives a target of 0 before the clamp. A run of such epochs can drive `difficulty_blend` to 0, and the clamp of every later update keeps it there. Above $`p - 1`$, the base is not a field element.
 
 ## Puzzle Target
 
