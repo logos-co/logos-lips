@@ -22,7 +22,7 @@
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
 | 1.2.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice, the latest immutable block and the uncle reference window read `K`. | 2026-12-10 |
-| 1.3.0 | `epoch_config` counts the phases in multiples of `K`, and its second entry may be 0. `learning_rate` is a ratio, and the new `retained_share` holds `gamma` of [Total Stake Inference](cryptarchia-total-stake-inference.md), due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (epoch schedule). | 2026-12-10 |
+| 1.3.0 | `epoch_config` counts the phases in multiples of `K`, and its first two phases together last at least the `ℓ` of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule). `learning_rate` is a ratio, and the new `retained_share` holds `gamma` of [Total Stake Inference](cryptarchia-total-stake-inference.md), due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (epoch schedule). | 2026-12-11 |
 
 # Introduction
 
@@ -475,7 +475,7 @@ In every record, the slot length $`\Delta_n`$ is at least 1. Otherwise $`\textbf
 
 In every record, the third entry of `epoch_config` is at least 2. Otherwise the Lottery Constants Finalization phase of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) is shorter than the $`2K - 1`$ slots that Epoch Schedule requires.
 
-In every record, the Stake Distribution Snapshot and Buffer phases of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) together last at least the $`\ell`$ that Epoch Schedule derives under the record's values. Otherwise a condition that Epoch Schedule sets on these phases can fail with a chance above $`\varepsilon`$.
+In every record, the Stake Distribution Snapshot and Buffer phases of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) together last at least the $`\ell`$ that Epoch Schedule derives under the record's values. Otherwise a condition that Epoch Schedule sets on these phases can fail with a chance above $`\varepsilon`$, or `PERIOD` can be 0 and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) divides by zero.
 
 In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#circuit-public-inputs) take the logarithm of 0. It is also at least $`1/\text{PRECISION}`$, with `PRECISION` of [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm). Otherwise Total Stake Inference truncates $`f \cdot \text{PRECISION}`$ to 0.
 

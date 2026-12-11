@@ -174,7 +174,7 @@ The two chances are:
 - (i) that an honest node holds no immutable block of the epoch at slot $`s_0 + g`$. It is at most $`P(N(g - 2d) - M_\text{pre} \le \phi) + P(M_\text{pre} + M_\text{post} + 1 \ge N(y - d)) + P(M_\text{pre} \ge N(z - 2d))`$, for any whole numbers $`y`$ and $`z`$ with $`y + z = g - K + 1`$. The first term covers the floor $`\phi`$ of [Commit](#commit). The other two cover its window $`K`$: the node's chain holds no block in the first $`y`$ slots after $`s_0`$, or none in the last $`z`$ slots before $`s_0 + g`$.
 - (ii) that the chain on which these phases become final holds no block of an honest leader in their last $`w`$ slots. It is at most $`P(M_\text{pre} + M_\text{post} + 1 + \text{Bin}(w, p_a) \ge N(w - d))`$.
 
-$`\ell`$ is the least length for which some $`g`$ keeps (i) at $`g`$ plus (ii) at $`w = \ell - g`$ at most $`\varepsilon`$ in each state. With $`K = 36000`$, $`\phi = 1001`$, $`f = 1/30`$ and $`T_M = 17`$, $`\ell`$ is at most 86,500 slots.
+$`\ell`$ is the least length for which some $`g`$, $`y`$ and $`z`$ keep the bound on (i) at $`g`$ plus the bound on (ii) at $`w = \ell - g`$ at most $`\varepsilon`$ in each state. With $`K = 36000`$, $`\phi = 1001`$, $`f = 1/30`$ and $`T_M = 17`$, $`\ell`$ is at most 86,500 slots.
 
 The Lottery Constants Finalization phase must last at least $`2K - 1`$ slots, or the argument that the [Bootstrap](fork-choice.md) rule keeps a joining node on the honest chain no longer holds (see [What 60 hours hold](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-559-cryptarchia-shorten-the-epoch-to-60-hours.md#what-60-hours-hold) for the source of the argument).
 
@@ -548,7 +548,7 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
 $`K`$ meets two conditions.
 
-- It meets the bounds stated for $`W`$ in [Constants](#constants), for $`T_\text{offline}`$ in [Constants](cryptarchia-v1-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
+- It meets the bounds stated for $`W`$ in [Constants](#constants), for $`T_\text{offline}`$ in [Constants](cryptarchia-v1-bootstr-sync.md#constants), and for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions).
 - A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below.
 
 The value of $`K`$ in [Constants](#constants) is the least whole number of hours that meets them.
