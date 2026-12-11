@@ -29,7 +29,7 @@ Each division loses less than one unit of its quotient. The first two quotients 
 
 ## `beta_p` and `f_p` are truncated toward zero
 
-`beta_p` and `f_p` are `beta * PRECISION` and `f * PRECISION` truncated toward zero. The node computes them in binary64 floating point: `f64::trunc(learning_rate * PRECISION as f64) as u64`, and the same truncation, cast to `i128`, for the slot activation coefficient, which it holds as a fraction and converts with `numerator as f64 / denominator as f64` (`utils/src/math.rs`). The reference code writes the same expressions. For the values of the specification, `beta = 1.0` and `f = 1/30`, the binary64 products are `1000` and `33.333333333333336`, and the exact products truncate to the same integers, so the specification gives the values: `beta_p = 1000` and `f_p = 33`.
+`beta_p` and `f_p` are `beta * PRECISION` and `f * PRECISION` truncated toward zero. The node computes them in binary64 floating point: `f64::trunc(learning_rate * PRECISION as f64) as u64`, and the same truncation, cast to `i128`, for the slot activation coefficient, which it holds as a fraction and converts with `numerator as f64 / denominator as f64` (`utils/src/math.rs`). The specification computes the same values: `beta * PRECISION` and `f * PRECISION` are double-precision products and `truncate` rounds them toward zero. For the values of the specification, `beta = 1.0` and `f = 1/30`, the binary64 products are `1000` and `33.333333333333336`, and the exact products truncate to the same integers, so the specification gives the values: `beta_p = 1000` and `f_p = 33`.
 
 `f_p = 33` puts the expected density at `0.033` occupied slots per slot, 1% below `f = 1/30`. This RFC states the value the node uses and leaves the precision of `f` as it is.
 
@@ -55,30 +55,14 @@ The reference code of the [Algorithm](../cryptarchia-total-stake-inference.md#al
 A paragraph under the code states the arithmetic:
 
 ```diff
-+`beta_p` and `f_p` are `beta * PRECISION` and `f * PRECISION` truncated toward zero: `1000` and `33` for `beta = 1.0` and `f = 1/30`. The rest is integer arithmetic on the types shown, in the order shown, so that every node infers the same estimate, which sets the [lottery thresholds](cryptarchia-proof-of-leadership.md#lottery-approximation) of the next epoch. Every division is the integer division of Rust on `i128`, which rounds the quotient toward zero. `slot_activation_error_p` and `correction_p` are negative whenever the measured density exceeds the expected one, and the division rounds their magnitude down whatever their sign, so deviations of equal size above and below the expected density give corrections of equal size. In a language whose integer division rounds toward negative infinity, such as `//` in Python, a negative quotient is the negated quotient of the magnitudes. With the parameters above, every intermediate value fits in `i128`: the largest, `tse_p * density_diff_p`, is below `2^103`.
++For `beta = 1.0` and `f = 1/30`, `beta_p` and `f_p` are `1000` and `33`. The rest is integer arithmetic on the types shown, in the order shown, so that every node infers the same estimate, which sets the [lottery thresholds](cryptarchia-proof-of-leadership.md#lottery-approximation) of the next epoch. Every division is the integer division of Rust on `i128`, which rounds the quotient toward zero. `slot_activation_error_p` and `correction_p` are negative whenever the measured density exceeds the expected one, and the division rounds their magnitude down whatever their sign, so deviations of equal size above and below the expected density give corrections of equal size. In a language whose integer division rounds toward negative infinity, such as `//` in Python, a negative quotient is the negated quotient of the magnitudes. With the parameters above, every intermediate value fits in `i128`: the largest, `tse_p * density_diff_p`, is below `2^103`.
 ```
 
-## 2. `beta_p` and `f_p` use `f64::trunc`
-
-The undefined `truncate` gives way to the Rust expression the node uses, and `beta` joins the typed inputs:
-
-```diff
--const PRECISION: u64 = 1e3
-+const PRECISION: u64 = 1000;
- fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -> u64 {
-+    // beta: f64
-     // f: f64
-     // ...
--    let beta_p: u64 = truncate(beta * PRECISION)
--    let f_p: u64 = truncate(f * PRECISION)
-+    let beta_p: u64 = f64::trunc(beta * PRECISION as f64) as u64;
-+    let f_p: u64 = f64::trunc(f * PRECISION as f64) as u64;
-```
-
-The Total Stake Inference revision is 1.1.4.
+The Total Stake Inference revision is 1.2.3.
 
 ## Chores
 
+- `PRECISION` is the integer `1000`, and `beta` joins the typed inputs as an `f64`.
 - The other statements of the reference code end with a semicolon, and the last four lines of the function body take the indentation of the rest.
 
 # Implementation
@@ -90,4 +74,4 @@ The Total Stake Inference revision is 1.1.4.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.1.4 |
+| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.2.3 |

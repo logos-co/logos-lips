@@ -26,10 +26,11 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-01-20 |
 | 1.1.0 | Changed `density_over_slots` to count **distinct occupied slots** instead of blocks, including the slots of the [uncles](cryptarchia-v1-protocol.md#uncle-references) referenced by the honest chain's in-period blocks, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md). | 2026-08-06 |
-| 1.1.1 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-10-27 |
-| 1.1.2 | A carried uncle header has no signature: its Proof of Leadership is bound to it | 2026-10-14 |
-| 1.1.3 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
-| 1.1.4 | Stated the integer arithmetic of the [Algorithm](#algorithm): every division rounds toward zero on `i128`, and `beta_p` and `f_p` are truncated toward zero. | 2026-12-01 |
+| 1.1.1 | A carried uncle header has no signature: its Proof of Leadership is bound to it | 2026-10-14 |
+| 1.2.0 | `beta` and `f` are double-precision values, their products with `PRECISION` are double-precision products, and `PERIOD` is that of the epoch schedule ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
+| 1.2.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.2.2 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-12-02 |
+| 1.2.3 | Stated the integer arithmetic of the [Algorithm](#algorithm): every division rounds toward zero on `i128`. | 2026-12-01 |
 
 # Introduction
 
@@ -54,9 +55,8 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 | Symbol | Value | Name | Description |
 | --- | --- | --- | --- |
 | `beta` | 1.0 | learning rate | Controls how quickly we adjust to new participation levels.  Lower values for `beta` give a more stable / gradual adjustment, while higher values give faster convergence but at the cost of less stability. |
-| `PERIOD` | $`6\lfloor \frac{k}{f} \rfloor`$ | observation period | The length of the observation period in slots. |
+| `PERIOD` | *inherited from* [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) | observation period | The length of the observation period in slots. |
 | `f` | *inherited from* [Constants](cryptarchia-protocol.md#constants) | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty. |
-| `k` | *inherited from* [Constants](cryptarchia-protocol.md#constants) | security parameter | Block depth finality. Blocks deeper than `k` on any given chain are considered immutable. |
 
 ### Functions
 
@@ -75,8 +75,8 @@ fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -> u64 {
     // PERIOD: u64
     // density_over_slots(u64, u64) -> u64
 
-    let beta_p: u64 = f64::trunc(beta * PRECISION as f64) as u64;
-    let f_p: u64 = f64::trunc(f * PRECISION as f64) as u64;
+    let beta_p: u64 = truncate(beta * PRECISION);
+    let f_p: u64 = truncate(f * PRECISION);
     let tse_p: i128 = (total_stake_estimate as i128) * (PRECISION as i128);
 
     let measured_density_p: u64 = density_over_slots(epoch_slot, PERIOD) * PRECISION;
@@ -90,7 +90,9 @@ fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -> u64 {
 }
 ```
 
-`beta_p` and `f_p` are `beta * PRECISION` and `f * PRECISION` truncated toward zero: `1000` and `33` for `beta = 1.0` and `f = 1/30`. The rest is integer arithmetic on the types shown, in the order shown, so that every node infers the same estimate, which sets the [lottery thresholds](cryptarchia-proof-of-leadership.md#lottery-approximation) of the next epoch. Every division is the integer division of Rust on `i128`, which rounds the quotient toward zero. `slot_activation_error_p` and `correction_p` are negative whenever the measured density exceeds the expected one, and the division rounds their magnitude down whatever their sign, so deviations of equal size above and below the expected density give corrections of equal size. In a language whose integer division rounds toward negative infinity, such as `//` in Python, a negative quotient is the negated quotient of the magnitudes. With the parameters above, every intermediate value fits in `i128`: the largest, `tse_p * density_diff_p`, is below `2^103`.
+In `total_stake_inference`, `beta` and `f` are IEEE 754 double-precision values, `f` being the double-precision quotient of its numerator by its denominator. `beta * PRECISION` and `f * PRECISION` are double-precision products, and `truncate` rounds them toward zero.
+
+For `beta = 1.0` and `f = 1/30`, `beta_p` and `f_p` are `1000` and `33`. The rest is integer arithmetic on the types shown, in the order shown, so that every node infers the same estimate, which sets the [lottery thresholds](cryptarchia-proof-of-leadership.md#lottery-approximation) of the next epoch. Every division is the integer division of Rust on `i128`, which rounds the quotient toward zero. `slot_activation_error_p` and `correction_p` are negative whenever the measured density exceeds the expected one, and the division rounds their magnitude down whatever their sign, so deviations of equal size above and below the expected density give corrections of equal size. In a language whose integer division rounds toward negative infinity, such as `//` in Python, a negative quotient is the negated quotient of the magnitudes. With the parameters above, every intermediate value fits in `i128`: the largest, `tse_p * density_diff_p`, is below `2^103`.
 
 # Annex
 
