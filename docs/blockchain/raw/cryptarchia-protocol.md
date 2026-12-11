@@ -43,7 +43,7 @@
 | 1.5.3 | The epoch nonce is the Poseidon2 hash of the four field elements `EPOCH_NONCE_V1`, the parent nonce, the entropy contribution and the slot. `merkle_root` hashes each node as BLAKE2b-256 of its two children with no tag, pads the leaves with all-zero leaves, and gives an empty list the root of 32 zero bytes | 2026-12-03 |
 | 1.6.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-11 |
 | 1.7.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. Commit counts an uncle entry only if it is valid at the node. | 2026-12-11 |
-| 1.8.0 | Set the finality window `K` to 36,000 slots, sized for one disturbance at a time under the bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins. | 2026-12-11 |
+| 1.8.0 | Set the finality window `K` to 36,000 slots, sized for one disturbance at a time under the bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins, and made [uncle selection](#uncle-selection) a rule for proposers. | 2026-12-11 |
 
 # Introduction
 
@@ -375,7 +375,7 @@ def uncle_candidates(B) -> Set[Block]:
 
 `branch(X, B)` is the blocks after the fork point of $`X`$ up to $`X`$, and `fork_point(X, B)` is its fork point. `T_M` is the message traversal time ([Global Parameters](blend-protocol.md#global-parameters)) in slots. `broadcast(Y)` holds once the node has received a proposal with the header of $`Y`$ on the broadcasting channel ([Broadcasting](blend-protocol.md#broadcasting-2)), or has sent one there.
 
-The proposer then takes at most `MAX_UNCLES` of these candidates, oldest fork point first, and sets `uncles` to the result:
+The proposer then takes at most `MAX_UNCLES` of these candidates, oldest fork point first:
 
 ```python
 def select_uncles(B) -> list[UncleReference]:   # at most MAX_UNCLES entries, in selection order
@@ -391,7 +391,7 @@ def select_uncles(B) -> list[UncleReference]:   # at most MAX_UNCLES entries, in
     return selected
 ```
 
-A proposer must not reference a block that fails the `T_M` or the `broadcast` condition of `uncle_candidates`. The rest of this procedure is a recommendation.
+A proposer must set `uncles` to `select_uncles(B)`. [Block Header Validation](#block-header-validation) does not check this rule.
 
 ### Block Header Validation
 
@@ -545,7 +545,7 @@ A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of th
 
 #### Finality Floor
 
-$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ occupied slots in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)), so each slot is won with chance $`f`$. The derivation counts every slot won as occupied, through a block of the chain or an [uncle](#uncle-references). The last $`T_M`$ slots ([Global Parameters](blend-protocol.md#global-parameters)) do not count, because their blocks may not have arrived. A round of $`T_M`$ is one slot long ([Time](blend-protocol.md#time)).
+$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ occupied slots in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)), so each slot is won with chance $`f`$. The derivation counts every slot won as occupied, through a block of the chain or an [uncle](#uncle-references). It assumes that every honest proposer sets its uncles as [Uncle Selection](#uncle-selection) requires. The last $`T_M`$ slots ([Global Parameters](blend-protocol.md#global-parameters)) do not count, because their blocks may not have arrived. A round of $`T_M`$ is one slot long ([Time](blend-protocol.md#time)).
 
 ```python
 from math import exp, lgamma, log
