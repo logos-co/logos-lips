@@ -26,10 +26,11 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-01-20 |
 | 1.1.0 | Changed `density_over_slots` to count **distinct occupied slots** instead of blocks, including the slots of the [uncles](cryptarchia-v1-protocol.md#uncle-references) referenced by the honest chain's in-period blocks, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md). | 2026-08-06 |
-| 1.1.1 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-10-27 |
-| 1.1.2 | A carried uncle header has no signature: its Proof of Leadership is bound to it | 2026-10-14 |
-| 1.1.3 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
-| 1.2.0 | The total stake estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, $`S_{cap}/50`$, which keeps the value of every note below the zero crossing of the lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) | 2026-12-01 |
+| 1.1.1 | A carried uncle header has no signature: its Proof of Leadership is bound to it | 2026-10-14 |
+| 1.2.0 | `beta` and `f` are double-precision values, their products with `PRECISION` are double-precision products, and `PERIOD` is that of the epoch schedule ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
+| 1.2.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.2.2 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-12-02 |
+| 1.3.0 | The total stake estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, $`S_{cap}/50`$, which keeps the value of every note below the zero crossing of the lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) | 2026-12-01 |
 
 # Introduction
 
@@ -54,9 +55,8 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 | Symbol | Value | Name | Description |
 | --- | --- | --- | --- |
 | `beta` | 1.0 | learning rate | Controls how quickly we adjust to new participation levels.  Lower values for `beta` give a more stable / gradual adjustment, while higher values give faster convergence but at the cost of less stability. |
-| `PERIOD` | $`6\lfloor \frac{k}{f} \rfloor`$ | observation period | The length of the observation period in slots. |
+| `PERIOD` | *inherited from* [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) | observation period | The length of the observation period in slots. |
 | `f` | *inherited from* [Constants](cryptarchia-protocol.md#constants) | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty. |
-| `k` | *inherited from* [Constants](cryptarchia-protocol.md#constants) | security parameter | Block depth finality. Blocks deeper than `k` on any given chain are considered immutable. |
 | `MIN_TOTAL_STAKE_ESTIMATE` | $`S_{cap}/50 = 2 \cdot 10^{17}`$ [LEPTA](overview-cryptoeconomics.md#token-units-and-precision) | minimum total stake estimate | The lowest value the total stake estimate takes, a fiftieth of the maximum token supply $`S_{cap}`$ of [Block Rewards](block-rewards.md#parameters). |
 
 ### Functions
@@ -89,6 +89,8 @@ fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -> u64 {
         max(new_total_stake_estimate, MIN_TOTAL_STAKE_ESTIMATE) as u64
 }
 ```
+
+In `total_stake_inference`, `beta` and `f` are IEEE 754 double-precision values, `f` being the double-precision quotient of its numerator by its denominator. `beta * PRECISION` and `f * PRECISION` are double-precision products, and `truncate` rounds them toward zero.
 
 The estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, so the value of a note, at most $`S_{cap}`$, is at most $`50`$ times the estimate. The lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) crosses zero near $`59`$ times the estimate, and past that crossing the win probability of a note is unrelated to its value. An observation period with no occupied slot, after a halt of the chain, sets the estimate to this floor. While the stake taking part in the lottery is below `MIN_TOTAL_STAKE_ESTIMATE`, slots fill below `f` in proportion to it.
 
