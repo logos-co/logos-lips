@@ -81,7 +81,7 @@ The [algorithm](../cryptarchia-total-stake-inference.md#algorithm) returns at le
 
 A paragraph after the algorithm gives the reason: no note value reaches the zero crossing of the lottery threshold. It also states that an observation period with no occupied slot sets the estimate to this floor, and that slots fill below `f` while the participating stake is below it.
 
-The Total Stake Inference revision is 1.2.0, a minor bump, since the node changes.
+The Total Stake Inference revision is 1.3.0, a minor bump, since the node changes.
 
 ## 2. The corner case states the wrapped regime and its bound
 
@@ -96,7 +96,6 @@ The Proof of Leadership revision is 1.3.1, a patch bump, since its circuit does 
 ## Chores
 
 - The early-bootstrap cause is limited to the first epochs: at Genesis the initial estimate covers every note.
-- The threshold formula in What happens loses a duplicated copy of itself.
 
 # Implementation
 
@@ -110,5 +109,5 @@ The Proof of Leadership revision is 1.3.1, a patch bump, since its circuit does 
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.2.0 |
+| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.3.0 |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | Revision 1.3.1 |
