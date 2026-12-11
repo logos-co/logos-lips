@@ -97,6 +97,6 @@ The price row names it the `permanent_storage_gas_price` that [Mantle Validation
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Storage Markets](../storage-markets.md) | Modified | Revision 1.3.1 |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.5.1 |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.4.1 |
+| [Storage Markets](../storage-markets.md) | Modified | Revision 1.3.2 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.8.2 |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.5.2 |
