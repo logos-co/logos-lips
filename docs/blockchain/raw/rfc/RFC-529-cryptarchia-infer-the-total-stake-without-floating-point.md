@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-10 |
+| v2 | Master merged: the Bedrock Eras row becomes 1.2.0. | 2026-12-11 |
 
 ## Reviewer Orientation
 
@@ -136,4 +137,4 @@ A record with an `f` below 1/1000 becomes valid. A record with a learning rate o
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.3.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.1.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.2.0 |
