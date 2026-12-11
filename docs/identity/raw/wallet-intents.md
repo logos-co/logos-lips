@@ -51,7 +51,7 @@ Out of scope:
 - **The wallet module's API** ([RFP-028][rfp-028]) and the **signer contract**
   ([`logos.signer/1`][signer]). A provider will usually be built on both.
 - **Key derivation and address encoding** (the
-  [Wallet Technical Standard](wallet-technical-standard.md) and its successors).
+  [Wallet Technical Standard](../../blockchain/raw/wallet-technical-standard.md) and its successors).
 - **Threshold and multi-round signing** (FROST, Monero multisig) and **keys shared by a group**,
   reserved for a later profile ([Coverage](#coverage)).
 
@@ -398,7 +398,7 @@ Each effect's definition is in its section.
 - [RFP-027: LEZ Node API][rfp-027], [RFP-028: LEZ Wallet API][rfp-028],
   [RFP-030: Core Module Standard API][rfp-030]
 - [logos-signer-interface (`logos.signer/1`)][signer]
-- [Wallet Technical Standard](wallet-technical-standard.md), [LIP #538][lip-538]
+- [Wallet Technical Standard](../../blockchain/raw/wallet-technical-standard.md), [LIP #538][lip-538]
 - [CAIP-2][caip-2], [CAIP-10][caip-10], [BIP-174][bip-174], [BIP-340][bip-340],
   [EIP-191][eip-191], [EIP-712][eip-712]
 - [Muster][muster]
