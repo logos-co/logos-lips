@@ -22,7 +22,7 @@
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
 | 1.2.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice, the latest immutable block and the uncle reference window read `K`. | 2026-12-10 |
-| 1.3.0 | `epoch_config` counts the phases in multiples of `K`, and its first two phases together last at least the `ℓ` of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule). `learning_rate` is a ratio, and the new `retained_share` holds `gamma` of [Total Stake Inference](cryptarchia-total-stake-inference.md), due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (epoch schedule). | 2026-12-11 |
+| 1.3.0 | `epoch_config` counts the phases in multiples of `K`, and the first two phases together last at least the `ℓ` of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule). `learning_rate` is a ratio, and the new `retained_share` holds `gamma` of [Total Stake Inference](cryptarchia-total-stake-inference.md), due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (epoch schedule). | 2026-12-11 |
 
 # Introduction
 
