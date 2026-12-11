@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-11 |
+| v2 | Implementation links the node change, [logos-blockchain#4410](https://github.com/logos-blockchain/logos-blockchain/pull/4410). | 2026-12-11 |
 
 ## Reviewer Orientation
 
@@ -95,8 +96,8 @@ The `REWARD_TARGET_CAP` rule and `C · β_max > 0` predate this change. Only the
 
 # Implementation
 
-- [ ]  Refuse a deployment whose era sets `base_difficulty` above 237, a base below 2^16, or `damping_num + damping_den_offset` above 4, in the era ruleset's deployment validation
-- [ ]  Add or extend tests: shifts 237 and 238, denominators 4 and 5, overflowing sums, and a later era
+- [ ]  Refuse a deployment whose era sets `base_difficulty` above 237, a base below 2^16, or `damping_num + damping_den_offset` above 4, in the era ruleset's deployment validation ([logos-blockchain#4410](https://github.com/logos-blockchain/logos-blockchain/pull/4410))
+- [ ]  Add or extend tests: shifts 237 and 238, denominators 4 and 5, overflowing sums, and a later era ([logos-blockchain#4410](https://github.com/logos-blockchain/logos-blockchain/pull/4410))
 - [ ]  Verify the implementation matches this specification
 
 # Affected Specifications
