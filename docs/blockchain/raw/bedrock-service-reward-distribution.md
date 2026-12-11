@@ -35,6 +35,7 @@
 | 1.4.0 | Reward notes are private notes whose commitments are appended to the commitment MMR of the ledger note set, their nonce derived from `hash(ServiceType \|\| epoch_number)` and their output number. The Blend reward is paid from `blend_rewards_pending`, what it does not distribute returning to `rewards_pool` | 2026-10-07 |
 | 1.4.1 | Links to Mantle point to `bedrock-mantle.md`, links to `SDP_ACTIVE` and the SDP epoch finalization to `bedrock-service-declaration-protocol.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.5.0 | The reward note of a `zk_id` is created under the `note_pk` and the `note_stake_pk` of its declaration, its nonce derived over `note_pk` | 2026-11-25 |
+| 1.5.1 | The reward `op_id` hashes the rewarded epoch **N** with BLAKE2b-256, unkeyed and untagged, with an example | 2026-12-01 |
 
 # Introduction
 
@@ -85,6 +86,8 @@ Where $`Rewards\_Epoch`$ are the total rewards of epoch **N**. The $`Rewards\_Ep
 ## Service Reward Distribution
 
 Starting immediately after epoch **N+1**, service rewards are distributed in the first block of epoch **N+2.** The rewards are inserted directly in the ledger without triggering any Mantle validation: the commitment of each reward note is appended to the commitment MMR of the ledger note set of the [Mantle Ledger](bedrock-mantle.md#ledger). The nonce of each note is `derive_note_nonce(op_id, output_number, value, note_pk)`, over the public key of the note as for every note the ledger creates ([Note Commitment and Nullifier](bedrock-mantle.md#note-commitment-and-nullifier)), its uniqueness coming from `(op_id, output_number)`, using the result of `hash(`[`ServiceType`](bedrock-service-declaration-protocol.md)`|| epoch_number)` as the `op_id`, where `ServiceType` is serialized as its canonical one-byte discriminant ([Service Types](bedrock-service-declaration-protocol.md#service-types)) and `epoch_number` as the 4 bytes of an [`EpochNumber`](cryptarchia-protocol.md#epoch). A `zk_id` whose reward amount is zero receives no note. The output number is the position of the `zk_id` among the rewarded `zk_id`s, sorted in ascending order.
+
+In the reward `op_id`, `epoch_number` is **N**, the epoch whose service the notes reward, the `Hash` of the [`declaration_id`](bedrock-service-declaration-protocol.md#declaration-storage), taken over the 5 bytes of the preimage. Each service rewards an epoch once, so `(ServiceType, N)` names a single distribution, and a rewarded node rebuilds the nonces of its notes from the epoch its active message attests to. Every Operation identifier hashes the 15-byte tag `OPERATION_ID_V1` before its payload ([`derive_op_id`](bedrock-mantle.md#note-commitment-and-nullifier)), so a reward `op_id` equals the `op_id` of an Operation only through a collision of BLAKE2b. For example, the Blend rewards of epoch 7 hash the 5 bytes `0x0007000000` into the `op_id` `0x06f8b4ebc72d94a9f5de5118e06090c9f0ecbf293e3cb65e095350725d5b5761`.
 
 The reward must:
 
