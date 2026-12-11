@@ -31,6 +31,7 @@
 | 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
 | 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
 | 1.4.2 | Poseidon2: width 3, with rate 1 and capacity 2; the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-03 |
+| 1.4.3 | The ZkTransfer output nonce derivation `zkhash(seed, i)` uses the compression mode | 2026-12-04 |
 
 # Introduction
 
@@ -170,7 +171,7 @@ Throughout the Logos Blockchain specifications, Poseidon2 is referred to as zkha
 
 In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, a byte string of at most 32 bytes converts to an $`\mathbb{F}_p`$ element by reading it as a little-endian unsigned integer and reducing it modulo $p$. A field element encoded in a transaction or a message is a different case: its 32 bytes must encode a number smaller than $p$.
 
-> We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the [nullifier key](bedrock-mantle.md#keys) derivation `zkhash(NF_KDF_V1, spending_sk)` and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, nf_sk)` hashes three elements and uses the hash function mode.
+> We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the [nullifier key](bedrock-mantle.md#keys) derivation `zkhash(NF_KDF_V1, spending_sk)`, the [ZkTransfer output nonce](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) derivation `zkhash(seed, i)` and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, nf_sk)` hashes three elements and uses the hash function mode.
 
 Rationale for Use:
 
