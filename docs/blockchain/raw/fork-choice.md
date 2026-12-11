@@ -28,6 +28,7 @@
 | 1.0.0 | Initial revision. | 2026-02-17 |
 | 1.1.0 | Clarified that `density` counts only the blocks of the chain being measured and excludes the [uncle references](cryptarchia-v1-protocol.md#uncle-references) those blocks carry, since uncles carry no fork-choice weight. | 2026-07-09 |
 | 1.1.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.1.2 | `density` counts the blocks of the $`s_{gen}`$ slots following the divergence block, the window `bootstrap_fork_choice` passes it. | 2026-12-01 |
 
 # Introduction
 
@@ -96,13 +97,13 @@ Nodes will remain on the honest chain if they reject forks that diverge further 
   ![Diagram](fork-choice/assets/21b261aa-09df-8128-a35a-d2f0affc2031.png)
 
 - $`\textbf{density}(b_i, d, s_{gen})`$
-  *Returns the number of blocks produced in the* $`s`$ slots following block $`b_{i-d}`$. Only the blocks of the chain being measured are counted; the [uncle references](cryptarchia-protocol.md#uncle-references) carried by those blocks give no weight to the chain and are excluded from this count.
+  *Returns the number of blocks produced in the* $`s_{gen}`$ slots following block $`b_{i-d}`$. Only the blocks of the chain being measured are counted; the [uncle references](cryptarchia-protocol.md#uncle-references) carried by those blocks give no weight to the chain and are excluded from this count.
 
   For example, in the following diagram, count the number of blocks produced in the $`s_{gen}`$ slots of the highlighted area.
 
 ![Diagram](fork-choice/assets/21b261aa-09df-81b3-a43c-d884eae8fce7.png)
 
-> <sub>We look backwards starting from $`b_i`$, looking at the $`d^{th}`$ grandparent of $`b_i`$. We denote this block $`b_{i-d}^{sl_t}`$ and note that it was created in slot $`sl_t`$. The density calculation considers the number of blocks created in the next $`s_{gen}`$ slots. The last block in this interval is $`b_{i-d+j}^{sl\le t+s_{gen}}`$, that is, its the last block who’s slot number is less than or equal to $`s`$ slots after $`sl_t`$.</sub>
+> <sub>We look backwards starting from $`b_i`$, looking at the $`d^{th}`$ grandparent of $`b_i`$. We denote this block $`b_{i-d}^{sl_t}`$ and note that it was created in slot $`sl_t`$. The density calculation considers the number of blocks created in the next $`s_{gen}`$ slots. The last block in this interval is $`b_{i-d+j}^{sl\le t+s_{gen}}`$, that is, its the last block who’s slot number is less than or equal to $`s_{gen}`$ slots after $`sl_t`$.</sub>
 
 ## Bootstrap Fork Choice Rule
 
