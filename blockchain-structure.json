@@ -153,6 +153,11 @@
               "status": "raw"
             },
             {
+              "label": "Bedrock Eras",
+              "path": "blockchain/raw/bedrock-eras.md",
+              "status": "raw"
+            },
+            {
               "label": "Bedrock Genesis Block",
               "path": "blockchain/raw/bedrock-genesis-block.md",
               "status": "raw"
@@ -170,6 +175,11 @@
             {
               "label": "Mantle Transaction Encoding",
               "path": "blockchain/raw/mantle-transaction-encoding.md",
+              "status": "raw"
+            },
+            {
+              "label": "Mempool",
+              "path": "blockchain/raw/mempool.md",
               "status": "raw"
             },
             {
@@ -777,6 +787,11 @@
                   "status": "raw"
                 },
                 {
+                  "label": "Bedrock Eras",
+                  "path": "blockchain/raw/bedrock-eras.md",
+                  "status": "raw"
+                },
+                {
                   "label": "Bedrock Genesis Block",
                   "path": "blockchain/raw/bedrock-genesis-block.md",
                   "status": "raw"
@@ -794,6 +809,11 @@
                 {
                   "label": "Mantle Transaction Encoding",
                   "path": "blockchain/raw/mantle-transaction-encoding.md",
+                  "status": "raw"
+                },
+                {
+                  "label": "Mempool",
+                  "path": "blockchain/raw/mempool.md",
                   "status": "raw"
                 },
                 {

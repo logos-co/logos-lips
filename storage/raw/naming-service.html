@@ -1,0 +1,532 @@
+<!DOCTYPE HTML>
+<html lang="en" class="ayu" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>NAME-SERVICE - Logos LIP</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../../highlight.css">
+        <link rel="stylesheet" href="../../tomorrow-night.css">
+        <link rel="stylesheet" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/katex/katex.min.css">
+        <link rel="stylesheet" href="../../theme/fonts/fonts.css">
+        <link rel="stylesheet" href="../../theme/FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "ayu";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('ayu')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../../index.html">Introduction</a></li><li class="chapter-item expanded affix "><a href="../../about.html">About</a></li><li class="chapter-item expanded "><a href="../../messaging/index.html"><strong aria-hidden="true">1.</strong> Messaging</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/index.html"><strong aria-hidden="true">1.1.</strong> Core</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/index.html"><strong aria-hidden="true">1.1.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/relay-sharding.html"><strong aria-hidden="true">1.1.1.1.</strong> RELAY-SHARDING</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sds-fs.html"><strong aria-hidden="true">1.1.1.2.</strong> SDS-FS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/lightpush.html"><strong aria-hidden="true">1.1.1.3.</strong> WAKU-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/mix.html"><strong aria-hidden="true">1.1.1.4.</strong> WAKU-MIX</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rendezvous.html"><strong aria-hidden="true">1.1.1.5.</strong> WAKU-RENDEZVOUS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/store-sync.html"><strong aria-hidden="true">1.1.1.6.</strong> WAKU-STORE-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sync.html"><strong aria-hidden="true">1.1.1.7.</strong> WAKU-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/incentivization.html"><strong aria-hidden="true">1.1.1.8.</strong> WAKU2-INCENTIVIZATION</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rln-contract.html"><strong aria-hidden="true">1.1.1.9.</strong> WAKU2-RLN-CONTRACT</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/index.html"><strong aria-hidden="true">1.1.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/10/waku2.html"><strong aria-hidden="true">1.1.2.1.</strong> 10/WAKU2</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/filter.html"><strong aria-hidden="true">1.1.2.2.</strong> 12/WAKU2-FILTER</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/previous-versions/00/filter.html"><strong aria-hidden="true">1.1.2.2.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/store.html"><strong aria-hidden="true">1.1.2.3.</strong> 13/WAKU2-STORE</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/previous-versions/00/store.html"><strong aria-hidden="true">1.1.2.3.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/15/bridge.html"><strong aria-hidden="true">1.1.2.4.</strong> 15/WAKU-BRIDGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/17/rln-relay.html"><strong aria-hidden="true">1.1.2.5.</strong> 17/WAKU2-RLN-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/19/lightpush.html"><strong aria-hidden="true">1.1.2.6.</strong> 19/WAKU2-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/31/enr.html"><strong aria-hidden="true">1.1.2.7.</strong> 31/WAKU2-ENR</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/33/discv5.html"><strong aria-hidden="true">1.1.2.8.</strong> 33/WAKU2-DISCV5</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/34/peer-exchange.html"><strong aria-hidden="true">1.1.2.9.</strong> 34/WAKU2-PEER-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/36/bindings-api.html"><strong aria-hidden="true">1.1.2.10.</strong> 36/WAKU2-BINDINGS-API</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/64/network.html"><strong aria-hidden="true">1.1.2.11.</strong> 64/WAKU2-NETWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/66/metadata.html"><strong aria-hidden="true">1.1.2.12.</strong> 66/WAKU2-METADATA</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/index.html"><strong aria-hidden="true">1.1.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/stable/2/mvds.html"><strong aria-hidden="true">1.1.3.1.</strong> 2/MVDS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/6/waku1.html"><strong aria-hidden="true">1.1.3.2.</strong> 6/WAKU1</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/9/rpc.html"><strong aria-hidden="true">1.1.3.3.</strong> 9/WAKU-RPC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/11/relay.html"><strong aria-hidden="true">1.1.3.4.</strong> 11/WAKU2-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/14/message.html"><strong aria-hidden="true">1.1.3.5.</strong> 14/WAKU2-MESSAGE</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/index.html"><strong aria-hidden="true">1.1.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/5/waku0.html"><strong aria-hidden="true">1.1.4.1.</strong> 5/WAKU0</a></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/16/rpc.html"><strong aria-hidden="true">1.1.4.2.</strong> 16/WAKU2-RPC</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/index.html"><strong aria-hidden="true">1.2.</strong> Application</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/index.html"><strong aria-hidden="true">1.2.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/chat-framework.html"><strong aria-hidden="true">1.2.1.1.</strong> CHAT-FRAMEWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/contentframe.html"><strong aria-hidden="true">1.2.1.2.</strong> CONTENTFRAME</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/conversationtypes.html"><strong aria-hidden="true">1.2.1.3.</strong> ConversationTypes</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/dandelion.html"><strong aria-hidden="true">1.2.1.4.</strong> DANDELION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/epoch-fingerprint.html"><strong aria-hidden="true">1.2.1.5.</strong> Epoch Fingerprint</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/introduction-encoding.html"><strong aria-hidden="true">1.2.1.6.</strong> Introduction Bundle Encoding</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/segmentation.html"><strong aria-hidden="true">1.2.1.7.</strong> MESSAGE-SEGMENTATION-AND-RECONSTRUCTION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/messaging-api.html"><strong aria-hidden="true">1.2.1.8.</strong> MESSAGING-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/opchan.html"><strong aria-hidden="true">1.2.1.9.</strong> OP-CHAN</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/privatev1.html"><strong aria-hidden="true">1.2.1.10.</strong> PRIVATE1</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/reliable-channel-api.html"><strong aria-hidden="true">1.2.1.11.</strong> RELIABLE-CHANNEL-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/p2p-reliability.html"><strong aria-hidden="true">1.2.1.12.</strong> WAKU-P2P-RELIABILITY</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/rln-keystore.html"><strong aria-hidden="true">1.2.1.13.</strong> WAKU-RLN-KEYSTORE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/device-pairing.html"><strong aria-hidden="true">1.2.1.14.</strong> WAKU2-DEVICE-PAIRING</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise.html"><strong aria-hidden="true">1.2.1.15.</strong> WAKU2-NOISE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise-sessions.html"><strong aria-hidden="true">1.2.1.16.</strong> WAKU2-NOISE-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/index.html"><strong aria-hidden="true">1.2.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/draft/3/remote-log.html"><strong aria-hidden="true">1.2.2.1.</strong> 3/REMOTE-LOG</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/4/mvds-meta.html"><strong aria-hidden="true">1.2.2.2.</strong> 4/MVDS-META</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/20/toy-eth-pm.html"><strong aria-hidden="true">1.2.2.3.</strong> 20/TOY-ETH-PM</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/26/payload.html"><strong aria-hidden="true">1.2.2.4.</strong> 26/WAKU2-PAYLOAD</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/53/x3dh.html"><strong aria-hidden="true">1.2.2.5.</strong> 53/WAKU2-X3DH</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/54/x3dh-sessions.html"><strong aria-hidden="true">1.2.2.6.</strong> 54/WAKU2-X3DH-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/index.html"><strong aria-hidden="true">1.2.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/stable/7/data.html"><strong aria-hidden="true">1.2.3.1.</strong> 7/WAKU-DATA</a></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/8/mail.html"><strong aria-hidden="true">1.2.3.2.</strong> 8/WAKU-MAIL</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/index.html"><strong aria-hidden="true">1.2.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/18/swap.html"><strong aria-hidden="true">1.2.4.1.</strong> 18/WAKU2-SWAP</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deleted/index.html"><strong aria-hidden="true">1.2.5.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deleted/fault-tolerant-store.html"><strong aria-hidden="true">1.2.5.1.</strong> 21/WAKU2-FAULT-TOLERANT-STORE</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/index.html"><strong aria-hidden="true">1.3.</strong> Informational</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/index.html"><strong aria-hidden="true">1.3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/adversarial-models.html"><strong aria-hidden="true">1.3.1.1.</strong> ADVERSARIAL-MODELS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chat-cast.html"><strong aria-hidden="true">1.3.1.2.</strong> CHAT-CAST</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chatdefs.html"><strong aria-hidden="true">1.3.1.3.</strong> CHAT-DEFINITIONS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/relay-static-shard-alloc.html"><strong aria-hidden="true">1.3.1.4.</strong> RELAY-STATIC-SHARD-ALLOC</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/security-level-1.html"><strong aria-hidden="true">1.3.1.5.</strong> Security Level: SL-1 (ASTRO)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/index.html"><strong aria-hidden="true">1.3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/draft/22/toy-chat.html"><strong aria-hidden="true">1.3.2.1.</strong> 22/TOY-CHAT</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/23/topics.html"><strong aria-hidden="true">1.3.2.2.</strong> 23/WAKU2-TOPICS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/27/peers.html"><strong aria-hidden="true">1.3.2.3.</strong> 27/WAKU2-PEERS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/29/config.html"><strong aria-hidden="true">1.3.2.4.</strong> 29/WAKU2-CONFIG</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/30/adaptive-nodes.html"><strong aria-hidden="true">1.3.2.5.</strong> 30/ADAPTIVE-NODES</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/index.html"><strong aria-hidden="true">2.</strong> Blockchain</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.</strong> Bedrock</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.</strong> P2P Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/network-wire-format.html"><strong aria-hidden="true">2.1.1.1.1.</strong> Network Wire Format</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-nat-solution.html"><strong aria-hidden="true">2.1.1.1.2.</strong> P2P Nat Solution</a></li><li class="chapter-item expanded "><a href="../../blockchain/draft/p2p-network.html"><strong aria-hidden="true">2.1.1.1.3.</strong> P2P Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-network-bootstrapping.html"><strong aria-hidden="true">2.1.1.1.4.</strong> P2P Network Bootstrapping</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/p2p-hardware-requirements.html"><strong aria-hidden="true">2.1.1.2.1.</strong> Hardware Requirements</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.</strong> Consensus</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-times-blend-network.html"><strong aria-hidden="true">2.1.2.1.1.</strong> [Analysis] Block Times & Blend Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html"><strong aria-hidden="true">2.1.2.1.2.</strong> [Analysis] Cryptarchia De-anonymisation of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.3.</strong> [Analysis] Total Stake Inference</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-bootstr-sync.html"><strong aria-hidden="true">2.1.2.1.4.</strong> Cryptarchia Bootstrapping & Synchronization</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/fork-choice.html"><strong aria-hidden="true">2.1.2.1.5.</strong> Cryptarchia Fork Choice Rule</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-v1-protocol.html"><strong aria-hidden="true">2.1.2.1.6.</strong> Cryptarchia Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.1.7.</strong> Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.8.</strong> Total Stake Inference</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.2.1.</strong> [1.0.0] Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/claro.html"><strong aria-hidden="true">2.1.2.2.2.</strong> Claro Consensus Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.</strong> Mantle</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.1.1.</strong> [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.1.2.</strong> [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.1.3.</strong> [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-anonymous-leaders-reward.html"><strong aria-hidden="true">2.1.3.1.4.</strong> Anonymous Leaders Reward Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-eras.html"><strong aria-hidden="true">2.1.3.1.5.</strong> Bedrock Eras</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.1.6.</strong> Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-block-construction.html"><strong aria-hidden="true">2.1.3.1.7.</strong> Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-v1.1-mantle-specification.html"><strong aria-hidden="true">2.1.3.1.8.</strong> Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.1.9.</strong> Mantle Transaction Encoding</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-add-deposit-withdraw-to-tx-encoding.html"><strong aria-hidden="true">2.1.3.1.9.1.</strong> [RFC] Add Deposit/Withdraw to Tx Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-enforce-noteid-uniqueness.html"><strong aria-hidden="true">2.1.3.1.9.2.</strong> [RFC] Enforce NoteId uniqueness</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-improve-mantle-transaction-hash.html"><strong aria-hidden="true">2.1.3.1.9.3.</strong> [RFC] Improve Mantle Transaction hash</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-make-ledger-transaction-an-operation.html"><strong aria-hidden="true">2.1.3.1.9.4.</strong> [RFC] Make Ledger Transaction an Operation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mantle-transaction-encoding/appendices/rfc-simplify-mantle-transaction-and-refactor-ledger-operations.html"><strong aria-hidden="true">2.1.3.1.9.5.</strong> [RFC] Simplify Mantle Transaction and Refactor Ledger Operations</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mempool.html"><strong aria-hidden="true">2.1.3.1.10.</strong> Mempool</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-work.html"><strong aria-hidden="true">2.1.3.1.11.</strong> Proof of Work</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-declaration-protocol.html"><strong aria-hidden="true">2.1.3.1.12.</strong> Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.1.13.</strong> Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/wallet-technical-standard.html"><strong aria-hidden="true">2.1.3.1.14.</strong> Wallet Technical Standard</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.1.</strong> [1.0.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.2.2.</strong> [1.0.0] [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.3.</strong> [1.0.0] [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.4.</strong> [1.0.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.5.</strong> [1.0.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle.html"><strong aria-hidden="true">2.1.3.2.6.</strong> [1.0.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.7.</strong> [1.0.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.8.</strong> [1.0.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.9.</strong> [1.1.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.10.</strong> [1.1.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.11.</strong> [1.1.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction-alt.html"><strong aria-hidden="true">2.1.3.2.12.</strong> [1.1.0] Block Construction, Validation and Execution_2</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle.html"><strong aria-hidden="true">2.1.3.2.13.</strong> [1.1.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.14.</strong> [1.1.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.15.</strong> [1.1.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.16.</strong> [1.1.0][Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.17.</strong> [1.2.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle.html"><strong aria-hidden="true">2.1.3.2.18.</strong> [1.2.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.19.</strong> [1.2.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.1-mantle.html"><strong aria-hidden="true">2.1.3.2.20.</strong> [1.2.1] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.21.</strong> [1.3.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle.html"><strong aria-hidden="true">2.1.3.2.22.</strong> [1.3.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.23.</strong> [1.3.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-mantle.html"><strong aria-hidden="true">2.1.3.2.24.</strong> [1.4.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.25.</strong> [1.4.0][Analysis] Gas Cost Determination</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.</strong> Cryptoeconomics</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-reward-parameter-calibration.html"><strong aria-hidden="true">2.1.4.1.1.</strong> [Analysis] Block Reward Parameter Calibration</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-rewards.html"><strong aria-hidden="true">2.1.4.1.2.</strong> [Analysis] Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-execution-market.html"><strong aria-hidden="true">2.1.4.1.3.</strong> [Analysis] Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"><strong aria-hidden="true">2.1.4.1.4.</strong> [Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-storage-market.html"><strong aria-hidden="true">2.1.4.1.5.</strong> [Analysis] Storage Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/overview-cryptoeconomics.html"><strong aria-hidden="true">2.1.4.1.6.</strong> [Overview] Cryptoeconomics</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/block-rewards.html"><strong aria-hidden="true">2.1.4.1.7.</strong> Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/execution-market.html"><strong aria-hidden="true">2.1.4.1.8.</strong> Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/storage-markets.html"><strong aria-hidden="true">2.1.4.1.9.</strong> Storage Markets</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.</strong> Blend Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity.html"><strong aria-hidden="true">2.1.5.1.1.</strong> [Analysis] Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity/appendices/literature-review.html"><strong aria-hidden="true">2.1.5.1.1.1.</strong> Literature review</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-communication-on-trees.html"><strong aria-hidden="true">2.1.5.1.2.</strong> [Analysis] Communication on Trees</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-correlation-functions.html"><strong aria-hidden="true">2.1.5.1.3.</strong> [Analysis] Correlation Functions</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-impact-of-the-service-declaration-protocol-on-the-statistical-inference-of-relative-stake.html"><strong aria-hidden="true">2.1.5.1.4.</strong> [Analysis] Impact of the Service Declaration Protocol on the Statistical Inference of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-latency.html"><strong aria-hidden="true">2.1.5.1.5.</strong> [Analysis] Latency</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-queuing-system-in-the-mix-node.html"><strong aria-hidden="true">2.1.5.1.6.</strong> [Analysis] Queuing System in the Mix Node</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity.html"><strong aria-hidden="true">2.1.5.1.7.</strong> [Analysis] Resilience and Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity/appendices/analysis-of-rewarding-in-data-availability-network.html"><strong aria-hidden="true">2.1.5.1.7.1.</strong> Analysis of Rewarding in DA Network</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/blend-protocol.html"><strong aria-hidden="true">2.1.5.1.8.</strong> Blend Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/key-types-and-generation.html"><strong aria-hidden="true">2.1.5.1.9.</strong> Key Types and Generation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-encapsulation.html"><strong aria-hidden="true">2.1.5.1.10.</strong> Message Encapsulation Mechanism</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-formatting.html"><strong aria-hidden="true">2.1.5.1.11.</strong> Message Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/payload-formatting.html"><strong aria-hidden="true">2.1.5.1.12.</strong> Payload Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-quota.html"><strong aria-hidden="true">2.1.5.1.13.</strong> Proof of Quota</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-proof-of-quota.html"><strong aria-hidden="true">2.1.5.2.1.</strong> [1.0.0] Proof of Quota</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.</strong> Cryptography</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/common-cryptographic-components.html"><strong aria-hidden="true">2.1.6.1.1.</strong> Common Cryptographic Components</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/trusted-setup-ceremony.html"><strong aria-hidden="true">2.1.6.1.2.</strong> Trusted Setup Ceremony</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature.html"><strong aria-hidden="true">2.1.6.2.1.</strong> Digital Signature</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/common-ledger-specification.html"><strong aria-hidden="true">2.1.6.2.1.1.</strong> Common Ledger Specification</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/the-logos-blockchain-whitepaper.html"><strong aria-hidden="true">2.1.6.2.1.2.</strong> The Logos Blockchain Whitepaper</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.</strong> Data Availability</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.1.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-cryptographic-protocol.html"><strong aria-hidden="true">2.1.7.1.1.</strong> DA Cryptographic Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-network.html"><strong aria-hidden="true">2.1.7.1.2.</strong> DA Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-rewarding.html"><strong aria-hidden="true">2.1.7.1.3.</strong> DA Rewarding</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.</strong> LEZ</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications.html"><strong aria-hidden="true">2.2.1.1.</strong> LEE v0.3 Specifications</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications/appendices/builtin-programs.html"><strong aria-hidden="true">2.2.1.1.1.</strong> Built-in Programs</a></li></ol></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../storage/index.html"><strong aria-hidden="true">3.</strong> Storage</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/index.html"><strong aria-hidden="true">3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/codex-block-exchange.html"><strong aria-hidden="true">3.1.1.</strong> CODEX-BLOCK-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/manifest.html"><strong aria-hidden="true">3.1.2.</strong> CODEX-MANIFEST</a></li><li class="chapter-item expanded "><a href="../../storage/raw/codex-store.html"><strong aria-hidden="true">3.1.3.</strong> CODEX-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/dataset-store.html"><strong aria-hidden="true">3.1.4.</strong> DATASET-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/datasets.html"><strong aria-hidden="true">3.1.5.</strong> DATASETS</a></li><li class="chapter-item expanded "><a href="../../storage/raw/naming-service.html" class="active"><strong aria-hidden="true">3.1.6.</strong> NAME-SERVICE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/draft/index.html"><strong aria-hidden="true">3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/draft/merkle-tree.html"><strong aria-hidden="true">3.2.1.</strong> MERKLE-TREE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/deprecated/index.html"><strong aria-hidden="true">3.3.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/deprecated/community-history.html"><strong aria-hidden="true">3.3.1.</strong> CODEX-COMMUNITY-HISTORY</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/dht.html"><strong aria-hidden="true">3.3.2.</strong> CODEX-DHT</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/erasure-coding.html"><strong aria-hidden="true">3.3.3.</strong> CODEX-ERASUE-CODING</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-marketplace.html"><strong aria-hidden="true">3.3.4.</strong> CODEX-MARKETPLACE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-merkle-tree.html"><strong aria-hidden="true">3.3.5.</strong> CODEX-MERKLE-TREE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-prover.html"><strong aria-hidden="true">3.3.6.</strong> CODEX-PROVER</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/slot-buIlder.html"><strong aria-hidden="true">3.3.7.</strong> CODEX-SLOT-BUILDER</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/index.html"><strong aria-hidden="true">4.</strong> AnonComms</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/index.html"><strong aria-hidden="true">4.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-mls-offchain-consensus.html"><strong aria-hidden="true">4.1.1.</strong> DECENTRALIZED-MLS-OFFCHAIN-CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-messaging-ethereum.html"><strong aria-hidden="true">4.1.2.</strong> ETH-DCGKA</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/eth-mls-onchain.html"><strong aria-hidden="true">4.1.3.</strong> ETH-MLS-ONCHAIN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extended-kad-disco.html"><strong aria-hidden="true">4.1.4.</strong> EXTENDED-KADEMLIA-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extensible-peer-records.html"><strong aria-hidden="true">4.1.5.</strong> EXTENSIBLE-PEER-RECORDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/gossipsub-tor-push.html"><strong aria-hidden="true">4.1.6.</strong> GOSSIPSUB-TOR-PUSH</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/consensus-hashgraphlike.html"><strong aria-hidden="true">4.1.7.</strong> HASHGRAPHLIKE CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-lioness.html"><strong aria-hidden="true">4.1.8.</strong> LIONESS-PAYLOAD-ENCRYPTION-FOR-MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-mixnet.html"><strong aria-hidden="true">4.1.9.</strong> LOGOS-MIXNET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-service-discovery.html"><strong aria-hidden="true">4.1.10.</strong> LOGOS-SERVICE-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-oracle-zone.html"><strong aria-hidden="true">4.1.11.</strong> LON-ORACLE-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix.html"><strong aria-hidden="true">4.1.12.</strong> MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-cover-traffic.html"><strong aria-hidden="true">4.1.13.</strong> Mix Cover Traffic</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection.html"><strong aria-hidden="true">4.1.14.</strong> Mix DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-key-rotation.html"><strong aria-hidden="true">4.1.15.</strong> Mix Key Rotation</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/multi-message_id-burn-rln.html"><strong aria-hidden="true">4.1.16.</strong> Multi-message_id Burn RLN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/noise-x3dh-double-ratchet.html"><strong aria-hidden="true">4.1.17.</strong> NOISE-X3DH-DOUBLE-RATCHET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/payment-streams.html"><strong aria-hidden="true">4.1.18.</strong> Payment Streams</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln.html"><strong aria-hidden="true">4.1.19.</strong> RLN DoS Protection for Mixnet</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-api.html"><strong aria-hidden="true">4.1.20.</strong> RLN-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-interep-spec.html"><strong aria-hidden="true">4.1.21.</strong> RLN-INTEREP-SPEC</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-service.html"><strong aria-hidden="true">4.1.22.</strong> RLN-MEMBERSHIP-SERVICE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-zone.html"><strong aria-hidden="true">4.1.23.</strong> RLN-MEMBERSHIP-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-stealth-commitments.html"><strong aria-hidden="true">4.1.24.</strong> RLN-STEALTH-COMMITMENTS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-v2.html"><strong aria-hidden="true">4.1.25.</strong> RLN-V2</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/sds.html"><strong aria-hidden="true">4.1.26.</strong> SDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/service-discovery-api.html"><strong aria-hidden="true">4.1.27.</strong> SERVICE-DISCOVERY-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln-stake-weighted.html"><strong aria-hidden="true">4.1.28.</strong> Stake-Weighted Mix RLN DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/status-rln-deployment.html"><strong aria-hidden="true">4.1.29.</strong> STATUS-RLN-DEPLOYMENT</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/zerokit-api.html"><strong aria-hidden="true">4.1.30.</strong> Zerokit API</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/draft/index.html"><strong aria-hidden="true">4.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/draft/32/rln-v1.html"><strong aria-hidden="true">4.2.1.</strong> 32/RLN-V1</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/index.html"><strong aria-hidden="true">4.3.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/deleted/25/libp2p-dns-discovery.html"><strong aria-hidden="true">4.3.1.</strong> 25/LIBP2P-DNS-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/eth-secpm.html"><strong aria-hidden="true">4.3.2.</strong> ETH-SECPM</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../identity/index.html"><strong aria-hidden="true">5.</strong> Identity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../identity/raw/profile.html"><strong aria-hidden="true">5.1.</strong> Account Profile</a></li><li class="chapter-item expanded "><a href="../../identity/raw/accountlog.html"><strong aria-hidden="true">5.2.</strong> AccountLog</a></li></ol></li><li class="chapter-item expanded "><a href="../../research/index.html"><strong aria-hidden="true">6.</strong> Research</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/index.html"><strong aria-hidden="true">6.1.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/1/coss.html"><strong aria-hidden="true">6.1.1.</strong> 1/COSS</a></li><li class="chapter-item expanded "><a href="../../research/draft/template.html"><strong aria-hidden="true">6.1.2.</strong> TEMPLATE</a></li></ol></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Logos LIP</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/logos-co/logos-lips" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="name-service"><a class="header" href="#name-service">NAME-SERVICE</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Name</td><td>NAME-SERVICE</td></tr>
+<tr><td>Slug</td><td>262</td></tr>
+<tr><td>Status</td><td>raw</td></tr>
+<tr><td>Type</td><td>RFC</td></tr>
+<tr><td>Category</td><td>Standards Track</td></tr>
+<tr><td>Editor</td><td>Giuliano Mega <a href="mailto:giuliano@logos.co">giuliano@logos.co</a></td></tr>
+<tr><td>Contributors</td><td>Arnaud Deville <a href="mailto:arnaud@logos.co">arnaud@logos.co</a></td></tr>
+</tbody></table>
+</div><!-- timeline:start -->
+<h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
+<ul>
+<li><strong>2026-12-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a81f35c82edf15c52482a67201490a50bb4979dc/docs/storage/raw/naming-service.md"><code>a81f35c</code></a> — docs(storage): naming service spec (#547)</li>
+</ul>
+<!-- timeline:end -->
+<div class="math-block" data-tex="\newcommand{\cid}{c}"></div>
+<h2 id="abstract"><a class="header" href="#abstract">Abstract</a></h2>
+<p>This specification defines the Logos Storage Name Service, which provides a secure mechanism for creating a stable identifier that can be updated by to point to different datasets over time. This effectively allows one to publish the latest version of a dataset without having to incur the complexity of distributing new Content IDentifiers (CIDs) to consumers every time.</p>
+<h2 id="motivation"><a class="header" href="#motivation">Motivation</a></h2>
+<p>Content-addressable systems such as Logos Storage identify the <a href="datasets.html">DATASETS</a> stored within the network by means of a <a href="https://specs.ipfs.tech/cid/">Content ID</a> (CID). A CID is tied to the <em>content</em> of the dataset - in the case of Logos Storage, it embeds the root of a <a href="../draft/merkle-tree.html">MERKLE-TREE</a> computed over the dataset itself<sup class="footnote-reference"><a href="#1">1</a></sup>.</p>
+<p>This makes the CID verifiable - once you download a dataset, just compute the Merkle root and you can be sure that the CID you have indeed refers to it - but creates an inconvenience: if we want to <em>modify</em> the content even a tiny bit and republish it, we get a completely different CID.</p>
+<p>This means everyone consuming a dataset needs to be notified of such CID change. Moreover, supporting such form of <em>dataset versioning</em> requires a mechanism that allows consumers to <em>verify</em> that this new CID actually corresponds to a new version of the old dataset they had.</p>
+<p>This is precisely what the naming service provides - it introduces a mechanism for dataset versioning which provides: <em>i)</em> verifiable CID versioning, and <em>ii)</em> a stable <em>name</em> which clients can use to refer to all of the versions, present and future, of a dataset.</p>
+<h2 id="semantic"><a class="header" href="#semantic">Semantic</a></h2>
+<p>The key words “MUST”, “MUST NOT”, “REQUIRED”, “SHALL”, “SHALL NOT”, “SHOULD”, “SHOULD NOT”, “RECOMMENDED”, “MAY”, and “OPTIONAL” in this document are to be interpreted as described in <a href="https://www.rfc-editor.org/rfc/rfc2119.html">RFC 2119</a>.</p>
+<h3 id="names-and-name-records"><a class="header" href="#names-and-name-records">Names and Name Records</a></h3>
+<p>At a high level, a <em>name</em> is a stable identifier that can be associated to one or more <em>name records</em>. A name record, in turn, is a structure containing a sequence number and a CID, and signed by a <em>publisher</em>, who owns the name.</p>
+<h4 id="names"><a class="header" href="#names">Names</a></h4>
+<p>A name <span class="math-inline" data-tex="u"></span> is constructed by taking a public key <span class="math-inline" data-tex="pk"></span> and an arbitrary, UTF-8-encoded string label <span class="math-inline" data-tex="l_u"></span> and hashing them together as follows:</p>
+<div class="math-block" data-tex="u = H(E^{\prime}(E(pk), l_u)) \tag{1}"></div>
+<p>Here, <span class="math-inline" data-tex="E"></span> denotes the <a href="https://github.com/libp2p/specs/blob/master/peer-ids/peer-ids.md#keys">libp2p key serialization</a> which will add a domain separation prefix to the serialization and avoid ambiguous encodings for the key, and <span class="math-inline" data-tex="E^{\prime}"></span> denotes our <a href="#key-label-serialization">envelope for key-label serialization</a>, which ensures proper boundaries are set between <span class="math-inline" data-tex="pk"></span> and <span class="math-inline" data-tex="l_u"></span>. Names derived from the same public key <span class="math-inline" data-tex="pk"></span> are said to belong to the same <em>name family</em>. We refer to the private key counterpart of <span class="math-inline" data-tex="pk"></span> as <span class="math-inline" data-tex="sk"></span>.</p>
+<p>Labels MUST be valid UTF-8-encoded strings. Implementations MUST encode the public key <span class="math-inline" data-tex="pk"></span> using the libp2p key serialization algorithm, and MUST support at least secp256k1. The hashing function MUST be SHA2-256.</p>
+<h4 id="name-records"><a class="header" href="#name-records">Name Records</a></h4>
+<p>Name records are always associated to a <em>parent name</em> <span class="math-inline" data-tex="u"></span>. Their <a href="https://www.rfc-editor.org/rfc/rfc8610.html">CDDL</a> schema is provided in Listing 1, and we discuss its fields next.</p>
+<pre><code class="language-cddl=">unix-epoch = #6.1(uint)
+
+name-record = {
+  label: tstr .size (1..256)
+  seqnum: uint
+  expiration: unix-epoch
+  cid: bstr .size (1..128)
+  version: uint
+}
+</code></pre>
+<p><strong>Listing 1.</strong> CDDL schema for a (unsigned) name record.</p>
+<ul>
+<li><code>label</code>. For a name record having <span class="math-inline" data-tex="u"></span> as parent, <code>label</code> MUST match the contents of <span class="math-inline" data-tex="l_u"></span>.</li>
+<li><code>seqnum</code>. Orders the name records that have the same name as parent. Given two name records <span class="math-inline" data-tex="a"></span> and <span class="math-inline" data-tex="b"></span> for <span class="math-inline" data-tex="u"></span>, we say that <span class="math-inline" data-tex="a"></span> is <em>more recent</em> than <span class="math-inline" data-tex="b"></span> iff <span class="math-inline" data-tex="\text{a.seqnum} &gt; \text{b.seqnum}"></span>.</li>
+<li><code>expiration</code>. A Unix epoch timestamp defining the expiration date for the record, in the UTC timezone. When the current Unix epoch in UTC becomes larger than the <code>expiration</code> for a record <span class="math-inline" data-tex="a"></span>, we say that <span class="math-inline" data-tex="a"></span> is <em>expired</em>. Records SHOULD, by default, have an expiration of <span class="math-inline" data-tex="8"></span> hours from the time they are created.</li>
+<li><code>cid</code>. The <code>cid</code> to which this name record points to. It MUST contain a valid encoding of a <a href="https://specs.ipfs.tech/cid/">CIDv1</a> as a bytestring. In Logos Storage, those are usually dataset CIDs. Size is limited to prevent abuse while at the same time <a href="https://specs.ipfs.tech/ipips/ipip-0512/">being enough to represent most hash digests</a>.</li>
+<li><code>version</code>. Defines the version of the name record implementation. Starts at <span class="math-inline" data-tex="1"></span>.</li>
+</ul>
+<h4 id="serialization-and-signing"><a class="header" href="#serialization-and-signing">Serialization and Signing</a></h4>
+<p>Name records MUST be <a href="https://www.rfc-editor.org/rfc/rfc8949.html">CBOR</a>-serialized, and then placed in a <a href="https://github.com/libp2p/specs/blob/master/RFC/0002-signed-envelopes.md">libp2p <em>signed envelope</em></a> where they are then signed with <span class="math-inline" data-tex="sk"></span>. CBOR decoders MUST reject CBOR maps containing duplicate keys. Signed envelopes are Protobuf-serialized so the final record is a hybrid of a Protobuf-serialized envelope and a CBOR-serialized payload. We refer to this conjugate as a Signed Name Record (SNR).</p>
+<p>With compact CBOR encoding, a compressed secp256k1 public key, and a DER-encoded signature, a version <span class="math-inline" data-tex="1"></span> signed record is approximately <span class="math-inline" data-tex="200"></span> bytes for a <span class="math-inline" data-tex="10"></span>-byte label and a <span class="math-inline" data-tex="36"></span>-byte CID, and approximately <span class="math-inline" data-tex="600"></span> bytes at the maximum label and CID lengths. These estimates include about <span class="math-inline" data-tex="120"></span> bytes of envelope overhead. Other supported key types and encoding choices may produce larger records.</p>
+<h4 id="verification"><a class="header" href="#verification">Verification</a></h4>
+<p>SNRs are <em>verifiable</em>. Given a name <span class="math-inline" data-tex="u"></span> and an SNR <span class="math-inline" data-tex="a"></span>, one can check that <span class="math-inline" data-tex="u"></span> is <span class="math-inline" data-tex="a"></span>'s parent by taking the public key <span class="math-inline" data-tex="pk_a"></span> from the signed envelope and the label <span class="math-inline" data-tex="l_a"></span> from the name record, recomputing the parent name with the help of Eq. 1, and checking that it matches with <span class="math-inline" data-tex="u"></span>. If it does, then <span class="math-inline" data-tex="u"></span> is <span class="math-inline" data-tex="a"></span>'s parent. In pseudo-python:</p>
+<pre><code class="language-python=">def verify(
+  u: bytes,
+  a: SignedNameRecord,
+  E: KeySerializer,
+  H: HashFunction
+) -&gt; ReturnCode:
+  if not a.verify_signature(
+    domain="logos-name-record"
+  ):
+    return E_INVALID_SIGNATURE
+  name_record = NameRecord.from_cbor(a.payload)
+  parent = H(E_prime(E(a.public_key), name_record.label)) # Eq. 1
+  if parent != u:
+    return E_INVALID_PARENT
+  if name_record.expiration &lt; unixEpochUTC():
+    return E_EXPIRED
+  return E_OK
+</code></pre>
+<p><strong>Listing 2.</strong> Pseudo-python code for verifying that a name <span class="math-inline" data-tex="u"></span> is the parent of a signed name record <span class="math-inline" data-tex="a"></span>.</p>
+<h4 id="key-label-serialization"><a class="header" href="#key-label-serialization">Key-Label Serialization</a></h4>
+<p>While we could have specified a name as the hash of the simple concatenation of <span class="math-inline" data-tex="E(pk)"></span> and <span class="math-inline" data-tex="l_u"></span>, concatenation is fraught with perils, particularly when fields may have variable lengths. As an added measure of security, therefore, we prescribe that key and label MUST be encoded as part of a CBOR envelope:</p>
+<pre><code class="language-cddl=">key-label-envelope = {
+  key: bstr
+  label: tstr .size (1..256)
+}
+</code></pre>
+<p>Encoders MUST use the core deterministic encoding requirements of RFC 8949, Section 4.2.1, when encoding these envelopes. The deterministically, CBOR-encoded envelope of <span class="math-inline" data-tex="E(pk)"></span> and <span class="math-inline" data-tex="l_u"></span> represents the correct way of implementing <span class="math-inline" data-tex="E^{\prime}"></span> in Eq. 1.</p>
+<h3 id="publishing-names"><a class="header" href="#publishing-names">Publishing Names</a></h3>
+<p><em>Publishing</em> is the process through which names are created by a publisher (the name's owner) and advertised to one or more <em>registrar nodes</em>. Publishing a name record for a name <span class="math-inline" data-tex="u"></span> entails:</p>
+<ol>
+<li>constructing a new name record with the correct, up-to-date base metadata (<code>label</code>, <code>expiration</code>, and <code>cid</code>) in it;</li>
+<li>picking a suitable sequence number;</li>
+<li>creating a <a href="#serialization-and-signing">SNR</a> by signing it with the private key of <span class="math-inline" data-tex="u"></span>'s name family, <span class="math-inline" data-tex="sk"></span>;</li>
+<li>advertising the new record under <span class="math-inline" data-tex="u"></span>'s <em>name key</em>, <span class="math-inline" data-tex="d_u"></span>, to the appropriate <em>registrar nodes</em>.</li>
+</ol>
+<p>The Python pseudocode for publishing a record is shown in Listing 3. We discuss the details of how to generate sequence numbers and encode name keys in the following sections.</p>
+<pre><code class="language-python=">DEFAULT_EXPIRATION = 8 * 60 * 60
+
+async def publish(
+  family_key: KeyPair,
+  label: str,
+  cid: CidV1,
+  E: KeySerializer,
+  H: HashFunction,
+  seqnum: Optional[uint] = None,
+  expiration: Optional[uint] = None,
+) -&gt; None:
+  now = unixEpochUTC()
+  record = NameRecord(
+    version=1,
+    label=label,
+    seqnum=now if seqnum is None else seqnum,
+    expiration=now + DEFAULT_EXPIRATION\
+               if expiration is None else expiration,
+    cid=cid,
+  )
+
+  snr = SignedEnvelope.create(
+    private_key=family_key.private_key,
+    public_key=family_key.public_key,
+    payload_type=unsigned_varint(0xCD05),
+    domain="logos-name-record",
+    payload=record.to_cbor(),
+  )
+
+  name = H(E_prime(E(family_key.public_key), label)) # Eq. 1
+  name_key = CidV1(
+    content_type=0xCD04,
+    multihash=MultiHash(
+      hash_function=0x12, # sha2-256
+      digest=name,
+    )
+  )
+  await dht.put_value(name_key, snr.to_protobuf())
+</code></pre>
+<p><strong>Listing 3.</strong> Pseudocode for publishing a name.</p>
+<h4 id="sequence-numbers"><a class="header" href="#sequence-numbers">Sequence Numbers</a></h4>
+<p>The sequence number for a new name record SHOULD be selected so that it is larger than the sequence number of any record ever published for that name. Different name records with different values in their fields MUST NOT have the same sequence number, except in the case of expiry extension (see <a href="#expiry-extension">Extending Expiry</a>).</p>
+<p>By default, implementations SHOULD use the current Unix epoch, transposed to UTC, as the sequence number for new name records. Implementations SHOULD keep their clocks synchronized with a public <a href="https://www.rfc-editor.org/rfc/rfc8915.html">NTS</a> server to avoid sequence number violations. Implementations MAY allow use of arbitrary, application-specific sequence numbers, so that clients can represent for instance version numbers.</p>
+<p>Note that this limits publishing rates to 1 new record per name per second (or they would get colliding sequence numbers), but we argue this is not a meaningful limitation. Implementations MUST be aware of this, however, and either throttle calls to <code>publish</code> accordingly or return an error if calls are done too quickly.</p>
+<h4 id="name-keys"><a class="header" href="#name-keys">Name Keys</a></h4>
+<p>A <em>name key</em> MUST be constructed as a <a href="https://specs.ipfs.tech/cid/">CIDv1</a> encoding of the name itself. Implementations MUST use the <code>0xCD04</code> libp2p codec, which represents Logos Storage Names, as the content type. A CID for a name would look like:</p>
+<pre><code>&lt;CIDv1-multicodec&gt;&lt;0xCD04&gt;&lt;&lt;sha2-256&gt;&lt;0x20&gt;&lt;name&gt;&gt;
+</code></pre>
+<p>Where the last part (<code>&lt;sha2-256&gt;&lt;0x20&gt;&lt;name&gt;</code>) is the multihash containing the name itself (as obtained by Eq. 1) in the payload.</p>
+<h4 id="expiry-extension"><a class="header" href="#expiry-extension">Expiry Extension</a></h4>
+<p>The expiry for a record <span class="math-inline" data-tex="a"></span> can be extended by publishing a new record <span class="math-inline" data-tex="a^{\prime}"></span> which contains the same metadata as <span class="math-inline" data-tex="a"></span> in all fields except for the <code>expiration</code> field, which is set to a later time than <code>a.expiration</code>. This is the only circumstance in which publishing two different name records with the same sequence number for the same name is allowed.</p>
+<p>Note that since extending the expiry of a record requires the ability to sign a new record, this can only be done by the name's publisher.</p>
+<h4 id="registrar-nodes"><a class="header" href="#registrar-nodes">Registrar Nodes</a></h4>
+<p>The Logos Storage Name Service builds on top of <a href="https://github.com/libp2p/specs/blob/master/kad-dht/README.md">Kad-DHT</a>. While we do envision other possibilities for resolving and disseminating SNRs (e.g. using gossip), we do not cover those in this spec.</p>
+<p>When publishing to Kad-DHT, name records MUST be sent to the <span class="math-inline" data-tex="k"></span> nodes closest to the name key <span class="math-inline" data-tex="d_u"></span>, which is the default behavior. Implementations MUST advertise using <code>PUT_VALUE</code> with the Name CID as key, and the name record as value.</p>
+<h3 id="refreshing-names"><a class="header" href="#refreshing-names">Refreshing Names</a></h3>
+<p>Since DHTs are dynamic, a name record might need to be re-advertised several times before it expires so it remains available. This is different from <a href="#expiry-extension">expiry extension</a> in that we are re-advertising an existing record and do not need to create a new one. We refer to this process of re-adverting a name as <em>refreshing</em> it.</p>
+<p>Since refreshing does not require knowledge of the name family's private key, <em>any</em> node in the network can do it, not just the publisher. We refer to the set of those nodes, which might include the publisher, as <em>refreshers</em>.</p>
+<p>Implementations MAY allow any node operator to become a refresher for a name, but for now we will not specify this any further. Future versions of the name service will most certainly include automatic record replication so that some subset of the nodes that resolve a name also become refreshers.</p>
+<p>Refreshers SHOULD NOT refresh expired records - expiration effectively drops a record from a refresh table.</p>
+<h3 id="resolving-names"><a class="header" href="#resolving-names">Resolving Names</a></h3>
+<p>We refer to the process of obtaining the latest name record published for name <span class="math-inline" data-tex="u"></span> as <em>resolving</em> the name. A client can resolve a name <span class="math-inline" data-tex="u"></span> by issuing a <code>GET_VALUE</code> against Kad-DHT with <span class="math-inline" data-tex="d_u"></span> as key. During lookup, Kad-DHT will home into the registrar nodes closest to <span class="math-inline" data-tex="d_u"></span> and, eventually, obtain up to <span class="math-inline" data-tex="q"></span> replies, where <span class="math-inline" data-tex="q"></span> is a parameter. This is shown as pseudocode in Listing 4.</p>
+<pre><code class="language-python=">async def resolve(
+  d_u: bytes,
+  q: uint=5
+) -&gt; Option[NameRecord]:
+  assert q &gt; 0
+  cid = CidV1.parse(d_u)
+  if cid is None:
+    raise Error(f"Name key is not a valid CIDv1")
+
+  # Check all the CID as users might've gotten
+  # it from an external source.
+  if cid.content_type != 0xCD04\
+     or cid.multihash.hash_function != 0x12\
+     or len(cid.multihash.digest) != 32:
+    raise Error("Incompatible CID metadata")
+
+
+  def validate(value: SignedNameRecord) -&gt; bool:
+    return verify(
+      cid.multihash.digest,
+      value,
+      libp2p_key_serializer,
+      sha2_256,
+    ) == E_OK
+
+  snrs = await dht.get_value(d_u, q, validate)
+  if len(snrs) &lt; q:
+    return None
+
+  records = [
+    NameRecord.from_cbor(snr.payload)
+    for snr in snrs
+  ]
+
+  # tie breaks equal sequence numbers with the record
+  # expiring last
+  return max(records, key=lambda r: (r.seqnum, r.expiration))
+</code></pre>
+<p><strong>Listing 4.</strong> Pseudocode for resolving a name.</p>
+<p>Here, we assume that the Kad-DHT implementation takes a validator, and that it will continue running the query until either:</p>
+<ol>
+<li>it collects <span class="math-inline" data-tex="q"></span> SNRs that pass validation.</li>
+<li>it runs out of time;</li>
+<li>it runs out of nodes to query.</li>
+</ol>
+<p>Note that some registrars might be malicious but, since name records are verifiable, the best they can do is send stale records in response (or not reply at all). All the client needs to do, therefore, is to sort the replies and return the most recent one.</p>
+<p><span class="math-inline" data-tex="q"></span> must be tuned in a way that we are able to query a non-malicious registrar with the desired probability. In the simplest model, we could assume <span class="math-inline" data-tex="s"></span> out of <span class="math-inline" data-tex="k"></span> malicious registrars and, assuming that queries sample the <span class="math-inline" data-tex="k"></span>-set at random<sup class="footnote-reference"><a href="#2">2</a></sup>, the probability for finding at least one non-malicious registrar after <span class="math-inline" data-tex="q"></span> draws would be <span class="math-inline" data-tex="\approx 1 - (s/k)^q"></span>. For now, we set it to <span class="math-inline" data-tex="5"></span>, which is the default (Fig. 1). Clearly we need <span class="math-inline" data-tex="s &lt; k"></span> or no approach we can come up with will work (see <a href="#keyspace-eclipsing">Keyspace Eclipsing</a>).</p>
+<p><img src="./images/simple-model.png" alt="" /></p>
+<p><strong>Figure 1.</strong> Probability of sampling at least <span class="math-inline" data-tex="1"></span> honest node out of <span class="math-inline" data-tex="q"></span> when <span class="math-inline" data-tex="s/k"></span> are malicious.</p>
+<h3 id="registrars"><a class="header" href="#registrars">Registrars</a></h3>
+<p>When taking a name record being advertised for a name, a registrar must assume that:</p>
+<ol>
+<li>the publisher or refresher might be malicious;</li>
+<li>it might be advertising a stale or expired record.</li>
+</ol>
+<p>Registrars must therefore fully verify records, and make sure they do not allow old records to supersede new ones. This requires retaining one SNR per name. The serialized-size estimates in <a href="#serialization-and-signing">Serialization and Signing</a> apply to each stored SNR.</p>
+<p>The record validation and insertion/update code is provided as pseudo-python in Listing 5 - it uses the <code>verify</code> function from Listing 2. In addition to rejecting expired advertisements, registrars MUST ensure that expired names are evicted in a timely fashion.</p>
+<pre><code class="language-python=">async def on_advertise(
+  self: Registrar,
+  u: bytes,
+  a: SignedNameRecord,
+  advertiser: PeerId,
+) -&gt; bool:
+  result = verify(u, a, libp2p_key_serializer, sha2_256)
+  if result == E_INVALID_SIGNATURE or\
+     result == E_INVALID_PARENT:
+    # record has been tampered with, ban peer
+    await ban_peer(advertiser)
+    return False
+
+  if result != E_OK:
+    return False
+
+  if u not in self.names:
+    if len(self.names) + 1 &lt;= MAX_NAMETABLE_LEN:
+      self.names[u] = a
+      return True
+    return False
+
+  advertised = NameRecord.from_cbor(a.payload)
+  known = NameRecord.from_cbor(self.names[u].payload)
+
+  if advertised.seqnum &lt; known.seqnum:
+    return False
+
+  if advertised.seqnum == known.seqnum:
+    if advertised.expiration &lt; known.expiration or\
+       advertised.cid != known.cid:
+      return False
+
+  self.names[u] = a
+  return True
+</code></pre>
+<p><strong>Listing 5.</strong> Validation and insertion/update algorithm that honest registrars run on receiving an advertisement for an SNR.</p>
+<h2 id="limitations-and-security-issues"><a class="header" href="#limitations-and-security-issues">Limitations and Security Issues</a></h2>
+<p>In this section, we discuss some of the ways malicious nodes could try to impact the system, as well what types of mitigations there are in place.</p>
+<h3 id="forged-records"><a class="header" href="#forged-records">Forged Records</a></h3>
+<p>If an attacker can forge records, then they can hijack a name. This means they can lead the user to download malicious or tampered content, which is particularly serious when the content is an executable application like a Logos module. This must be prevented at all costs.</p>
+<p>Verifiable records make this type of attack difficult - unless the private key for a name family is compromised, it should not be practical to forge records.</p>
+<h3 id="stale-records"><a class="header" href="#stale-records">Stale Records</a></h3>
+<p>If an attacker can prevent newer records for a given name from being advertised and/or served, they could exploit this to prevent, for instance, versions of a software package with critical bug fixes from being seen and/or downloaded.</p>
+<p>We can mitigate this in part with sequence numbers: honest registrars will not advertise records that are less recent than the current ones they know (Listing 5), and honest resolvers will only take the most recent records out of all the records returned by <span class="math-inline" data-tex="q"></span> registrars (Listing 4).</p>
+<p>Yet, if an attacker is able to hijack all the registrars for a given name (see <a href="#keyspace-eclipsing">Keyspace Eclipsing</a>) or DoS the keyspace (see <a href="#name-table-overflows">Name Table Overflows</a>) they might still be able to mount this type of attack.</p>
+<h3 id="keyspace-eclipsing"><a class="header" href="#keyspace-eclipsing">Keyspace Eclipsing</a></h3>
+<p>The registrars responsible for a given name are circumscribed to a region of the DHT. If that region can be eclipsed, the operating assumptions of safe name publishing and resolution are broken, and an attacker will effectively be able to control what gets returned to resolvers.</p>
+<p>While they will not be able to forge records, serving stale records (or no records at all) is entirely possible. For now, we have no mitigations for this apart from the anti-eclipse mitigations built into the Kad-DHT implementation itself.</p>
+<h3 id="name-table-overflows"><a class="header" href="#name-table-overflows">Name Table Overflows</a></h3>
+<p>Registrar name tables have a maximum length (Listing 5). If an attacker can freely push advertisements into a registrar, they can generate enough valid records from names they control so as to tie up the entire name table.</p>
+<p>The Kad-DHT spec does not specify for how long nodes should hold on to values inserted through <code>put_value</code>, and <a href="https://github.com/iftech/nim-libp2p/blob/499fc1997fa9e80860847b34a6af5c48f0b7668c/libp2p/protocols/kademlia/put.nim#L36">our Nim implementation</a> uses a fixed configurable value that defaults to 24 hours. We will obviously need some sort of mitigation as we roll out this to mainnet.</p>
+<h3 id="clock-synchronization"><a class="header" href="#clock-synchronization">Clock Synchronization</a></h3>
+<p>An unsynchronized local clock may cause publishers, registrars, and resolvers to accept expired records. It may also cause publishers to publish records with sequence numbers that are too low, and get rejected, or too high, and prevent records with lower sequence numbers from being accepted until expiry.</p>
+<h2 id="copyright"><a class="header" href="#copyright">Copyright</a></h2>
+<p>Copyright and related rights waived via <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
+<h2 id="references"><a class="header" href="#references">References</a></h2>
+<h3 id="normative"><a class="header" href="#normative">Normative</a></h3>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc2119.html">RFC 2119: Key words for use in RFCs to Indicate Requirement Levels</a></li>
+<li><a href="https://specs.ipfs.tech/cid/">CID (Content IDentifier)</a></li>
+<li><a href="https://github.com/libp2p/specs/blob/master/peer-ids/peer-ids.md#keys">libp2p Peer IDs and Keys</a></li>
+<li><a href="https://github.com/libp2p/specs/blob/master/RFC/0002-signed-envelopes.md">libp2p RFC 0002: Signed Envelopes</a></li>
+<li><a href="https://github.com/libp2p/specs/blob/master/kad-dht/README.md">libp2p Kademlia DHT specification</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8610.html">RFC 8610: Concise Data Definition Language (CDDL)</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8949.html">RFC 8949: Concise Binary Object Representation (CBOR)</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8915.html">RFC 8915: Network Time Security for the Network Time Protocol</a></li>
+</ul>
+<h3 id="informative"><a class="header" href="#informative">Informative</a></h3>
+<ul>
+<li><a href="datasets.html">DATASETS</a></li>
+<li><a href="../draft/merkle-tree.html">MERKLE-TREE</a></li>
+<li><a href="https://specs.ipfs.tech/ipips/ipip-0512/">IPIP-0512: Limit Identity CID Size to 128 Bytes in UnixFS Contexts</a></li>
+<li><a href="https://github.com/iftech/nim-libp2p/blob/499fc1997fa9e80860847b34a6af5c48f0b7668c/libp2p/protocols/kademlia/put.nim#L36">Nim libp2p Kademlia implementation: value storage and expiration</a></li>
+</ul>
+<div class="footnote-definition" id="1"><sup class="footnote-definition-label">1</sup>
+<p>The CID of a dataset actually contains a hash of its CBOR-serialized manifest, which in turn contains the root of the Merkle tree and other metadata, such as the block size, that also needs to be verified.</p>
+</div>
+<div class="footnote-definition" id="2"><sup class="footnote-definition-label">2</sup>
+<p>The <span class="math-inline" data-tex="q"></span> are actually the nodes who reply first, so latency and processing times will also bias selection.</p>
+</div>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../storage/raw/datasets.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../storage/draft/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../storage/raw/datasets.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../storage/draft/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/katex/katex.min.js"></script>
+        <script src="../../theme/katex/auto-render.min.js"></script>
+        <script src="../../scripts/katex-render.js"></script>
+        <script src="../../scripts/logos-lips.js"></script>
+
+
+    </div>
+    </body>
+</html>
