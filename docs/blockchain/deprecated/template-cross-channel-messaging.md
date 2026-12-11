@@ -4,7 +4,8 @@
 | --- | --- |
 | Name | [Template] Cross-Channel Messaging |
 | Slug | 206 |
-| Status | raw |
+| Status | deprecated |
+| Type | RFC |
 | Category | Informational |
 | Editor | Thomas Lavaur <thomaslavaur@logos.co> |
 | Contributors | Filip Dimitrijevic <filip@logos.co> |
@@ -25,13 +26,12 @@
 | 1.1.0 | [\[RFC\] Enforce NoteId uniqueness](mantle-transaction-encoding/appendices/rfc-enforce-noteid-uniqueness.md). | 2026-04-24 |
 | 1.1.1 | [\[RFC\] Simplify Mantle Transaction and Refactor Ledger Operations](mantle-transaction-encoding/appendices/rfc-simplify-mantle-transaction-and-refactor-ledger-operations.md) | 2026-05-06 |
 | 1.2.0 | Align the atomic transfer example with the `CHANNEL_DEPOSIT` execution consuming its inputs and re-creating them in the destination channel. | 2026-07-27 |
-| 1.2.1 | Align the atomic transfer example with the `fork_digest` field of the Mantle Transaction ([Bedrock Eras](bedrock-eras.md)). | 2026-09-30 |
 
 # Introduction
 
 This document outlines the cross-channel messaging framework. A channel is a reserved identifier where only authorized keys can post messages on-chain, while anyone can read them. Cross-channel messaging allows different channels (including channels representing a Zone) to communicate and coordinate actions (such as Zone state transitions), enabling interoperability while maintaining security and decentralization.
 
-## Reference: [Mantle](bedrock-v1.1-mantle-specification.md).
+## Reference: [Mantle](../raw/bedrock-v1.1-mantle-specification.md).
 
 ## Objectives
 
@@ -91,7 +91,7 @@ Use Asynchronous Messaging when:
 Cross-channel messaging follows this general flow:
 
 1. The source channel's sequencer generates a message for one or more destination channels.
-1. The message is included in a Mantle Transaction (through an [Inscription](bedrock-v1.1-mantle-specification.md)[Operation](bedrock-v1.1-mantle-specification.md)):
+1. The message is included in a Mantle Transaction (through an [Inscription](../raw/bedrock-v1.1-mantle-specification.md)[Operation](../raw/bedrock-v1.1-mantle-specification.md)):
     1. For asynchronous messaging: the channel's sequencer includes it in a separate transaction.
     1. For synchronous messaging: a coordinator gathers Operations from different channel sequencers and includes them in a common transaction.
 1. Once the Mantle Transaction is built, each channel sequencer signs their Operation using the Mantle Transaction hash as input.
@@ -202,7 +202,6 @@ transfer = Transfer(
 # Wrap it in a transaction. Operations are executed sequentially, so the
 # withdrawal must precede the deposit for the note to be spendable
 tx = MantleTx(
-    fork_digest=<fork_digest>,
     ops=[Op(opcode=CHANNEL_INSCRIBE, payload=encode(sending)),
          Op(opcode=CHANNEL_INSCRIBE, payload=encode(receiving)),
          Op(opcode=CHANNEL_WITHDRAW, payload=encode(withdrawal)),

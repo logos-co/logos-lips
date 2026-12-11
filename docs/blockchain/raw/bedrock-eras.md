@@ -21,14 +21,15 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
+| 1.2.0 | Follows the private ledger of Mantle: `gas_profile` holds no `channel_transfer` or `leader_claim`, `block_rewards` holds the parameters of [Block Rewards](block-rewards.md#parameters) and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md`, `cryptarchia-protocol.md` and `cryptarchia-bootstr-sync.md` | 2026-12-11 |
 
 # Introduction
 
 The rules and parameters of the protocol change over the life of the chain. Every node must still apply the same rules to the same block, including a node that syncs blocks made before a change.
 
-Eras make this possible. An era is a range of consecutive epochs ([Cryptarchia Protocol](cryptarchia-v1-protocol.md#epoch)) governed by one set of protocol rules. Each release of the node software carries a schedule of eras, so every node changes rules at the same epoch and validates each block under the rules of the block's era.
+Eras make this possible. An era is a range of consecutive epochs ([Cryptarchia Protocol](cryptarchia-protocol.md#epoch)) governed by one set of protocol rules. Each release of the node software carries a schedule of eras, so every node changes rules at the same epoch and validates each block under the rules of the block's era.
 
-This document specifies the era schedule and the parameter record of an era, which era governs chain data and the network layer, the migration of the chain state between eras, the transition period at an era boundary, and the protocol identifiers. The rules an era applies are specified where they are defined, in [Cryptarchia Protocol](cryptarchia-v1-protocol.md), [Mantle](bedrock-v1.1-mantle-specification.md), [Blend Protocol](blend-protocol.md), [Proof of Work](proof-of-work.md) and the other Bedrock specifications.
+This document specifies the era schedule and the parameter record of an era, which era governs chain data and the network layer, the migration of the chain state between eras, the transition period at an era boundary, and the protocol identifiers. The rules an era applies are specified where they are defined, in [Cryptarchia Protocol](cryptarchia-protocol.md), [Mantle](bedrock-mantle.md), [Blend Protocol](blend-protocol.md), [Proof of Work](proof-of-work.md) and the other Bedrock specifications.
 
 # Overview
 
@@ -167,7 +168,7 @@ A node whose release lacks the rules of an era it must apply halts when it start
 
 Every node must know, for any slot or epoch, which era's rules apply.
 
-A release carries one **era schedule** per network. Each entry gives the first epoch number of an era and its **parameter record**. The record holds the values the era gives to the constants that may change between eras, from [Blend Protocol](blend-protocol.md), [Cryptarchia Protocol](cryptarchia-v1-protocol.md), the [Service Declaration Protocol](bedrock-service-declaration-protocol.md) (SDP), [Proof of Work](proof-of-work.md), [Execution Market](execution-market.md), [Storage Markets](storage-markets.md), [Block Rewards](block-rewards.md) and [Mantle](bedrock-v1.1-mantle-specification.md). Its encoding starts with a version, which names the era's rules, the layout of its blocks and the fields of the record, followed by its fields, section by section ([Era Parameters](#era-parameters)).
+A release carries one **era schedule** per network. Each entry gives the first epoch number of an era and its **parameter record**. The record holds the values the era gives to the constants that may change between eras, from [Blend Protocol](blend-protocol.md), [Cryptarchia Protocol](cryptarchia-protocol.md), the [Service Declaration Protocol](bedrock-service-declaration-protocol.md) (SDP), [Proof of Work](proof-of-work.md), [Execution Market](execution-market.md), [Storage Markets](storage-markets.md), [Block Rewards](block-rewards.md) and [Mantle](bedrock-mantle.md). Its encoding starts with a version, which names the era's rules, the layout of its blocks and the fields of the record, followed by its fields, section by section ([Era Parameters](#era-parameters)).
 
 Every slot and every epoch belongs to the last era that begins at or before it. An era may change the epoch length and the slot length, so a node computes the start of each era from the era before it ([Era Boundaries](#era-boundaries)):
 
@@ -179,7 +180,7 @@ A schedule changes only under these rules ([Era Schedule](#era-schedule)):
 - a release may add or change an era only for an epoch that has not begun;
 - a release must not move a published era to an earlier first epoch;
 - a release must not change the rules of a published era, or the migration into it, without giving the era a new version;
-- an era must not change how the [Cryptarchia Fork Choice Rule](fork-choice.md) compares chains that diverge by at most $`k`$ blocks, where $`k`$ is the smaller of the security parameters ([Constants](cryptarchia-v1-protocol.md#constants)) of the era and the era before it.
+- an era must not change how the [Cryptarchia Fork Choice Rule](fork-choice.md) compares chains that diverge by at most $`k`$ blocks, where $`k`$ is the smaller of the security parameters ([Constants](cryptarchia-protocol.md#constants)) of the era and the era before it.
 
 ## Fork and Era Digests
 
@@ -213,15 +214,16 @@ A node interprets each piece of chain data under one era:
 
 - a block or proposal, and everything it carries: the era of its slot;
 - a transaction, when parsing it: the era whose fork digest it carries;
-- an active message or a reward claim, when verifying it: the era of the epoch it is for;
+- an active message, when verifying it: the era of the epoch it is for;
+- the acceptance window of a reward claim: the era of the slot of the block it references;
 - a comparison of two chains: the era of the slot of their common ancestor.
 
 [Era of Chain Data](#era-of-chain-data) specifies the rules behind this list:
 
 - A node learns the era before it parses the rest. The slot comes first in the encoding of every block and proposal, and the fork digest comes first in every transaction, each in an encoding no era changes.
 - A block may include a transaction that carries the fork digest of the block's era or of an earlier era, unless an era has refused those of the eras before it.
-- The fork choice rule of every era reads only the block tree and the slots of its blocks. The latest immutable block moves to its child only once it lies deeper than the $`k`$ of its own era ([Commit](cryptarchia-v1-protocol.md#commit)).
-- At startup and on checkpoint import ([Bootstrapping from Checkpoint](cryptarchia-v1-bootstr-sync.md#bootstrapping-from-checkpoint)), a node halts if its release lacks the rules of an era it must still apply, from the era of the latest immutable block to the era in force.
+- The fork choice rule of every era reads only the block tree and the slots of its blocks. The latest immutable block moves to its child only once it lies deeper than the $`k`$ of its own era ([Commit](cryptarchia-protocol.md#commit)).
+- At startup and on checkpoint import ([Bootstrapping from Checkpoint](cryptarchia-bootstr-sync.md#bootstrapping-from-checkpoint)), a node halts if its release lacks the rules of an era it must still apply, from the era of the latest immutable block to the era in force.
 
 ## Chain State
 
@@ -311,7 +313,7 @@ sequenceDiagram
 3. The node retires the pending transactions whose fork digest era $`n`$ does not accept ([Era Change](#era-change)). A transaction that carries the fork digest of an earlier era stays, unless era $`n`$ refuses it ([Era of Chain Data](#era-of-chain-data)).
 4. It opens the identifiers of era $`n`$ and keeps those of era $`n-1`$ only for what is in flight on them, which starts the [Era Transition Period](#era-transition-period). It opens and accepts no new connection, request or subscription on those of era $`n-1`$.
 5. A message that arrives on an identifier of era $`n-1`$ is still processed ([Era Transition Period](#era-transition-period)).
-6. A block whose slot lies in era $`n`$ arrives on the topic of era $`n`$. Once the node's clock has reached the block's slot, the node validates the block under era $`n`$, against its parent's state migrated to era $`n`$ ([Era of Chain Data](#era-of-chain-data), [Era Migration](#era-migration), [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation)).
+6. A block whose slot lies in era $`n`$ arrives on the topic of era $`n`$. Once the node's clock has reached the block's slot, the node validates the block under era $`n`$, against its parent's state migrated to era $`n`$ ([Era of Chain Data](#era-of-chain-data), [Era Migration](#era-migration), [Block Header Validation](cryptarchia-protocol.md#block-header-validation)).
 7. If the block extends a fork that left the local chain before the boundary, fork choice compares the two chains under the era of their common ancestor's slot, which precedes era $`n`$ ([Era of Chain Data](#era-of-chain-data)).
 8. The node sends the messages it generates under era $`n`$. It releases a Blend message it generates no earlier than one round after the era in force changes ([Transition Period](blend-protocol.md#transition-period)).
 9. When the period ends, the node drops the identifiers of era $`n-1`$, with every synchronization request not yet served on them ([Era Transition Period](#era-transition-period)).
@@ -361,7 +363,7 @@ The nodes of two releases apply different rules from the first epoch whose era h
 
 The parameter record of an era is its `version` followed by the fields of the table below, in table order.
 
-`version` names the era's rules, the layout of its blocks, headers and proposals, and the fields of the record with their encoding. Version 1 names the rules these specifications define, the layout that [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md) specifies and the fields of the table below.
+`version` names the era's rules, the layout of its blocks, headers and proposals, and the fields of the record with their encoding. Version 1 names the rules these specifications define, the layout that [Block Construction, Validation and Execution](bedrock-block-construction.md) specifies and the fields of the table below.
 
 A field holds the value of its source constant under the rules of the era. The Encoding column names the encoder that `encode` applies to the field.
 
@@ -380,14 +382,14 @@ A field holds the value of its source constant under the rules of the era. The E
 | `blend` | `core_handshake_deadline_in_rounds` | `UINT128` | $`T_H`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `expected_deliveries_per_observation_window` | `UINT64` | $`\lambda`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `activity_threshold_sensitivity` | `UINT64` | $`\theta`$ of [Activity Threshold](blend-protocol.md#activity-threshold) |
-| `cryptarchia` | `epoch_config` | `phases` | The lengths of the three phases of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule), in multiples of $`\lfloor k/f \rfloor`$ |
-| `cryptarchia` | `security_param` | `UINT32` | $`k`$ of [Constants](cryptarchia-v1-protocol.md#constants) |
-| `cryptarchia` | `slot_activation_coeff` | `ratio` | $`f`$ of [Constants](cryptarchia-v1-protocol.md#constants) |
+| `cryptarchia` | `epoch_config` | `phases` | The lengths of the three phases of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule), in multiples of $`\lfloor k/f \rfloor`$ |
+| `cryptarchia` | `security_param` | `UINT32` | $`k`$ of [Constants](cryptarchia-protocol.md#constants) |
+| `cryptarchia` | `slot_activation_coeff` | `ratio` | $`f`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `learning_rate` | `binary64` | `beta` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
-| `cryptarchia` | `uncle_reference_window_in_block` | `UINT32` | $`W`$ of [Constants](cryptarchia-v1-protocol.md#constants) |
-| `cryptarchia` | `max_uncles` | `UINT8` | `MAX_UNCLES` of [Constants](cryptarchia-v1-protocol.md#constants) |
-| `cryptarchia` | `max_transactions` | `UINT16` | `MAX_BLOCK_TXS` of [Constants](cryptarchia-v1-protocol.md#constants) |
-| `cryptarchia` | `max_transactions_size` | `UINT32` | `MAX_BLOCK_SIZE` of [Constants](cryptarchia-v1-protocol.md#constants) |
+| `cryptarchia` | `uncle_reference_window_in_block` | `UINT32` | $`W`$ of [Constants](cryptarchia-protocol.md#constants) |
+| `cryptarchia` | `max_uncles` | `UINT8` | `MAX_UNCLES` of [Constants](cryptarchia-protocol.md#constants) |
+| `cryptarchia` | `max_transactions` | `UINT16` | `MAX_BLOCK_TXS` of [Constants](cryptarchia-protocol.md#constants) |
+| `cryptarchia` | `max_transactions_size` | `UINT32` | `MAX_BLOCK_SIZE` of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `service_params` | `service_params` | [Service Parameters](bedrock-service-declaration-protocol.md#service-parameters) |
 | `cryptarchia` | `min_stake` | `min_stake` | [Minimum Stake](bedrock-service-declaration-protocol.md#minimum-stake) |
 | `cryptarchia` | `base_difficulty` | `UINT32` | $`j`$ in `BLEND_DIFFICULTY_BASE` $`= \lfloor p / 2^j \rfloor`$ of [Parameters](proof-of-work.md#parameters) |
@@ -409,23 +411,24 @@ A field holds the value of its source constant under the rules of the era. The E
 | `execution_market` | `ema_smoothing_factor` | `ratio` | $`q`$ of [Notation](execution-market.md#notation), the weight of the previous average |
 | `storage_market` | `max_adjustment_factor` | `ratio` | $`\alpha`$ of [Protocol Constants](storage-markets.md#protocol-constants) |
 | `storage_market` | `ema_smoothing_factor` | `ratio` | $`\beta`$ of [Protocol Constants](storage-markets.md#protocol-constants), the weight of the latest usage |
-| `block_rewards` | `stake_target` | `UINT64` | `STAKE_TARGET` of [Float Precision for Implementation](block-rewards.md#float-precision-for-implementation) |
-| `block_rewards` | `emission_factor_scale` | `UINT64` | `A_SCALE` of [Float Precision for Implementation](block-rewards.md#float-precision-for-implementation) |
-| `block_rewards` | `fee_average_numerator` | `UINT64` | `FEE_AVG_NUMERATOR` of [Float Precision for Implementation](block-rewards.md#float-precision-for-implementation) |
-| `block_rewards` | `max_emission_per_block` | `ratio` | `INFLATION_NUMERATOR` over `INFLATION_DENOMINATOR` of [Float Precision for Implementation](block-rewards.md#float-precision-for-implementation) |
-| `block_rewards` | `blend_share` | `ratio` | `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Float Precision for Implementation](block-rewards.md#float-precision-for-implementation) |
-| `gas_profile` | `transfer` | `UINT64` | `EXECUTION_TRANSFER_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `channel_config` | `UINT64` | `EXECUTION_CHANNEL_CONFIG_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `channel_inscribe` | `UINT64` | `EXECUTION_CHANNEL_INSCRIBE_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `channel_deposit` | `UINT64` | `EXECUTION_CHANNEL_DEPOSIT_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `channel_withdraw` | `UINT64` | `EXECUTION_CHANNEL_WITHDRAW_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `channel_transfer` | `UINT64` | `EXECUTION_CHANNEL_TRANSFER_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `sdp_declare` | `UINT64` | `EXECUTION_SDP_DECLARE_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `sdp_withdraw` | `UINT64` | `EXECUTION_SDP_WITHDRAW_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `sdp_active` | `UINT64` | `EXECUTION_SDP_ACTIVE_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `leader_claim` | `UINT64` | `EXECUTION_LEADER_CLAIM_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `gas_profile` | `claim_pow_reward` | `UINT64` | `EXECUTION_CLAIM_POW_REWARD_GAS` of [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) |
-| `time` | `slot_duration_in_seconds` | `UINT64` | The slot length of [Constants](cryptarchia-v1-protocol.md#constants), in seconds |
+| `block_rewards` | `max_emission_rate` | `ratio` | $`I_{max}`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `min_emission_rate` | `ratio` | $`I_{min}`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `stake_target` | `ratio` | $`D_{0,target}`$ over $`S_{cap}`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `pooled_fees_target` | `ratio` | $`D_{1,target}`$ over $`S_{cap}`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `stake_deviation_weight` | `ratio` | $`\alpha_d`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `pooled_fees_weight` | `ratio` | $`\alpha_a`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `pooled_fees_window` | `UINT16` | $`T`$ of [Parameters](block-rewards.md#parameters) |
+| `block_rewards` | `blend_share` | `ratio` | `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) |
+| `gas_profile` | `transfer` | `UINT64` | `EXECUTION_TRANSFER_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `gas_profile` | `channel_config` | `UINT64` | `EXECUTION_CHANNEL_CONFIG_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `gas_profile` | `channel_inscribe` | `UINT64` | `EXECUTION_CHANNEL_INSCRIBE_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `gas_profile` | `channel_deposit` | `UINT64` | `EXECUTION_CHANNEL_DEPOSIT_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `gas_profile` | `channel_withdraw` | `UINT64` | `EXECUTION_CHANNEL_WITHDRAW_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `gas_profile` | `sdp_declare` | `UINT64` | `EXECUTION_SDP_DECLARE_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `gas_profile` | `sdp_withdraw` | `UINT64` | `EXECUTION_SDP_WITHDRAW_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `gas_profile` | `sdp_active` | `UINT64` | `EXECUTION_SDP_ACTIVE_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `gas_profile` | `claim_pow_reward` | `UINT64` | `EXECUTION_CLAIM_POW_REWARD_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
+| `time` | `slot_duration_in_seconds` | `UINT64` | The slot length of [Constants](cryptarchia-protocol.md#constants), in seconds |
 | `mempool` | `transaction_ttl_in_seconds` | `UINT64` | `TRANSACTION_TTL` of [Parameters](mempool.md#parameters) |
 | `mempool` | `retirement_grace_in_seconds` | `UINT64` | `RETIREMENT_GRACE` of [Parameters](mempool.md#parameters) |
 
@@ -473,17 +476,17 @@ def encode(p: EraParameters) -> bytes:
 
 In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise `epoch_length(n)` or $`\textbf{slot}(t)`$ divides by zero.
 
-In every record, each entry of `epoch_config` is at least 1. Otherwise `PERIOD` of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) or the epoch length $`L_n`$ can be 0, and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{epoch}(sl)`$ divides by zero.
+In every record, each entry of `epoch_config` is at least 1. Otherwise `PERIOD` of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) or the epoch length $`L_n`$ can be 0, and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{epoch}(sl)`$ divides by zero.
 
-In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#circuit-public-inputs) take the logarithm of 0. It is also at least $`1/\text{PRECISION}`$, with `PRECISION` of [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm). Otherwise Total Stake Inference truncates $`f \cdot \text{PRECISION}`$ to 0.
+In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) take the logarithm of 0. It is also at least $`1/\text{PRECISION}`$, with `PRECISION` of [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm). Otherwise Total Stake Inference truncates $`f \cdot \text{PRECISION}`$ to 0.
 
 In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$ of [Fork Choice](fork-choice.md#definitions) is 0, and the density check of the bootstrap rule compares empty windows.
 
 In every record, `max_transactions` is at least 1. Otherwise no block can carry a transaction.
 
-In every record, the largest [Block Proposal](bedrock-v1.1-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and the `TRANSFER` that spends its note fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
+In every record, the largest [Block Proposal](bedrock-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and the `TRANSFER` that spends its note fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
 
-In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-v1-bootstr-sync.md#downloading-blocks) it.
+In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
 
 In every record, `replication_factor` is 0. Otherwise a core node's quota grows while no cover message is replicated.
 
@@ -491,15 +494,15 @@ In every record, `expected_deliveries_per_observation_window` is at least 1. Oth
 
 In every record, `max_gas_per_block` is at least 2. Otherwise $`G_{\mathrm{target}}`$ of [Notation](execution-market.md#notation) is 0, and the base fee update divides by zero. Each field of `gas_profile` is at most `max_gas_per_block`. Otherwise no block can include an Operation that costs that field or more.
 
-In every record, the ratios of `execution_market` and `storage_market` and `blend_share` lie strictly between 0 and 1. Otherwise a price can fall to 0 or stop following usage, an average can stop smoothing usage, or the Blend nodes or the leaders receive no share of the block reward.
+In every record, the ratios of `execution_market` and `storage_market`, and `max_emission_rate`, `stake_target` and `blend_share`, lie strictly between 0 and 1. Otherwise a price can fall to 0 or stop following usage, an average can stop smoothing usage, the reserve releases nothing or at least the supply cap in a year, the stake target is 0 or at least the supply cap, or the Blend nodes or the leaders receive no share of the block reward.
 
-In every record, `emission_factor_scale` is at least 1. Otherwise `block_reward` of [Float Precision for Implementation](block-rewards.md#float-precision-for-implementation) divides by zero.
+In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 and `pooled_fees_window` is at least 1. The constants that [Deterministic Implementation](block-rewards.md#deterministic-implementation) derives from `block_rewards` each fit in 64 bits, `A_SCALE` is at least 1, and every step of `block_reward` stays within an `int128` while each pooled fee is at most $`S_{cap}`$. Otherwise deriving the constants divides by zero, or `block_reward` divides by zero or overflows.
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
 
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
 
-Every era after the first keeps its uncle reference window within the finalization window of the era before it: $`\lfloor W_n \cdot f_n^{-1} \rfloor \le s_{n-1}/5`$, with $`W_n`$, $`f_n`$ and $`s_{n-1}`$ the $`W`$, $`f`$ and $`s`$ of [Constants](cryptarchia-v1-protocol.md#constants) of the era indicated. This adds to the bound of [Uncle Selection](cryptarchia-v1-protocol.md#uncle-selection) within each era. Otherwise, while the latest immutable block still lies in era $`n-1`$, a block of era $`n`$ can reference an uncle whose parent lies below the latest immutable block.
+Every era after the first keeps its uncle reference window within the finalization window of the era before it: $`\lfloor W_n \cdot f_n^{-1} \rfloor \le s_{n-1}/5`$, with $`W_n`$, $`f_n`$ and $`s_{n-1}`$ the $`W`$, $`f`$ and $`s`$ of [Constants](cryptarchia-protocol.md#constants) of the era indicated. This adds to the bound of [Uncle Selection](cryptarchia-protocol.md#uncle-selection) within each era. Otherwise, while the latest immutable block still lies in era $`n-1`$, a block of era $`n`$ can reference an uncle whose parent lies below the latest immutable block.
 
 A release that changes anything a version names defines a new version, used by the eras that adopt it. Otherwise the nodes of two releases apply different rules under one fork digest.
 
@@ -552,7 +555,7 @@ def era_in_force() -> int:
     return era_of_slot(slot_of_time(wallclock_time()))
 ```
 
-`SCHEDULE` is the era schedule of the node's network ([Parameters](#parameters)). `cryptarchia` and `time` are sections of the [parameter record](#era-parameters). A slot is an unsigned 64-bit integer, as the `slot` of a [Block Header](cryptarchia-v1-protocol.md#block-header) is. A time is the number of whole seconds elapsed since the Unix epoch, an unsigned 64-bit integer. `start_time` is that of the [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). `slot_of_time(t)` is defined for `t` from `start_time_of_era(0)` on. `wallclock_time().to_slot()` of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) is `slot_of_time(wallclock_time())`.
+`SCHEDULE` is the era schedule of the node's network ([Parameters](#parameters)). `cryptarchia` and `time` are sections of the [parameter record](#era-parameters). A slot is an unsigned 64-bit integer, as the `slot` of a [Block Header](cryptarchia-protocol.md#block-header) is. A time is the number of whole seconds elapsed since the Unix epoch, an unsigned 64-bit integer. `start_time` is that of the [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). `slot_of_time(t)` is defined for `t` from `start_time_of_era(0)` on. `wallclock_time().to_slot()` of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) is `slot_of_time(wallclock_time())`.
 
 ## Fork Digest
 
@@ -568,13 +571,13 @@ def fork_digest(n: int) -> hash:
                 *(era_digest(i) for i in range(n + 1)))
 ```
 
-`hash` is the hash function of [Block ID](cryptarchia-v1-protocol.md#block-id), applied to the concatenation of its arguments. `encode` is the encoding of the [parameter record](#era-parameters). `GENESIS_BLOCK_ID` is the Block ID of the [Genesis Block](bedrock-genesis-block.md).
+`hash` is the hash function of [Block ID](cryptarchia-protocol.md#block-id), applied to the concatenation of its arguments. `encode` is the encoding of the [parameter record](#era-parameters). `GENESIS_BLOCK_ID` is the Block ID of the [Genesis Block](bedrock-genesis-block.md).
 
 ## Era of Chain Data
 
-A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, and an active message or reward claim, which is verified as [Era Migration](#era-migration) specifies. `slot` is the first field of the header ([Block Header](cryptarchia-v1-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-v1.1-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
+A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message, which is verified as [Era Migration](#era-migration) specifies, and the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references. `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
 
-Every transaction begins with its fork digest ([Mantle Transaction](bedrock-v1.1-mantle-specification.md#mantle-transaction)), in the same encoding in every era. Otherwise a node cannot parse a transaction before it knows the transaction's era. The `MAX_OPERATION_DATA_SIZE` that parsing checks ([Channel Operations](mantle-transaction-encoding.md#channel-operations)) is that of the era that validates the transaction: the era of the slot of the block that carries it, or the era in force when the mempool admits it. A transaction that arrives on the [mempool topic](mempool.md#dissemination) of an era, or in a Blend data message on a connection of an era, must also meet that era's `MAX_OPERATION_DATA_SIZE`. A transaction is valid under era `n` only if `accepts_fork_digest` holds for `n` and the transaction's `fork_digest`:
+Every transaction begins with its fork digest ([Mantle Transaction](bedrock-mantle.md#mantle-transaction)), in the same encoding in every era. Otherwise a node cannot parse a transaction before it knows the transaction's era. The `MAX_OPERATION_DATA_SIZE` that parsing checks ([Channel Operations](bedrock-mantle-encoding.md#channel-operations)) is that of the era that validates the transaction: the era of the slot of the block that carries it, or the era in force when the mempool admits it. A transaction that arrives on the [mempool topic](mempool.md#dissemination) of an era, or in a Blend data message on a connection of an era, must also meet that era's `MAX_OPERATION_DATA_SIZE`. A transaction is valid under era `n` only if `accepts_fork_digest` holds for `n` and the transaction's `fork_digest`:
 
 ```python
 def accepts_fork_digest(n: int, digest: hash) -> bool:
@@ -589,13 +592,13 @@ def accepts_fork_digest(n: int, digest: hash) -> bool:
 
 `refuses_earlier_transactions(n)` holds when era `n` refuses the transactions of the eras before it. The versions of eras `n - 1` and `n` decide it, so the fork digest commits to it. An era of version 1 that follows an era of version 1 does not refuse them. It does not hold for era 0.
 
-[Fork choice](fork-choice.md) compares two chains under the era of the slot of their $`\textbf{common\_ancestor}`$ ([Fork Pruning](cryptarchia-v1-protocol.md#fork-pruning)). The fork choice rule of an era reads only the block tree and the slot of each block. Otherwise it is undefined on the blocks of a later era that re-encodes a field it reads.
+[Fork choice](fork-choice.md) compares two chains under the era of the slot of their $`\textbf{common\_ancestor}`$ ([Fork Pruning](cryptarchia-protocol.md#fork-pruning)). The fork choice rule of an era reads only the block tree and the slot of each block. Otherwise it is undefined on the blocks of a later era that re-encodes a field it reads.
 
-At startup and on checkpoint import ([Bootstrapping from Checkpoint](cryptarchia-v1-bootstr-sync.md#bootstrapping-from-checkpoint)), a node whose release does not implement the rules of every era from $`\textbf{era}(sl_{B_\text{imm}})`$ ([latest immutable block](cryptarchia-v1-protocol.md#latest-immutable-block)) to the era in force must halt. A halted node stops every protocol and exits with an error to the operator.
+At startup and on checkpoint import ([Bootstrapping from Checkpoint](cryptarchia-bootstr-sync.md#bootstrapping-from-checkpoint)), a node whose release does not implement the rules of every era from $`\textbf{era}(sl_{B_\text{imm}})`$ ([latest immutable block](cryptarchia-protocol.md#latest-immutable-block)) to the era in force must halt. A halted node stops every protocol and exits with an error to the operator.
 
 ## Era Migration
 
-Every era after the first defines a migration from the previous era. A migration is a function of the recorded chain state alone. The recorded chain state is the state a Mantle Operation is validated against ([Validation](bedrock-v1.1-mantle-specification.md#validation), [Proof of Work Operations](bedrock-v1.1-mantle-specification.md#proof-of-work-operations)) and the [snapshots](bedrock-service-declaration-protocol.md#snapshots) of the current and later epochs.
+Every era after the first defines a migration from the previous era. A migration is a function of the recorded chain state alone. The recorded chain state is the state a Mantle Operation is validated against ([Validation](bedrock-mantle.md#validation), [Proof of Work Operations](proof-of-work.md#proof-of-work-operations)) and the [snapshots](bedrock-service-declaration-protocol.md#snapshots) of the current and later epochs.
 
 A migration must be:
 
@@ -616,7 +619,7 @@ def migrate(state: State, from_era: int, to_era: int) -> State:
 
 `State` is the recorded chain state. `migrations` maps each era after the first to the migration it defines. A node applies `migrate` to every block it validates, on any fork and during synchronization, whatever the era in force. For example, with era 1 from slot 20 and era 2 from slot 50, take a parent at slot 18. A child at slot 19 is validated against the parent's state as it is. A child at slot 25 is validated against it after `migrations[1]`, and a child at slot 52 after `migrations[1]` and then `migrations[2]`.
 
-A node derives some values once per epoch: the [Epoch State](cryptarchia-v1-protocol.md#epoch-state), `difficulty_blend` ([Blend Difficulty](proof-of-work.md#blend-difficulty)) and `epoch_pow_reward` ([Reward Pool](proof-of-work.md#reward-pool)). To derive such a value for an epoch `ep`, it:
+A node derives some values once per epoch: the [Epoch State](cryptarchia-protocol.md#epoch-state), `difficulty_blend` ([Blend Difficulty](proof-of-work.md#blend-difficulty)) and `epoch_pow_reward` ([Reward Pool](proof-of-work.md#reward-pool)). To derive such a value for an epoch `ep`, it:
 
 - applies the rules of the era of `ep`;
 - measures a quantity over an epoch, such as a phase boundary, an observation period or an expected block count, with the parameters of the era of the epoch it is measured over;
@@ -625,9 +628,11 @@ A node derives some values once per epoch: the [Epoch State](cryptarchia-v1-prot
 
 The storage price is derived once per epoch under its own rule ([Price Update Algorithm](storage-markets.md#price-update-algorithm)).
 
-For example, the Epoch State of epoch $`E_n`$ uses the learning rate of era $`n`$. Its observation period is the first `PERIOD` slots of epoch $`E_n - 1`$ ([Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule)), with the parameters of era $`n-1`$. Its eligible notes come from the state as of the first slot of epoch $`E_n - 1`$, migrated to era $`n`$. Its stake inference starts from the $`D`$ that era $`n-1`$ derived for epoch $`E_n - 1`$.
+For example, the Epoch State of epoch $`E_n`$ uses the learning rate of era $`n`$. Its observation period is the first `PERIOD` slots of epoch $`E_n - 1`$ ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)), with the parameters of era $`n-1`$. Its eligible notes come from the state as of the first slot of epoch $`E_n - 1`$, migrated to era $`n`$. Its stake inference starts from the $`D`$ that era $`n-1`$ derived for epoch $`E_n - 1`$.
 
-A node verifies an active message ([Active Message](blend-protocol.md#active-message)) or a [CLAIM_POW_REWARD](bedrock-v1.1-mantle-specification.md#claim_pow_reward) under the rules of the era of the epoch it is for, whatever the era of the block that carries it. Otherwise the rewards of the last epoch of an era, which are claimed in the next era, are lost. Two things are excepted. The [acceptance window](proof-of-work.md#acceptance-window) of a claim is the one that section specifies. The Execution Gas of the Operation that carries an active message or a claim is that of the era of the block's slot. An active message is for the epoch in its `epoch_number`. A claim is for the epoch whose nonce it carries.
+A node verifies an active message ([Active Message](blend-protocol.md#active-message)) under the rules of the era of the epoch it is for, whatever the era of the block that carries it. Otherwise the rewards of the last epoch of an era, which are claimed in the next era, are lost. The Execution Gas of the Operation that carries it is excepted: it is that of the era of the block's slot. An active message is for the epoch in its `epoch_number`.
+
+A node verifies a [CLAIM_POW_REWARD](proof-of-work.md#claim_pow_reward) under the rules of the era of the slot of the block that carries it, against the `difficulty_reward` and `epoch_pow_reward` in force at that block. Its acceptance window is excepted: it is the `WINDOW` of the era of the slot of the block it references ([Acceptance Window](proof-of-work.md#acceptance-window)).
 
 ## Era Change
 
@@ -644,12 +649,12 @@ During the Era Transition Period, a node keeps the identifiers of the previous e
 3. Keep, until the period ends, every input that the previous era's Blend message checks read.
 4. Process any other message that arrives on an identifier of either era as it would on an identifier of the era in force, except for the operation data limit of a transaction ([Era of Chain Data](#era-of-chain-data), [Network Protocol Identity](#network-protocol-identity)).
 
-After the Era Transition Period the node must drop the identifiers of the previous era, with every synchronization request on them it has not yet served, and must not process its Blend messages. A node whose request is dropped continues [downloading](cryptarchia-v1-bootstr-sync.md#downloading-blocks) over the identifiers of the era in force.
+After the Era Transition Period the node must drop the identifiers of the previous era, with every synchronization request on them it has not yet served, and must not process its Blend messages. A node whose request is dropped continues [downloading](cryptarchia-bootstr-sync.md#downloading-blocks) over the identifiers of the era in force.
 
 ## Network Protocol Identity
 
 Every protocol identifier and gossipsub topic a Logos Blockchain specification defines is `/logos-blockchain/<genesis_id>/<protocol>` for Kademlia ([P2P Network](../draft/p2p-network.md)), and `/logos-blockchain/<fork_digest>/<protocol>` for every other protocol. Identify keeps the identifier of its [libp2p specification](https://github.com/libp2p/specs/blob/master/identify/README.md). The `protocolVersion` of every identify message a node sends is `/logos-blockchain/<genesis_id>/identify`. `<genesis_id>` is `GENESIS_BLOCK_ID` of [Fork Digest](#fork-digest), in lowercase hexadecimal. `<fork_digest>` is the fork digest $`F_n`$ of an era $`n`$, in lowercase hexadecimal. Such an identifier is an identifier of era $`n`$. `<protocol>` is the identifier the protocol's own specification defines.
 
-A node sends a message it generates over the identifiers of the era in force at generation. A node relays or releases a received or processed Blend message, and broadcasts the proposal it carries, over the identifiers of the era of the connection it arrived on. A node publishes a proposal it accepts, and a transaction it broadcasts, on the topic of the era in force. A [synchronization](cryptarchia-v1-bootstr-sync.md#downloading-blocks) response carries blocks of any era.
+A node sends a message it generates over the identifiers of the era in force at generation. A node relays or releases a received or processed Blend message, and broadcasts the proposal it carries, over the identifiers of the era of the connection it arrived on. A node publishes a proposal it accepts, and a transaction it broadcasts, on the topic of the era in force. A [synchronization](cryptarchia-bootstr-sync.md#downloading-blocks) response carries blocks of any era.
 
 A node warns its operator when a peer whose identify message carries the node's own `protocolVersion` lists, in the `protocols` field of that message, an identifier `/logos-blockchain/<fork_digest>/<protocol>` other than that of Kademlia whose `<fork_digest>` is none of the fork digests of the node's schedule. The warning does not stop the node.
