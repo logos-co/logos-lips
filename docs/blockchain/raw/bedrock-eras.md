@@ -21,8 +21,10 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
-| 1.2.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice, the latest immutable block and the uncle reference window read `K`. | 2026-12-10 |
-| 1.3.0 | `epoch_config` counts the phases in multiples of `K`, and the first two phases together last at least the `ℓ` of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule). `learning_rate` is a ratio, and the new `retained_share` holds `gamma` of [Total Stake Inference](cryptarchia-total-stake-inference.md), due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (epoch schedule). | 2026-12-11 |
+| 1.2.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-11 |
+| 1.3.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-11 |
+| 1.4.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice, the latest immutable block and the uncle reference window read `K`. | 2026-12-11 |
+| 1.5.0 | `epoch_config` counts the phases in multiples of `K`, and the first two phases together last at least the `ℓ` of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule). The new `retained_share` holds `gamma` of [Total Stake Inference](cryptarchia-total-stake-inference.md), due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md) (epoch schedule). | 2026-12-11 |
 
 # Introduction
 
@@ -477,7 +479,11 @@ In every record, the third entry of `epoch_config` is at least 2. Otherwise the 
 
 In every record, the Stake Distribution Snapshot and Buffer phases of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) together last at least the $`\ell`$ that Epoch Schedule derives under the record's values. Otherwise a condition that Epoch Schedule sets on these phases can fail with a chance above $`\varepsilon`$, or `PERIOD` can be 0 and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) divides by zero.
 
-In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#circuit-public-inputs) take the logarithm of 0. It is also at least $`1/\text{PRECISION}`$, with `PRECISION` of [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm). Otherwise Total Stake Inference truncates $`f \cdot \text{PRECISION}`$ to 0.
+In every record, the sum of the entries of `epoch_config` times $`\lfloor k/f \rfloor`$ is below $`2^{64}`$. Otherwise `epoch_length(n)` does not fit the `uint64` it returns, and the bound [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) states on its intermediate values no longer holds.
+
+In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#circuit-public-inputs) take the logarithm of 0.
+
+In every record, `learning_rate` is above 0 and at most 2. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) never changes the estimate, or can fail the [Stability Condition](analysis-total-stake-inference.md#stability-condition) of its analysis, which holds for every learning rate up to 2.
 
 In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$ of [Fork Choice](fork-choice.md#definitions) is 0, and the density check of the bootstrap rule compares empty windows.
 
@@ -560,6 +566,8 @@ def era_in_force() -> int:
 ```
 
 `SCHEDULE` is the era schedule of the node's network ([Parameters](#parameters)). `cryptarchia` and `time` are sections of the [parameter record](#era-parameters). A slot is an unsigned 64-bit integer, as the `slot` of a [Block Header](cryptarchia-v1-protocol.md#block-header) is. A time is the number of whole seconds elapsed since the Unix epoch, an unsigned 64-bit integer. `start_time` is that of the [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). `slot_of_time(t)` is defined for `t` from `start_time_of_era(0)` on. `wallclock_time().to_slot()` of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) is `slot_of_time(wallclock_time())`.
+
+In every schedule, every era starts before slot $`2^{64}`$: for every era $`n`$, the sum over the eras before it of their number of epochs times their epoch length is below $`2^{64}`$. Otherwise `first_slot_of_era(n)` does not fit the `uint64` it returns, and era $`n`$ starts at a slot that the `slot` of a [Block Header](cryptarchia-v1-protocol.md#block-header) cannot hold. An epoch whose first slot would be $`2^{64}`$ or more does not exist, so `first_slot_of_epoch` is defined only for epochs that start before it.
 
 ## Fork Digest
 

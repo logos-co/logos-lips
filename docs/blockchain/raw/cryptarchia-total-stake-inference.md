@@ -27,8 +27,9 @@
 | 1.0.0 | Initial revision. | 2026-01-20 |
 | 1.1.0 | Changed `density_over_slots` to count **distinct occupied slots** instead of blocks, including the slots of the [uncles](cryptarchia-v1-protocol.md#uncle-references) referenced by the honest chain's in-period blocks, due to updated [Cryptarchia Protocol](cryptarchia-v1-protocol.md). | 2026-08-06 |
 | 1.2.0 | `beta` and `f` are double-precision values, their products with `PRECISION` are double-precision products, and `PERIOD` is that of the epoch schedule ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
-| 1.3.0 | `density_over_slots` and the inference take the chain they count, so that [Commit](cryptarchia-v1-protocol.md#commit) can read the count. | 2026-12-08 |
-| 1.4.0 | The learning rate `beta` is 1/2, a ratio of integers. The next estimate keeps at least `gamma` = 3/4 of the current one, a share bounded by the stake limit of [Finality Window](cryptarchia-v1-protocol.md#finality-window). | 2026-12-10 |
+| 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-11-10 |
+| 1.4.0 | `density_over_slots` and the inference take the chain they count, so that [Commit](cryptarchia-v1-protocol.md#commit) can read the count. | 2026-12-11 |
+| 1.5.0 | The learning rate `beta` is 1/2. The next estimate keeps at least `gamma` = 3/4 of the current one, a share bounded by the stake limit of [Finality Window](cryptarchia-v1-protocol.md#finality-window). | 2026-12-11 |
 
 # Introduction
 
@@ -52,8 +53,8 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 
 | Symbol | Value | Name | Description |
 | --- | --- | --- | --- |
-| `beta` | 1/2 | learning rate | Scales each correction of the estimate. Its numerator `beta.num` and denominator `beta.den` are integers. `beta` must be above 0 and below 2, or the estimate does not settle on the stake that builds (see [The stake inference](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-559-cryptarchia-shorten-the-epoch-to-60-hours.md#the-stake-inference) for the choice of 1/2). |
-| `gamma` | 3/4 | retained share | The least share of the current estimate that the next estimate keeps, rounded down to a whole unit. Its numerator `gamma.num` and denominator `gamma.den` are integers. `gamma` must be below 1, or the estimate cannot fall. An observation period without an occupied slot keeps the share max(1 − `beta`, `gamma`) of the estimate. That share must be at least $`1/\sqrt{L}`$, with $`L`$ the stake limit of [Finality Window](cryptarchia-v1-protocol.md#finality-window). Otherwise two observation periods in a row without an occupied slot, as during a halt of block production, let the total active stake exceed $`L`$ times the estimate. The Late blocks state of Finality Window is assumed not to coincide with a total active stake above the estimate times the limit that Finality Window gives with honest blocks at most $`T_M`$ late. |
+| `beta` | 1/2 | learning rate | Scales each correction of the estimate. `beta` must be above 0 and below 2, or the estimate does not settle on the stake that builds (see [The stake inference](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-559-cryptarchia-shorten-the-epoch-to-60-hours.md#the-stake-inference) for the choice of 1/2). |
+| `gamma` | 3/4 | retained share | The least share of the current estimate that the next estimate keeps, rounded down to a whole unit. `gamma` must be below 1, or the estimate cannot fall. An observation period without an occupied slot keeps the share max(1 − `beta`, `gamma`) of the estimate. That share must be at least $`1/\sqrt{L}`$, with $`L`$ the stake limit of [Finality Window](cryptarchia-v1-protocol.md#finality-window). Otherwise two observation periods in a row without an occupied slot, as during a halt of block production, let the total active stake exceed $`L`$ times the estimate. The Late blocks state of Finality Window is assumed not to coincide with a total active stake above the estimate times the limit that Finality Window gives with honest blocks at most $`T_M`$ late. |
 | `PERIOD` | *inherited from* [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) | observation period | The length of the observation period in slots. |
 | `f` | *inherited from* [Constants](cryptarchia-v1-protocol.md#constants) | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty. |
 
@@ -66,31 +67,20 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 
 For the tip `tip` of the chain the estimate is derived on, a current epoch’s estimate `total_stake_estimate` and the epoch’s first slot `epoch_slot`, the next epoch’s estimate is calculated as shown below:
 
-```rust
-const PRECISION: u64 = 1e3
-fn total_stake_inference(tip: Block, total_stake_estimate: u64, epoch_slot: u64) -> u64 {
-    // beta.num: u64, beta.den: u64
-    // gamma.num: u64, gamma.den: u64
-    // f: f64
-    // PERIOD: u64
-    // density_over_slots(Block, u64, u64) -> u64
-
-    let f_p: u64 = truncate(f * PRECISION)
-    let tse_p: u64 = total_stake_estimate * PRECISION
-
-    let measured_density_p: u64 = density_over_slots(tip, epoch_slot, PERIOD) * PRECISION
-    let expected_density_p: u64 = PERIOD * f_p
-    let density_diff_p: i128 = (expected_density_p as i128) - (measured_density_p as i128)
-        let slot_activation_error_p: i128 = (tse_p * density_diff_p) / (expected_density_p as i128)
-        let correction_p: i128 = (beta.num as i128 * slot_activation_error_p) / (beta.den as i128);
-        let retained_p: i128 = (gamma.num as i128 * tse_p as i128) / (gamma.den as i128);
-        let new_total_stake_estimate = max(tse_p as i128 - correction_p, retained_p) / PRECISION;
-
-        max(new_total_stake_estimate, 1) as u64
-}
+```python
+def total_stake_inference(tip: Block, total_stake_estimate: int, epoch_slot: int) -> int:
+    measured_density = density_over_slots(tip, epoch_slot, PERIOD)
+    # total_stake_estimate * (1 - beta + beta * measured_density / (f * PERIOD)),
+    # over a single denominator, so that it is rounded once.
+    numerator = total_stake_estimate * (
+        (beta.den - beta.num) * f.num * PERIOD + beta.num * f.den * measured_density
+    )
+    denominator = beta.den * f.num * PERIOD
+    retained = gamma.num * total_stake_estimate // gamma.den
+    return min(max(numerator // denominator, retained, 1), 2**64 - 1)
 ```
 
-In `total_stake_inference`, `f` is an IEEE 754 double-precision value, the double-precision quotient of its numerator by its denominator. `f * PRECISION` is a double-precision product, and `truncate` rounds it toward zero.
+`beta.num` and `beta.den` are the numerator and denominator of `beta`, `gamma.num` and `gamma.den` those of `gamma`, and `f.num` and `f.den` those of `f`. A negative `numerator` makes its quotient at most 0 under either rounding, below the 1 that `max` also takes, so truncating division gives the same result. With `total_stake_estimate` and `PERIOD` below $`2^{64}`$ and the parts of `beta`, `gamma` and `f` below $`2^{32}`$, every intermediate value lies strictly between $`-2^{193}`$ and $`2^{193}`$, so a signed 256-bit integer holds each one.
 
 # Annex
 
