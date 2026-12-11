@@ -479,7 +479,7 @@ def encode(p: EraParameters) -> bytes:
 
 In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{slot}(t)`$ divides by zero.
 
-In every record, the third entry of `epoch_config` is at least 2. Otherwise the Lottery Constants Finalization phase of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) is shorter than the $`2K - 1`$ slots that Epoch Schedule requires.
+In every record, the third entry of `epoch_config` is at least 2. Otherwise, with $`K`$ above 1, the Lottery Constants Finalization phase of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) is shorter than the $`2K - 1`$ slots that Epoch Schedule requires.
 
 In every record, the Stake Distribution Snapshot and Buffer phases of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) together last at least the $`\ell`$ that Epoch Schedule derives under the record's values. Otherwise a condition that Epoch Schedule sets on these phases can fail with a chance above $`\varepsilon`$, or `PERIOD` can be 0 and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) divides by zero.
 
