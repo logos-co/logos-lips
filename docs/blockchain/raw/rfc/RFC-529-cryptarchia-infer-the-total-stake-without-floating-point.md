@@ -11,6 +11,7 @@
 | v3 | The record bounds the epoch length, which the lower bound on `f` bounded before this change. | 2026-12-11 |
 | v4 | The epoch-length rule bounds the product itself, and the tracker states that the node already computes `PERIOD` in integers. | 2026-12-11 |
 | v5 | The core-quota check refuses a long epoch only at the default Blend settings, and the tracker adds Blend's rounds per epoch, which overflows at the epoch lengths the record now admits. | 2026-12-11 |
+| v6 | Implementation links the node change, [logos-blockchain#4411](https://github.com/logos-blockchain/logos-blockchain/pull/4411), and a testnet running the old rule restarts at the release that carries it. | 2026-12-11 |
 
 ## Reviewer Orientation
 
@@ -70,7 +71,7 @@ The longer epochs reach a second overflow. The node computes Blend's rounds per 
 
 ## Compatibility
 
-The estimate changes wherever `f · 1000` or `β · 1000` is not an integer, the reference `f` of 1/30 included. The record's encoding of `learning_rate` changes from an 8-byte binary64 to two 4-byte integers, so every era digest and fork digest changes. Bedrock has no deployed network, so the change needs no migration. The implementation still computes the inference with floats ([Implementation](#implementation)).
+The estimate changes wherever `f · 1000` or `β · 1000` is not an integer, the reference `f` of 1/30 included. The record's encoding of `learning_rate` changes from an 8-byte binary64 to two 4-byte integers, so every era digest and fork digest changes. Bedrock has no mainnet. A testnet running the old rule restarts at the release that carries this change, so the change needs no migration.
 
 # Details
 
@@ -146,13 +147,13 @@ A record with an `f` below 1/1000 becomes valid, unless its epoch length reaches
 
 # Implementation
 
-- [ ] Compute the estimate as in [Details 1](#1-the-inference-computes-the-next-estimate-exactly) in `StakeInference::total_stake_inference` (`ledger/src/cryptarchia/stake.rs`), from `slot_activation_coeff` and the learning rate as ratios, and clamp it to `u64::MAX` in place of the `expect`. Remove `PRECISION` and its re-export `STAKE_INFERENCE_PRECISION`.
-- [ ] Make the learning rate a ratio: `learning_rate` in `Settings` (`nodes/node/binary/src/config/deployment/era/ruleset/v1/cryptarchia/mod.rs`), `stake_inference_learning_rate` in `consensus/cryptarchia-engine/src/config.rs`, the era schedules and the genesis deployment templates (`learning_rate: 0.5` becomes `{numerator: 1, denominator: 2}`), and the `SETTINGS_HEX` fixture in `ruleset/v1/cryptarchia/codec.rs`.
-- [ ] Refuse a record whose learning rate is 0 or above 2, and remove the check of `f` against `STAKE_INFERENCE_PRECISION` from `SlotActivationCoeff::try_from`.
-- [ ] Refuse a record whose epoch length is `2^64` or more, computing the product exactly. `slots_per_epoch()` saturates at `u64::MAX`, which is itself a valid epoch length, so a check on it cannot tell the two apart. `nonce_contribution_period` (`ledger/src/config.rs`) multiplies the base period by the phase count with `strict_mul`, which panics on such a record instead. At the default Blend settings the core-quota check refuses it first, and with a larger `minimum_network_size` nothing does.
-- [ ] Compute `rounds_per_epoch` (`nodes/node/binary/src/config/deployment/era/ruleset/v1/blend/mod.rs`) exactly. It multiplies the epoch length by the slot duration in a `u64` before dividing by the round duration. At `k` = 2808083, `f` = 1/4293568058, phases 255/255/255 and 2-second slots, a debug build panics at load. A release build accepts the record with 26,902 rounds per epoch and passes the core-quota rule on the wrapped value.
-- [ ] Pin `PERIOD` in integers with a test. `average_slots_for_blocks` (`consensus/cryptarchia-engine/src/config.rs`) already divides `k · f.den` by `f.num` in integers. At `k` = 2160 and `f` = 1/91, binary64 returns one slot less than `⌊k/f⌋`.
-- [ ] Add tests at `k` = 2160 and `f` = 1/30: at `β` = 1/1, an estimate of `3 · 10^18` stays unchanged at 12,960 occupied slots and falls to 1 with none; at `β` = 1/2 it halves with none; at `β` = 2/1 with none the result is 1; an estimate that would exceed `u64::MAX` is clamped.
+- [ ] Compute the estimate as in [Details 1](#1-the-inference-computes-the-next-estimate-exactly) in `StakeInference::total_stake_inference` (`ledger/src/cryptarchia/stake.rs`), from `slot_activation_coeff` and the learning rate as ratios, and clamp it to `u64::MAX` in place of the `expect`. Remove `PRECISION` and its re-export `STAKE_INFERENCE_PRECISION`. ([logos-blockchain#4411](https://github.com/logos-blockchain/logos-blockchain/pull/4411))
+- [ ] Make the learning rate a ratio: `learning_rate` in `Settings` (`nodes/node/binary/src/config/deployment/era/ruleset/v1/cryptarchia/mod.rs`), `stake_inference_learning_rate` in `consensus/cryptarchia-engine/src/config.rs`, the era schedules and the genesis deployment templates (`learning_rate: 0.5` becomes `{numerator: 1, denominator: 2}`), and the `SETTINGS_HEX` fixture in `ruleset/v1/cryptarchia/codec.rs`. ([logos-blockchain#4411](https://github.com/logos-blockchain/logos-blockchain/pull/4411))
+- [ ] Refuse a record whose learning rate is 0 or above 2, and remove the check of `f` against `STAKE_INFERENCE_PRECISION` from `SlotActivationCoeff::try_from`. ([logos-blockchain#4411](https://github.com/logos-blockchain/logos-blockchain/pull/4411))
+- [ ] Refuse a record whose epoch length is `2^64` or more, computing the product exactly. `slots_per_epoch()` saturates at `u64::MAX`, which is itself a valid epoch length, so a check on it cannot tell the two apart. `nonce_contribution_period` (`ledger/src/config.rs`) multiplies the base period by the phase count with `strict_mul`, which panics on such a record instead. At the default Blend settings the core-quota check refuses it first, and with a larger `minimum_network_size` nothing does. ([logos-blockchain#4411](https://github.com/logos-blockchain/logos-blockchain/pull/4411))
+- [ ] Compute `rounds_per_epoch` (`nodes/node/binary/src/config/deployment/era/ruleset/v1/blend/mod.rs`) exactly. It multiplies the epoch length by the slot duration in a `u64` before dividing by the round duration. At `k` = 2808083, `f` = 1/4293568058, phases 255/255/255 and 2-second slots, a debug build panics at load. A release build accepts the record with 26,902 rounds per epoch and passes the core-quota rule on the wrapped value. ([logos-blockchain#4411](https://github.com/logos-blockchain/logos-blockchain/pull/4411))
+- [ ] Pin `PERIOD` in integers with a test. `average_slots_for_blocks` (`consensus/cryptarchia-engine/src/config.rs`) already divides `k · f.den` by `f.num` in integers. At `k` = 2160 and `f` = 1/91, binary64 returns one slot less than `⌊k/f⌋`. ([logos-blockchain#4411](https://github.com/logos-blockchain/logos-blockchain/pull/4411))
+- [ ] Add tests at `k` = 2160 and `f` = 1/30: at `β` = 1/1, an estimate of `3 · 10^18` stays unchanged at 12,960 occupied slots and falls to 1 with none; at `β` = 1/2 it halves with none; at `β` = 2/1 with none the result is 1; an estimate that would exceed `u64::MAX` is clamped. ([logos-blockchain#4411](https://github.com/logos-blockchain/logos-blockchain/pull/4411))
 - [ ] Verify the implementation matches this specification.
 
 # Affected Specifications
