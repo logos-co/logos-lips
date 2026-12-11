@@ -67,7 +67,7 @@ In [Proposing New Blocks](../cryptarchia-bootstr-sync.md#proposing-new-blocks):
 +Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start proposing blocks only once it uses the Online fork choice rule: from startup if it chose the Online rule at [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), or once its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) is complete if it chose the Bootstrap rule. In other words, the node should not propose blocks while it uses the Bootstrap fork choice rule.
 ```
 
-The Cryptarchia Bootstrapping & Synchronization revision is 1.0.5.
+The Cryptarchia Bootstrapping & Synchronization revision is 1.2.1.
 
 # Implementation
 
@@ -78,4 +78,4 @@ The Cryptarchia Bootstrapping & Synchronization revision is 1.0.5.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.0.5 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.2.1 |
