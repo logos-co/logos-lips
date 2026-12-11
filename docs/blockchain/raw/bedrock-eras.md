@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
-| 1.2.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, and dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`. | 2026-12-11 |
+| 1.2.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-11 |
 
 # Introduction
 
@@ -470,6 +470,8 @@ def encode(p: EraParameters) -> bytes:
 In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise `epoch_length(n)` or $`\textbf{slot}(t)`$ divides by zero.
 
 In every record, each entry of `epoch_config` is at least 1. Otherwise `PERIOD` of [Epoch Schedule](cryptarchia-v1-protocol.md#epoch-schedule) or the epoch length $`L_n`$ can be 0, and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{epoch}(sl)`$ divides by zero.
+
+In every record, $`L_n`$ is below $`2^{64}`$. Otherwise `epoch_length(n)` does not fit the `uint64` it returns, and the bound [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) states on its intermediate values no longer holds.
 
 In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#circuit-public-inputs) take the logarithm of 0.
 

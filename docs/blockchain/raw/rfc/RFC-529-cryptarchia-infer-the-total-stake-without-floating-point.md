@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-10 |
 | v2 | Master merged: the Bedrock Eras row becomes 1.2.0. | 2026-12-11 |
+| v3 | The record bounds the epoch length, which the lower bound on `f` bounded before this change. | 2026-12-11 |
 
 ## Reviewer Orientation
 
@@ -17,7 +18,7 @@ Read the PR's Motivation first.
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Total Stake Inference](#affected-specifications): [the exact inference](#1-the-inference-computes-the-next-estimate-exactly) | the single division against the analysis's update rule; why truncating division agrees; the cap and the 256-bit width |
 | 2 | Critical | [Bedrock Eras](#affected-specifications): [the learning rate as a ratio](#2-the-era-record-carries-the-learning-rate-as-a-ratio) | one field's new encoding, which changes every era and fork digest |
-| 3 | Medium | [Bedrock Eras](#affected-specifications): [the record's bounds](#3-the-record-bounds-the-learning-rate-and-no-longer-bounds-f-from-below) | the learning-rate bound against the stability condition; the bound on `f` that goes away |
+| 3 | Medium | [Bedrock Eras](#affected-specifications): [the record's bounds](#3-the-record-bounds-the-learning-rate-and-the-epoch-length-and-no-longer-bounds-f-from-below) | the learning-rate bound against the stability condition; the bound on `f` that goes away, and the epoch-length bound that replaces what it bounded |
 
 # Discussion
 
@@ -56,6 +57,12 @@ The estimate is clamped to at most `2^64 − 1`. The implementation panics when 
 ## Width
 
 With the estimate and `PERIOD` below `2^64` and the parts of `β` and `f` below `2^32`, the numerator needs up to 193 bits, so the specification states a signed 256-bit integer. At the reference values, with an estimate up to `10^19`, it needs 87 bits. A record bound such as `β.den · f.den · PERIOD < 2^61` would keep every value within a signed 128-bit integer, since `β` is at most 2 and `f` is below 1. That bound would tie three fields together, so this RFC states the width instead.
+
+## The epoch length
+
+The width above holds only while `PERIOD` is below `2^64`, and until this change the lower bound on `f` kept it there: with `f` at least 1/1000, `⌊k/f⌋` is at most `1000 · k` and $`L_n`$ at most `765 · 1000 · (2^32 − 1)`, below `2^52`. Without that bound a record can set `f` as low as `1/(2^32 − 1)`, and $`L_n`$ reaches `765 · (2^32 − 1)^2`, past a `uint64`. The record therefore bounds the epoch length in place of `f`.
+
+The implementation does not survive such a record. `nonce_contribution_period` multiplies the base period by the phase count with a checked multiplication, which panics at `k` = `10^9` and `f` = `1/(4 · 10^9)`. Nothing in the specification refuses that record today: the node refuses it because the core quota it derives from the epoch length must fit the 20 bits of the Proof of Quota circuit ([Core Quota](../blend-protocol.md#core-quota)). A cryptarchia quantity bounded by a Blend check holds only while that check does.
 
 ## Compatibility
 
@@ -100,7 +107,7 @@ The record encodes a ratio's parts as given, so the source constant names both. 
 +| `beta` | 1/1 | learning rate | Scales each correction of the estimate. |
 ```
 
-## 3. The record bounds the learning rate, and no longer bounds f from below
+## 3. The record bounds the learning rate and the epoch length, and no longer bounds f from below
 
 In [Era Parameters](../bedrock-eras.md#era-parameters):
 
@@ -116,7 +123,17 @@ In [Era Parameters](../bedrock-eras.md#era-parameters):
 +analysis, which holds for every learning rate up to 2.
 ```
 
-A record with an `f` below 1/1000 becomes valid. A record with a learning rate of 0 or above 2 becomes invalid.
+```diff
+ In every record, each entry of `epoch_config` is at least 1. Otherwise PERIOD of Epoch
+ Schedule or the epoch length L_n can be 0, and Total Stake Inference or epoch(sl)
+ divides by zero.
++
++In every record, L_n is below 2^64. Otherwise `epoch_length(n)` does not fit the uint64
++it returns, and the bound Total Stake Inference states on its intermediate values no
++longer holds.
+```
+
+A record with an `f` below 1/1000 becomes valid, unless its epoch length reaches `2^64`. A record with a learning rate of 0 or above 2 becomes invalid.
 
 ## Chores
 
@@ -128,6 +145,7 @@ A record with an `f` below 1/1000 becomes valid. A record with a learning rate o
 - [ ] Compute the estimate as in [Details 1](#1-the-inference-computes-the-next-estimate-exactly) in `StakeInference::total_stake_inference` (`ledger/src/cryptarchia/stake.rs`), from `slot_activation_coeff` and the learning rate as ratios, and clamp it to `u64::MAX` in place of the `expect`. Remove `PRECISION` and its re-export `STAKE_INFERENCE_PRECISION`.
 - [ ] Make the learning rate a ratio: `learning_rate` in `Settings` (`nodes/node/binary/src/config/deployment/era/ruleset/v1/cryptarchia/mod.rs`), `stake_inference_learning_rate` in `consensus/cryptarchia-engine/src/config.rs`, the era schedules and the genesis deployment templates (`learning_rate: 0.5` becomes `{numerator: 1, denominator: 2}`), and the `SETTINGS_HEX` fixture in `ruleset/v1/cryptarchia/codec.rs`.
 - [ ] Refuse a record whose learning rate is 0 or above 2, and remove the check of `f` against `STAKE_INFERENCE_PRECISION` from `SlotActivationCoeff::try_from`.
+- [ ] Refuse a record whose epoch length is `2^64` or more. `nonce_contribution_period` (`ledger/src/config.rs`) multiplies the base period by the phase count with `strict_mul`, which panics on such a record instead, and only the core-quota check refuses it today.
 - [ ] Compute `PERIOD` in integers. `average_slots_for_blocks` (`consensus/cryptarchia-engine/src/config.rs`) divides `k` by `f` in binary64, and for some values, such as `k` = 2160 with `f` = 1/91, it returns one slot less than `⌊k/f⌋`.
 - [ ] Add tests at `k` = 2160 and `f` = 1/30: at `β` = 1/1, an estimate of `3 · 10^18` stays unchanged at 12,960 occupied slots and falls to 1 with none; at `β` = 1/2 it halves with none; at `β` = 2/1 with none the result is 1; an estimate that would exceed `u64::MAX` is clamped.
 - [ ] Verify the implementation matches this specification.
