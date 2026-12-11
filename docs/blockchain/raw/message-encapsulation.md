@@ -29,7 +29,9 @@
 | 1.1.0 | [RFC] Replace the BLAKE2b-Based PRNG with ChaCha20 (ChaCha20Rng) | 2026-08-28 |
 | 1.2.0 | Add the proof of work case to the Proof of Quota generation procedure | 2026-08-31 |
 | 1.2.1 | Retrieve the aged eligible root of the Proof of Leadership for the Proof of Quota | 2026-10-07 |
-| 1.3.0 | Fill the epoch's first and last slots in the Proof of Quota public values, and `pol_sl` with a slot of the epoch in the core and proof of work cases | 2026-11-10 |
+| 1.3.0 | Removed the `version` field from the public header ([Bedrock Eras](bedrock-eras.md)), and set `PAYLOAD_BODY_SIZE` to `Max_Body_Length`. | 2026-10-20 |
+| 1.4.0 | Fill the epoch's first and last slots in the Proof of Quota public values, and `pol_sl` with a slot of the epoch in the core and proof of work cases | 2026-11-10 |
+| 1.4.1 | The sender derives the X25519 public key of each selected node from its NSK public key with `derive_x25519` | 2026-12-03 |
 
 # Introduction
 
@@ -178,17 +180,15 @@ class Message:
 ```
 
 1. $`\mathbf H`$ is a public header:
-    1. $`V`$, version of the header, it is set to $`1`$.
-    2. $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$.
-    3. $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the set $`\mathbf K^n_h`$ and contains its proof nullifier.
-    4. $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature of the concatenation of the $`i`$-th encapsulation of the payload $`\mathbf P`$ and the private header $`\mathbf h`$, that can be verified by the public key $`K^{n}_{i}`$.
+    1. $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$.
+    2. $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the set $`\mathbf K^n_h`$ and contains its proof nullifier.
+    3. $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature of the concatenation of the $`i`$-th encapsulation of the payload $`\mathbf P`$ and the private header $`\mathbf h`$, that can be verified by the public key $`K^{n}_{i}`$.
 
     ```python
     Signature = bytes
     SIGNATURE_SIZE = 64
 
     class PublicHeader:
-        version: int = 1  # u8
         signing_public_key: Ed25519PublicKey
         proof_of_quota: ProofOfQuota
         signature: Signature
@@ -217,7 +217,7 @@ class Message:
     ```python
     EncryptedPayload = bytes
 
-    PAYLOAD_BODY_SIZE = 34 * 1024
+    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 17747 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
 
     class Payload:
         header: PayloadHeader
@@ -237,7 +237,7 @@ class Message:
 For simplicity of the presentation, we do not distinguish between signing and encryption keys. However, in practice, such a distinction is necessary, that is:
 
 - The $`\mathbf K^n_h`$ contains Ephemeral Signing Keys (ESK) that are part of the PoQ generation and are used for message signing; these are included in the public and private headers.
-- Shared secret keys used for encryption of messages are generated from an Ephemeral Encryption Key (sender), which is derived from the ESK, and from a Non-ephemeral Encryption Key (NEK) (receiver), which is derived from a Non-ephemeral Signing Key (NSK) retrieved from the SDP protocol.
+- Shared secret keys used for encryption of messages are generated from an Ephemeral Encryption Key (sender), which is derived from the ESK, and from a Non-ephemeral Encryption Key (NEK) (receiver), which is derived from a Non-ephemeral Signing Key (NSK) retrieved from the SDP protocol. Both are derived with `derive_x25519`, as defined in [X25519 Key Derivation](key-types-and-generation.md#x25519-key-derivation).
 
 For more information, look at [Key Types and Generation](key-types-and-generation.md).
 
@@ -308,8 +308,8 @@ The first step is to generate a set of keys alongside all necessary proofs that 
 
         shared_keys = []
         for (keypair, blend_node_signing_public_key) in zip(key_collection, blend_node_signing_public_keys):
-            encryption_private_key = signing_private_key.derive_x25519()
-            blend_node_encryption_public_key = blend_node_signing_public_key
+            encryption_private_key = keypair.signing_private_key.derive_x25519()
+            blend_node_encryption_public_key = blend_node_signing_public_key.derive_x25519()
             shared_key = diffie_hellman(encryption_private_key, blend_node_encryption_public_key)
             shared_keys.append(shared_key)
         return shared_keys
@@ -466,7 +466,6 @@ def encapsulate(
         prev_keypair.signing_public_key,
         prev_keypair.proof_of_quota,
         signature=sign(private_part, prev_keypair.signing_private_key),
-        version=1,
     )
 
     return public_header.bytes() + b"".join(private_headers) + payload
@@ -574,7 +573,7 @@ def decapsulate(
     # Step 1: Derive the shared key.
     encryption_private_key = signing_private_key.derive_x25519()
     public_header = PublicHeader.from_bytes(
-        message[Header.SIZE : Header.SIZE + PublicHeader.SIZE]
+        message[0 : PublicHeader.SIZE]
     )
     shared_key = diffie_hellman(
         encryption_private_key,
@@ -583,8 +582,8 @@ def decapsulate(
 
     # Step 2: Decrypt the private header
     private_header = message[
-        Header.SIZE + PublicHeader.SIZE:
-        Header.SIZE + PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
+        PublicHeader.SIZE:
+        PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
     ]
     for i, _ in enumerate(private_header):
         private_header[i] = decrypt(private_header[i], shared_key)
@@ -598,12 +597,11 @@ def decapsulate(
         first_blending_header.signing_public_key,
         first_blending_header.proof_of_quota,
         first_blending_header.signature,
-        version= 1,
     )
 
     # Step 5: Decrypt the payload
     payload_offset = (
-        Header.SIZE + PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
+        PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
     )
     payload = message[payload_offset:]
     payload = decrypt(payload, shared_key)
@@ -631,15 +629,14 @@ def decapsulate(
         first_blending_header.signing_public_key,
     )
 
-    header = message[0:Header.SIZE]
-    return header + public_header.bytes() + b"".join(private_header) + payload
+    return public_header.bytes() + b"".join(private_header) + payload
 ```
 
 # Appendix
 
 ## **Example**
 
-Let us look at an example of the above mechanism. Let us assume that $`\beta_{max}=4,h=3`$. We are omitting protocol version in the header for simplicity.
+Let us look at an example of the above mechanism. Let us assume that $`\beta_{max}=4,h=3`$.
 
 ### **Initialization**
 
