@@ -72,7 +72,7 @@
             },
             {
               "label": "Cryptarchia Bootstrapping & Synchronization",
-              "path": "blockchain/raw/cryptarchia-v1-bootstr-sync.md",
+              "path": "blockchain/raw/cryptarchia-bootstr-sync.md",
               "status": "raw"
             },
             {
@@ -82,7 +82,7 @@
             },
             {
               "label": "Cryptarchia Protocol",
-              "path": "blockchain/raw/cryptarchia-v1-protocol.md",
+              "path": "blockchain/raw/cryptarchia-protocol.md",
               "status": "raw"
             },
             {
@@ -143,16 +143,6 @@
               "status": "raw"
             },
             {
-              "label": "[Template] Cross-Channel Messaging",
-              "path": "blockchain/raw/template-cross-channel-messaging.md",
-              "status": "raw"
-            },
-            {
-              "label": "Anonymous Leaders Reward Protocol",
-              "path": "blockchain/raw/bedrock-anonymous-leaders-reward.md",
-              "status": "raw"
-            },
-            {
               "label": "Bedrock Eras",
               "path": "blockchain/raw/bedrock-eras.md",
               "status": "raw"
@@ -164,17 +154,27 @@
             },
             {
               "label": "Block Construction, Validation and Execution",
-              "path": "blockchain/raw/bedrock-v1.1-block-construction.md",
+              "path": "blockchain/raw/bedrock-block-construction.md",
               "status": "raw"
             },
             {
               "label": "Mantle",
-              "path": "blockchain/raw/bedrock-v1.1-mantle-specification.md",
+              "path": "blockchain/raw/bedrock-mantle.md",
+              "status": "raw"
+            },
+            {
+              "label": "Mantle Channels",
+              "path": "blockchain/raw/bedrock-mantle-channels.md",
               "status": "raw"
             },
             {
               "label": "Mantle Transaction Encoding",
-              "path": "blockchain/raw/mantle-transaction-encoding.md",
+              "path": "blockchain/raw/bedrock-mantle-encoding.md",
+              "status": "raw"
+            },
+            {
+              "label": "Mantle ZK Channels",
+              "path": "blockchain/raw/bedrock-mantle-zk-channels.md",
               "status": "raw"
             },
             {
@@ -334,6 +334,16 @@
             {
               "label": "[1.4.0][Analysis] Gas Cost Determination",
               "path": "blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.md",
+              "status": "deprecated"
+            },
+            {
+              "label": "[Template] Cross-Channel Messaging",
+              "path": "blockchain/deprecated/template-cross-channel-messaging.md",
+              "status": "deprecated"
+            },
+            {
+              "label": "Anonymous Leaders Reward Protocol",
+              "path": "blockchain/deprecated/bedrock-anonymous-leaders-reward.md",
               "status": "deprecated"
             }
           ]
@@ -706,7 +716,7 @@
                 },
                 {
                   "label": "Cryptarchia Bootstrapping & Synchronization",
-                  "path": "blockchain/raw/cryptarchia-v1-bootstr-sync.md",
+                  "path": "blockchain/raw/cryptarchia-bootstr-sync.md",
                   "status": "raw"
                 },
                 {
@@ -716,7 +726,7 @@
                 },
                 {
                   "label": "Cryptarchia Protocol",
-                  "path": "blockchain/raw/cryptarchia-v1-protocol.md",
+                  "path": "blockchain/raw/cryptarchia-protocol.md",
                   "status": "raw"
                 },
                 {
@@ -777,16 +787,6 @@
                   "status": "raw"
                 },
                 {
-                  "label": "[Template] Cross-Channel Messaging",
-                  "path": "blockchain/raw/template-cross-channel-messaging.md",
-                  "status": "raw"
-                },
-                {
-                  "label": "Anonymous Leaders Reward Protocol",
-                  "path": "blockchain/raw/bedrock-anonymous-leaders-reward.md",
-                  "status": "raw"
-                },
-                {
                   "label": "Bedrock Eras",
                   "path": "blockchain/raw/bedrock-eras.md",
                   "status": "raw"
@@ -798,17 +798,27 @@
                 },
                 {
                   "label": "Block Construction, Validation and Execution",
-                  "path": "blockchain/raw/bedrock-v1.1-block-construction.md",
+                  "path": "blockchain/raw/bedrock-block-construction.md",
                   "status": "raw"
                 },
                 {
                   "label": "Mantle",
-                  "path": "blockchain/raw/bedrock-v1.1-mantle-specification.md",
+                  "path": "blockchain/raw/bedrock-mantle.md",
+                  "status": "raw"
+                },
+                {
+                  "label": "Mantle Channels",
+                  "path": "blockchain/raw/bedrock-mantle-channels.md",
                   "status": "raw"
                 },
                 {
                   "label": "Mantle Transaction Encoding",
-                  "path": "blockchain/raw/mantle-transaction-encoding.md",
+                  "path": "blockchain/raw/bedrock-mantle-encoding.md",
+                  "status": "raw"
+                },
+                {
+                  "label": "Mantle ZK Channels",
+                  "path": "blockchain/raw/bedrock-mantle-zk-channels.md",
                   "status": "raw"
                 },
                 {
@@ -968,6 +978,16 @@
                 {
                   "label": "[1.4.0][Analysis] Gas Cost Determination",
                   "path": "blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.md",
+                  "status": "deprecated"
+                },
+                {
+                  "label": "[Template] Cross-Channel Messaging",
+                  "path": "blockchain/deprecated/template-cross-channel-messaging.md",
+                  "status": "deprecated"
+                },
+                {
+                  "label": "Anonymous Leaders Reward Protocol",
+                  "path": "blockchain/deprecated/bedrock-anonymous-leaders-reward.md",
                   "status": "deprecated"
                 }
               ]

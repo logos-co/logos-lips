@@ -217,7 +217,7 @@
   },
   {
     "component": "anoncomms",
-    "slug": "252",
+    "slug": "253",
     "title": "LOGOS-MIXNET",
     "status": "raw",
     "category": "Standards Track",
@@ -226,7 +226,7 @@
   },
   {
     "component": "anoncomms",
-    "slug": "253",
+    "slug": "254",
     "title": "Stake-Weighted Mix RLN DoS Protection",
     "status": "raw",
     "category": "Standards Track",
@@ -235,7 +235,7 @@
   },
   {
     "component": "anoncomms",
-    "slug": "254",
+    "slug": "255",
     "title": "Mix Key Rotation",
     "status": "raw",
     "category": "Standards Track",
@@ -244,7 +244,7 @@
   },
   {
     "component": "anoncomms",
-    "slug": "255",
+    "slug": "256",
     "title": "RLN Module API",
     "status": "raw",
     "category": "Standards Track",
@@ -253,7 +253,7 @@
   },
   {
     "component": "anoncomms",
-    "slug": "256",
+    "slug": "257",
     "title": "RLN Membership Zone",
     "status": "raw",
     "category": "Standards Track",
@@ -302,7 +302,7 @@
     "title": "P2P Network Bootstrapping",
     "status": "raw",
     "category": "networking",
-    "updated": "2026-05-28",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/p2p-network-bootstrapping.html"
   },
   {
@@ -338,7 +338,7 @@
     "title": "P2P Nat Solution",
     "status": "raw",
     "category": "networking",
-    "updated": "2026-07-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/p2p-nat-solution.html"
   },
   {
@@ -356,7 +356,7 @@
     "title": "[Overview] Bedrock Architecture",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-07-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/bedrock-architecture-overview.html"
   },
   {
@@ -365,7 +365,7 @@
     "title": "Cryptarchia Fork Choice Rule",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-08-19",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/fork-choice.html"
   },
   {
@@ -401,7 +401,7 @@
     "title": "Wallet Technical Standard",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-09-08",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/wallet-technical-standard.html"
   },
   {
@@ -464,7 +464,7 @@
     "title": "[Analysis] Execution Market",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-07-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/analysis-execution-market.html"
   },
   {
@@ -473,7 +473,7 @@
     "title": "[Analysis] Gas Cost Determination",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-10-27",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/analysis-gas-cost-determination.html"
   },
   {
@@ -509,7 +509,7 @@
     "title": "[Analysis] Resilience and Anonymity",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-07-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/analysis-resilience-and-anonymity.html"
   },
   {
@@ -536,7 +536,7 @@
     "title": "[Analysis] Total Stake Inference",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-08-19",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/analysis-total-stake-inference.html"
   },
   {
@@ -554,7 +554,7 @@
     "title": "Common Cryptographic Components",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-09-23",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/common-cryptographic-components.html"
   },
   {
@@ -572,8 +572,8 @@
     "title": "Mantle Transaction Encoding",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
-    "path": "blockchain/raw/mantle-transaction-encoding.html"
+    "updated": "2026-12-11",
+    "path": "blockchain/raw/bedrock-mantle-encoding.html"
   },
   {
     "component": "blockchain",
@@ -581,7 +581,7 @@
     "title": "Network Wire Format",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-08-31",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/network-wire-format.html"
   },
   {
@@ -606,10 +606,10 @@
     "component": "blockchain",
     "slug": "206",
     "title": "[Template] Cross-Channel Messaging",
-    "status": "raw",
+    "status": "deprecated",
     "category": "Informational",
-    "updated": "2026-12-02",
-    "path": "blockchain/raw/template-cross-channel-messaging.html"
+    "updated": "2026-12-11",
+    "path": "blockchain/deprecated/template-cross-channel-messaging.html"
   },
   {
     "component": "blockchain",
@@ -887,8 +887,17 @@
     "title": "Proof of Work",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/proof-of-work.html"
+  },
+  {
+    "component": "blockchain",
+    "slug": "246",
+    "title": "Mantle Channels",
+    "status": "raw",
+    "category": "Informational",
+    "updated": "2026-12-11",
+    "path": "blockchain/raw/bedrock-mantle-channels.html"
   },
   {
     "component": "blockchain",
@@ -896,7 +905,7 @@
     "title": "Bedrock Eras",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/bedrock-eras.html"
   },
   {
@@ -905,8 +914,17 @@
     "title": "Mempool",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/mempool.html"
+  },
+  {
+    "component": "blockchain",
+    "slug": "252",
+    "title": "Mantle ZK Channels",
+    "status": "raw",
+    "category": "Informational",
+    "updated": "2026-12-11",
+    "path": "blockchain/raw/bedrock-mantle-zk-channels.html"
   },
   {
     "component": "blockchain",
@@ -914,7 +932,7 @@
     "title": "Proof of Leadership",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-07-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/cryptarchia-proof-of-leadership.html"
   },
   {
@@ -923,17 +941,17 @@
     "title": "Key Types and Generation",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-09-11",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/key-types-and-generation.html"
   },
   {
     "component": "blockchain",
     "slug": "85",
     "title": "Anonymous Leaders Reward Protocol",
-    "status": "raw",
+    "status": "deprecated",
     "category": "Standards Track",
-    "updated": "2026-08-05",
-    "path": "blockchain/raw/bedrock-anonymous-leaders-reward.html"
+    "updated": "2026-12-11",
+    "path": "blockchain/deprecated/bedrock-anonymous-leaders-reward.html"
   },
   {
     "component": "blockchain",
@@ -941,7 +959,7 @@
     "title": "Service Reward Distribution Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-09-03",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/bedrock-service-reward-distribution.html"
   },
   {
@@ -950,7 +968,7 @@
     "title": "Service Declaration Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/bedrock-service-declaration-protocol.html"
   },
   {
@@ -959,7 +977,7 @@
     "title": "Proof of Quota",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-09-11",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/proof-of-quota.html"
   },
   {
@@ -968,7 +986,7 @@
     "title": "Message Formatting",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/message-formatting.html"
   },
   {
@@ -986,7 +1004,7 @@
     "title": "Message Encapsulation Mechanism",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/message-encapsulation.html"
   },
   {
@@ -995,8 +1013,8 @@
     "title": "Cryptarchia Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
-    "path": "blockchain/raw/cryptarchia-v1-protocol.html"
+    "updated": "2026-12-11",
+    "path": "blockchain/raw/cryptarchia-protocol.html"
   },
   {
     "component": "blockchain",
@@ -1004,8 +1022,8 @@
     "title": "Block Construction, Validation and Execution",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
-    "path": "blockchain/raw/bedrock-v1.1-block-construction.html"
+    "updated": "2026-12-11",
+    "path": "blockchain/raw/bedrock-block-construction.html"
   },
   {
     "component": "blockchain",
@@ -1022,7 +1040,7 @@
     "title": "Blend Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/blend-protocol.html"
   },
   {
@@ -1031,8 +1049,8 @@
     "title": "Cryptarchia Bootstrapping & Synchronization",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
-    "path": "blockchain/raw/cryptarchia-v1-bootstr-sync.html"
+    "updated": "2026-12-11",
+    "path": "blockchain/raw/cryptarchia-bootstr-sync.html"
   },
   {
     "component": "blockchain",
@@ -1040,7 +1058,7 @@
     "title": "Payload Formatting",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-02",
+    "updated": "2026-12-11",
     "path": "blockchain/raw/payload-formatting.html"
   },
   {
@@ -1049,12 +1067,12 @@
     "title": "Mantle",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-12-02",
-    "path": "blockchain/raw/bedrock-v1.1-mantle-specification.html"
+    "updated": "2026-12-11",
+    "path": "blockchain/raw/bedrock-mantle.html"
   },
   {
     "component": "identity",
-    "slug": "257",
+    "slug": "258",
     "title": "AccountLog",
     "status": "raw",
     "category": "Standards Track",
@@ -1063,7 +1081,7 @@
   },
   {
     "component": "identity",
-    "slug": "258",
+    "slug": "259",
     "title": "Account Profile",
     "status": "raw",
     "category": "Standards Track",
@@ -1450,15 +1468,6 @@
   },
   {
     "component": "messaging",
-    "slug": "259",
-    "title": "Epoch Fingerprint for MLS",
-    "status": "raw",
-    "category": "Standards Track",
-    "updated": "2026-11-12",
-    "path": "messaging/application/raw/epoch-fingerprint.html"
-  },
-  {
-    "component": "messaging",
     "slug": "26",
     "title": "Waku Message Payload Encryption",
     "status": "draft",
@@ -1469,6 +1478,15 @@
   {
     "component": "messaging",
     "slug": "260",
+    "title": "Epoch Fingerprint for MLS",
+    "status": "raw",
+    "category": "Standards Track",
+    "updated": "2026-11-12",
+    "path": "messaging/application/raw/epoch-fingerprint.html"
+  },
+  {
+    "component": "messaging",
+    "slug": "261",
     "title": "Forward Secrecy with SDS",
     "status": "raw",
     "category": "Standards Track",
@@ -1477,7 +1495,7 @@
   },
   {
     "component": "messaging",
-    "slug": "261",
+    "slug": "262",
     "title": "Security Level: SL-1 (ASTRO)",
     "status": "raw",
     "category": "informational",
@@ -1702,7 +1720,7 @@
   },
   {
     "component": "storage",
-    "slug": "262",
+    "slug": "263",
     "title": "NAME-SERVICE",
     "status": "raw",
     "category": "Standards Track",

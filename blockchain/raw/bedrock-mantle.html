@@ -1,0 +1,941 @@
+<!DOCTYPE HTML>
+<html lang="en" class="ayu" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Mantle - Logos LIP</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../../highlight.css">
+        <link rel="stylesheet" href="../../tomorrow-night.css">
+        <link rel="stylesheet" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/katex/katex.min.css">
+        <link rel="stylesheet" href="../../theme/fonts/fonts.css">
+        <link rel="stylesheet" href="../../theme/FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "ayu";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('ayu')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../../index.html">Introduction</a></li><li class="chapter-item expanded affix "><a href="../../about.html">About</a></li><li class="chapter-item expanded "><a href="../../messaging/index.html"><strong aria-hidden="true">1.</strong> Messaging</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/index.html"><strong aria-hidden="true">1.1.</strong> Core</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/index.html"><strong aria-hidden="true">1.1.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/relay-sharding.html"><strong aria-hidden="true">1.1.1.1.</strong> RELAY-SHARDING</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sds-fs.html"><strong aria-hidden="true">1.1.1.2.</strong> SDS-FS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/lightpush.html"><strong aria-hidden="true">1.1.1.3.</strong> WAKU-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/mix.html"><strong aria-hidden="true">1.1.1.4.</strong> WAKU-MIX</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rendezvous.html"><strong aria-hidden="true">1.1.1.5.</strong> WAKU-RENDEZVOUS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/store-sync.html"><strong aria-hidden="true">1.1.1.6.</strong> WAKU-STORE-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sync.html"><strong aria-hidden="true">1.1.1.7.</strong> WAKU-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/incentivization.html"><strong aria-hidden="true">1.1.1.8.</strong> WAKU2-INCENTIVIZATION</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rln-contract.html"><strong aria-hidden="true">1.1.1.9.</strong> WAKU2-RLN-CONTRACT</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/index.html"><strong aria-hidden="true">1.1.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/10/waku2.html"><strong aria-hidden="true">1.1.2.1.</strong> 10/WAKU2</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/filter.html"><strong aria-hidden="true">1.1.2.2.</strong> 12/WAKU2-FILTER</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/previous-versions/00/filter.html"><strong aria-hidden="true">1.1.2.2.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/store.html"><strong aria-hidden="true">1.1.2.3.</strong> 13/WAKU2-STORE</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/previous-versions/00/store.html"><strong aria-hidden="true">1.1.2.3.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/15/bridge.html"><strong aria-hidden="true">1.1.2.4.</strong> 15/WAKU-BRIDGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/17/rln-relay.html"><strong aria-hidden="true">1.1.2.5.</strong> 17/WAKU2-RLN-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/19/lightpush.html"><strong aria-hidden="true">1.1.2.6.</strong> 19/WAKU2-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/31/enr.html"><strong aria-hidden="true">1.1.2.7.</strong> 31/WAKU2-ENR</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/33/discv5.html"><strong aria-hidden="true">1.1.2.8.</strong> 33/WAKU2-DISCV5</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/34/peer-exchange.html"><strong aria-hidden="true">1.1.2.9.</strong> 34/WAKU2-PEER-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/36/bindings-api.html"><strong aria-hidden="true">1.1.2.10.</strong> 36/WAKU2-BINDINGS-API</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/64/network.html"><strong aria-hidden="true">1.1.2.11.</strong> 64/WAKU2-NETWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/66/metadata.html"><strong aria-hidden="true">1.1.2.12.</strong> 66/WAKU2-METADATA</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/index.html"><strong aria-hidden="true">1.1.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/stable/2/mvds.html"><strong aria-hidden="true">1.1.3.1.</strong> 2/MVDS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/6/waku1.html"><strong aria-hidden="true">1.1.3.2.</strong> 6/WAKU1</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/9/rpc.html"><strong aria-hidden="true">1.1.3.3.</strong> 9/WAKU-RPC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/11/relay.html"><strong aria-hidden="true">1.1.3.4.</strong> 11/WAKU2-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/14/message.html"><strong aria-hidden="true">1.1.3.5.</strong> 14/WAKU2-MESSAGE</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/index.html"><strong aria-hidden="true">1.1.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/5/waku0.html"><strong aria-hidden="true">1.1.4.1.</strong> 5/WAKU0</a></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/16/rpc.html"><strong aria-hidden="true">1.1.4.2.</strong> 16/WAKU2-RPC</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/index.html"><strong aria-hidden="true">1.2.</strong> Application</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/index.html"><strong aria-hidden="true">1.2.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/chat-framework.html"><strong aria-hidden="true">1.2.1.1.</strong> CHAT-FRAMEWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/contentframe.html"><strong aria-hidden="true">1.2.1.2.</strong> CONTENTFRAME</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/conversationtypes.html"><strong aria-hidden="true">1.2.1.3.</strong> ConversationTypes</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/dandelion.html"><strong aria-hidden="true">1.2.1.4.</strong> DANDELION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/epoch-fingerprint.html"><strong aria-hidden="true">1.2.1.5.</strong> Epoch Fingerprint</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/introduction-encoding.html"><strong aria-hidden="true">1.2.1.6.</strong> Introduction Bundle Encoding</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/segmentation.html"><strong aria-hidden="true">1.2.1.7.</strong> MESSAGE-SEGMENTATION-AND-RECONSTRUCTION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/messaging-api.html"><strong aria-hidden="true">1.2.1.8.</strong> MESSAGING-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/opchan.html"><strong aria-hidden="true">1.2.1.9.</strong> OP-CHAN</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/privatev1.html"><strong aria-hidden="true">1.2.1.10.</strong> PRIVATE1</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/reliable-channel-api.html"><strong aria-hidden="true">1.2.1.11.</strong> RELIABLE-CHANNEL-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/p2p-reliability.html"><strong aria-hidden="true">1.2.1.12.</strong> WAKU-P2P-RELIABILITY</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/rln-keystore.html"><strong aria-hidden="true">1.2.1.13.</strong> WAKU-RLN-KEYSTORE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/device-pairing.html"><strong aria-hidden="true">1.2.1.14.</strong> WAKU2-DEVICE-PAIRING</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise.html"><strong aria-hidden="true">1.2.1.15.</strong> WAKU2-NOISE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise-sessions.html"><strong aria-hidden="true">1.2.1.16.</strong> WAKU2-NOISE-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/index.html"><strong aria-hidden="true">1.2.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/draft/3/remote-log.html"><strong aria-hidden="true">1.2.2.1.</strong> 3/REMOTE-LOG</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/4/mvds-meta.html"><strong aria-hidden="true">1.2.2.2.</strong> 4/MVDS-META</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/20/toy-eth-pm.html"><strong aria-hidden="true">1.2.2.3.</strong> 20/TOY-ETH-PM</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/26/payload.html"><strong aria-hidden="true">1.2.2.4.</strong> 26/WAKU2-PAYLOAD</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/53/x3dh.html"><strong aria-hidden="true">1.2.2.5.</strong> 53/WAKU2-X3DH</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/54/x3dh-sessions.html"><strong aria-hidden="true">1.2.2.6.</strong> 54/WAKU2-X3DH-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/index.html"><strong aria-hidden="true">1.2.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/stable/7/data.html"><strong aria-hidden="true">1.2.3.1.</strong> 7/WAKU-DATA</a></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/8/mail.html"><strong aria-hidden="true">1.2.3.2.</strong> 8/WAKU-MAIL</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/index.html"><strong aria-hidden="true">1.2.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/18/swap.html"><strong aria-hidden="true">1.2.4.1.</strong> 18/WAKU2-SWAP</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deleted/index.html"><strong aria-hidden="true">1.2.5.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deleted/fault-tolerant-store.html"><strong aria-hidden="true">1.2.5.1.</strong> 21/WAKU2-FAULT-TOLERANT-STORE</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/index.html"><strong aria-hidden="true">1.3.</strong> Informational</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/index.html"><strong aria-hidden="true">1.3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/adversarial-models.html"><strong aria-hidden="true">1.3.1.1.</strong> ADVERSARIAL-MODELS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chat-cast.html"><strong aria-hidden="true">1.3.1.2.</strong> CHAT-CAST</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chatdefs.html"><strong aria-hidden="true">1.3.1.3.</strong> CHAT-DEFINITIONS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/relay-static-shard-alloc.html"><strong aria-hidden="true">1.3.1.4.</strong> RELAY-STATIC-SHARD-ALLOC</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/security-level-1.html"><strong aria-hidden="true">1.3.1.5.</strong> Security Level: SL-1 (ASTRO)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/index.html"><strong aria-hidden="true">1.3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/draft/22/toy-chat.html"><strong aria-hidden="true">1.3.2.1.</strong> 22/TOY-CHAT</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/23/topics.html"><strong aria-hidden="true">1.3.2.2.</strong> 23/WAKU2-TOPICS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/27/peers.html"><strong aria-hidden="true">1.3.2.3.</strong> 27/WAKU2-PEERS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/29/config.html"><strong aria-hidden="true">1.3.2.4.</strong> 29/WAKU2-CONFIG</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/30/adaptive-nodes.html"><strong aria-hidden="true">1.3.2.5.</strong> 30/ADAPTIVE-NODES</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/index.html"><strong aria-hidden="true">2.</strong> Blockchain</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.</strong> Bedrock</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.</strong> P2P Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/network-wire-format.html"><strong aria-hidden="true">2.1.1.1.1.</strong> Network Wire Format</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-nat-solution.html"><strong aria-hidden="true">2.1.1.1.2.</strong> P2P Nat Solution</a></li><li class="chapter-item expanded "><a href="../../blockchain/draft/p2p-network.html"><strong aria-hidden="true">2.1.1.1.3.</strong> P2P Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-network-bootstrapping.html"><strong aria-hidden="true">2.1.1.1.4.</strong> P2P Network Bootstrapping</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/p2p-hardware-requirements.html"><strong aria-hidden="true">2.1.1.2.1.</strong> Hardware Requirements</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.</strong> Consensus</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-times-blend-network.html"><strong aria-hidden="true">2.1.2.1.1.</strong> [Analysis] Block Times & Blend Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html"><strong aria-hidden="true">2.1.2.1.2.</strong> [Analysis] Cryptarchia De-anonymisation of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.3.</strong> [Analysis] Total Stake Inference</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-bootstr-sync.html"><strong aria-hidden="true">2.1.2.1.4.</strong> Cryptarchia Bootstrapping & Synchronization</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/fork-choice.html"><strong aria-hidden="true">2.1.2.1.5.</strong> Cryptarchia Fork Choice Rule</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-protocol.html"><strong aria-hidden="true">2.1.2.1.6.</strong> Cryptarchia Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.1.7.</strong> Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.8.</strong> Total Stake Inference</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.2.1.</strong> [1.0.0] Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/claro.html"><strong aria-hidden="true">2.1.2.2.2.</strong> Claro Consensus Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.</strong> Mantle</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.1.1.</strong> [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.1.2.</strong> [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-eras.html"><strong aria-hidden="true">2.1.3.1.3.</strong> Bedrock Eras</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.1.4.</strong> Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.1.5.</strong> Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-mantle.html" class="active"><strong aria-hidden="true">2.1.3.1.6.</strong> Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-mantle-channels.html"><strong aria-hidden="true">2.1.3.1.7.</strong> Mantle Channels</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-mantle-encoding.html"><strong aria-hidden="true">2.1.3.1.8.</strong> Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-mantle-zk-channels.html"><strong aria-hidden="true">2.1.3.1.9.</strong> Mantle ZK Channels</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mempool.html"><strong aria-hidden="true">2.1.3.1.10.</strong> Mempool</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-work.html"><strong aria-hidden="true">2.1.3.1.11.</strong> Proof of Work</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-declaration-protocol.html"><strong aria-hidden="true">2.1.3.1.12.</strong> Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.1.13.</strong> Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/wallet-technical-standard.html"><strong aria-hidden="true">2.1.3.1.14.</strong> Wallet Technical Standard</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.1.</strong> [1.0.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.2.2.</strong> [1.0.0] [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.3.</strong> [1.0.0] [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.4.</strong> [1.0.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.5.</strong> [1.0.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle.html"><strong aria-hidden="true">2.1.3.2.6.</strong> [1.0.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.7.</strong> [1.0.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.8.</strong> [1.0.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.9.</strong> [1.1.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.10.</strong> [1.1.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.11.</strong> [1.1.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction-alt.html"><strong aria-hidden="true">2.1.3.2.12.</strong> [1.1.0] Block Construction, Validation and Execution_2</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle.html"><strong aria-hidden="true">2.1.3.2.13.</strong> [1.1.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.14.</strong> [1.1.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.15.</strong> [1.1.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.16.</strong> [1.1.0][Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.17.</strong> [1.2.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle.html"><strong aria-hidden="true">2.1.3.2.18.</strong> [1.2.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.19.</strong> [1.2.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.1-mantle.html"><strong aria-hidden="true">2.1.3.2.20.</strong> [1.2.1] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.21.</strong> [1.3.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle.html"><strong aria-hidden="true">2.1.3.2.22.</strong> [1.3.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.23.</strong> [1.3.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-mantle.html"><strong aria-hidden="true">2.1.3.2.24.</strong> [1.4.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.25.</strong> [1.4.0][Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.26.</strong> [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/bedrock-anonymous-leaders-reward.html"><strong aria-hidden="true">2.1.3.2.27.</strong> Anonymous Leaders Reward Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.</strong> Cryptoeconomics</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-reward-parameter-calibration.html"><strong aria-hidden="true">2.1.4.1.1.</strong> [Analysis] Block Reward Parameter Calibration</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-rewards.html"><strong aria-hidden="true">2.1.4.1.2.</strong> [Analysis] Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-execution-market.html"><strong aria-hidden="true">2.1.4.1.3.</strong> [Analysis] Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"><strong aria-hidden="true">2.1.4.1.4.</strong> [Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-storage-market.html"><strong aria-hidden="true">2.1.4.1.5.</strong> [Analysis] Storage Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/overview-cryptoeconomics.html"><strong aria-hidden="true">2.1.4.1.6.</strong> [Overview] Cryptoeconomics</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/block-rewards.html"><strong aria-hidden="true">2.1.4.1.7.</strong> Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/execution-market.html"><strong aria-hidden="true">2.1.4.1.8.</strong> Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/storage-markets.html"><strong aria-hidden="true">2.1.4.1.9.</strong> Storage Markets</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.</strong> Blend Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity.html"><strong aria-hidden="true">2.1.5.1.1.</strong> [Analysis] Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity/appendices/literature-review.html"><strong aria-hidden="true">2.1.5.1.1.1.</strong> Literature review</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-communication-on-trees.html"><strong aria-hidden="true">2.1.5.1.2.</strong> [Analysis] Communication on Trees</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-correlation-functions.html"><strong aria-hidden="true">2.1.5.1.3.</strong> [Analysis] Correlation Functions</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-impact-of-the-service-declaration-protocol-on-the-statistical-inference-of-relative-stake.html"><strong aria-hidden="true">2.1.5.1.4.</strong> [Analysis] Impact of the Service Declaration Protocol on the Statistical Inference of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-latency.html"><strong aria-hidden="true">2.1.5.1.5.</strong> [Analysis] Latency</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-queuing-system-in-the-mix-node.html"><strong aria-hidden="true">2.1.5.1.6.</strong> [Analysis] Queuing System in the Mix Node</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity.html"><strong aria-hidden="true">2.1.5.1.7.</strong> [Analysis] Resilience and Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity/appendices/analysis-of-rewarding-in-data-availability-network.html"><strong aria-hidden="true">2.1.5.1.7.1.</strong> Analysis of Rewarding in DA Network</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/blend-protocol.html"><strong aria-hidden="true">2.1.5.1.8.</strong> Blend Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/key-types-and-generation.html"><strong aria-hidden="true">2.1.5.1.9.</strong> Key Types and Generation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-encapsulation.html"><strong aria-hidden="true">2.1.5.1.10.</strong> Message Encapsulation Mechanism</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-formatting.html"><strong aria-hidden="true">2.1.5.1.11.</strong> Message Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/payload-formatting.html"><strong aria-hidden="true">2.1.5.1.12.</strong> Payload Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-quota.html"><strong aria-hidden="true">2.1.5.1.13.</strong> Proof of Quota</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-proof-of-quota.html"><strong aria-hidden="true">2.1.5.2.1.</strong> [1.0.0] Proof of Quota</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.</strong> Cryptography</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/common-cryptographic-components.html"><strong aria-hidden="true">2.1.6.1.1.</strong> Common Cryptographic Components</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/trusted-setup-ceremony.html"><strong aria-hidden="true">2.1.6.1.2.</strong> Trusted Setup Ceremony</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature.html"><strong aria-hidden="true">2.1.6.2.1.</strong> Digital Signature</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/common-ledger-specification.html"><strong aria-hidden="true">2.1.6.2.1.1.</strong> Common Ledger Specification</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/the-logos-blockchain-whitepaper.html"><strong aria-hidden="true">2.1.6.2.1.2.</strong> The Logos Blockchain Whitepaper</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.</strong> Data Availability</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.1.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-cryptographic-protocol.html"><strong aria-hidden="true">2.1.7.1.1.</strong> DA Cryptographic Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-network.html"><strong aria-hidden="true">2.1.7.1.2.</strong> DA Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-rewarding.html"><strong aria-hidden="true">2.1.7.1.3.</strong> DA Rewarding</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.</strong> LEZ</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications.html"><strong aria-hidden="true">2.2.1.1.</strong> LEE v0.3 Specifications</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications/appendices/builtin-programs.html"><strong aria-hidden="true">2.2.1.1.1.</strong> Built-in Programs</a></li></ol></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../storage/index.html"><strong aria-hidden="true">3.</strong> Storage</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/index.html"><strong aria-hidden="true">3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/codex-block-exchange.html"><strong aria-hidden="true">3.1.1.</strong> CODEX-BLOCK-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/manifest.html"><strong aria-hidden="true">3.1.2.</strong> CODEX-MANIFEST</a></li><li class="chapter-item expanded "><a href="../../storage/raw/codex-store.html"><strong aria-hidden="true">3.1.3.</strong> CODEX-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/dataset-store.html"><strong aria-hidden="true">3.1.4.</strong> DATASET-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/datasets.html"><strong aria-hidden="true">3.1.5.</strong> DATASETS</a></li><li class="chapter-item expanded "><a href="../../storage/raw/naming-service.html"><strong aria-hidden="true">3.1.6.</strong> NAME-SERVICE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/draft/index.html"><strong aria-hidden="true">3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/draft/merkle-tree.html"><strong aria-hidden="true">3.2.1.</strong> MERKLE-TREE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/deprecated/index.html"><strong aria-hidden="true">3.3.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/deprecated/community-history.html"><strong aria-hidden="true">3.3.1.</strong> CODEX-COMMUNITY-HISTORY</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/dht.html"><strong aria-hidden="true">3.3.2.</strong> CODEX-DHT</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/erasure-coding.html"><strong aria-hidden="true">3.3.3.</strong> CODEX-ERASUE-CODING</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-marketplace.html"><strong aria-hidden="true">3.3.4.</strong> CODEX-MARKETPLACE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-merkle-tree.html"><strong aria-hidden="true">3.3.5.</strong> CODEX-MERKLE-TREE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-prover.html"><strong aria-hidden="true">3.3.6.</strong> CODEX-PROVER</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/slot-buIlder.html"><strong aria-hidden="true">3.3.7.</strong> CODEX-SLOT-BUILDER</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/index.html"><strong aria-hidden="true">4.</strong> AnonComms</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/index.html"><strong aria-hidden="true">4.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-mls-offchain-consensus.html"><strong aria-hidden="true">4.1.1.</strong> DECENTRALIZED-MLS-OFFCHAIN-CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-messaging-ethereum.html"><strong aria-hidden="true">4.1.2.</strong> ETH-DCGKA</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/eth-mls-onchain.html"><strong aria-hidden="true">4.1.3.</strong> ETH-MLS-ONCHAIN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extended-kad-disco.html"><strong aria-hidden="true">4.1.4.</strong> EXTENDED-KADEMLIA-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extensible-peer-records.html"><strong aria-hidden="true">4.1.5.</strong> EXTENSIBLE-PEER-RECORDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/gossipsub-tor-push.html"><strong aria-hidden="true">4.1.6.</strong> GOSSIPSUB-TOR-PUSH</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/consensus-hashgraphlike.html"><strong aria-hidden="true">4.1.7.</strong> HASHGRAPHLIKE CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-lioness.html"><strong aria-hidden="true">4.1.8.</strong> LIONESS-PAYLOAD-ENCRYPTION-FOR-MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-mixnet.html"><strong aria-hidden="true">4.1.9.</strong> LOGOS-MIXNET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-service-discovery.html"><strong aria-hidden="true">4.1.10.</strong> LOGOS-SERVICE-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-oracle-zone.html"><strong aria-hidden="true">4.1.11.</strong> LON-ORACLE-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix.html"><strong aria-hidden="true">4.1.12.</strong> MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-cover-traffic.html"><strong aria-hidden="true">4.1.13.</strong> Mix Cover Traffic</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection.html"><strong aria-hidden="true">4.1.14.</strong> Mix DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-key-rotation.html"><strong aria-hidden="true">4.1.15.</strong> Mix Key Rotation</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/multi-message_id-burn-rln.html"><strong aria-hidden="true">4.1.16.</strong> Multi-message_id Burn RLN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/noise-x3dh-double-ratchet.html"><strong aria-hidden="true">4.1.17.</strong> NOISE-X3DH-DOUBLE-RATCHET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/payment-streams.html"><strong aria-hidden="true">4.1.18.</strong> Payment Streams</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln.html"><strong aria-hidden="true">4.1.19.</strong> RLN DoS Protection for Mixnet</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-api.html"><strong aria-hidden="true">4.1.20.</strong> RLN-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-interep-spec.html"><strong aria-hidden="true">4.1.21.</strong> RLN-INTEREP-SPEC</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-service.html"><strong aria-hidden="true">4.1.22.</strong> RLN-MEMBERSHIP-SERVICE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-zone.html"><strong aria-hidden="true">4.1.23.</strong> RLN-MEMBERSHIP-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-stealth-commitments.html"><strong aria-hidden="true">4.1.24.</strong> RLN-STEALTH-COMMITMENTS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-v2.html"><strong aria-hidden="true">4.1.25.</strong> RLN-V2</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/sds.html"><strong aria-hidden="true">4.1.26.</strong> SDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/service-discovery-api.html"><strong aria-hidden="true">4.1.27.</strong> SERVICE-DISCOVERY-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln-stake-weighted.html"><strong aria-hidden="true">4.1.28.</strong> Stake-Weighted Mix RLN DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/status-rln-deployment.html"><strong aria-hidden="true">4.1.29.</strong> STATUS-RLN-DEPLOYMENT</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/zerokit-api.html"><strong aria-hidden="true">4.1.30.</strong> Zerokit API</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/draft/index.html"><strong aria-hidden="true">4.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/draft/32/rln-v1.html"><strong aria-hidden="true">4.2.1.</strong> 32/RLN-V1</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/index.html"><strong aria-hidden="true">4.3.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/deleted/25/libp2p-dns-discovery.html"><strong aria-hidden="true">4.3.1.</strong> 25/LIBP2P-DNS-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/eth-secpm.html"><strong aria-hidden="true">4.3.2.</strong> ETH-SECPM</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../identity/index.html"><strong aria-hidden="true">5.</strong> Identity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../identity/raw/profile.html"><strong aria-hidden="true">5.1.</strong> Account Profile</a></li><li class="chapter-item expanded "><a href="../../identity/raw/accountlog.html"><strong aria-hidden="true">5.2.</strong> AccountLog</a></li></ol></li><li class="chapter-item expanded "><a href="../../research/index.html"><strong aria-hidden="true">6.</strong> Research</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/index.html"><strong aria-hidden="true">6.1.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/1/coss.html"><strong aria-hidden="true">6.1.1.</strong> 1/COSS</a></li><li class="chapter-item expanded "><a href="../../research/draft/template.html"><strong aria-hidden="true">6.1.2.</strong> TEMPLATE</a></li></ol></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Logos LIP</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/logos-co/logos-lips" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="mantle"><a class="header" href="#mantle">MANTLE</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Name</td><td>Mantle</td></tr>
+<tr><td>Slug</td><td>98</td></tr>
+<tr><td>Status</td><td>raw</td></tr>
+<tr><td>Category</td><td>Informational</td></tr>
+<tr><td>Editor</td><td>Thomas Lavaur <a href="mailto:thomas@logos.co">thomas@logos.co</a></td></tr>
+<tr><td>Contributors</td><td>David Rusu <a href="mailto:davidrusu@logos.co">davidrusu@logos.co</a>, Filip Dimitrijevic <a href="mailto:filip@logos.co">filip@logos.co</a>, Marcin Pawlowski <a href="mailto:marcin@logos.co">marcin@logos.co</a></td></tr>
+</tbody></table>
+</div><!-- timeline:start -->
+<h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
+<ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
+</ul>
+<!-- timeline:end -->
+<h1 id="revisions-history"><a class="header" href="#revisions-history">Revisions History</a></h1>
+<div class="table-wrapper"><table><thead><tr><th><strong>Version</strong></th><th><strong>Changes</strong></th><th>Date</th></tr></thead><tbody>
+<tr><td>1.1.0</td><td>Initial revision.</td><td>2026-12-01</td></tr>
+<tr><td>1.2.0</td><td>Removed DA references. Removed notions of Sovereignty and Rollups and used Zones for simplicity. Removed Nomos from specifications and DSTs. Added bridging and decentralized sequencing for channels.</td><td>2026-01-01</td></tr>
+<tr><td>1.2.1</td><td>[RFC] Improve Mantle Transaction hash.</td><td>2026-03-25</td></tr>
+<tr><td>1.3.0</td><td><a href="mantle-transaction-encoding/appendices/rfc-make-ledger-transaction-an-operation.html">[RFC] Make Ledger Transaction an Operation</a>.</td><td>2026-04-02</td></tr>
+<tr><td>1.4.0</td><td><a href="mantle-transaction-encoding/appendices/rfc-enforce-noteid-uniqueness.html">[RFC] Enforce NoteId uniqueness</a>.</td><td>2026-04-24</td></tr>
+<tr><td>1.5.0</td><td><a href="mantle-transaction-encoding/appendices/rfc-simplify-mantle-transaction-and-refactor-ledger-operations.html">[RFC] Simplify Mantle Transaction and Refactor Ledger Operations</a>.</td><td>2026-05-06</td></tr>
+<tr><td>1.6.0</td><td>[RFC] Remove Concept of a Session</td><td>2026-06-22</td></tr>
+<tr><td>1.7.0</td><td>Factor out the multi eddsa threshold verification and added a validation step in channel config to check the new config threshold is lower or equal than the number of accredited keys</td><td>2026-06-25</td></tr>
+<tr><td>1.8.0</td><td>[RFC] Update channels to support proof of stake participation and test vectors for OpId and Mantle Transaction Hash</td><td>2026-07-06</td></tr>
+<tr><td>1.9.0</td><td>Update the execution of <code>CHANNEL_DEPOSIT</code> to consume the inputs and recreate them in the channel, updating their NoteId avoid replay attacks in case of withdraw after a deposit</td><td>2026-07-27</td></tr>
+<tr><td>1.9.1</td><td>Rename the excess balance left after the mandatory fees into <code>tx_priority_tip</code> and convert it back into a <code>TokenValue</code> explicitly</td><td>2026-08-05</td></tr>
+<tr><td>1.9.2</td><td>Required checked arithmetic for all token value, balance, gas, and fee computations.</td><td>2026-08-06</td></tr>
+<tr><td>1.10.0</td><td>Enforce non empty inputs for every operation not only transfer moving the assertion in the validation of input spendability</td><td>2026-08-11</td></tr>
+<tr><td>1.10.1</td><td>[RFC] One canonical encoding for <code>ServiceType</code> and <code>Locator</code>: <code>ServiceType</code> is its one-byte discriminant and <code>Locator</code> is the multiaddr binary form. Added a <code>declaration_id</code> test vector</td><td>2026-08-14</td></tr>
+<tr><td>1.10.2</td><td>Precise the state validation reads: the Operations of a Mantle Transaction are validated and executed one after the other in the order they appear, each against the state the preceding ones left, and a Mantle Transaction against the state the transactions preceding it in the block left. Accumulated the transaction balance along that pass, replacing <code>get_transaction_balance</code></td><td>2026-08-24</td></tr>
+<tr><td>1.11.0</td><td>Track the configuration lineage of a channel: <code>ChannelState</code> gains <code>config_tip_hash</code> and the <code>CHANNEL_CONFIG</code> payload carries the <code>parent</code> configuration it extends, ordering configurations and preventing their replay</td><td>2026-08-27</td></tr>
+<tr><td>1.11.1</td><td>Renamed locked notes into service notes: <code>service_notes</code>, <code>ServiceNote</code> and <code>service_note_id</code> replace their locked counterparts, and the note kind is named after the role it plays rather than after the state it is left in</td><td>2026-08-27</td></tr>
+<tr><td>1.12.0</td><td>Specified the <code>SDP_ACTIVE</code> execution effects, matching the implementation: <code>active</code> is set to the epoch of the including block, and a message the activity logic rejects makes the Operation invalid. Set <code>withdraw_at</code> to <code>current_epoch + 2</code>, the epoch at which the node stops providing the service, and removed declarations at <code>withdraw_at</code></td><td>2026-09-02</td></tr>
+<tr><td>1.13.0</td><td>Removed the <code>None</code> case of <code>op_proofs</code>, every Operation carrying exactly one proof. A <code>CHANNEL_CONFIG</code> creating a channel is verified against a threshold of <code>0</code> and its proof carries no signature and no index. Execution Gas is derived from the Operation and the state it is validated against, the thresholds pricing the channel Operations being the ones held in the channel state</td><td>2026-08-31</td></tr>
+<tr><td>1.14.0</td><td>Moved SDP declaration removal to <code>withdraw_at + 1</code>; the last served epoch's reward is paid in the same first block, before removal</td><td>2026-09-11</td></tr>
+<tr><td>1.15.0</td><td>Add the <code>CLAIM_POW_REWARD</code> Operation and the proof of work state it is validated against; the reward pool and the difficulty controllers are specified in <a href="proof-of-work.html">Proof of Work</a></td><td>2026-09-08</td></tr>
+<tr><td>1.16.0</td><td>Gas Determination table updated for strict Ed25519 verification: channel Operations 56 → 59 Execution Gas per signature, <code>EXECUTION_SDP_DECLARE_GAS</code> 646 → 649, from <a href="analysis-gas-cost-determination.html">Gas Cost Determination</a> 1.7.0</td><td>2026-09-24</td></tr>
+<tr><td>1.17.0</td><td>Bound channel inscription data and channel deposit metadata by <code>MAX_OPERATION_DATA_SIZE</code> as defined in Mantle Transaction Encoding; aligned SDP activity metadata and its test vectors with the tagged variant encoding.</td><td>2026-10-06</td></tr>
+<tr><td>1.18.0</td><td>[RFC] The <code>declaration_id</code> is the hash of the service and the <code>zk_id</code>; a note backs one declaration per service, <code>SDP_WITHDRAW</code> no longer names the note, and a <code>nonce</code> carries the <code>created</code> epoch of its declaration</td><td>2026-10-27</td></tr>
+<tr><td>1.19.0</td><td><code>MinStake</code> holds <code>threshold</code> and the block number <code>timestamp</code>, following the Service Declaration Protocol</td><td>2026-10-27</td></tr>
+<tr><td>1.20.0</td><td>Added the <code>fork_digest</code> field to the Mantle Transaction, accepted as defined in <a href="bedrock-eras.html">Bedrock Eras</a>, took <code>WINDOW</code> from the era of the claim's referenced block (<a href="proof-of-work.html#acceptance-window">Acceptance Window</a>), dropped the <code>timestamp</code> of <code>MinStake</code> and the <code>epoch</code> of <code>ServiceParameters</code>, whose values are those of the era, and made the Execution Gas constants era parameters.</td><td>2026-11-05</td></tr>
+<tr><td>2.0.0</td><td>Changed the UTXO ledger to private notes with transaction unlinkability, kept in a ledger, an SDP and one note set per channel but the null channel. Channel notes are moved by the steps their holders sign, each with its own inscription, grouped in the mini-blocks of an inscription, each proven against a recent root and the transaction buffer before its mini-block, and are withdrawn by their holders. Removed <code>LEADER_CLAIM</code>, <code>CHANNEL_TRANSFER</code> and the Example sections of the Operations, signed <code>SDP_ACTIVE</code> with the <code>provider_id</code>, made the <code>CLAIM_POW_REWARD</code> ticket publicly verifiable and independent of the epoch nonce, and moved <code>CLAIM_POW_REWARD</code> to the opcode <code>0x30</code>. A declaration names in <code>note_pk</code> the key of its service note, and <code>SDP_WITHDRAW</code> carries no nonce, consumes the service note, and releases its outputs with the channel withdrawals when its declaration is removed. A channel deposit carries an <code>inscription</code>. The commitment MMR and the nullifier IMT of a note set have depth <code>NOTE_SET_DEPTH</code> = 40, and a commitment root stays recent for <code>ROOT_WINDOW</code> = 1024 blocks</td><td>2026-11-06</td></tr>
+<tr><td>2.0.1</td><td>The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as <code>bedrock-mantle.md</code>, links to Block Construction point to <code>bedrock-block-construction.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
+<tr><td>2.1.0</td><td>A note carries a staking key, <code>stake_public_key</code>, hashed in its commitment, and a note whose staking key is <code>0</code> cannot lead. The Keys section derives the nullifier key <code>nf_sk</code> from the spending secret key and the public key from <code>nf_sk</code>, the nullifier hashes <code>nf_sk</code>, and the ZkTransfer proves the spending secret key; <code>PK0</code> and <code>NF_SK0</code> are the keys of the spending secret key <code>0</code>. The Opcodes table lists <code>ZK_CHANNEL_CREATE</code>, which creates a ZK channel with its parent and its configuration, <code>ZK_CHANNEL_INSCRIBE</code>, <code>ZK_CHANNEL_DEPOSIT</code> and <code>ZK_CHANNEL_PROVE</code> at <code>0x40</code> to <code>0x43</code>, specified in Mantle ZK Channels: the excess value of <code>ZK_CHANNEL_DEPOSIT</code> pays fees, the ZkTransfers of <code>ZK_CHANNEL_PROVE</code> are bound to the <code>op_id</code> of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the <code>mantle_txhash</code>. <code>EXECUTION_ZK_CHANNEL_KEY_GAS</code> and <code>EXECUTION_ZK_CHANNEL_PROOF_GAS</code> are not part of <code>gas_profile</code>. Validation reads the channels of both kinds, <code>CHANNEL</code> and <code>ZK_CHANNEL</code>, from one map, <code>channels: dict[ChannelId, ChannelState]</code>. The Ledger table gives every channel, the genesis channel included, a note set from index <code>2</code> on, in creation order. The test vectors cover the ZK channel Operations, a <code>ZK_CHANNEL_CREATE</code> with its parent and a <code>ZK_CHANNEL_PROVE</code> with the id of its inscription, its STF slot and a next configuration, each verification key with nine <code>ic</code> points, and follow the encoding of <code>ChannelInscribe</code> and <code>SDPDeclare</code></td><td>2026-11-25</td></tr>
+</tbody></table>
+</div>
+<h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
+<p>Mantle is a foundational element of Bedrock, designed to provide a minimal and efficient execution layer that connects together Bedrock Services in order to provide the necessary functionality for Zones. It can be viewed as the system call interface of Bedrock, exposing a safe and constrained set of Operations to interact with lower-level Bedrock services, similar to syscalls in an operating system.</p>
+<p>Mantle Transactions provide Operations for Zones and blockchain Services to interact with Bedrock. For example, a Zone sequencer posting an update to Bedrock, or a node operator declaring its participation in the Blend Network, would be done through the corresponding Operations within a Mantle Transaction.</p>
+<p>Mantle manages assets using a private note-based ledger that follows an UTXO model. Each Mantle Transaction can include Transfer Operation, and any excess balance serves as the fee payment.</p>
+<h1 id="overview"><a class="header" href="#overview">Overview</a></h1>
+<h2 id="transactions"><a class="header" href="#transactions">Transactions</a></h2>
+<p>The features of the Logos Blockchain are exposed through <a href="#mantle-transaction">Mantle Transactions</a>. Each transaction can contain one or more <strong><a href="#operations">Operations</a></strong>. Mantle Transactions enable users to execute multiple Operations atomically: the Operations are applied one after the other in the order they appear, and either all of them take effect or none does.</p>
+<h2 id="mantle-operations"><a class="header" href="#mantle-operations">Mantle Operations</a></h2>
+<p>Logos Blockchain features are exposed through <a href="#opcodes">Mantle Operations</a>, which can be combined in a single <a href="#mantle-transaction">Mantle Transaction</a> and validated atomically. These Operations enable <a href="#transfer">transfers</a> and functions such as <a href="bedrock-mantle-channels.html#channel_inscribe">on-chain data posting</a>, <a href="bedrock-architecture-overview.html#mantle-channels">Cross-Zone interactions</a> and <a href="bedrock-service-declaration-protocol.html#service-declaration-protocol-sdp-operations">SDP interaction</a>.</p>
+<h2 id="private-ledger"><a class="header" href="#private-ledger">Private Ledger</a></h2>
+<p>The <a href="#mantle-ledger">Mantle Ledger</a> enables <a href="#transfer">asset transfers</a> using a private note-based ledger. The ledger tracks three kinds of <a href="#notes">notes</a>, each in <a href="#ledger">note sets</a> of its own: regular notes, <a href="#service-notes">service notes</a> (collateral for <a href="bedrock-service-declaration-protocol.html#declare">service declarations</a>) and the notes of <a href="bedrock-mantle-channels.html#bridging">channels</a> of kind <code>CHANNEL</code> and of <a href="bedrock-mantle-zk-channels.html">ZK channels</a>. Every note participates in <a href="cryptarchia-proof-of-leadership.html#eligible-sets">Proof of Stake</a> through its <a href="#keys">staking key</a>, unless that key is <code>0</code>. Each note set has a <a href="#commitment-merkle-mountain-range">commitment Merkle Mountain Range (MMR)</a> and a <a href="#nullifier-indexed-merkle-tree">nullifier Indexed Merkle Tree (IMT)</a>.</p>
+<h2 id="transaction-fees"><a class="header" href="#transaction-fees">Transaction Fees</a></h2>
+<p><a href="#mantle-transaction-fee">Mantle Transaction fees</a> are derived from a gas model. The Logos Blockchain has two different gas markets, accounting for <a href="storage-markets.html">permanent data storage</a>, and <a href="execution-market.html">execution costs</a>. Each <a href="#operations">Operation</a> has an associated <a href="#gas-determination">Execution Gas</a> cost. Users can build unbalanced Mantle Transactions to <a href="execution-market.html#fee-distribution">tip</a> the leaders and incentivize the network to include their transaction.</p>
+<div class="table-wrapper"><table><thead><tr><th>Gas Market</th><th>Charged On</th><th>Pricing Basis</th></tr></thead><tbody>
+<tr><td>Execution Gas</td><td>Operations</td><td>Operation dependent</td></tr>
+<tr><td><a href="storage-markets.html#core-fee-equation">Permanent Storage Gas</a></td><td><a href="#mantle-transaction-hash">Signed Mantle Transaction</a></td><td>Proportional to encoded size</td></tr>
+</tbody></table>
+</div>
+<h1 id="mantle-transaction"><a class="header" href="#mantle-transaction">Mantle Transaction</a></h1>
+<p>Mantle Transactions form the core of Mantle, enabling users to combine multiple Operations to access different functions. Each transaction contains a list of Operations. The system validates the Operations atomically and executes them in the order they appear.</p>
+<pre><code class="language-python">class MantleTx:
+    fork_digest: hash
+    ops: list[Op]
+
+class Op:
+    opcode: byte
+    payload: bytes
+
+def mantle_txhash(tx: MantleTx) -&gt; Hash:
+    tx_bytes = encode(tx)
+
+    h = Hasher()
+    h.update(b"MANTLE_TXHASH_V1")
+    h.update(tx_bytes)
+
+    return h.digest()
+</code></pre>
+<p><code>fork_digest</code> is the fork digest of the era in force when the transaction was signed (<a href="bedrock-eras.html#era-of-chain-data">Era of Chain Data</a>).</p>
+<p>The <a href="common-cryptographic-components.html">hash function used</a>, as well as other cryptographic primitives like ZK proof generation protocol and signature schemes, are described in <a href="common-cryptographic-components.html">Common Cryptographic Components</a>.</p>
+<h2 id="mantle-transaction-hash"><a class="header" href="#mantle-transaction-hash">Mantle Transaction Hash</a></h2>
+<p>A Mantle Transaction must include all relevant proofs for each Operation.</p>
+<pre><code class="language-python">class SignedMantleTx:
+    tx: MantleTx
+    op_proofs: list[OpProof] # each Op has exactly 1 associated proof
+</code></pre>
+<p>Every Operation proof (zk proofs or signatures) must be cryptographically bound to the <code>MantleTx</code> through the <code>mantle_txhash</code> to prevent replay attacks. This binding is achieved by signing the 32-byte <code>mantle_txhash</code> digest with every Ed25519 signature, and by including it reduced modulo <span class="math-inline" data-tex="p"></span> as a public input in every ZK proof. The exceptions are the <a href="#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> of a channel step, signed before the Mantle Transaction exists, which is bound to the step itself (<a href="bedrock-mantle-channels.html#channel_inscribe">CHANNEL_INSCRIBE</a>), the ZkTransfers of a <a href="bedrock-mantle-zk-channels.html#zk_channel_prove">ZK_CHANNEL_PROVE</a>, which are bound to the <code>op_id</code> of the inscription the step proves and covered by the STF proof of the step, itself bound to the <code>mantle_txhash</code>, and the empty proof of <a href="proof-of-work.html#claim_pow_reward">CLAIM_POW_REWARD</a>, whose ticket is bound to the public key it pays: a claim copied into another Mantle Transaction pays the same key, but invalidates the transaction it was copied from.</p>
+<pre><code class="language-python">mantle_txhash_fr = FiniteField(mantle_txhash, byte_order="little", modulus = p)
+</code></pre>
+<p><code>mantle_txhash</code> is a classical 256-bit hash digest and must be reduced to a field element before being passed to any ZkHasher or used as a ZK public input. We apply a direct modular reduction mod <span class="math-inline" data-tex="p"></span> (via <code>FiniteField(..., modulus=p)</code>). Since <span class="math-inline" data-tex="p \approx 2^{254}"></span>, the reduction is slightly non-uniform. This is inconsequential in practice as the collision probability remains around <span class="math-inline" data-tex="2^{-254}"></span>, and proof binding is derived from the collision-resistance of the classic hash, not from uniformity over <span class="math-inline" data-tex="F_p"></span>.</p>
+<h2 id="arithmetic"><a class="header" href="#arithmetic">Arithmetic</a></h2>
+<p>All arithmetic in this specification is checked. Every addition, subtraction, and multiplication over transaction balance, gas amounts, and fees is performed on the stated integer type, and a Mantle Transaction is invalid if any intermediate or final result cannot be represented in that type; results must never silently wrap around or saturate. A <code>TokenValue</code> counts <a href="overview-cryptoeconomics.html#token-units-and-precision">LEPTA</a>. No token is minted after <a href="bedrock-genesis-block.html">Genesis</a>, so no token value exceeds the maximum supply of <span class="math-inline" data-tex="10^{19}"></span> LEPTA (<a href="block-rewards.html">Block Rewards</a>), which a <code>TokenValue</code> holds.</p>
+<p>The pseudocode expresses these checks with the following helpers; a failed check makes the Mantle Transaction invalid:</p>
+<pre><code class="language-python">UINT64_MAX = 2**64 - 1
+
+def checked_uint64(value: int) -&gt; TokenValue:
+        assert 0 &lt;= value &lt;= UINT64_MAX
+        return value
+</code></pre>
+<p>The proof of work difficulty updates are the exception to these bounds; they are specified in <a href="proof-of-work.html#puzzle-target">Puzzle Target</a>.</p>
+<h2 id="mantle-transaction-fee"><a class="header" href="#mantle-transaction-fee">Mantle Transaction Fee</a></h2>
+<p>The transaction mandatory fee is a sum of two components: the multiplication of the total Execution Gas by the <code>execution_base_fee</code>, and the total size of the encoded signed Mantle Transaction multiplied by the <code>permanent_storage_gas_price</code>. The execution base fee and the permanent storage gas price are protocol-determined values that are the same for every Mantle Transaction in a block. They are derived following [<a href="execution-market.html">Execution Market</a> and <a href="storage-markets.html">Storage Markets</a>.</p>
+<pre><code class="language-python">def mandatory_fees(signed_tx: SignedMantleTx,
+                   tx_execution_gas: uint64,  # total Execution Gas of the Operations
+                   permanent_storage_gas_price: TokenValue, # Given by Storage Market
+                   execution_gas_base_price: TokenValue) -&gt; uint64:  # Given by Execution Market
+    permanent_storage_fees = checked_uint64(len(encode(signed_tx)) * permanent_storage_gas_price)
+    execution_base_fees = checked_uint64(tx_execution_gas * execution_gas_base_price)
+
+    return checked_uint64(execution_base_fees + permanent_storage_fees)
+</code></pre>
+<p>The Execution Gas of an Operation is deterministically derived from that Operation and the state it is validated against.</p>
+<p>If the Mantle Transaction is unbalanced (meaning that the Transaction consume more value than it creates) and that the leftover balance cover more than the mandatory fees, the remaining is treated as execution tip fees.</p>
+<h2 id="validation"><a class="header" href="#validation"><strong>Validation</strong></a></h2>
+<p><em>Given</em></p>
+<pre><code class="language-python">signed_tx = SignedMantleTx(
+    tx=MantleTx(fork_digest, ops),
+    op_proofs
+)
+
+permanent_storage_gas_price: TokenValue # Given by Storage Market
+execution_gas_base_price: TokenValue    # Given by Execution Market
+
+ledger: Ledger
+channels: dict[ChannelId, ChannelState]
+</code></pre>
+<p>The state validation reads is not a fixed snapshot: it advances as the block is processed. A Mantle Transaction is validated against the state left by the Mantle Transactions preceding it in the block, as defined in <a href="bedrock-block-construction.html#block-proposal-validation">Block Proposal Validation</a>, and validation and execution then follow one another Operation by Operation, in the order the Operations appear: the Operation at index <code>i</code> is validated against the state the Operations at indices <code>0</code> to <code>i-1</code> left, then executed to produce the state the Operation at index <code>i+1</code> is validated against. This is what the <code>ledger</code>, <code>channels</code> and <code>declarations</code> given to each Operation denote.</p>
+<p>The commitment MMRs of the <a href="#ledger">note sets</a> that some Operations are proven against follow the same Operation by Operation progression, but locally to the Mantle Transaction. Every Operation adding notes to the ledger note set or to the note set of a channel of kind <code>CHANNEL</code> appends their commitments to the buffer of that set for the Mantle Transaction, its <code>tx_commitment_buffer</code>, when validated, and every Operation referencing a commitment MMR root of a set references the root of that set at one of the last <a href="#ledger"><code>ROOT_WINDOW</code></a> blocks, against which it is verified once the buffer of the set is appended to it. A channel step, proven before the Mantle Transaction exists, is verified against its root extended with the buffer as it stands when its mini-block starts, so that its proof depends on what precedes its mini-block and not on its position inside it (<a href="bedrock-mantle-channels.html#channel_inscribe">CHANNEL_INSCRIBE</a>). <code>SDP_WITHDRAW</code> references no root: its proof is verified against the root of an MMR holding only the service note of its declaration (<a href="bedrock-service-declaration-protocol.html#sdp_withdraw">SDP_WITHDRAW</a>). <code>ZK_CHANNEL_PROVE</code> references no root either: its transfers are verified against the commitment MMR of the note set of its ZK channel as it stands, which only that Operation appends to, and it adds nothing to the buffer of that set (<a href="bedrock-mantle-zk-channels.html#zk_channel_prove">ZK_CHANNEL_PROVE</a>). An Operation can therefore consume the outputs of a previous Operation of the same Mantle Transaction without waiting for a block to include them.</p>
+<p>Atomicity is what a failed check means, not simultaneity. If any of the checks below fails, the whole Mantle Transaction is invalid: none of its Operations takes effect, whether or not it was reached. An invalid Mantle Transaction is never skipped over either, the block including it being invalid and nothing of that block being executed.</p>
+<p>Mantle validators will ensure the following:</p>
+<ol>
+<li>
+<p>We have exactly one proof for each Operation, of the variant that Operation requires.</p>
+<pre><code class="language-python">assert len(op_proofs) == len(ops)
+</code></pre>
+</li>
+<li>
+<p>Each Operation is valid, and takes effect before the next one is validated.</p>
+<pre><code class="language-python">tx_balance = 0
+tx_execution_gas = 0
+for op, op_proof in zip(ops, op_proofs):
+    assert op.opcode in MANTLE_OPCODES
+    validate_mantle_op(mantle_txhash(tx), op.opcode, op.payload, op_proof)
+    tx_execution_gas = checked_uint64(tx_execution_gas + execution_gas(op, ledger, channels))
+    # the excess_value of these Operations pays the fees
+    if op.opcode in (TRANSFER, CHANNEL_DEPOSIT, ZK_CHANNEL_DEPOSIT, SDP_WITHDRAW):
+        tx_balance = checked_uint64(tx_balance + op.payload.excess_value)
+    execute_mantle_op(op.opcode, op.payload)
+for note_set in note_sets_appended_to(tx):  # the note sets the transaction appended a commitment to
+    note_set.tx_commitment_buffer = []  # the buffers start empty with every Mantle Transaction
+
+def validate_mantle_op(txhash, opcode, payload, op_proof):
+    if opcode == CHANNEL_INSCRIBE:
+        validate_channel_inscribe(txhash, payload, op_proof)
+    # elif opcode == ...
+    #    ...
+
+def execute_mantle_op(opcode, payload):
+    if opcode == CHANNEL_INSCRIBE:
+        execute_channel_inscribe(payload)
+    # elif opcode == ...
+    #    ...
+</code></pre>
+</li>
+<li>
+<p>The Mantle Transaction excess balance pays at least the mandatory fees.</p>
+<pre><code class="language-python">tx_mandatory_fee = mandatory_fees(signed_tx,                        # uint64
+                                  tx_execution_gas,
+                                  permanent_storage_gas_price,
+                                  execution_gas_base_price)
+assert tx_mandatory_fee &lt;= tx_balance
+tx_priority_tip = checked_uint64(tx_balance - tx_mandatory_fee)
+</code></pre>
+</li>
+<li>
+<p>The <code>fork_digest</code> of the Mantle Transaction is accepted as defined in <a href="bedrock-eras.html#era-of-chain-data">Era of Chain Data</a>.</p>
+</li>
+</ol>
+<h2 id="execution"><a class="header" href="#execution">Execution</a></h2>
+<p><em>Given</em></p>
+<pre><code class="language-python">SignedMantleTx(
+    tx=MantleTx(fork_digest, ops),
+    op_proofs
+)
+</code></pre>
+<p>Mantle Validators execute each Operation in <code>ops</code> according to its opcode, in the order the Operations appear and along the state progression <a href="#validation">Validation</a> defines. The <a href="#opcodes">Opcodes</a> table links each opcode to the section that defines what validating and executing it amount to.</p>
+<h1 id="operations"><a class="header" href="#operations">Operations</a></h1>
+<h2 id="opcodes"><a class="header" href="#opcodes">Opcodes</a></h2>
+<p>Each Operation is specified in the document of its protocol, and this table, the <a href="#gas-determination">Gas Determination</a> table and the <a href="#test-vectors">Test Vectors</a> cover them all.</p>
+<div class="table-wrapper"><table><thead><tr><th><strong>Operation</strong></th><th><strong>Opcode</strong></th><th><strong>Description</strong></th></tr></thead><tbody>
+<tr><td><a href="#transfer">TRANSFER</a></td><td>0x00</td><td>Consume and create notes.</td></tr>
+<tr><td><em>RESERVED</em></td><td><em>0x01 - 0x0F</em></td><td></td></tr>
+<tr><td><a href="bedrock-mantle-channels.html#channel_config">CHANNEL_CONFIG</a></td><td>0x10</td><td>Configure a channel</td></tr>
+<tr><td><a href="bedrock-mantle-channels.html#channel_inscribe">CHANNEL_INSCRIBE</a></td><td>0x11</td><td>Write a message permanently onto Mantle.</td></tr>
+<tr><td><a href="bedrock-mantle-channels.html#channel_deposit">CHANNEL_DEPOSIT</a></td><td>0x12</td><td>Deposit notes into a channel</td></tr>
+<tr><td><a href="bedrock-mantle-channels.html#channel_withdraw">CHANNEL_WITHDRAW</a></td><td>0x13</td><td>Withdraw notes from a channel</td></tr>
+<tr><td><em>RESERVED</em></td><td><em>0x14 - 0x1F</em></td><td></td></tr>
+<tr><td><a href="bedrock-service-declaration-protocol.html#sdp_declare">SDP_DECLARE</a></td><td>0x20</td><td>Declare intention to participate as a node in a Bedrock Service, locking funds as collateral.</td></tr>
+<tr><td><a href="bedrock-service-declaration-protocol.html#sdp_withdraw">SDP_WITHDRAW</a></td><td>0x21</td><td>Withdraw participation from a Bedrock Service, consuming its service note in the process.</td></tr>
+<tr><td><a href="bedrock-service-declaration-protocol.html#sdp_active">SDP_ACTIVE</a></td><td>0x22</td><td>Signal that you are still an active participant of a Bedrock Service.</td></tr>
+<tr><td><em>RESERVED</em></td><td><em>0x23 - 0x2F</em></td><td></td></tr>
+<tr><td><a href="proof-of-work.html#claim_pow_reward">CLAIM_POW_REWARD</a></td><td>0x30</td><td>Claim a reward from the pow reward pool.</td></tr>
+<tr><td><em>RESERVED</em></td><td><em>0x31 - 0x3F</em></td><td></td></tr>
+<tr><td><a href="bedrock-mantle-zk-channels.html#zk_channel_create">ZK_CHANNEL_CREATE</a></td><td>0x40</td><td>Create a ZK channel with its parent and its configuration, which holds the verification key of its state transition function.</td></tr>
+<tr><td><a href="bedrock-mantle-zk-channels.html#zk_channel_inscribe">ZK_CHANNEL_INSCRIBE</a></td><td>0x41</td><td>Write the data of a state transition onto a ZK channel.</td></tr>
+<tr><td><a href="bedrock-mantle-zk-channels.html#zk_channel_deposit">ZK_CHANNEL_DEPOSIT</a></td><td>0x42</td><td>Deposit notes into a ZK channel, pending until a step mints them.</td></tr>
+<tr><td><a href="bedrock-mantle-zk-channels.html#zk_channel_prove">ZK_CHANNEL_PROVE</a></td><td>0x43</td><td>Apply the oldest unproven inscription of a ZK channel with a proven step.</td></tr>
+<tr><td><em>RESERVED</em></td><td><em>0x44 - 0x4F</em></td><td></td></tr>
+<tr><td><em>RESERVED</em></td><td><em>0x50 - 0xFF</em></td><td></td></tr>
+</tbody></table>
+</div>
+<h2 id="ledger-operations"><a class="header" href="#ledger-operations">Ledger Operations</a></h2>
+<h3 id="transfer"><a class="header" href="#transfer">TRANSFER</a></h3>
+<p>Transfer prove the correct consumption and creation of notes. Because notes aren't transparent, this is done by a ZK proof (see <a href="#zero-knowledge-transfer-proof-zktransfer">Zero Knowledge Transfer Proof (ZkTransfer)</a>), proving the correctness of the transfer and outputting the excess value of the transfer balance to pay for the fees.</p>
+<p>A Transfer hides the commitments related to the nullifiers it's spending. It also hides the values, public keys and staking keys of its notes behind the created commitments. It reveals the nullifiers of the notes spent, the commitments of the created notes, their amount, the commitment root it names and its <code>excess_value</code> that is the difference between the value consumed and the value created.</p>
+<h4 id="payload"><a class="header" href="#payload">Payload</a></h4>
+<pre><code class="language-python">class Transfer:
+    inputs: list[NoteNullifier]    # the list of consumed note nullifiers
+                                   # must be non-empty
+    outputs: list[NoteCommitment]  # the list of created note commitments
+    commitment_root: MerkleRoot    # the MMR root of the ledger note set at the end of one of the last ROOT_WINDOW blocks
+    excess_value: TokenValue       # the excess to pay the fees
+</code></pre>
+<h4 id="proof"><a class="header" href="#proof">Proof</a></h4>
+<p>A Transfer proves the inputs, outputs and excess balance with a <a href="#zero-knowledge-transfer-proof-zktransfer">Zero Knowledge Transfer Proof (ZkTransfer)</a>.</p>
+<pre><code class="language-python">ZkTransfer
+</code></pre>
+<h4 id="execution-gas"><a class="header" href="#execution-gas">Execution Gas</a></h4>
+<p>Transfer have a fixed Execution Gas cost of <code>EXECUTION_TRANSFER_GAS</code>. See <a href="#gas-determination">Gas Determination</a> for the Execution Gas values.</p>
+<h4 id="validation-1"><a class="header" href="#validation-1">Validation</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, reduced modulo p
+transfer: Transfer
+transfer_proof: ZkTransfer
+
+ledger: Ledger
+</code></pre>
+<p><em>Validate</em></p>
+<ol>
+<li>
+<p>Ensure all inputs are spendable.</p>
+<pre><code class="language-python">ledger.sets[LEDGER_SET].assert_spendable(transfer.inputs)
+</code></pre>
+</li>
+<li>
+<p>Validate transfer proof.</p>
+<pre><code class="language-python">assert ledger.sets[LEDGER_SET].verify_transfer(transfer.inputs,
+                                               transfer.outputs,
+                                               transfer.excess_value,
+                                               transfer.commitment_root,
+                                               mantle_txhash_fr,
+                                               transfer_proof)
+</code></pre>
+</li>
+<li>
+<p>Add the outputs to the buffer of the ledger note set.</p>
+<pre><code class="language-python">ledger.sets[LEDGER_SET].tx_commitment_buffer.extend(transfer.outputs)
+</code></pre>
+</li>
+</ol>
+<h4 id="execution-1"><a class="header" href="#execution-1">Execution</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">transfer: Transfer
+
+ledger: Ledger
+</code></pre>
+<p><em>Execute</em></p>
+<ol>
+<li>
+<p>Remove inputs from the ledger.</p>
+<pre><code class="language-python">ledger.sets[LEDGER_SET].execute_spending(transfer.inputs)
+</code></pre>
+</li>
+<li>
+<p>Add outputs to the ledger.</p>
+<pre><code class="language-python">ledger.sets[LEDGER_SET].execute_adding(transfer.outputs)
+</code></pre>
+</li>
+</ol>
+<h1 id="mantle-ledger"><a class="header" href="#mantle-ledger">Mantle Ledger</a></h1>
+<h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
+<p>Notes are composed of four fields representing their value, their holder and their staker:</p>
+<pre><code class="language-python">class Note:
+    value: TokenValue   # uint64
+    nonce: NoteNonce	# to avoid two notes having the same commitment
+    public_key: ZkPublicKey # 32 bytes, the holder, whose nullifier key derives the nullifier
+    stake_public_key: ZkPublicKey  # 32 bytes, the staking key, whose secret the Proof of Leadership takes
+</code></pre>
+<p><code>MerkleRoot</code>, <code>NoteCommitment</code>, <code>NoteNullifier</code> and <code>NoteNonce</code> are <code>zkhash</code> values, elements of <span class="math-inline" data-tex="\mathbb{F}_p"></span>. A <code>NoteCommitment</code> hashes the fields of a note and identifies it without revealing them, and a <code>NoteNullifier</code> hashes the commitment and the nullifier key of the holder and is published when the note is spent.</p>
+<h3 id="keys"><a class="header" href="#keys">Keys</a></h3>
+<p>The holder of a note keeps three secrets. Its spending secret key <code>spending_sk</code> derives its nullifier key <code>nf_sk</code>, which derives the <code>public_key</code> of the note, and its staking secret key <code>staking_sk</code> derives the staking key <code>stake_public_key</code> of the note:</p>
+<pre><code class="language-python">nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), spending_sk)
+public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
+stake_public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), staking_sk)
+</code></pre>
+<p>These derivations use the compression mode of Poseidon2 (<a href="common-cryptographic-components.html">Common Cryptographic Components</a>), each over a single field element.</p>
+<p><code>PK0</code> and <code>NF_SK0</code> are the keys of the spending secret key <code>0</code>, which everyone knows:</p>
+<pre><code class="language-python">NF_SK0 = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), 0)
+PK0 = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), NF_SK0)
+</code></pre>
+<p>Anyone can spend a note <code>PK0</code> holds, such as the notes of a <a href="bedrock-mantle-zk-channels.html">ZK channel</a> that chooses a key every prover knows. <code>NF_SK0</code> is public, so <code>PK0</code> should never be the staking key of such a note: anyone could lead with it, taking <code>NF_SK0</code> as nullifier key and as staking secret key.</p>
+<ul>
+<li><strong>Spending.</strong> A <a href="#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> proves <code>spending_sk</code>, from which it derives <code>nf_sk</code>, then the <code>public_key</code> and the nullifier of the note. Spending a note takes <code>spending_sk</code>, and no other secret.</li>
+<li><strong>Leading.</strong> A <a href="cryptarchia-proof-of-leadership.html#zero-knowledge-proof-statement">Proof of Leadership</a> proves the <code>public_key</code> from <code>nf_sk</code>, which ties the nullifier it shows unspent to the note, and the <code>stake_public_key</code> from <code>staking_sk</code>, which derives the lottery ticket. The nullifier key sits between the spending secret key and the public key so that this proof never takes <code>spending_sk</code>.</li>
+</ul>
+<p>No secret key is known whose public key is <code>0</code>, so a note whose staking key is <code>0</code> cannot lead. How a wallet chooses these keys, for cold staking and for a cold service declaration, is recommended in the <a href="wallet-technical-standard.html#staking-keys">Wallet Technical Standard</a>.</p>
+<h3 id="note-commitment-and-nullifier"><a class="header" href="#note-commitment-and-nullifier">Note Commitment and Nullifier</a></h3>
+<p>A note can be uniquely identified by its fields. Any two notes with the same fields share a commitment and a nullifier, so only one of them can be spent: value can be lost this way, never created. For notes the ledger creates itself, such as rewards and service notes, the nonce can be derived from the Operation that created it and its output number: <code>(op_id, output_number)</code> if each Operation are uniquely identifiable. For this reason, every Operation that output notes have a unique payload that is used to derive the Operation identifier. The deposit note of a <a href="bedrock-mantle-zk-channels.html#zk_channel_prove">ZK channel step</a> derives its nonce from the <code>op_id</code> of the inscription the step proves.</p>
+<pre><code class="language-python">def derive_op_id(payload) -&gt; Hash:
+    op_bytes = encode(payload)
+    h = Hasher() # /!\ This is a classic hash not a zkhash /!\
+    h.update(b"OPERATION_ID_V1")
+    h.update(op_bytes)
+    return h.digest()
+
+def derive_note_nonce(op_id: Hash, output_number: int, value: TokenValue, public_key: ZkPublicKey) -&gt; NoteNonce:
+    return zkhash(
+        FiniteField(b"NOTE_NONCE_V1", byte_order="little", modulus= p),
+        FiniteField(op_id, byte_order="little", modulus= p),
+        FiniteField(output_number, byte_order="little", modulus= p),
+        FiniteField(value, byte_order="little", modulus= p),
+        public_key
+    )
+    
+def derive_note_commitment(note: Note) -&gt; NoteCommitment:
+    return zkhash(
+        FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p),
+        FiniteField(note.value, byte_order="little", modulus= p),
+        note.nonce,
+        note.public_key,
+        note.stake_public_key
+    )
+	
+def derive_note_nullifier(note_commitment: NoteCommitment, nf_sk: ZkSecretKey) -&gt; NoteNullifier:
+    return zkhash(
+        FiniteField(b"NOTE_NF_V1", byte_order="little", modulus= p),
+        note_commitment,
+        nf_sk
+    )
+</code></pre>
+<p><code>op_id</code> is a classical 256-bit hash digest and must be reduced to a field element before being passed to the ZkHasher. We apply a direct modular reduction mod <code>p</code> (via <code>FiniteField(..., modulus=p)</code>). Since <span class="math-inline" data-tex="p \approx 2^{254}"></span>, the reduction is slightly non-uniform, values in <span class="math-inline" data-tex="[0, 2^{256} \mod p)"></span> appear one extra time, but this is inconsequential in practice: the collision probability remains around <span class="math-inline" data-tex="2^{-254}"></span>, and <code>NoteNonce</code> uniqueness is not derived from uniformity of <code>op_id</code> over <span class="math-inline" data-tex="𝔽_p"></span> but from the collision-resistance of the underlying hash and per-operation payload uniqueness.</p>
+<p>These note commitments and nullifiers uniquely define notes in the system. Nodes maintain each <a href="#ledger">note set</a> through an MMR for note commitments and an indexed merkle tree for note nullifiers.</p>
+<h3 id="service-notes"><a class="header" href="#service-notes">Service notes</a></h3>
+<p>Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's <code>note_pk</code> and <code>note_stake_pk</code> in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.</p>
+<h2 id="ledger"><a class="header" href="#ledger">Ledger</a></h2>
+<p>The notes live in note sets, each with its own commitment MMR and nullifier IMT. A note belongs to one set from its creation until it is consumed, and is spent only by the Operations of that set:</p>
+<div class="table-wrapper"><table><thead><tr><th>Note set</th><th>Index</th><th>Notes</th><th>Spent by</th></tr></thead><tbody>
+<tr><td>Ledger</td><td><code>LEDGER_SET = 0</code></td><td>the notes of transfers, rewards and withdrawals</td><td>Transfers, deposits and declarations</td></tr>
+<tr><td>SDP</td><td><code>SDP_SET = 1</code></td><td>service notes</td><td>the Withdraw Operation of their declaration</td></tr>
+<tr><td>Channel</td><td><code>2</code> onward, in the order the channels were created, starting with the genesis channel</td><td>channel notes</td><td>the steps of the inscriptions of a <a href="bedrock-mantle-channels.html#message-ordering">channel</a> of kind <code>CHANNEL</code> and the withdrawals of its notes, or the <a href="bedrock-mantle-zk-channels.html#zk_channel_prove"><code>ZK_CHANNEL_PROVE</code></a> Operations of a <a href="bedrock-mantle-zk-channels.html#zk-channel-operations">ZK channel</a></td></tr>
+</tbody></table>
+</div>
+<p>Two parameters fix the trees of a note set and how long their roots can be proven against:</p>
+<pre><code class="language-python">NOTE_SET_DEPTH = 40  # depth of the commitment MMR and of the nullifier IMT of every note set
+ROOT_WINDOW = 1024   # number of blocks a commitment MMR root stays recent for the Operations
+</code></pre>
+<pre><code class="language-python">class NoteSet:
+    commitments: list[(MerkleRoot, int)]        # the peaks of the commitment MMR
+    nullifiers: set[NoteNullifier]              # the set of nullifiers
+    nullifier_leaves: list[NullifierLeaf]       # the leaves of the nullifier IMT, in insertion order
+    current_commitment_root: MerkleRoot         # the commitment MMR root at the end of the previous block
+    recent_commitment_roots: dict[MerkleRoot, RecentRoot]  # the current root and the roots of the last ROOT_WINDOW blocks
+    tx_commitment_buffer: list[NoteCommitment]  # the commitments added by the previous Operations
+                                                # of the Mantle Transaction, empty at its start
+
+class RecentRoot:
+    peaks: list[(MerkleRoot, int)]  # the peaks of the commitment MMR at this root
+    last_block: BlockHeight | None  # the height of the last block at whose end this was the root
+                                    # of the set, None for the current root
+
+class Ledger:
+    sets: list[NoteSet]  # indexed as in the table above
+    # the channel and SDP withdrawals waiting for their due slot: (due slot, note set, inputs, outputs)
+    pending_withdrawals: list[(Slot, int, list[NoteNullifier], list[NoteCommitment])]
+
+def empty_note_set() -&gt; NoteSet:
+    return NoteSet(
+        commitments=[],                       # an empty MMR has no peak
+        nullifiers={0},                       # the nullifier of the sentinel leaf
+        nullifier_leaves=[NullifierLeaf(0, 0)],  # an IMT holding only its sentinel leaf
+        current_commitment_root=mmr_root([]),  # the root of the empty MMR
+        recent_commitment_roots={mmr_root([]): RecentRoot([], None)},
+        tx_commitment_buffer=[]
+    )
+</code></pre>
+<p>At the end of a block at height <code>block_height</code>, after its transactions and its leader reward, every note set a commitment was appended to in the block records its commitment MMR root and forgets the roots that have left the window of the last <code>ROOT_WINDOW</code> blocks (<a href="bedrock-block-construction.html#block-execution">Block Execution</a>), <code>note_sets_appended_to</code> giving the note sets a block or a Mantle Transaction appended a commitment to. The work of a block thus follows the note sets it changes, and a note set no block changes costs the later blocks nothing:</p>
+<pre><code class="language-python">class NoteSet:
+    def record_commitment_root(self, block_height: BlockHeight):
+        self.recent_commitment_roots[self.current_commitment_root].last_block = block_height - 1
+        self.current_commitment_root = mmr_root(self.commitments)
+        self.recent_commitment_roots[self.current_commitment_root] = RecentRoot(list(self.commitments), None)
+        for root, recent in list(self.recent_commitment_roots.items()):
+            if recent.last_block is not None and recent.last_block &lt; block_height - ROOT_WINDOW + 1:
+                del self.recent_commitment_roots[root]
+</code></pre>
+<p>A root is recent for a block at height <code>block_height</code> if it is the current root of the set, or if its <code>last_block</code> is at least <code>block_height - ROOT_WINDOW</code>: a root is the root of the set at the end of each block from the one that recorded it until the block before the one that replaces it.</p>
+<p>The note sets are what the <a href="cryptarchia-proof-of-leadership.html#eligible-sets">Proof of Leadership</a> proves a note against.</p>
+<h3 id="commitment-merkle-mountain-range"><a class="header" href="#commitment-merkle-mountain-range">Commitment Merkle Mountain Range</a></h3>
+<p>The commitments of each note set are appended, in insertion order, to the leaves of a Merkle tree of depth <code>NOTE_SET_DEPTH</code> whose every leaf past the last appended one holds <span class="math-inline" data-tex="0"></span>. The root of that tree is the commitment MMR root of the set, and a commitment is proven in it by a Merkle path of length <code>NOTE_SET_DEPTH</code>. A note set therefore holds at most <code>2**NOTE_SET_DEPTH</code> commitments and, its <a href="#nullifier-indexed-merkle-tree">IMT</a> giving a leaf to the sentinel, <code>2**NOTE_SET_DEPTH - 1</code> nullifiers, a capacity that transfers of 8 outputs at the Execution Gas target take about 50 years to fill. An Operation adding a commitment or a nullifier to a full set is invalid.</p>
+<p>A Merkle path, in this tree and in every Merkle tree the circuits prove membership in, lists its nodes from the leaf level up to the root, and its selectors in the same order: the selector of a level is the bit of the leaf index at that level, starting from the least significant, <code>1</code> when the node computed at that level from the leaf is the right child, so that the path node is on the left. The root of a path is computed as follows:</p>
+<pre><code class="language-python">def path_root(leaf: zkhash, path: list[zkhash], selectors: list[boolean]) -&gt; MerkleRoot:
+    node = leaf
+    for (sibling, selector) in zip(path, selectors):
+        node = zkhash(sibling, node) if selector == 1 else zkhash(node, sibling)
+    return node
+</code></pre>
+<p>The ledger keeps only the peaks of the tree: the roots of its largest perfect subtrees holding appended commitments, with their heights, from left to right. Appending a commitment adds a peak of height <span class="math-inline" data-tex="0"></span> and merges the last two peaks while they have the same height, and the root is computed from the peaks and the roots of the empty subtrees:</p>
+<pre><code class="language-python">def mmr_append(peaks: list[(MerkleRoot, int)], note_commitment: NoteCommitment):
+    assert sum(2**height for (_, height) in peaks) &lt; 2**NOTE_SET_DEPTH  # the number of leaves of the tree
+    peaks.append((note_commitment, 0))
+    while len(peaks) &gt; 1 and peaks[-1][1] == peaks[-2][1]:
+        (left, height), (right, _) = peaks[-2], peaks[-1]
+        peaks[-2:] = [(zkhash(left, right), height + 1)]
+
+def empty_root(height: int) -&gt; MerkleRoot:
+    # the root of a perfect subtree of the given height whose leaves all hold 0
+    root = 0
+    for _ in range(height):
+        root = zkhash(root, root)
+    return root
+
+def mmr_root(peaks: list[(MerkleRoot, int)]) -&gt; MerkleRoot:
+    if len(peaks) == 1 and peaks[0][1] == NOTE_SET_DEPTH:
+        return peaks[0][0]  # a full tree is its single peak
+    # fold the peaks from the right, each peak being the left sibling of what lies after it
+    root = 0
+    height = 0
+    for (peak, peak_height) in reversed(peaks):
+        while height &lt; peak_height:
+            root = zkhash(root, empty_root(height))
+            height += 1
+        root = zkhash(peak, root)
+        height += 1
+    while height &lt; NOTE_SET_DEPTH:
+        root = zkhash(root, empty_root(height))
+        height += 1
+    return root
+</code></pre>
+<h3 id="nullifier-indexed-merkle-tree"><a class="header" href="#nullifier-indexed-merkle-tree">Nullifier Indexed Merkle Tree</a></h3>
+<p>The nullifiers of each note set are maintained in an indexed Merkle tree (IMT) of depth <code>NOTE_SET_DEPTH</code>, whose leaves are appended in insertion order. Each leaf holds the next greater nullifier of the set, so the leaves form a sorted linked list. The first leaf is the sentinel <code>(0, 0)</code>, and a <code>next_nullifier</code> of <code>0</code> means there is no greater nullifier.</p>
+<pre><code class="language-python">class NullifierLeaf:
+    nullifier: NoteNullifier       # the nullifier this leaf holds
+    next_nullifier: NoteNullifier  # the next greater nullifier of the set, 0 if none
+
+def nullifier_leaf_hash(leaf: NullifierLeaf) -&gt; zkhash:
+    return zkhash(
+        FiniteField(b"NULLIFIER_IMT_LEAF_V1", byte_order="little", modulus= p),
+        leaf.nullifier,
+        leaf.next_nullifier
+    )
+
+def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
+    assert len(leaves) &lt; 2**NOTE_SET_DEPTH  # the number of leaves of the IMT, the sentinel included
+    # the leaf of the greatest nullifier lower than nullifier
+    low = max((leaf for leaf in leaves if leaf.nullifier &lt; nullifier), key=lambda leaf: leaf.nullifier)
+
+    leaves.append(NullifierLeaf(nullifier=nullifier, next_nullifier=low.next_nullifier))
+    low.next_nullifier = nullifier
+</code></pre>
+<p>A <code>nullifier</code> is not in the set if and only if there is a leaf <code>low</code> with <code>low.nullifier &lt; nullifier</code> and either <code>nullifier &lt; low.next_nullifier</code> or <code>low.next_nullifier == 0</code>. The root of the IMT is the Merkle root of depth <code>NOTE_SET_DEPTH</code> over the hashes of its leaves, where every position past the last appended leaf holds the value <span class="math-inline" data-tex="0"></span>. An empty position is therefore distinct from the sentinel, whose position holds <code>nullifier_leaf_hash(NullifierLeaf(0, 0))</code>.</p>
+<p>For a note set, the method <code>commitment_root()</code> is <code>mmr_root(self.commitments)</code>, the root of its commitment MMR as it stands, and <code>nullifier_root()</code> is the root of its nullifier IMT, over the hashes of <code>self.nullifier_leaves</code>. The <code>commitment_root</code> field of an Operation is one of the roots the set recorded.</p>
+<h3 id="input-notes-spendability-validation"><a class="header" href="#input-notes-spendability-validation">Input Notes Spendability Validation</a></h3>
+<p>The following method validates that an input of notes of a note set can be consumed:</p>
+<pre><code class="language-python">class NoteSet:
+    def assert_spendable(self, inputs: list[NoteNullifier]):
+        # Assert inputs are not empty
+        assert len(inputs) &gt; 0
+
+        ## Check there is no duplicate
+        assert len(inputs) == len(set(inputs))
+
+        # Check that each note is unspent
+        for note_nullifier in inputs:
+            assert note_nullifier not in self.nullifiers
+</code></pre>
+<p>The <a href="#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> spending notes of a note set is verified against the root referenced by the Operation, which must be recent, once the commitments of the <code>tx_commitment_buffer</code> of the set are appended to it, all of them, or only those before its mini-block for a <a href="bedrock-mantle-channels.html#channel_inscribe">channel step</a>. The inputs can therefore be notes created by the previous Operations of the Mantle Transaction:</p>
+<pre><code class="language-python">class NoteSet:
+    def tx_commitment_root(self, commitment_root: MerkleRoot, covered: int | None = None) -&gt; MerkleRoot:
+        # Check the root is the commitment MMR root of the set at the end of one of the last
+        # ROOT_WINDOW blocks, block_height being the height of the block validated
+        assert commitment_root in self.recent_commitment_roots
+        last_block = self.recent_commitment_roots[commitment_root].last_block
+        assert last_block is None or last_block &gt;= block_height - ROOT_WINDOW
+        # append the first covered commitments of tx_commitment_buffer, all of them by default,
+        # to a copy of the peaks of the MMR of root commitment_root
+        peaks = list(self.recent_commitment_roots[commitment_root].peaks)
+        for note_commitment in self.tx_commitment_buffer[:covered]:
+            mmr_append(peaks, note_commitment)
+        return mmr_root(peaks)
+
+    def verify_transfer(self, inputs: list[NoteNullifier], outputs: list[NoteCommitment], excess_value: TokenValue,
+                        commitment_root: MerkleRoot, msg: zkhash, proof: ZkTransfer,
+                        covered: int | None = None) -&gt; bool:
+        return ZkTransfer_verify(inputs, outputs, excess_value,
+                                 self.tx_commitment_root(commitment_root, covered), msg, proof)
+</code></pre>
+<h3 id="consuming-input-notes-execution"><a class="header" href="#consuming-input-notes-execution">Consuming Input Notes Execution</a></h3>
+<p>Consuming notes of a note set inserts their nullifiers in the nullifier IMT of the set:</p>
+<pre><code class="language-python">class NoteSet:
+    def execute_spending(self, inputs: list[NoteNullifier]):
+        for note_nullifier in inputs:
+            self.nullifiers.add(note_nullifier)
+            insert_nullifier(self.nullifier_leaves, note_nullifier)
+</code></pre>
+<h3 id="creating-output-notes-execution"><a class="header" href="#creating-output-notes-execution">Creating Output Notes Execution</a></h3>
+<p>Creating notes of a note set appends their commitments to the commitment MMR of the set:</p>
+<pre><code class="language-python">class NoteSet:
+    def execute_adding(self, outputs: list[NoteCommitment]):
+        for note_commitment in outputs:
+            mmr_append(self.commitments, note_commitment)
+</code></pre>
+<h1 id="appendix"><a class="header" href="#appendix">Appendix</a></h1>
+<h2 id="gas-determination"><a class="header" href="#gas-determination">Gas Determination</a></h2>
+<p>From the [<a href="analysis-gas-cost-determination.html">Analysis] Gas Cost Determination</a>, we get the table below:</p>
+<div class="table-wrapper"><table><thead><tr><th>Constants</th><th>Value</th></tr></thead><tbody>
+<tr><td>EXECUTION_TRANSFER_GAS</td><td>619</td></tr>
+<tr><td>EXECUTION_CHANNEL_INSCRIBE_GAS</td><td>59</td></tr>
+<tr><td>EXECUTION_CHANNEL_CONFIG_GAS</td><td>59</td></tr>
+<tr><td>EXECUTION_CHANNEL_DEPOSIT_GAS</td><td>619</td></tr>
+<tr><td>EXECUTION_CHANNEL_WITHDRAW_GAS</td><td>619</td></tr>
+<tr><td>EXECUTION_SDP_DECLARE_GAS</td><td>678</td></tr>
+<tr><td>EXECUTION_SDP_WITHDRAW_GAS</td><td>678</td></tr>
+<tr><td>EXECUTION_SDP_ACTIVE_GAS</td><td>59</td></tr>
+<tr><td>EXECUTION_CLAIM_POW_REWARD_GAS</td><td>0</td></tr>
+</tbody></table>
+</div>
+<p>These constants are an era parameter, the <code>gas_profile</code> of the era's parameter record (<a href="bedrock-eras.html#era-parameters">Era Parameters</a>). Those in force for a block are those of the era of the block's slot (<a href="bedrock-eras.html#era-of-chain-data">Era of Chain Data</a>). <code>EXECUTION_ZK_CHANNEL_KEY_GAS</code> and <code>EXECUTION_ZK_CHANNEL_PROOF_GAS</code> of <a href="bedrock-mantle-zk-channels.html">ZK Channels</a> are not part of <code>gas_profile</code>, and their values are left to their measurement.</p>
+<h2 id="zero-knowledge-transfer-proof-zktransfer"><a class="header" href="#zero-knowledge-transfer-proof-zktransfer">Zero Knowledge Transfer Proof (ZkTransfer)</a></h2>
+<p>A proof attesting that for the following public values:</p>
+<pre><code class="language-python">class ZkTransferPublic:
+    inputs: list[NoteNullifier]     # (len = 4) the nullifiers of the consumed notes
+    inputs_active: list[boolean]    # (len = 4) whether each input consumes a note
+    outputs: list[NoteCommitment]   # (len = 8) the commitments of the created notes
+    outputs_active: list[boolean]   # (len = 8) whether each output creates a note
+    excess_value: TokenValue        # the value of the inputs left over by the outputs
+    tx_commitment_root: MerkleRoot  # the referenced commitment_root extended with the tx_commitment_buffer of the set,
+                                    # or the commitments before its mini-block for a channel step,
+                                    # the live MMR of the ZK channel note set for ZK_CHANNEL_PROVE, or the single-note MMR for SDP_WITHDRAW
+    msg: zkhash                     # the message the proof is bound to
+</code></pre>
+<p><code>ZkTransfer_verify(inputs, outputs, excess_value, tx_commitment_root, msg, proof)</code> verifies the proof for these public values. The nullifiers of <code>inputs</code> fill the first inputs of the circuit and the commitments of <code>outputs</code> its first outputs. These are active, and every other input and output is inactive and holds <code>0</code>, so the verifier sets the flags from the lengths of the two lists. A ZkTransfer therefore spends at most 4 notes and creates at most 8: an Operation whose <code>inputs</code> or <code>outputs</code> list is longer is invalid. An Operation spending notes of a note set, other than <code>SDP_WITHDRAW</code> and <a href="bedrock-mantle-zk-channels.html#zk_channel_prove"><code>ZK_CHANNEL_PROVE</code></a>, verifies the proof through the <a href="#input-notes-spendability-validation"><code>verify_transfer</code></a> method of the set, which appends the commitments created earlier in the Mantle Transaction to the referenced root, all of them, or only those before its mini-block for a channel step.</p>
+<p>The circuit fixes the order of the public signals of the proof: the outputs <code>inputs</code>, <code>outputs</code> and <code>excess_value</code> first, then <code>inputs_active</code>, <code>outputs_active</code>, <code>tx_commitment_root</code> and <code>msg</code>.</p>
+<p>The prover knows a witness:</p>
+<pre><code class="language-python">class ZkTransferWitness:
+    inputs_spending_sk: list[ZkSecretKey]  # (len = 4) the spending secret key of each input
+    inputs_stake_pk: list[ZkPublicKey]     # the staking key of each input note
+    inputs_nonce: list[zkhash]             # the nonce of each input note
+    inputs_value: list[TokenValue]         # the value of each input note
+    inputs_selectors: list[list[boolean]]  # (len = 4 x NOTE_SET_DEPTH) the Merkle path direction of each input
+    inputs_path: list[list[zkhash]]        # (len = 4 x NOTE_SET_DEPTH) the Merkle path of each input
+    outputs_pk: list[ZkPublicKey]          # (len = 8) the public key of each output note
+    outputs_stake_pk: list[ZkPublicKey]    # the staking key of each output note
+    outputs_nonce: list[zkhash]            # the nonce of each output note
+    outputs_value: list[TokenValue]        # the value of each output note
+</code></pre>
+<p>Such that the following constraints hold, where <code>inputs_nf_sk</code>, <code>inputs_pk</code> and <code>inputs_commitment</code> are the nullifier keys, public keys and commitments the circuit derives for the inputs:</p>
+<ul>
+<li>
+<p>Each nullifier key is derived from the corresponding spending secret key, and each public key from the nullifier key (<a href="#keys">Keys</a>).</p>
+<pre><code class="language-python">assert all(
+    inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), inputs_spending_sk[i])
+    and inputs_pk[i] == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), inputs_nf_sk[i])
+    for i in range(len(inputs_spending_sk))
+)
+</code></pre>
+</li>
+<li>
+<p>Each input flag is boolean, and each input commitment is derived from the value, the nonce, the public key and the staking key. The staking key is not proven: spending a note takes its spending secret key alone.</p>
+<pre><code class="language-python">assert all(
+    inputs_active[i] * (1 - inputs_active[i]) == 0
+    and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], inputs_pk[i], inputs_stake_pk[i])
+    for i in range(len(inputs_spending_sk))
+)
+</code></pre>
+</li>
+<li>
+<p>Each active input nullifier is derived from the nullifier key and the input commitment, and each inactive input has value 0.</p>
+<pre><code class="language-python">assert all(
+    inputs[i] == zkhash(FiniteField(b"NOTE_NF_V1", byte_order="little", modulus= p), inputs_commitment[i], inputs_nf_sk[i])
+    if inputs_active[i] else inputs_value[i] == 0
+    for i in range(len(inputs_spending_sk))
+)
+</code></pre>
+</li>
+<li>
+<p>The nullifiers of the active inputs are pairwise distinct, so a note is consumed at most once and counted once in the balance.</p>
+<pre><code class="language-python">assert all(
+    inputs[i] != inputs[j]
+    for i in range(len(inputs_spending_sk))
+    for j in range(i + 1, len(inputs_spending_sk))
+    if inputs_active[i] and inputs_active[j]
+)
+</code></pre>
+</li>
+<li>
+<p>Each selector is a bit, and each active input commitment is in <code>tx_commitment_root</code>, its path computed by <a href="#commitment-merkle-mountain-range"><code>path_root</code></a>.</p>
+<pre><code class="language-python">assert all(
+    inputs_selectors[i][j] * (1 - inputs_selectors[i][j]) == 0
+    for i in range(len(inputs_spending_sk))
+    for j in range(len(inputs_selectors[i]))
+)
+assert all(
+    path_root(inputs_commitment[i], inputs_path[i], inputs_selectors[i]) == tx_commitment_root
+    or not inputs_active[i]
+    for i in range(len(inputs_spending_sk))
+)
+</code></pre>
+</li>
+<li>
+<p>Each output flag is boolean, each active output commitment is derived from the value, the nonce, the public key and the staking key, and each inactive output has value 0.</p>
+<pre><code class="language-python">assert all(
+    outputs_active[i] * (1 - outputs_active[i]) == 0
+    and (outputs[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), outputs_value[i], outputs_nonce[i], outputs_pk[i], outputs_stake_pk[i])
+         if outputs_active[i] else outputs_value[i] == 0)
+    for i in range(len(outputs_pk))
+)
+</code></pre>
+</li>
+<li>
+<p>Each output is well-formed and the excess value, zero or more, is outputted. Input values need no range check: every commitment of a set opens to a value below <span class="math-inline" data-tex="2^{64}"></span>, since ZkTransfer outputs are range-checked and every other note the ledger creates holds a <code>TokenValue</code>. Every Operation and note kind must keep this.</p>
+<pre><code class="language-python">assert all(
+    outputs_value[i] &lt; 2**64
+    for i in range(len(outputs_value))
+)
+value_inputs = sum(inputs_value)
+value_outputs = sum(outputs_value)
+assert value_inputs &gt;= value_outputs
+assert excess_value == value_inputs - value_outputs
+</code></pre>
+</li>
+<li>
+<p>The proof is bound to <code>msg</code> (it’s the <code>mantle_tx_hash</code> reduced modulo <span class="math-inline" data-tex="p"></span> in case of transactions).</p>
+</li>
+</ul>
+<p>The circuit takes at most 4 inputs and 8 outputs. The unused ones are inactive: their entry of <code>inputs</code> (or <code>outputs</code>) and of <code>inputs_value</code> (or <code>outputs_value</code> respectively) is <code>0</code>, and their other witnesses are arbitrary.</p>
+<h2 id="multiple-ed25519-signatures-verification"><a class="header" href="#multiple-ed25519-signatures-verification">Multiple Ed25519 Signatures Verification</a></h2>
+<p>The <a href="bedrock-mantle-channels.html#channel_config">Channel Configuration</a> authorizes an action with a threshold of Ed25519 signatures produced by a list of accredited keys. Each signature comes with the index, in the accredited keys list, of the key that produced it. The verification is factored out in the following routine:</p>
+<p><em>Given</em></p>
+<pre><code class="language-python">msg: hash                          # the 32-byte mantle_txhash digest being signed
+signatures: list[Ed25519Signature]
+indexes: list[u16]                 # for each signature, the index in `keys` of
+                                   # the signing key
+keys: list[Ed25519PublicKey]       # the accredited keys
+threshold: u16                     # the number of required signatures
+</code></pre>
+<p><em>Verify</em></p>
+<pre><code class="language-python">def MultiEd25519_verify(msg, signatures, indexes, keys, threshold):
+    # There must be exactly one index per signature
+    assert len(signatures) == len(indexes)
+
+    # There must be exactly `threshold` signatures
+    assert len(signatures) == threshold
+
+    # Indexes must be ordered from smallest to biggest without duplication,
+    # and the last one, hence every one, must index a key of `keys`.
+    for i in range(len(indexes) - 1):
+        assert indexes[i] &lt; indexes[i + 1]
+    assert len(indexes) == 0 or indexes[-1] &lt; len(keys)
+
+    # Each signature must be valid for the accredited key at its index
+    for sig, idx in zip(signatures, indexes):
+        assert Ed25519_verify(msg, keys[idx], sig)
+</code></pre>
+<h2 id="test-vectors"><a class="header" href="#test-vectors">Test Vectors</a></h2>
+<p>To see what the payloads represent, refer to <a href="bedrock-mantle-encoding.html">Mantle Transaction Encoding</a>. The vectors are derived from this specification: <code>op_id</code> is the BLAKE2b-256 hash of <code>OPERATION_ID_V1</code> and the payload, without its opcode, and the transaction hash the BLAKE2b-256 hash of <code>MANTLE_TXHASH_V1</code> and the encoded <code>MantleTx</code>. Each field holds a small distinct value, so that every field can be told apart in the payload. The verification key of <code>ZK_CHANNEL_CREATE</code>, which the configuration of <code>ZK_CHANNEL_PROVE</code> carries as well, holds real points, since <a href="bedrock-mantle-zk-channels.html#zk_channel_create">ZK_CHANNEL_CREATE</a> and <a href="bedrock-mantle-zk-channels.html#zk_channel_prove">ZK_CHANNEL_PROVE</a> check every point of the key: <code>alpha</code> is <span class="math-inline" data-tex="[1]G_1"></span>, <code>beta</code>, <code>gamma</code> and <code>delta</code> are <span class="math-inline" data-tex="[2]G_2"></span>, <span class="math-inline" data-tex="[3]G_2"></span> and <span class="math-inline" data-tex="[4]G_2"></span>, and the nine points of <code>ic</code> are <span class="math-inline" data-tex="[5]G_1"></span> to <span class="math-inline" data-tex="[13]G_1"></span>, <span class="math-inline" data-tex="[k]G_1"></span> and <span class="math-inline" data-tex="[k]G_2"></span> being <code>k</code> times the generators of <span class="math-inline" data-tex="\mathbb{G}_1"></span> and <span class="math-inline" data-tex="\mathbb{G}_2"></span>.</p>
+<h3 id="operation-id"><a class="header" href="#operation-id">Operation Id</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Operation</th><th>Payload</th><th><code>op_id</code></th></tr></thead><tbody>
+<tr><td><code>TRANSFER</code></td><td>0x0201000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000020300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000600000000000000</td><td>0xb39493d223a2fefae67c6aac3c8f9338e3272137d4ae4ce714607bcbc9d011a4</td></tr>
+<tr><td><code>CHANNEL_CONFIG</code></td><td>0x0707070707070707070707070707070707070707070707070707070707070707000000000000000000000000000000000000000000000000000000000000000002001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f6180a0000000b0000000c00</td><td>0xce2011caae1d309c81b201ba7dc3c7516e93fbd43359e1fe8aff423d61fd7cc1</td></tr>
+<tr><td><code>CHANNEL_INSCRIBE</code></td><td>0x0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c01000100012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e</td><td>0xbe94d0343391e97bdf3a2842b832b9214e3d0827503a055b1c06bd66743ac2b0</td></tr>
+<tr><td><code>CHANNEL_DEPOSIT</code></td><td>0x1010101010101010101010101010101010101010101010101010101010101010011100000000000000000000000000000000000000000000000000000000000000012700000000000000000000000000000000000000000000000000000000000000260000000000000000000000000000000000000000000000000000000000000028000000000000001b0000006368616e6e656c2d6465706f7369742d696e736372697074696f6e</td><td>0x27586493a0af5c413ec02bbb1cf310f70c74370df5b81c1d729f5e355a1e2937</td></tr>
+<tr><td><code>CHANNEL_WITHDRAW</code></td><td>0x1212121212121212121212121212121212121212121212121212121212121212011300000000000000000000000000000000000000000000000000000000000000012a000000000000000000000000000000000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000</td><td>0x18e88fc3142c430bce8210829302c77689735fd470668a303d26568d17939d09</td></tr>
+<tr><td><code>SDP_DECLARE</code></td><td>0x00010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000003e00000000000000000000000000000000000000000000000000000000000000011a000000000000000000000000000000000000000000000000000000000000002c000000000000000000000000000000000000000000000000000000000000002d00000000000000</td><td>0x3bde3b9b04ed242ca887f6f8139e317acf9fe0d8a6237f92e048bc0447bc9b64</td></tr>
+<tr><td><code>SDP_WITHDRAW</code></td><td>0x1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000</td><td>0x22cfc077d947c544eada3e018542be63f726bda60c96f64477518eee62d88009</td></tr>
+<tr><td><code>SDP_ACTIVE</code></td><td>0x1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1f00000000000000010a0000008a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020303030303030303030303030303030303030303030303030303030303030303</td><td>0xc4a2a639034016f52728f34041cf95fc2c7adb8f54cf94b4361b2d0cb72ebb70</td></tr>
+<tr><td><code>CLAIM_POW_REWARD</code></td><td>0x313131313131313131313131313131313131313131313131313131313131313132000000000000000000000000000000000000000000000000000000000000003300000000000000000000000000000000000000000000000000000000000000</td><td>0x271876ff684b7087005dba3153c44e8dcefd09257aa7e0d491399e2a483c975a</td></tr>
+<tr><td><code>ZK_CHANNEL_CREATE</code></td><td>0x40404040404040404040404040404040404040404040404040404040404040403f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f02001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f61841000000420000000100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b18869b8433bc4184f193f6816e6b710c7a9297d77eac0e9fec05412ff8dea309703b445404b921d95c60479caf418a57fda721ca74e35e2a904d81a9fb957a2d309ef493dfc801fb7a82cc12ae97f478224b8cdee518680a89d1809b037557014aa51c82b00d1b7c09fb02665f3e4d95af76601048d11b4c99aabd18c1c472cd3a53f2ff530e029b508e46914b4fdc3b8f8179f67653409560ff1a4a7c88c6fe8854300000000000000000000000000000000000000000000000000000000000000</td><td>0xf78eebd3aceccfda41d1510ebb216932c0cfa0900d39edcdbfcab8092d9f913b</td></tr>
+<tr><td><code>ZK_CHANNEL_INSCRIBE</code></td><td>0x4444444444444444444444444444444444444444444444444444444444444444160000007a6b2d6368616e6e656c2d696e736372697074696f6e4545454545454545454545454545454545454545454545454545454545454545d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c</td><td>0x6aca15cd6ad0b0436c6227b2fecfb4834f2c247113256e234296575ea8ec23d3</td></tr>
+<tr><td><code>ZK_CHANNEL_DEPOSIT</code></td><td>0x4646464646464646464646464646464646464646464646464646464646464646014700000000000000000000000000000000000000000000000000000000000000480000000000000000000000000000000000000000000000000000000000000049000000000000004a000000000000004b000000000000000000000000000000000000000000000000000000000000001e0000007a6b2d6368616e6e656c2d6465706f7369742d696e736372697074696f6e</td><td>0x6ab257367f5c348190260715693a1ea4b0825c5f9fa3b51aabfac7fe2a30295a</td></tr>
+<tr><td><code>ZK_CHANNEL_PROVE</code></td><td>0x4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c565656565656565656565656565656565656565656565656565656565656565601004d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d0100014e00000000000000000000000000000000000000000000000000000000000000014f0000000000000000000000000000000000000000000000000000000000000001500000000000000000000000000000000000000000000000000000000000000051000000000000000000000000000000000000000000000000000000000000005400000000000000010100fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f61852000000530000000100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b18869b8433bc4184f193f6816e6b710c7a9297d77eac0e9fec05412ff8dea309703b445404b921d95c60479caf418a57fda721ca74e35e2a904d81a9fb957a2d309ef493dfc801fb7a82cc12ae97f478224b8cdee518680a89d1809b037557014aa51c82b00d1b7c09fb02665f3e4d95af76601048d11b4c99aabd18c1c472cd3a53f2ff530e029b508e46914b4fdc3b8f8179f67653409560ff1a4a7c88c6fe885</td><td>0x4d22f4b796d6ee6c1c181a2c85b9abe08bf75c9170ffffd2fe0f49c608e51140</td></tr>
+</tbody></table>
+</div>
+<h3 id="transaction-hash"><a class="header" href="#transaction-hash">Transaction Hash</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Transaction</th><th>Payload</th><th>Transaction Hash</th></tr></thead><tbody>
+<tr><td>Empty transaction</td><td>0x111111111111111111111111111111111111111111111111111111111111111100</td><td>0xac507795dbdd19eccf42c7006f7719916601c8733d3c0b975bcc589e09fd1436</td></tr>
+<tr><td>Transaction with one of each operation</td><td>0x11111111111111111111111111111111111111111111111111111111111111110d000201000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000020300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000600000000000000100707070707070707070707070707070707070707070707070707070707070707000000000000000000000000000000000000000000000000000000000000000002001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f6180a0000000b0000000c00110e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0b00000068656c6c6f206c6f676f730000000000000000000000000000000000000000000000000000000000000000d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c01000100012300000000000000000000000000000000000000000000000000000000000000012400000000000000000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000000000000000010000000737465702d696e736372697074696f6e121010101010101010101010101010101010101010101010101010101010101010011100000000000000000000000000000000000000000000000000000000000000012700000000000000000000000000000000000000000000000000000000000000260000000000000000000000000000000000000000000000000000000000000028000000000000001b0000006368616e6e656c2d6465706f7369742d696e736372697074696f6e131212121212121212121212121212121212121212121212121212121212121212011300000000000000000000000000000000000000000000000000000000000000012a0000000000000000000000000000000000000000000000000000000000000029000000000000000000000000000000000000000000000000000000000000002000010b00047f00000191020bb8cd0353470962558a6e0839022ae65c6b2723b32772e5c0c5f4776cb8e6a3e10ba2f3190000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000003e00000000000000000000000000000000000000000000000000000000000000011a000000000000000000000000000000000000000000000000000000000000002c000000000000000000000000000000000000000000000000000000000000002d00000000000000211b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1c00000000000000000000000000000000000000000000000000000000000000012e000000000000000000000000000000000000000000000000000000000000002f00000000000000221e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1f00000000000000010a0000008a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020303030303030303030303030303030303030303030303030303030303030303303131313131313131313131313131313131313131313131313131313131313131320000000000000000000000000000000000000000000000000000000000000033000000000000000000000000000000000000000000000000000000000000004040404040404040404040404040404040404040404040404040404040404040403f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f02001398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93cafd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f61841000000420000000100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b18869b8433bc4184f193f6816e6b710c7a9297d77eac0e9fec05412ff8dea309703b445404b921d95c60479caf418a57fda721ca74e35e2a904d81a9fb957a2d309ef493dfc801fb7a82cc12ae97f478224b8cdee518680a89d1809b037557014aa51c82b00d1b7c09fb02665f3e4d95af76601048d11b4c99aabd18c1c472cd3a53f2ff530e029b508e46914b4fdc3b8f8179f67653409560ff1a4a7c88c6fe8854300000000000000000000000000000000000000000000000000000000000000414444444444444444444444444444444444444444444444444444444444444444160000007a6b2d6368616e6e656c2d696e736372697074696f6e4545454545454545454545454545454545454545454545454545454545454545d9bf2148748a85c89da5aad8ee0b0fc2d105fd39d41a4c796536354f0ae2900c424646464646464646464646464646464646464646464646464646464646464646014700000000000000000000000000000000000000000000000000000000000000480000000000000000000000000000000000000000000000000000000000000049000000000000004a000000000000004b000000000000000000000000000000000000000000000000000000000000001e0000007a6b2d6368616e6e656c2d6465706f7369742d696e736372697074696f6e434c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c565656565656565656565656565656565656565656565656565656565656565601004d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d0100014e00000000000000000000000000000000000000000000000000000000000000014f0000000000000000000000000000000000000000000000000000000000000001500000000000000000000000000000000000000000000000000000000000000051000000000000000000000000000000000000000000000000000000000000005400000000000000010100fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f61852000000530000000100000000000000000000000000000000000000000000000000000000000000b9b3b4620913f849ee2aa6a9cfd35c9d146f3e7c27596cc3e8d311fd3472dc2779ad28398ced57998435d8c63164b86d7033733ab82101b6379bf1b45d203ea0f5c7fb9406fade12005e9ab08c477e8d5e7192e12628e551900eb14d784e0606856eb6ff324f82c9a7a078686b1504bcebe4cf5dcd9151734297bb572f7714102ce236b4ddb40977fd454c08e570151342c4cc50a86380c3472f6a6ff8dbdd296f237195c2856d5a3f8ca190f6666f2084d776f9935a48a2d57a569e476806a9a93f16faa7a849e89ca35389d8dee46243772b760402bc66f7e0fe0edf39c117f94a688c5b3dfe2a762ab3d315927156987792e7d92f79e0f4523f1a41caf40978e0ffab866b3a9876bd01b8ecc66fcb86936277f425539a758dbbd32e2b0717636a302c88373904f75a15fe21c13882a8fe9c3be9f572f4100c48231dd5b18869b8433bc4184f193f6816e6b710c7a9297d77eac0e9fec05412ff8dea309703b445404b921d95c60479caf418a57fda721ca74e35e2a904d81a9fb957a2d309ef493dfc801fb7a82cc12ae97f478224b8cdee518680a89d1809b037557014aa51c82b00d1b7c09fb02665f3e4d95af76601048d11b4c99aabd18c1c472cd3a53f2ff530e029b508e46914b4fdc3b8f8179f67653409560ff1a4a7c88c6fe885</td><td>0xabf21d7feec50394a7e52aec4a6656a799ab4f99d1c54a24b3e8ac25280db5a9</td></tr>
+</tbody></table>
+</div>
+<h3 id="declaration-id"><a class="header" href="#declaration-id">Declaration Id</a></h3>
+<p>The <code>declaration_id</code> (<a href="bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>) is <code>Hash(service||zk_id)</code>. This vector reuses the fields of the <code>SDP_DECLARE</code> payload from <a href="#operation-id">Operation Id</a>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>service</code></td><td>0x00</td></tr>
+<tr><td><code>zk_id</code></td><td>0x1900000000000000000000000000000000000000000000000000000000000000</td></tr>
+<tr><td>Preimage</td><td>0x001900000000000000000000000000000000000000000000000000000000000000</td></tr>
+<tr><td><code>declaration_id</code></td><td>0x67fa7d1fe7f1391195fdd479bba30dd97c9e6d2e1525436ac2427f2bf8567a0d</td></tr>
+</tbody></table>
+</div>
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../blockchain/raw/bedrock-block-construction.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../blockchain/raw/bedrock-mantle-channels.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../blockchain/raw/bedrock-block-construction.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../blockchain/raw/bedrock-mantle-channels.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/katex/katex.min.js"></script>
+        <script src="../../theme/katex/auto-render.min.js"></script>
+        <script src="../../scripts/katex-render.js"></script>
+        <script src="../../scripts/logos-lips.js"></script>
+
+
+    </div>
+    </body>
+</html>

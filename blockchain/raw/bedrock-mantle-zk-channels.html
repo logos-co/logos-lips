@@ -1,0 +1,771 @@
+<!DOCTYPE HTML>
+<html lang="en" class="ayu" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Mantle ZK Channels - Logos LIP</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../../highlight.css">
+        <link rel="stylesheet" href="../../tomorrow-night.css">
+        <link rel="stylesheet" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/katex/katex.min.css">
+        <link rel="stylesheet" href="../../theme/fonts/fonts.css">
+        <link rel="stylesheet" href="../../theme/FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "ayu";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('ayu')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../../index.html">Introduction</a></li><li class="chapter-item expanded affix "><a href="../../about.html">About</a></li><li class="chapter-item expanded "><a href="../../messaging/index.html"><strong aria-hidden="true">1.</strong> Messaging</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/index.html"><strong aria-hidden="true">1.1.</strong> Core</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/index.html"><strong aria-hidden="true">1.1.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/raw/relay-sharding.html"><strong aria-hidden="true">1.1.1.1.</strong> RELAY-SHARDING</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sds-fs.html"><strong aria-hidden="true">1.1.1.2.</strong> SDS-FS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/lightpush.html"><strong aria-hidden="true">1.1.1.3.</strong> WAKU-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/mix.html"><strong aria-hidden="true">1.1.1.4.</strong> WAKU-MIX</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rendezvous.html"><strong aria-hidden="true">1.1.1.5.</strong> WAKU-RENDEZVOUS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/store-sync.html"><strong aria-hidden="true">1.1.1.6.</strong> WAKU-STORE-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/sync.html"><strong aria-hidden="true">1.1.1.7.</strong> WAKU-SYNC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/incentivization.html"><strong aria-hidden="true">1.1.1.8.</strong> WAKU2-INCENTIVIZATION</a></li><li class="chapter-item expanded "><a href="../../messaging/core/raw/rln-contract.html"><strong aria-hidden="true">1.1.1.9.</strong> WAKU2-RLN-CONTRACT</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/index.html"><strong aria-hidden="true">1.1.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/10/waku2.html"><strong aria-hidden="true">1.1.2.1.</strong> 10/WAKU2</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/filter.html"><strong aria-hidden="true">1.1.2.2.</strong> 12/WAKU2-FILTER</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/12/previous-versions/00/filter.html"><strong aria-hidden="true">1.1.2.2.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/store.html"><strong aria-hidden="true">1.1.2.3.</strong> 13/WAKU2-STORE</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/draft/13/previous-versions/00/store.html"><strong aria-hidden="true">1.1.2.3.1.</strong> 00 (previous)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/15/bridge.html"><strong aria-hidden="true">1.1.2.4.</strong> 15/WAKU-BRIDGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/17/rln-relay.html"><strong aria-hidden="true">1.1.2.5.</strong> 17/WAKU2-RLN-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/19/lightpush.html"><strong aria-hidden="true">1.1.2.6.</strong> 19/WAKU2-LIGHTPUSH</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/31/enr.html"><strong aria-hidden="true">1.1.2.7.</strong> 31/WAKU2-ENR</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/33/discv5.html"><strong aria-hidden="true">1.1.2.8.</strong> 33/WAKU2-DISCV5</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/34/peer-exchange.html"><strong aria-hidden="true">1.1.2.9.</strong> 34/WAKU2-PEER-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/36/bindings-api.html"><strong aria-hidden="true">1.1.2.10.</strong> 36/WAKU2-BINDINGS-API</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/64/network.html"><strong aria-hidden="true">1.1.2.11.</strong> 64/WAKU2-NETWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/core/draft/66/metadata.html"><strong aria-hidden="true">1.1.2.12.</strong> 66/WAKU2-METADATA</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/index.html"><strong aria-hidden="true">1.1.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/stable/2/mvds.html"><strong aria-hidden="true">1.1.3.1.</strong> 2/MVDS</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/6/waku1.html"><strong aria-hidden="true">1.1.3.2.</strong> 6/WAKU1</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/9/rpc.html"><strong aria-hidden="true">1.1.3.3.</strong> 9/WAKU-RPC</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/11/relay.html"><strong aria-hidden="true">1.1.3.4.</strong> 11/WAKU2-RELAY</a></li><li class="chapter-item expanded "><a href="../../messaging/core/stable/14/message.html"><strong aria-hidden="true">1.1.3.5.</strong> 14/WAKU2-MESSAGE</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/index.html"><strong aria-hidden="true">1.1.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/5/waku0.html"><strong aria-hidden="true">1.1.4.1.</strong> 5/WAKU0</a></li><li class="chapter-item expanded "><a href="../../messaging/core/deprecated/16/rpc.html"><strong aria-hidden="true">1.1.4.2.</strong> 16/WAKU2-RPC</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/index.html"><strong aria-hidden="true">1.2.</strong> Application</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/index.html"><strong aria-hidden="true">1.2.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/raw/chat-framework.html"><strong aria-hidden="true">1.2.1.1.</strong> CHAT-FRAMEWORK</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/contentframe.html"><strong aria-hidden="true">1.2.1.2.</strong> CONTENTFRAME</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/conversationtypes.html"><strong aria-hidden="true">1.2.1.3.</strong> ConversationTypes</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/dandelion.html"><strong aria-hidden="true">1.2.1.4.</strong> DANDELION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/epoch-fingerprint.html"><strong aria-hidden="true">1.2.1.5.</strong> Epoch Fingerprint</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/introduction-encoding.html"><strong aria-hidden="true">1.2.1.6.</strong> Introduction Bundle Encoding</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/segmentation.html"><strong aria-hidden="true">1.2.1.7.</strong> MESSAGE-SEGMENTATION-AND-RECONSTRUCTION</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/messaging-api.html"><strong aria-hidden="true">1.2.1.8.</strong> MESSAGING-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/opchan.html"><strong aria-hidden="true">1.2.1.9.</strong> OP-CHAN</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/privatev1.html"><strong aria-hidden="true">1.2.1.10.</strong> PRIVATE1</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/reliable-channel-api.html"><strong aria-hidden="true">1.2.1.11.</strong> RELIABLE-CHANNEL-API</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/p2p-reliability.html"><strong aria-hidden="true">1.2.1.12.</strong> WAKU-P2P-RELIABILITY</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/rln-keystore.html"><strong aria-hidden="true">1.2.1.13.</strong> WAKU-RLN-KEYSTORE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/device-pairing.html"><strong aria-hidden="true">1.2.1.14.</strong> WAKU2-DEVICE-PAIRING</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise.html"><strong aria-hidden="true">1.2.1.15.</strong> WAKU2-NOISE</a></li><li class="chapter-item expanded "><a href="../../messaging/application/raw/noise-sessions.html"><strong aria-hidden="true">1.2.1.16.</strong> WAKU2-NOISE-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/index.html"><strong aria-hidden="true">1.2.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/draft/3/remote-log.html"><strong aria-hidden="true">1.2.2.1.</strong> 3/REMOTE-LOG</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/4/mvds-meta.html"><strong aria-hidden="true">1.2.2.2.</strong> 4/MVDS-META</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/20/toy-eth-pm.html"><strong aria-hidden="true">1.2.2.3.</strong> 20/TOY-ETH-PM</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/26/payload.html"><strong aria-hidden="true">1.2.2.4.</strong> 26/WAKU2-PAYLOAD</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/53/x3dh.html"><strong aria-hidden="true">1.2.2.5.</strong> 53/WAKU2-X3DH</a></li><li class="chapter-item expanded "><a href="../../messaging/application/draft/54/x3dh-sessions.html"><strong aria-hidden="true">1.2.2.6.</strong> 54/WAKU2-X3DH-SESSIONS</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/index.html"><strong aria-hidden="true">1.2.3.</strong> Stable</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/stable/7/data.html"><strong aria-hidden="true">1.2.3.1.</strong> 7/WAKU-DATA</a></li><li class="chapter-item expanded "><a href="../../messaging/application/stable/8/mail.html"><strong aria-hidden="true">1.2.3.2.</strong> 8/WAKU-MAIL</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/index.html"><strong aria-hidden="true">1.2.4.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deprecated/18/swap.html"><strong aria-hidden="true">1.2.4.1.</strong> 18/WAKU2-SWAP</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/application/deleted/index.html"><strong aria-hidden="true">1.2.5.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/application/deleted/fault-tolerant-store.html"><strong aria-hidden="true">1.2.5.1.</strong> 21/WAKU2-FAULT-TOLERANT-STORE</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/index.html"><strong aria-hidden="true">1.3.</strong> Informational</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/index.html"><strong aria-hidden="true">1.3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/raw/adversarial-models.html"><strong aria-hidden="true">1.3.1.1.</strong> ADVERSARIAL-MODELS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chat-cast.html"><strong aria-hidden="true">1.3.1.2.</strong> CHAT-CAST</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/chatdefs.html"><strong aria-hidden="true">1.3.1.3.</strong> CHAT-DEFINITIONS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/relay-static-shard-alloc.html"><strong aria-hidden="true">1.3.1.4.</strong> RELAY-STATIC-SHARD-ALLOC</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/raw/security-level-1.html"><strong aria-hidden="true">1.3.1.5.</strong> Security Level: SL-1 (ASTRO)</a></li></ol></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/index.html"><strong aria-hidden="true">1.3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../messaging/informational/draft/22/toy-chat.html"><strong aria-hidden="true">1.3.2.1.</strong> 22/TOY-CHAT</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/23/topics.html"><strong aria-hidden="true">1.3.2.2.</strong> 23/WAKU2-TOPICS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/27/peers.html"><strong aria-hidden="true">1.3.2.3.</strong> 27/WAKU2-PEERS</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/29/config.html"><strong aria-hidden="true">1.3.2.4.</strong> 29/WAKU2-CONFIG</a></li><li class="chapter-item expanded "><a href="../../messaging/informational/draft/30/adaptive-nodes.html"><strong aria-hidden="true">1.3.2.5.</strong> 30/ADAPTIVE-NODES</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/index.html"><strong aria-hidden="true">2.</strong> Blockchain</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.</strong> Bedrock</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.</strong> P2P Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/network-wire-format.html"><strong aria-hidden="true">2.1.1.1.1.</strong> Network Wire Format</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-nat-solution.html"><strong aria-hidden="true">2.1.1.1.2.</strong> P2P Nat Solution</a></li><li class="chapter-item expanded "><a href="../../blockchain/draft/p2p-network.html"><strong aria-hidden="true">2.1.1.1.3.</strong> P2P Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/p2p-network-bootstrapping.html"><strong aria-hidden="true">2.1.1.1.4.</strong> P2P Network Bootstrapping</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.1.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/p2p-hardware-requirements.html"><strong aria-hidden="true">2.1.1.2.1.</strong> Hardware Requirements</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.</strong> Consensus</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-times-blend-network.html"><strong aria-hidden="true">2.1.2.1.1.</strong> [Analysis] Block Times & Blend Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-cryptarchia-de-anonymisation-of-relative-stake.html"><strong aria-hidden="true">2.1.2.1.2.</strong> [Analysis] Cryptarchia De-anonymisation of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.3.</strong> [Analysis] Total Stake Inference</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-bootstr-sync.html"><strong aria-hidden="true">2.1.2.1.4.</strong> Cryptarchia Bootstrapping & Synchronization</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/fork-choice.html"><strong aria-hidden="true">2.1.2.1.5.</strong> Cryptarchia Fork Choice Rule</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-protocol.html"><strong aria-hidden="true">2.1.2.1.6.</strong> Cryptarchia Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.1.7.</strong> Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/cryptarchia-total-stake-inference.html"><strong aria-hidden="true">2.1.2.1.8.</strong> Total Stake Inference</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.2.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-cryptarchia-proof-of-leadership.html"><strong aria-hidden="true">2.1.2.2.1.</strong> [1.0.0] Proof of Leadership</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/claro.html"><strong aria-hidden="true">2.1.2.2.2.</strong> Claro Consensus Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.</strong> Mantle</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.1.1.</strong> [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.1.2.</strong> [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-eras.html"><strong aria-hidden="true">2.1.3.1.3.</strong> Bedrock Eras</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.1.4.</strong> Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.1.5.</strong> Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-mantle.html"><strong aria-hidden="true">2.1.3.1.6.</strong> Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-mantle-channels.html"><strong aria-hidden="true">2.1.3.1.7.</strong> Mantle Channels</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-mantle-encoding.html"><strong aria-hidden="true">2.1.3.1.8.</strong> Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-mantle-zk-channels.html" class="active"><strong aria-hidden="true">2.1.3.1.9.</strong> Mantle ZK Channels</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/mempool.html"><strong aria-hidden="true">2.1.3.1.10.</strong> Mempool</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-work.html"><strong aria-hidden="true">2.1.3.1.11.</strong> Proof of Work</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-declaration-protocol.html"><strong aria-hidden="true">2.1.3.1.12.</strong> Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.1.13.</strong> Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/wallet-technical-standard.html"><strong aria-hidden="true">2.1.3.1.14.</strong> Wallet Technical Standard</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.3.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.1.</strong> [1.0.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-architecture-overview.html"><strong aria-hidden="true">2.1.3.2.2.</strong> [1.0.0] [Overview] Bedrock Architecture</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.3.</strong> [1.0.0] [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.4.</strong> [1.0.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.5.</strong> [1.0.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle.html"><strong aria-hidden="true">2.1.3.2.6.</strong> [1.0.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.7.</strong> [1.0.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.8.</strong> [1.0.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.9.</strong> [1.1.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-genesis-block.html"><strong aria-hidden="true">2.1.3.2.10.</strong> [1.1.0] Bedrock Genesis Block</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction.html"><strong aria-hidden="true">2.1.3.2.11.</strong> [1.1.0] Block Construction, Validation and Execution</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-block-construction-alt.html"><strong aria-hidden="true">2.1.3.2.12.</strong> [1.1.0] Block Construction, Validation and Execution_2</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle.html"><strong aria-hidden="true">2.1.3.2.13.</strong> [1.1.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.14.</strong> [1.1.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-bedrock-service-reward-distribution.html"><strong aria-hidden="true">2.1.3.2.15.</strong> [1.1.0] Service Reward Distribution Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.1.0-template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.16.</strong> [1.1.0][Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.17.</strong> [1.2.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle.html"><strong aria-hidden="true">2.1.3.2.18.</strong> [1.2.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.19.</strong> [1.2.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.2.1-mantle.html"><strong aria-hidden="true">2.1.3.2.20.</strong> [1.2.1] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.21.</strong> [1.3.0] [Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle.html"><strong aria-hidden="true">2.1.3.2.22.</strong> [1.3.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.3.0-mantle-transaction-encoding.html"><strong aria-hidden="true">2.1.3.2.23.</strong> [1.3.0] Mantle Transaction Encoding</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-mantle.html"><strong aria-hidden="true">2.1.3.2.24.</strong> [1.4.0] Mantle</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.4.0-analysis-gas-cost-determination.html"><strong aria-hidden="true">2.1.3.2.25.</strong> [1.4.0][Analysis] Gas Cost Determination</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/template-cross-channel-messaging.html"><strong aria-hidden="true">2.1.3.2.26.</strong> [Template] Cross-Channel Messaging</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/bedrock-anonymous-leaders-reward.html"><strong aria-hidden="true">2.1.3.2.27.</strong> Anonymous Leaders Reward Protocol</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.</strong> Cryptoeconomics</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.4.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-reward-parameter-calibration.html"><strong aria-hidden="true">2.1.4.1.1.</strong> [Analysis] Block Reward Parameter Calibration</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-block-rewards.html"><strong aria-hidden="true">2.1.4.1.2.</strong> [Analysis] Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-execution-market.html"><strong aria-hidden="true">2.1.4.1.3.</strong> [Analysis] Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-static-minimum-stake-estimation-for-service-declaration-protocol.html"><strong aria-hidden="true">2.1.4.1.4.</strong> [Analysis] Static Minimum Stake Estimation for Service Declaration Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-storage-market.html"><strong aria-hidden="true">2.1.4.1.5.</strong> [Analysis] Storage Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/overview-cryptoeconomics.html"><strong aria-hidden="true">2.1.4.1.6.</strong> [Overview] Cryptoeconomics</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/block-rewards.html"><strong aria-hidden="true">2.1.4.1.7.</strong> Block Rewards</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/execution-market.html"><strong aria-hidden="true">2.1.4.1.8.</strong> Execution Market</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/storage-markets.html"><strong aria-hidden="true">2.1.4.1.9.</strong> Storage Markets</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.</strong> Blend Network</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity.html"><strong aria-hidden="true">2.1.5.1.1.</strong> [Analysis] Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-anonymity/appendices/literature-review.html"><strong aria-hidden="true">2.1.5.1.1.1.</strong> Literature review</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-communication-on-trees.html"><strong aria-hidden="true">2.1.5.1.2.</strong> [Analysis] Communication on Trees</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-correlation-functions.html"><strong aria-hidden="true">2.1.5.1.3.</strong> [Analysis] Correlation Functions</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-impact-of-the-service-declaration-protocol-on-the-statistical-inference-of-relative-stake.html"><strong aria-hidden="true">2.1.5.1.4.</strong> [Analysis] Impact of the Service Declaration Protocol on the Statistical Inference of Relative Stake</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-latency.html"><strong aria-hidden="true">2.1.5.1.5.</strong> [Analysis] Latency</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-queuing-system-in-the-mix-node.html"><strong aria-hidden="true">2.1.5.1.6.</strong> [Analysis] Queuing System in the Mix Node</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity.html"><strong aria-hidden="true">2.1.5.1.7.</strong> [Analysis] Resilience and Anonymity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/analysis-resilience-and-anonymity/appendices/analysis-of-rewarding-in-data-availability-network.html"><strong aria-hidden="true">2.1.5.1.7.1.</strong> Analysis of Rewarding in DA Network</a></li></ol></li><li class="chapter-item expanded "><a href="../../blockchain/raw/blend-protocol.html"><strong aria-hidden="true">2.1.5.1.8.</strong> Blend Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/key-types-and-generation.html"><strong aria-hidden="true">2.1.5.1.9.</strong> Key Types and Generation</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-encapsulation.html"><strong aria-hidden="true">2.1.5.1.10.</strong> Message Encapsulation Mechanism</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/message-formatting.html"><strong aria-hidden="true">2.1.5.1.11.</strong> Message Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/payload-formatting.html"><strong aria-hidden="true">2.1.5.1.12.</strong> Payload Formatting</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/proof-of-quota.html"><strong aria-hidden="true">2.1.5.1.13.</strong> Proof of Quota</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.5.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/v1.0.0-proof-of-quota.html"><strong aria-hidden="true">2.1.5.2.1.</strong> [1.0.0] Proof of Quota</a></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.</strong> Cryptography</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/common-cryptographic-components.html"><strong aria-hidden="true">2.1.6.1.1.</strong> Common Cryptographic Components</a></li><li class="chapter-item expanded "><a href="../../blockchain/raw/trusted-setup-ceremony.html"><strong aria-hidden="true">2.1.6.1.2.</strong> Trusted Setup Ceremony</a></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.6.2.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature.html"><strong aria-hidden="true">2.1.6.2.1.</strong> Digital Signature</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/common-ledger-specification.html"><strong aria-hidden="true">2.1.6.2.1.1.</strong> Common Ledger Specification</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/digital-signature/appendices/the-logos-blockchain-whitepaper.html"><strong aria-hidden="true">2.1.6.2.1.2.</strong> The Logos Blockchain Whitepaper</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.</strong> Data Availability</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.1.7.1.</strong> Deprecated</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-cryptographic-protocol.html"><strong aria-hidden="true">2.1.7.1.1.</strong> DA Cryptographic Protocol</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-network.html"><strong aria-hidden="true">2.1.7.1.2.</strong> DA Network</a></li><li class="chapter-item expanded "><a href="../../blockchain/deprecated/da-rewarding.html"><strong aria-hidden="true">2.1.7.1.3.</strong> DA Rewarding</a></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.</strong> LEZ</div></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">2.2.1.</strong> Merged</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications.html"><strong aria-hidden="true">2.2.1.1.</strong> LEE v0.3 Specifications</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../blockchain/raw/lez/lee-v0.3-specifications/appendices/builtin-programs.html"><strong aria-hidden="true">2.2.1.1.1.</strong> Built-in Programs</a></li></ol></li></ol></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../storage/index.html"><strong aria-hidden="true">3.</strong> Storage</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/index.html"><strong aria-hidden="true">3.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/raw/codex-block-exchange.html"><strong aria-hidden="true">3.1.1.</strong> CODEX-BLOCK-EXCHANGE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/manifest.html"><strong aria-hidden="true">3.1.2.</strong> CODEX-MANIFEST</a></li><li class="chapter-item expanded "><a href="../../storage/raw/codex-store.html"><strong aria-hidden="true">3.1.3.</strong> CODEX-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/dataset-store.html"><strong aria-hidden="true">3.1.4.</strong> DATASET-STORE</a></li><li class="chapter-item expanded "><a href="../../storage/raw/datasets.html"><strong aria-hidden="true">3.1.5.</strong> DATASETS</a></li><li class="chapter-item expanded "><a href="../../storage/raw/naming-service.html"><strong aria-hidden="true">3.1.6.</strong> NAME-SERVICE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/draft/index.html"><strong aria-hidden="true">3.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/draft/merkle-tree.html"><strong aria-hidden="true">3.2.1.</strong> MERKLE-TREE</a></li></ol></li><li class="chapter-item expanded "><a href="../../storage/deprecated/index.html"><strong aria-hidden="true">3.3.</strong> Deprecated</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../storage/deprecated/community-history.html"><strong aria-hidden="true">3.3.1.</strong> CODEX-COMMUNITY-HISTORY</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/dht.html"><strong aria-hidden="true">3.3.2.</strong> CODEX-DHT</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/erasure-coding.html"><strong aria-hidden="true">3.3.3.</strong> CODEX-ERASUE-CODING</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-marketplace.html"><strong aria-hidden="true">3.3.4.</strong> CODEX-MARKETPLACE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-merkle-tree.html"><strong aria-hidden="true">3.3.5.</strong> CODEX-MERKLE-TREE</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/codex-prover.html"><strong aria-hidden="true">3.3.6.</strong> CODEX-PROVER</a></li><li class="chapter-item expanded "><a href="../../storage/deprecated/slot-buIlder.html"><strong aria-hidden="true">3.3.7.</strong> CODEX-SLOT-BUILDER</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/index.html"><strong aria-hidden="true">4.</strong> AnonComms</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/index.html"><strong aria-hidden="true">4.1.</strong> Raw</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-mls-offchain-consensus.html"><strong aria-hidden="true">4.1.1.</strong> DECENTRALIZED-MLS-OFFCHAIN-CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/decentralized-messaging-ethereum.html"><strong aria-hidden="true">4.1.2.</strong> ETH-DCGKA</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/eth-mls-onchain.html"><strong aria-hidden="true">4.1.3.</strong> ETH-MLS-ONCHAIN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extended-kad-disco.html"><strong aria-hidden="true">4.1.4.</strong> EXTENDED-KADEMLIA-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/extensible-peer-records.html"><strong aria-hidden="true">4.1.5.</strong> EXTENSIBLE-PEER-RECORDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/gossipsub-tor-push.html"><strong aria-hidden="true">4.1.6.</strong> GOSSIPSUB-TOR-PUSH</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/consensus-hashgraphlike.html"><strong aria-hidden="true">4.1.7.</strong> HASHGRAPHLIKE CONSENSUS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-lioness.html"><strong aria-hidden="true">4.1.8.</strong> LIONESS-PAYLOAD-ENCRYPTION-FOR-MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-mixnet.html"><strong aria-hidden="true">4.1.9.</strong> LOGOS-MIXNET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-service-discovery.html"><strong aria-hidden="true">4.1.10.</strong> LOGOS-SERVICE-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/logos-oracle-zone.html"><strong aria-hidden="true">4.1.11.</strong> LON-ORACLE-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix.html"><strong aria-hidden="true">4.1.12.</strong> MIX</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-cover-traffic.html"><strong aria-hidden="true">4.1.13.</strong> Mix Cover Traffic</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection.html"><strong aria-hidden="true">4.1.14.</strong> Mix DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-key-rotation.html"><strong aria-hidden="true">4.1.15.</strong> Mix Key Rotation</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/multi-message_id-burn-rln.html"><strong aria-hidden="true">4.1.16.</strong> Multi-message_id Burn RLN</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/noise-x3dh-double-ratchet.html"><strong aria-hidden="true">4.1.17.</strong> NOISE-X3DH-DOUBLE-RATCHET</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/payment-streams.html"><strong aria-hidden="true">4.1.18.</strong> Payment Streams</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln.html"><strong aria-hidden="true">4.1.19.</strong> RLN DoS Protection for Mixnet</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-api.html"><strong aria-hidden="true">4.1.20.</strong> RLN-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-interep-spec.html"><strong aria-hidden="true">4.1.21.</strong> RLN-INTEREP-SPEC</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-service.html"><strong aria-hidden="true">4.1.22.</strong> RLN-MEMBERSHIP-SERVICE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-membership-zone.html"><strong aria-hidden="true">4.1.23.</strong> RLN-MEMBERSHIP-ZONE</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-stealth-commitments.html"><strong aria-hidden="true">4.1.24.</strong> RLN-STEALTH-COMMITMENTS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/rln-v2.html"><strong aria-hidden="true">4.1.25.</strong> RLN-V2</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/sds.html"><strong aria-hidden="true">4.1.26.</strong> SDS</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/service-discovery-api.html"><strong aria-hidden="true">4.1.27.</strong> SERVICE-DISCOVERY-API</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/mix-dos-protection-rln-stake-weighted.html"><strong aria-hidden="true">4.1.28.</strong> Stake-Weighted Mix RLN DoS Protection</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/status-rln-deployment.html"><strong aria-hidden="true">4.1.29.</strong> STATUS-RLN-DEPLOYMENT</a></li><li class="chapter-item expanded "><a href="../../anoncomms/raw/zerokit-api.html"><strong aria-hidden="true">4.1.30.</strong> Zerokit API</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/draft/index.html"><strong aria-hidden="true">4.2.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/draft/32/rln-v1.html"><strong aria-hidden="true">4.2.1.</strong> 32/RLN-V1</a></li></ol></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/index.html"><strong aria-hidden="true">4.3.</strong> Deleted</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../anoncomms/deleted/25/libp2p-dns-discovery.html"><strong aria-hidden="true">4.3.1.</strong> 25/LIBP2P-DNS-DISCOVERY</a></li><li class="chapter-item expanded "><a href="../../anoncomms/deleted/eth-secpm.html"><strong aria-hidden="true">4.3.2.</strong> ETH-SECPM</a></li></ol></li></ol></li><li class="chapter-item expanded "><a href="../../identity/index.html"><strong aria-hidden="true">5.</strong> Identity</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../identity/raw/profile.html"><strong aria-hidden="true">5.1.</strong> Account Profile</a></li><li class="chapter-item expanded "><a href="../../identity/raw/accountlog.html"><strong aria-hidden="true">5.2.</strong> AccountLog</a></li></ol></li><li class="chapter-item expanded "><a href="../../research/index.html"><strong aria-hidden="true">6.</strong> Research</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/index.html"><strong aria-hidden="true">6.1.</strong> Draft</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../../research/draft/1/coss.html"><strong aria-hidden="true">6.1.1.</strong> 1/COSS</a></li><li class="chapter-item expanded "><a href="../../research/draft/template.html"><strong aria-hidden="true">6.1.2.</strong> TEMPLATE</a></li></ol></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Logos LIP</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/logos-co/logos-lips" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="mantle-zk-channels"><a class="header" href="#mantle-zk-channels">MANTLE-ZK-CHANNELS</a></h1>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Name</td><td>Mantle ZK Channels</td></tr>
+<tr><td>Slug</td><td>252</td></tr>
+<tr><td>Status</td><td>raw</td></tr>
+<tr><td>Category</td><td>Informational</td></tr>
+<tr><td>Editor</td><td>Thomas Lavaur <a href="mailto:thomas@logos.co">thomas@logos.co</a></td></tr>
+<tr><td>Contributors</td><td>David Rusu <a href="mailto:davidrusu@logos.co">davidrusu@logos.co</a>, Filip Dimitrijevic <a href="mailto:filip@logos.co">filip@logos.co</a>, Marcin Pawlowski <a href="mailto:marcin@logos.co">marcin@logos.co</a></td></tr>
+</tbody></table>
+</div><!-- timeline:start -->
+<h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
+<ul>
+<li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle-zk-channels.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
+</ul>
+<!-- timeline:end -->
+<h1 id="revision-history"><a class="header" href="#revision-history">Revision History</a></h1>
+<div class="table-wrapper"><table><thead><tr><th><strong>Version</strong></th><th><strong>Changes</strong></th><th><strong>Date</strong></th></tr></thead><tbody>
+<tr><td>1.0.0</td><td>Initial revision.</td><td>2026-11-25</td></tr>
+</tbody></table>
+</div>
+<h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
+<p>A ZK channel lets a Zone compute its state off chain and settle it on chain with validity proofs of its state transitions. This document specifies the ZK channel Operations; the Mantle Transaction that carries them and the ledger they act on are specified in <a href="bedrock-mantle.html">Mantle</a>, and the sequencing they share with the channels of kind <code>CHANNEL</code> in <a href="bedrock-mantle-channels.html">Mantle Channels</a>.</p>
+<h1 id="overview"><a class="header" href="#overview">Overview</a></h1>
+<h2 id="zk-channels"><a class="header" href="#zk-channels">ZK Channels</a></h2>
+<p>A <a href="#zk-channel-operations">ZK channel</a> is an entry of the <a href="bedrock-mantle-channels.html#channel-operations"><code>channels</code> map</a>, of kind <code>ZK_CHANNEL</code>, whose <a href="#zk-channel-state">state</a> follows a <a href="#stf-verification-key">state transition function (STF)</a>, a <a href="common-cryptographic-components.html#groth16-zk-snark">Groth16</a> circuit its <a href="#zk_channel_create">creator</a> chooses. Its <a href="bedrock-mantle-channels.html#decentralized-sequencing">sequencers</a> take turns, following the same <a href="bedrock-mantle-channels.html#decentralized-sequencing">round-robin</a> as the channels of kind <code>CHANNEL</code>, to post the data of its state transitions with <a href="#zk_channel_inscribe"><code>ZK_CHANNEL_INSCRIBE</code></a>. Anyone then proves these inscriptions with <a href="#zk_channel_prove"><code>ZK_CHANNEL_PROVE</code></a>, one at a time and in the order they were inscribed. Each proof is a step of the ZK channel, the application of one inscription by <code>ZK_CHANNEL_PROVE</code>: a proof of its STF takes the ZK channel from its state root and its <a href="#zk-channel-config">config root</a> to the next ones, and the step mints pending <a href="#zk_channel_deposit">deposits</a>, moves the <a href="bedrock-mantle.html#notes">notes</a> of the ZK channel and pays some of them out to the <a href="bedrock-mantle.html#ledger">ledger</a>. The steps of the proven prefix of the inscriptions give the state of the ZK channel, and the inscriptions after it wait for their steps. A step reads the <a href="cryptarchia-protocol.html#slot">slot</a> of the block that included its inscription and the <a href="#zk_channel_prove">STF slot</a> it carries, a slot its own block is no earlier than, so a ZK channel can depend on time. The STF proof of a step is bound to the <a href="bedrock-mantle.html#mantle-transaction">Mantle Transaction</a> that carries the step, so a step applies only together with the other Operations of its transaction.</p>
+<h2 id="what-the-ledger-checks"><a class="header" href="#what-the-ledger-checks">What the Ledger Checks</a></h2>
+<p>The <a href="bedrock-mantle.html#notes">notes</a> of a ZK channel live in a note set of their own, which only <a href="#zk_channel_prove"><code>ZK_CHANNEL_PROVE</code></a> spends (<a href="bedrock-mantle.html#ledger">Ledger</a>). Each transfer of a step is a <a href="bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> with an <code>excess_value</code> of <code>0</code>, so whatever the <a href="#stf-verification-key">STF</a>, the ledger checks that a step keeps the value of the notes it moves and spends no note twice. A faulty STF can give the funds of its ZK channel to the wrong users but never create value, so the notes of a ZK channel take part in <a href="cryptarchia-proof-of-leadership.html#eligible-sets">Proof of Stake</a> as safely as ledger notes. A ZK channel whose funds take part in Proof of Stake should give the notes its transfers create the staking keys of their users, and never <code>PK0</code> as their staking key (<a href="bedrock-mantle.html#keys">Keys</a>), since the deposit note of a step has staking key <code>0</code>. The STF proof decides who gets what: which deposits a step mints, and which notes its transfers consume, create and pay out.</p>
+<h2 id="sequencers-can-only-delay"><a class="header" href="#sequencers-can-only-delay">Sequencers Can Only Delay</a></h2>
+<p>A <a href="#zk_channel_prove">step</a> can carry the next <a href="#zk-channel-config">configuration</a> of its <a href="#zk-channel-operations">ZK channel</a>, made of its <a href="bedrock-mantle-channels.html#message-ordering">accredited keys</a>, its <a href="bedrock-mantle-channels.html#decentralized-sequencing">rotation parameters</a> and the verification key of its STF. The step then sets that configuration, and its STF proof takes the config root of that configuration as a public input, so the rules of the STF decide who sequences the ZK channel. The <a href="bedrock-mantle-channels.html#decentralized-sequencing">round-robin</a> hands the turn to the next accredited key when the timeframe or the timeout of a <a href="bedrock-mantle-channels.html#decentralized-sequencing">sequencer</a> elapses, so a sequencer that refuses to <a href="#zk_channel_inscribe">inscribe</a> a transition only delays it until a sequencer that accepts it takes its turn, provided the configuration of the ZK channel sets a timeframe; a timeout alone replaces only a sequencer that inscribes nothing. Anyone posts the steps, so no party can hold back the proof of an inscription, and a step applies exactly the data its sequencer inscribed when the STF circuit recomputes the <a href="bedrock-mantle.html#note-commitment-and-nullifier"><code>op_id</code></a> of that inscription, as <a href="#stf-verification-key">STF Verification Key</a> recommends.</p>
+<h2 id="recommendations"><a class="header" href="#recommendations">Recommendations</a></h2>
+<p>The <a href="bedrock-mantle.html#ledger">ledger</a> leaves the following choices to the ZK channel, and they are recommended to a ZK channel that wants any prover to be able to prove it:</p>
+<ul>
+<li>Hold the <a href="bedrock-mantle.html#notes">notes</a> of the ZK channel by <code>PK0</code> (<a href="bedrock-mantle.html#keys">Keys</a>), the public key whose secret key everyone knows, so that no <a href="#zk_channel_prove">step</a> depends on a key one party holds.</li>
+<li>Make a step depend only on its <a href="#zk_channel_inscribe">inscription</a>, which the STF circuit reads through its <a href="bedrock-mantle.html#note-commitment-and-nullifier"><code>op_id</code></a> (<a href="#stf-verification-key">STF Verification Key</a>), the <a href="#zk-channel-state">state</a> before it, the slot of the block of its inscription and its <a href="#zk_channel_prove">STF slot</a>, and on the rest of its <a href="bedrock-mantle.html#mantle-transaction">Mantle Transaction</a> only as far as the inscription names it, so that every prover that chooses the same STF slot computes the same step.</li>
+<li>Credit every minted <a href="#zk_channel_deposit">deposit</a> in the state of the ZK channel as its intent asks, since the ledger merges the deposits a step mints into one note and leaves their accounting to the STF.</li>
+<li>Pay the provers inside the ZK channel, since the ledger pays nothing for a step and its prover pays the <a href="bedrock-mantle.html#mantle-transaction-fee">fees</a> of its <a href="bedrock-mantle.html#mantle-transaction">Mantle Transaction</a>.</li>
+<li>Publish what lets a prover recompute the notes of the ZK channel, such as their openings or the data they derive from, since a <a href="bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> consuming a note takes its opening.</li>
+</ul>
+<h2 id="what-the-ledger-does-not-guarantee"><a class="header" href="#what-the-ledger-does-not-guarantee">What the Ledger Does Not Guarantee</a></h2>
+<p>Funds leave a ZK channel only through its <a href="#zk_channel_prove">steps</a>: a user exits when a step pays it out. If no <a href="bedrock-mantle-channels.html#decentralized-sequencing">sequencer</a> <a href="#zk_channel_inscribe">inscribes</a>, no step can be proven and the funds of the ZK channel stay frozen. Users trust the <a href="#stf-verification-key">STF</a> circuit of the ZK channel, the rule by which its steps change its verification key, and the <a href="common-cryptographic-components.html#groth16-zk-snark">setup</a> of each key: a faulty circuit, or a key whose setup lets someone forge proofs, can pay the funds of the ZK channel to anyone.</p>
+<h1 id="state"><a class="header" href="#state">State</a></h1>
+<h2 id="zk-channel-state"><a class="header" href="#zk-channel-state">ZK Channel State</a></h2>
+<p>Validators keep the state of a ZK channel, of kind <code>ZK_CHANNEL</code>, in the <code>zk_state</code> field of its <a href="bedrock-mantle-channels.html#channel-operations"><code>ChannelState</code></a>, next to the sequencing fields and the note set that channels of both kinds share:</p>
+<pre><code class="language-python">class ZkChannelState:
+    key: Groth16VerificationKey           # the verification key of the STF proofs
+    state_root: zkhash                    # the state root after the last proven inscription
+    config_root: zkhash                   # the config root of the current configuration
+    deposits: dict[Hash, PendingDeposit]  # the deposits waiting to be minted,
+                                          # by the op_id of their ZK_CHANNEL_DEPOSIT
+    unproven: list[(Hash, Slot)]          # the op_id and the block slot of each unproven
+                                          # inscription, oldest first
+
+class PendingDeposit:
+    value: TokenValue  # the value deposited
+    intent: zkhash     # the hash of what the depositor expects from the ZK channel
+</code></pre>
+<p>A pending deposit waits in <code>deposits</code> until a step mints it. A step proves only the oldest entry of <code>unproven</code>, so every step starts from the state root the previous step left, and the proven state of the ZK channel is always a prefix of its inscriptions.</p>
+<h2 id="zk-channel-config"><a class="header" href="#zk-channel-config">ZK Channel Config</a></h2>
+<p>The configuration of a ZK channel is its accredited keys, its rotation parameters and the verification key of its STF proofs. <a href="#zk_channel_create"><code>ZK_CHANNEL_CREATE</code></a> sets it, and a <a href="#zk_channel_prove">step</a> that carries a next configuration replaces it whole.</p>
+<pre><code class="language-python">class ZkChannelConfig:
+    keys: list[Ed25519PublicKey]              # the accredited keys, limited to 65 535 keys
+    posting_timeframe: u32                    # number of slots (0 = infinity)
+    posting_timeout: u32                      # number of slots (0 = no timeout)
+    verification_key: Groth16VerificationKey  # the key of the STF proofs
+</code></pre>
+<p>The config root of a configuration is a BLAKE2b-256 hash, under the DST <code>ZK_CHANNEL_CONFIG_V1</code>, of its <a href="bedrock-mantle-encoding.html#zk-channel-operations"><code>ZkChannelConfig</code></a> encoding, reduced modulo <span class="math-inline" data-tex="p"></span> as <code>op_id</code> is, since the STF proof takes it as a public input. It is a classic hash because most STF circuits are wrapped zkVMs, for which BLAKE2b is the natural hash.</p>
+<pre><code class="language-python">def zk_channel_config_root(config: ZkChannelConfig) -&gt; zkhash:
+    h = Hasher() # /!\ This is a classic hash not a zkhash /!\
+    h.update(b"ZK_CHANNEL_CONFIG_V1")
+    h.update(encode(config))  # ZkChannelConfig of the encoding
+    return FiniteField(h.digest(), byte_order="little", modulus= p)
+</code></pre>
+<p>The <code>config_root</code> of a ZK channel is the config root of the configuration it holds: the accredited keys and rotation parameters of its <code>ChannelState</code> and its <code>key</code>. The ledger derives it from the configuration a payload carries, so the STF reads the current configuration of the ZK channel through its config root, and the STF proof of a step, through its next config root, covers exactly the configuration the step carries.</p>
+<h2 id="stf-verification-key"><a class="header" href="#stf-verification-key">STF Verification Key</a></h2>
+<pre><code class="language-python">class Groth16VerificationKey:
+    alpha: G1
+    beta: G2
+    gamma: G2
+    delta: G2
+    ic: list[G1]    # (len = 9) one point per public input of an STF proof, plus one
+    alpha_beta: GT  # the pairing e(alpha, beta), computed by the ledger when it stores the key,
+                    # not carried by the payload
+</code></pre>
+<p><code>G1</code> and <code>G2</code> are points of the groups of BN254 of these names, <code>GT</code> is an element of its target group, and <code>alpha</code>, <code>beta</code>, <code>gamma</code>, <code>delta</code> and <code>ic</code> are the points of a <a href="common-cryptographic-components.html#groth16-zk-snark">Groth16</a> verification key. The pairing <span class="math-inline" data-tex="e(\alpha, \beta)"></span> depends on the key alone and is the costliest part of a verification, so it is computed once, when the key is stored.</p>
+<p>An STF proof always has eight public inputs, in this order: the state root of the ZK channel, its next state root, the config root of the ZK channel, its next config root (<a href="#zk-channel-config">ZK Channel Config</a>), the <code>op_id</code> of the inscription it proves, the slot of the block that included that inscription, the <code>stf_slot</code> of the step, and <code>mantle_txhash_fr</code>, the hash of the <a href="bedrock-mantle.html#mantle-transaction">Mantle Transaction</a> that carries the step, reduced modulo <span class="math-inline" data-tex="p"></span> (<a href="#zk_channel_prove"><code>ZK_CHANNEL_PROVE</code></a>). Since the size of a Groth16 verification key depends only on its number of public inputs, every ZK channel key has the same size, and the ledger stores and verifies the key of every ZK channel the same way.</p>
+<p>A ZK channel that applies the data of its inscriptions should have its STF circuit recompute the <code>op_id</code> it takes as its fifth public input from the encoded <a href="#zk_channel_inscribe"><code>ZkChannelInscribe</code></a> it applies, so that its proof covers exactly the data, parent and signer its sequencer inscribed. The circuit then hashes the inscription with BLAKE2b, over up to <a href="bedrock-mantle-encoding.html#channel-operations"><code>MAX_OPERATION_DATA_SIZE</code></a> bytes of data.</p>
+<p><code>Groth16_verify(key, public_inputs, proof)</code> verifies a proof against a verification key, with its <code>alpha_beta</code>, and its public inputs, as <a href="common-cryptographic-components.html#groth16-zk-snark">Groth16</a> specifies.</p>
+<h1 id="operations"><a class="header" href="#operations">Operations</a></h1>
+<h2 id="zk-channel-operations"><a class="header" href="#zk-channel-operations">ZK Channel Operations</a></h2>
+<h3 id="zk_channel_create"><a class="header" href="#zk_channel_create">ZK_CHANNEL_CREATE</a></h3>
+<p>Create a ZK channel with its parent, its <a href="#zk-channel-config">configuration</a> and its initial state root. Anyone can create a ZK channel, under a <code>ChannelId</code> no channel holds.</p>
+<p>The creator chooses the parent of the ZK channel, its first <code>tip_hash</code>, which the first <a href="#zk_channel_inscribe"><code>ZK_CHANNEL_INSCRIBE</code></a> of the ZK channel names as its <code>parent</code>, so a ZK channel can continue a lineage it already has, such as the one of a ZK channel it migrates from.</p>
+<h4 id="payload"><a class="header" href="#payload">Payload</a></h4>
+<pre><code class="language-python">class ZkChannelCreate:
+    zk_channel: ChannelId    # 32 bytes, the ZK channel to create
+    parent: Hash             # the parent the first inscription of the ZK channel names
+    config: ZkChannelConfig  # the configuration of the ZK channel
+    state_root: zkhash       # the initial state root of the ZK channel
+</code></pre>
+<h4 id="proof"><a class="header" href="#proof">Proof</a></h4>
+<p>The proof is empty.</p>
+<h4 id="execution-gas"><a class="header" href="#execution-gas">Execution Gas</a></h4>
+<p>ZK Channel Create Operations have a fixed Execution Gas cost of <code>EXECUTION_ZK_CHANNEL_KEY_GAS</code>. See <a href="bedrock-mantle.html#gas-determination">Gas Determination</a> for the Execution Gas values.</p>
+<h4 id="validation"><a class="header" href="#validation">Validation</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">create: ZkChannelCreate
+
+channels: dict[ChannelId, ChannelState]
+</code></pre>
+<p><em>Validate</em></p>
+<ol>
+<li>
+<p>Ensure no channel exists under the id of the ZK channel.</p>
+<pre><code class="language-python">assert create.zk_channel not in channels
+</code></pre>
+</li>
+<li>
+<p>Ensure the ZK channel has accredited keys, each with an index the round-robin can hold in a <code>u16</code>.</p>
+<pre><code class="language-python">assert 0 &lt; len(create.config.keys) &lt; 2**16
+</code></pre>
+</li>
+<li>
+<p>Ensure every point of the key is on its curve, in its prime-order subgroup and not the point at infinity, since an invalid point would make the STF proofs of the ZK channel unsound. <code>is_valid_g1(point)</code> (resp. <code>is_valid_g2(point)</code>) holds when the point satisfies these three conditions in the group <span class="math-inline" data-tex="\mathbb{G}_1"></span> (resp. <span class="math-inline" data-tex="\mathbb{G}_2"></span>) of BN254.</p>
+<pre><code class="language-python">key = create.config.verification_key
+for point in [key.alpha] + key.ic:
+    assert is_valid_g1(point)
+for point in [key.beta, key.gamma, key.delta]:
+    assert is_valid_g2(point)
+</code></pre>
+</li>
+</ol>
+<h4 id="execution"><a class="header" href="#execution">Execution</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">create: ZkChannelCreate
+
+channels: dict[ChannelId, ChannelState]
+ledger: Ledger
+block_slot: Slot
+</code></pre>
+<p><em>Execute</em></p>
+<p>Create the ZK channel under the configuration of the payload, storing its key with its <code>alpha_beta</code> and the config root of the configuration, with the parent of the payload as its tip.</p>
+<pre><code class="language-python">config = create.config
+key = config.verification_key
+key.alpha_beta = pairing(key.alpha, key.beta)
+ledger.sets.append(empty_note_set())
+zk_channel = default_channel(block_slot,
+                             config.keys,
+                             ZK_CHANNEL,
+                             len(ledger.sets) - 1,
+                             ZkChannelState(key = key,
+                                            state_root = create.state_root,
+                                            config_root = zk_channel_config_root(config),
+                                            deposits = {},
+                                            unproven = []))
+zk_channel.tip_hash = create.parent
+zk_channel.posting_timeframe = config.posting_timeframe
+zk_channel.posting_timeout = config.posting_timeout
+channels[create.zk_channel] = zk_channel
+</code></pre>
+<h3 id="zk_channel_inscribe"><a class="header" href="#zk_channel_inscribe">ZK_CHANNEL_INSCRIBE</a></h3>
+<p>Write the data of a state transition to a ZK channel, extending the tip of the ZK channel, and the inscription joins the unproven inscriptions of the ZK channel, which its steps prove in that order.</p>
+<p>The STF reads the data of the inscription through its <code>op_id</code> (<a href="#stf-verification-key">STF Verification Key</a>). A ZK channel should let its STF prove, for an inscription it cannot apply, a step that mints no deposit, makes no transfer and keeps its state root, so that the inscription does not block the ones after it.</p>
+<h4 id="payload-1"><a class="header" href="#payload-1">Payload</a></h4>
+<pre><code class="language-python">class ZkChannelInscribe:
+    zk_channel: ChannelId     # 32 bytes, the ZK channel being written to
+    inscription: bytes        # the data of the state transition
+    parent: hash              # Previous message in the ZK channel
+    signer: Ed25519PublicKey  # Identity of message sender
+</code></pre>
+<h4 id="proof-1"><a class="header" href="#proof-1">Proof</a></h4>
+<pre><code class="language-python">Ed25519Signature  # by the signer, over the mantle_txhash
+</code></pre>
+<h4 id="execution-gas-1"><a class="header" href="#execution-gas-1">Execution Gas</a></h4>
+<p>ZK Channel Inscribe Operations have a fixed Execution Gas cost of <code>EXECUTION_CHANNEL_INSCRIBE_GAS</code>. See <a href="bedrock-mantle.html#gas-determination">Gas Determination</a> for the Execution Gas values.</p>
+<h4 id="validation-1"><a class="header" href="#validation-1">Validation</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">txhash: hash
+msg: ZkChannelInscribe
+sig: Ed25519Signature
+
+channels: dict[ChannelId, ChannelState]
+block_slot: Slot
+</code></pre>
+<p><em>Validate</em></p>
+<ol>
+<li>
+<p>Ensure the inscription does not exceed <a href="bedrock-mantle-encoding.html#channel-operations"><code>MAX_OPERATION_DATA_SIZE</code></a>.</p>
+<pre><code class="language-python">assert len(msg.inscription) &lt;= MAX_OPERATION_DATA_SIZE
+</code></pre>
+</li>
+<li>
+<p>Ensure the ZK channel exists, is not the genesis channel and is of kind <code>ZK_CHANNEL</code>.</p>
+<pre><code class="language-python">assert msg.zk_channel in channels and msg.zk_channel != GENESIS_CHANNEL
+zk_channel = channels[msg.zk_channel]
+assert zk_channel.kind == ZK_CHANNEL
+</code></pre>
+</li>
+<li>
+<p>Ensure the signer is the sequencer the <a href="bedrock-mantle-channels.html#decentralized-sequencing">round-robin</a> designates.</p>
+<pre><code class="language-python">current_sequencer_index = round_robin(block_slot, zk_channel)[0]
+assert msg.signer == zk_channel.accredited_keys[current_sequencer_index]
+</code></pre>
+</li>
+<li>
+<p>Ensure the inscription continues the ZK channel sequence.</p>
+<pre><code class="language-python">assert msg.parent == zk_channel.tip_hash
+</code></pre>
+</li>
+<li>
+<p>Verify the signature of the signer.</p>
+<pre><code class="language-python">assert Ed25519_verify(txhash, msg.signer, sig)
+</code></pre>
+</li>
+</ol>
+<h4 id="execution-1"><a class="header" href="#execution-1">Execution</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">msg: ZkChannelInscribe
+
+channels: dict[ChannelId, ChannelState]
+block_slot: Slot
+</code></pre>
+<p><em>Execute</em></p>
+<ol>
+<li>
+<p>Update the ZK channel sequencer.</p>
+<pre><code class="language-python">zk_channel = channels[msg.zk_channel]
+(new_sequencer_index, new_sequencer_starting_slot) = round_robin(block_slot, zk_channel)
+
+zk_channel.tip_sequencer_starting_slot = new_sequencer_starting_slot
+zk_channel.tip_sequencer = new_sequencer_index
+</code></pre>
+</li>
+<li>
+<p>Update the ZK channel tip to the <code>op_id</code> of the inscription.</p>
+<pre><code class="language-python">zk_channel = channels[msg.zk_channel]
+zk_channel.tip_hash = derive_op_id(msg)
+zk_channel.tip_slot = block_slot
+</code></pre>
+</li>
+<li>
+<p>Queue the inscription for its step under its <code>op_id</code>, the ZK channel tip that step 2 set, with the slot of its block.</p>
+<pre><code class="language-python">zk_channel = channels[msg.zk_channel]
+zk_channel.zk_state.unproven.append((zk_channel.tip_hash, block_slot))
+</code></pre>
+</li>
+</ol>
+<p>The slot of the block is recorded with the <a href="bedrock-mantle.html#note-commitment-and-nullifier"><code>op_id</code></a> of the inscription because the STF proof of its step takes it as a public input: it is fixed once the inscription is in a block.</p>
+<h3 id="zk_channel_deposit"><a class="header" href="#zk_channel_deposit">ZK_CHANNEL_DEPOSIT</a></h3>
+<p>Deposit value into a ZK channel. The deposit consumes notes of the ledger note set and creates no note: it records a <a href="#zk-channel-state">pending deposit</a> of its value and its intent in the <code>deposits</code> of the ZK channel, under its <a href="bedrock-mantle.html#note-commitment-and-nullifier"><code>op_id</code></a>, until a <a href="#zk_channel_prove"><code>ZK_CHANNEL_PROVE</code></a> mints it into the note set of the ZK channel.</p>
+<p>A deposit waits until a step chosen by the sequencers of the ZK channel mints it, and the ledger never refunds it, so the STF decides when the ZK channel takes it in. The ledger keeps only the value and intent of a deposit: its inscription publishes data for the ZK channel, which its <code>intent</code> can commit to.</p>
+<h4 id="payload-2"><a class="header" href="#payload-2">Payload</a></h4>
+<pre><code class="language-python">class ZkChannelDeposit:
+    zk_channel: ChannelId
+    inputs: list[NoteNullifier]  # nullifiers of the consumed notes of the ledger note set
+    commitment_root: MerkleRoot  # the MMR root of the ledger note set at the end of one of the last ROOT_WINDOW blocks
+    excess_value: TokenValue     # the excess to pay the fees
+    value: TokenValue            # the value deposited
+    intent: zkhash               # the hash of what the depositor expects from the ZK channel
+    inscription: bytes           # the ZK channel message of the deposit
+</code></pre>
+<h4 id="proof-2"><a class="header" href="#proof-2">Proof</a></h4>
+<p>A ZK Channel Deposit proves the inputs, the deposited value and the excess value with a <a href="bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">Zero Knowledge Transfer Proof (ZkTransfer)</a>.</p>
+<pre><code class="language-python">ZkTransfer
+</code></pre>
+<h4 id="execution-gas-2"><a class="header" href="#execution-gas-2">Execution Gas</a></h4>
+<p>ZK Channel Deposit Operations have a fixed Execution Gas cost of <code>EXECUTION_CHANNEL_DEPOSIT_GAS</code>. See <a href="bedrock-mantle.html#gas-determination">Gas Determination</a> for the Execution Gas values.</p>
+<h4 id="validation-2"><a class="header" href="#validation-2">Validation</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, reduced modulo p
+deposit: ZkChannelDeposit
+deposit_proof: ZkTransfer
+
+channels: dict[ChannelId, ChannelState]
+
+ledger: Ledger
+</code></pre>
+<p><em>Validate</em></p>
+<ol>
+<li>
+<p>Ensure the inscription does not exceed <a href="bedrock-mantle-encoding.html#channel-operations"><code>MAX_OPERATION_DATA_SIZE</code></a>.</p>
+<pre><code class="language-python">assert len(deposit.inscription) &lt;= MAX_OPERATION_DATA_SIZE
+</code></pre>
+</li>
+<li>
+<p>Ensure the ZK channel exists, is not the genesis channel and is of kind <code>ZK_CHANNEL</code>.</p>
+<pre><code class="language-python">assert deposit.zk_channel in channels and deposit.zk_channel != GENESIS_CHANNEL
+zk_channel = channels[deposit.zk_channel]
+assert zk_channel.kind == ZK_CHANNEL
+</code></pre>
+</li>
+<li>
+<p>Ensure all inputs are spendable in the <a href="bedrock-mantle.html#ledger">ledger note set</a>, <code>LEDGER_SET</code>.</p>
+<pre><code class="language-python">ledger.sets[LEDGER_SET].assert_spendable(deposit.inputs)
+</code></pre>
+</li>
+<li>
+<p>Validate ownership over the consumed notes, and that their value covers the deposited value and the excess value.</p>
+<pre><code class="language-python">assert ledger.sets[LEDGER_SET].verify_transfer(deposit.inputs,
+                                               [],
+                                               checked_uint64(deposit.excess_value + deposit.value),
+                                               deposit.commitment_root,
+                                               mantle_txhash_fr,
+                                               deposit_proof)
+</code></pre>
+</li>
+</ol>
+<h4 id="execution-2"><a class="header" href="#execution-2">Execution</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">deposit: ZkChannelDeposit
+
+channels: dict[ChannelId, ChannelState]
+
+ledger: Ledger
+</code></pre>
+<p><em>Execute</em></p>
+<ol>
+<li>
+<p>Consume the inputs in the ledger note set.</p>
+<pre><code class="language-python">ledger.sets[LEDGER_SET].execute_spending(deposit.inputs)
+</code></pre>
+</li>
+<li>
+<p>Record the deposit as pending under its <code>op_id</code>.</p>
+<pre><code class="language-python">zk_channel = channels[deposit.zk_channel]
+zk_channel.zk_state.deposits[derive_op_id(deposit)] = PendingDeposit(value=deposit.value,
+                                                                     intent=deposit.intent)
+</code></pre>
+</li>
+</ol>
+<h3 id="zk_channel_prove"><a class="header" href="#zk_channel_prove">ZK_CHANNEL_PROVE</a></h3>
+<p>Apply the oldest unproven inscription of a ZK channel with a step of the ZK channel. Anyone posts it: the step mints the pending deposits it lists into one note of the ZK channel note set, applies its transfers to the notes of the ZK channel and pays their payouts to the ledger note set, and sets the next state root of the ZK channel and, when the step carries one, its next configuration, all of which its STF proof covers.</p>
+<h4 id="payload-3"><a class="header" href="#payload-3">Payload</a></h4>
+<pre><code class="language-python">class ZkChannelTransfer:
+    inputs: list[NoteNullifier]    # nullifiers of the consumed notes of the ZK channel note set
+    outputs: list[NoteCommitment]  # commitments of the created notes of the ZK channel note set
+    payouts: list[NoteCommitment]  # commitments of the notes created in the ledger note set
+
+class ZkChannelProve:
+    zk_channel: ChannelId                # 32 bytes, the ZK channel
+    inscription_id: Hash                 # the op_id of the inscription the step proves
+    deposits: list[Hash]                 # the op_id of each pending deposit the step mints
+    transfers: list[ZkChannelTransfer]   # the transfers of the step, in the order they apply
+    state_root: zkhash                   # the next state root of the ZK channel
+    stf_slot: Slot                       # a slot the STF reads, no later than the block of the step
+    next_config: ZkChannelConfig | None  # the next configuration of the ZK channel, None to keep the current one
+</code></pre>
+<p>A step that carries a next configuration carries all of it, its verification key included, so the configuration of its payload is exactly the one its <a href="#zk-channel-config">config root</a> hashes.</p>
+<p>The <code>stf_slot</code> of a step is a lower bound on the slot of its block, which its prover chooses. It serves rules that take effect once a slot has passed, such as timeouts: such a rule takes effect in a step whose prover sets <code>stf_slot</code> at or after that slot. The ledger checks only that the slot of the block of the step is at least <code>stf_slot</code>, so the bound costs the STF circuit nothing, and nothing bounds the slot of that block from above.</p>
+<p>The deposits a step mints become one note of the ZK channel note set, the deposit note, which holds their total value. It is held by <code>PK0</code>, so that any prover can spend it in a transfer of the step or of a later step, and its staking key is <code>0</code>, so that no one leads with it (<a href="bedrock-mantle.html#keys">Keys</a>). Its nonce derives from the <code>op_id</code> of the inscription the step proves, and a step proves an inscription once, so no two deposit notes share a commitment.</p>
+<p>Each <code>ZkChannelTransfer</code> is a <a href="bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> whose outputs are its <code>outputs</code> followed by its <code>payouts</code>, and it balances exactly, with an <code>excess_value</code> of <code>0</code>. A step therefore pays no fee: its prover pays the fees of its Mantle Transaction with another Operation of it, such as a Transfer.</p>
+<p>The STF proof covers the step through <code>mantle_txhash_fr</code>, its eighth public input, the hash of the <a href="bedrock-mantle.html#mantle-transaction">Mantle Transaction</a> that carries the step. That hash binds the whole payload of the step, its inscription id, its minted deposit ids, its transfers, its next state root, its STF slot and its next configuration, together with the rest of the transaction. The STF proof is therefore valid only in the transaction it was made for, as <a href="bedrock-mantle.html#mantle-transaction-hash">Mantle</a> requires of Operation proofs, so a step applies only together with the other Operations of its transaction. An STF reads what its step applies by opening the transaction, in which it finds its step as the <code>ZK_CHANNEL_PROVE</code> whose <code>inscription_id</code> is its fifth public input, so the deposits, transfers, payouts and configuration the ledger applies are those the proof covers, even when several steps share a transaction. It reads the value and intent of each deposit the step mints from the payload of its <a href="#zk_channel_deposit"><code>ZK_CHANNEL_DEPOSIT</code></a>, whose <code>op_id</code> the step lists in <code>deposits</code>.</p>
+<h4 id="proof-3"><a class="header" href="#proof-3">Proof</a></h4>
+<pre><code class="language-python">class ZkChannelProveOpProof:
+    transfer_proofs: list[ZkTransfer]  # one per transfer, in the order of the transfers
+    stf_proof: Groth16Proof            # the proof of the STF, under the current key of the ZK channel
+</code></pre>
+<p>The ZkTransfers of a step are bound to the inscription it proves, whose <code>op_id</code> is the <code>msg</code> of every ZkTransfer and the fifth public input of the STF proof, and the STF proof is bound to the transaction that carries the step, whose <code>mantle_txhash_fr</code> is its eighth public input.</p>
+<h4 id="execution-gas-3"><a class="header" href="#execution-gas-3">Execution Gas</a></h4>
+<p>ZK Channel Prove Operations have an Execution Gas cost of <code>EXECUTION_TRANSFER_GAS * len(transfers) + EXECUTION_ZK_CHANNEL_PROOF_GAS</code>, plus <code>EXECUTION_ZK_CHANNEL_KEY_GAS</code> when it carries a next configuration. See <a href="bedrock-mantle.html#gas-determination">Gas Determination</a> for the Execution Gas values.</p>
+<h4 id="validation-3"><a class="header" href="#validation-3">Validation</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">mantle_txhash_fr: zkhash # mantle_txhash of the tx containing this Operation, reduced modulo p
+prove: ZkChannelProve
+proof: ZkChannelProveOpProof
+
+channels: dict[ChannelId, ChannelState]
+
+ledger: Ledger
+block_slot: Slot
+</code></pre>
+<p><em>Validate</em></p>
+<ol>
+<li>
+<p>Ensure the ZK channel exists, is not the genesis channel, is of kind <code>ZK_CHANNEL</code> and has an unproven inscription, and that the step names the oldest one, <code>k</code>, whose <code>op_id</code> its proofs take.</p>
+<pre><code class="language-python">assert prove.zk_channel in channels and prove.zk_channel != GENESIS_CHANNEL
+zk_channel = channels[prove.zk_channel]
+assert zk_channel.kind == ZK_CHANNEL
+zk_state = zk_channel.zk_state
+assert len(zk_state.unproven) &gt; 0
+(k, slot_k) = zk_state.unproven[0]
+assert prove.inscription_id == k
+msg = FiniteField(k, byte_order="little", modulus= p)
+</code></pre>
+</li>
+<li>
+<p>Ensure the minted deposits are distinct and pending, and sum their values.</p>
+<pre><code class="language-python">assert len(prove.deposits) == len(set(prove.deposits))
+minted = []
+for deposit_id in prove.deposits:
+    assert deposit_id in zk_state.deposits
+    minted.append(zk_state.deposits[deposit_id])
+total = checked_uint64(sum(deposit.value for deposit in minted))
+</code></pre>
+</li>
+<li>
+<p>Derive the deposit note, if the minted deposits hold any value.</p>
+<pre><code class="language-python">deposit_outputs = []
+if total &gt; 0:
+    deposit_note = Note(value=total,
+                        nonce=derive_note_nonce(k, 0, total, PK0),
+                        public_key=PK0,
+                        stake_public_key=0)
+    deposit_outputs = [derive_note_commitment(deposit_note)]
+</code></pre>
+</li>
+<li>
+<p>Start from the commitment MMR of the ZK channel note set as it stands, extended with the deposit note.</p>
+<pre><code class="language-python">note_set = ledger.sets[zk_channel.note_set]
+peaks = list(note_set.commitments)
+for note_commitment in deposit_outputs:
+    mmr_append(peaks, note_commitment)
+</code></pre>
+</li>
+<li>
+<p>Ensure every transfer is spendable in the ZK channel note set and balances exactly, in the order of the transfers.</p>
+<pre><code class="language-python">assert len(proof.transfer_proofs) == len(prove.transfers)
+step_nullifiers = set()  # the nullifiers of the earlier transfers of the step
+for (transfer, transfer_proof) in zip(prove.transfers, proof.transfer_proofs):
+    note_set.assert_spendable(transfer.inputs)
+    for note_nullifier in transfer.inputs:
+        assert note_nullifier not in step_nullifiers
+        step_nullifiers.add(note_nullifier)
+    assert ZkTransfer_verify(transfer.inputs,
+                             transfer.outputs + transfer.payouts,
+                             0,  # a transfer of a step balances exactly
+                             mmr_root(peaks),
+                             msg,
+                             transfer_proof)
+    # the later transfers of the step cover the outputs of this transfer
+    for note_commitment in transfer.outputs:
+        mmr_append(peaks, note_commitment)
+</code></pre>
+</li>
+<li>
+<p>Ensure the next configuration, when the step carries one, is valid as <a href="#zk_channel_create"><code>ZK_CHANNEL_CREATE</code></a> requires and differs from the current configuration of the ZK channel, and derive the next config root: the config root of the next configuration when the step carries one, and the current config root of the ZK channel otherwise. A configuration equal to the current one would give the STF proof the same config roots as no configuration, so its prover alone would choose whether the step restarts the round-robin.</p>
+<pre><code class="language-python">config = prove.next_config
+if config is not None:
+    assert 0 &lt; len(config.keys) &lt; 2**16
+    key = config.verification_key
+    for point in [key.alpha] + key.ic:
+        assert is_valid_g1(point)
+    for point in [key.beta, key.gamma, key.delta]:
+        assert is_valid_g2(point)
+    next_config_root = zk_channel_config_root(config)
+    assert next_config_root != zk_state.config_root
+else:
+    next_config_root = zk_state.config_root
+</code></pre>
+</li>
+<li>
+<p>Ensure the block of the step is no earlier than its STF slot.</p>
+<pre><code class="language-python">assert block_slot &gt;= prove.stf_slot
+</code></pre>
+</li>
+<li>
+<p>Verify the STF proof under the current key of the ZK channel, from its state root and config root to the next ones, for the inscription <code>k</code>, the slot of its block, the STF slot of the step and the transaction that carries the step.</p>
+<pre><code class="language-python">assert Groth16_verify(zk_state.key,
+                      [zk_state.state_root,
+                       prove.state_root,
+                       zk_state.config_root,
+                       next_config_root,
+                       msg,
+                       FiniteField(slot_k, byte_order="little", modulus= p),
+                       FiniteField(prove.stf_slot, byte_order="little", modulus= p),
+                       mantle_txhash_fr],
+                      proof.stf_proof)
+</code></pre>
+</li>
+<li>
+<p>Add the payouts to the buffer of the ledger note set.</p>
+<pre><code class="language-python">for transfer in prove.transfers:
+    ledger.sets[LEDGER_SET].tx_commitment_buffer.extend(transfer.payouts)
+</code></pre>
+</li>
+</ol>
+<h4 id="execution-3"><a class="header" href="#execution-3">Execution</a></h4>
+<p><em>Given</em></p>
+<pre><code class="language-python">prove: ZkChannelProve
+
+channels: dict[ChannelId, ChannelState]
+ledger: Ledger
+block_slot: Slot
+</code></pre>
+<p><em>Execute</em></p>
+<ol>
+<li>
+<p>Mint the deposits: remove them from the pending deposits, and add the deposit note to the ZK channel note set.</p>
+<pre><code class="language-python">zk_channel = channels[prove.zk_channel]
+zk_state = zk_channel.zk_state
+note_set = ledger.sets[zk_channel.note_set]
+(k, _) = zk_state.unproven[0]
+total = sum(zk_state.deposits[deposit_id].value for deposit_id in prove.deposits)
+for deposit_id in prove.deposits:
+    del zk_state.deposits[deposit_id]
+if total &gt; 0:
+    note_set.execute_adding([derive_note_commitment(Note(value=total,
+                                                         nonce=derive_note_nonce(k, 0, total, PK0),
+                                                         public_key=PK0,
+                                                         stake_public_key=0))])
+</code></pre>
+</li>
+<li>
+<p>Apply the transfers, in their order: consume their inputs and create their outputs in the ZK channel note set, and create their payouts in the ledger note set.</p>
+<pre><code class="language-python">for transfer in prove.transfers:
+    note_set.execute_spending(transfer.inputs)
+    note_set.execute_adding(transfer.outputs)
+    ledger.sets[LEDGER_SET].execute_adding(transfer.payouts)
+</code></pre>
+</li>
+<li>
+<p>Remove the proven inscription, and set the next state root.</p>
+<pre><code class="language-python">zk_state.unproven.pop(0)
+zk_state.state_root = prove.state_root
+</code></pre>
+</li>
+<li>
+<p>If the step carries a next configuration, set its accredited keys, its rotation parameters and its verification key, stored with its <code>alpha_beta</code>, and restart the round-robin. Set the config root of the ZK channel to the config root of that configuration, which is the <code>next_config_root</code> the STF proof takes.</p>
+<pre><code class="language-python">config = prove.next_config
+if config is not None:
+    zk_channel.accredited_keys = config.keys
+    zk_channel.tip_slot = block_slot
+    zk_channel.tip_sequencer = 0
+    zk_channel.tip_sequencer_starting_slot = block_slot
+    zk_channel.posting_timeframe = config.posting_timeframe
+    zk_channel.posting_timeout = config.posting_timeout
+    key = config.verification_key
+    key.alpha_beta = pairing(key.alpha, key.beta)
+    zk_state.key = key
+    zk_state.config_root = zk_channel_config_root(config)
+</code></pre>
+</li>
+</ol>
+<p>A step with no next configuration leaves the turn to the rotation of the sequencers, so the steps themselves never pin the turn to one sequencer. A change of configuration applies from the block of its step, not from the block of its inscription: the inscriptions after <code>k</code> that come before that step are signed under the current keys, and a sequencer a step removes stays accredited until that step is proven.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../blockchain/raw/bedrock-mantle-encoding.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../blockchain/raw/mempool.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../blockchain/raw/bedrock-mantle-encoding.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../blockchain/raw/mempool.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/katex/katex.min.js"></script>
+        <script src="../../theme/katex/auto-render.min.js"></script>
+        <script src="../../scripts/katex-render.js"></script>
+        <script src="../../scripts/logos-lips.js"></script>
+
+
+    </div>
+    </body>
+</html>
