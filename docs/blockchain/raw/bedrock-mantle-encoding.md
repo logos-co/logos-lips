@@ -37,8 +37,10 @@
 | 1.10.0 | Introduced a shared maximum operation data payload size for channel inscriptions and channel deposit metadata, retaining their `UINT32` length prefixes; corrected SDP activity metadata to use its tagged variant encoding without a generic length prefix | 2026-10-06 |
 | 1.11.0 | [RFC] `SDPWithdraw` drops the redundant `ServiceNoteId` | 2026-10-27 |
 | 2.0.0 | Follow the private note ledger of Mantle 2.0.0: nullifier inputs and commitment outputs with their `CommitmentRoot` and `Value`, steps, tagged by their kind and with their own `Inscription`, in the `MiniBlocks` of `ChannelInscribe`, holder withdrawals, the `Inscription` of `ChannelDeposit`, the SDP payloads over notes with `NotePk` in `SDPDeclare` and no `Nonce` in `SDPWithdraw`, `PowNonce` and no `EpochNonce` in `ClaimPowReward`, the `ZkTransfer` proof variants, and the removal of `ChannelTransfer`, `TransferThreshold` and `LeaderClaim`. A `FieldElement` not less than $`p`$ is rejected | 2026-11-06 |
-| 2.0.1 | The document is published as `bedrock-mantle-encoding.md`. Links to Mantle point to `bedrock-mantle.md` and links to `CHANNEL_INSCRIBE` to `bedrock-mantle-channels.md` | 2026-11-25 |
-| 2.1.0 | A ZK channel payload names its ZK channel by the terminal `ChannelId`, as a channel payload does. The ZK channel Operations `ZkChannelCreate`, which carries the `Parent` of the ZK channel, `ZkChannelInscribe`, `ZkChannelDeposit` and `ZkChannelProve`, which carries the `InscriptionId` of the inscription the step proves and the `StfSlot` of the step, with the `ZkChannelProveOpProof`. A `ZkChannelConfig` holds the accredited keys, the rotation parameters and the `Groth16VerificationKey` of the STF proofs, encoded by its points without its derived `alpha_beta`, with exactly 9 `IC` points for the eight public inputs of an STF proof, and the `OptionalConfig` of a step is `%x00` or a `ZkChannelConfig`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
+| 2.1.0 | Added the `ForkDigest` as the first field of `MantleTx`, and derived `MAX_OPERATION_DATA_SIZE` from the `MAX_BLOCK_SIZE` of the era that validates the transaction ([Bedrock Eras](bedrock-eras.md)). | 2026-11-09 |
+| 2.1.1 | The document is published as `bedrock-mantle-encoding.md`. Links to Mantle point to `bedrock-mantle.md` and links to `CHANNEL_INSCRIBE` to `bedrock-mantle-channels.md` | 2026-11-25 |
+| 2.2.0 | A ZK channel payload names its ZK channel by the terminal `ChannelId`, as a channel payload does. The ZK channel Operations `ZkChannelCreate`, which carries the `Parent` of the ZK channel, `ZkChannelInscribe`, `ZkChannelDeposit` and `ZkChannelProve`, which carries the `InscriptionId` of the inscription the step proves and the `StfSlot` of the step, with the `ZkChannelProveOpProof`. A `ZkChannelConfig` holds the accredited keys, the rotation parameters and the `Groth16VerificationKey` of the STF proofs, encoded by its points without its derived `alpha_beta`, with exactly 9 `IC` points for the eight public inputs of an STF proof, and the `OptionalConfig` of a step is `%x00` or a `ZkChannelConfig`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
+| 2.2.1 | Every decompressed point of a `Groth16Proof` lies on its curve and in its prime-order subgroup, or the proof is invalid | 2026-12-03 |
 
 # Introduction
 
@@ -64,8 +66,9 @@ SignedMantleTx = MantleTx OpsProofs
 ## Mantle Tx
 
 ```schema
-MantleTx = OpCount *Op
-OpCount  = Byte
+MantleTx   = ForkDigest OpCount *Op
+ForkDigest = Hash32
+OpCount    = Byte
 ```
 
 ## Operations
@@ -118,7 +121,7 @@ Signer            = Ed25519PublicKey
 
 A `Step` moves channel notes with the inscription of its holder, and a `MiniBlock` groups the steps proven against the same state of the transaction buffer, as [CHANNEL_INSCRIBE](bedrock-mantle-channels.md#channel_inscribe) defines them.
 
-`MAX_OPERATION_DATA_SIZE` MUST be exactly **1,835,008 bytes**. The payloads of the `Inscription` of a `ChannelInscribe` and of the `Inscription` of each of its steps MUST together be at most `MAX_OPERATION_DATA_SIZE` bytes, and the payload of the `Inscription` of a `ChannelDeposit`, of a `ZkChannelInscribe` and of a `ZkChannelDeposit` MUST be at most `MAX_OPERATION_DATA_SIZE` bytes, each excluding its `UINT32` length prefix. A decoder MUST reject a `ChannelInscribe` when the declared or decoded payload lengths of its inscriptions sum to more than the limit, and a `ChannelDeposit`, a `ZkChannelInscribe` or a `ZkChannelDeposit` when the declared or decoded payload length of its inscription exceeds it.
+`MAX_OPERATION_DATA_SIZE` is $`\lfloor 7 \cdot \text{MAX\_BLOCK\_SIZE} / 8 \rfloor`$ bytes, with `MAX_BLOCK_SIZE` of [Constants](cryptarchia-protocol.md#constants) in the era that validates the transaction ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)): **1,835,008 bytes** at its reference value. The payloads of the `Inscription` of a `ChannelInscribe` and of the `Inscription` of each of its steps MUST together be at most `MAX_OPERATION_DATA_SIZE` bytes, and the payload of the `Inscription` of a `ChannelDeposit`, of a `ZkChannelInscribe` and of a `ZkChannelDeposit` MUST be at most `MAX_OPERATION_DATA_SIZE` bytes, each excluding its `UINT32` length prefix. A decoder MUST reject a `ChannelInscribe` when the declared or decoded payload lengths of its inscriptions sum to more than the limit, and a `ChannelDeposit`, a `ZkChannelInscribe` or a `ZkChannelDeposit` when the declared or decoded payload length of its inscription exceeds it.
 
 ### ZK Channel Operations
 
@@ -271,4 +274,4 @@ A decoder MUST also reject a coordinate not less than the modulus $`q`$ of the b
 
 `IC` has exactly 9 points, since every STF proof has eight public inputs ([STF Verification Key](bedrock-mantle-zk-channels.md#stf-verification-key)), so every `Groth16VerificationKey` has the same length and no other length can be encoded.
 
-A `Groth16Proof` is decompressed only when it is verified. The null proof of the [Genesis Block](bedrock-genesis-block.md#block-header-fields), never verified, is 128 zero bytes, which encode no point.
+A `Groth16Proof` is decompressed only when it is verified. Every decompressed point of the proof, `pi_a`, `pi_b` and `pi_c`, MUST lie on its curve and in its prime-order subgroup, as the points of a verification key must ([ZK_CHANNEL_CREATE](bedrock-mantle-zk-channels.md#zk_channel_create)), and a proof failing this check is invalid, since the soundness of Groth16 holds only for points of $`\mathbb{G}_1`$ and $`\mathbb{G}_2`$. $`\mathbb{G}_1`$ has cofactor 1, so the curve check suffices for `pi_a` and `pi_c`, while `pi_b` must also lie in the subgroup $`\mathbb{G}_2`$ of its curve, whose cofactor is larger than 1. The null proof of the [Genesis Block](bedrock-genesis-block.md#block-header-fields), never verified, is 128 zero bytes, which encode no point.
