@@ -60,4 +60,4 @@ The [Activity Proof](../blend-protocol.md#activity-proof) names the node $`l`$ a
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.8.3: the node of an activity proof and the index its proof of selection is verified against |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.9.4: the node of an activity proof and the index its proof of selection is verified against |
