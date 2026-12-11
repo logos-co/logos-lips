@@ -89,4 +89,4 @@ The premium bullet of the [Motivations](../blend-protocol.md#motivations) reads:
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.9.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.10.0 |

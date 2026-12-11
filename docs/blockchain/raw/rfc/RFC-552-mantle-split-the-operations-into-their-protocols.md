@@ -54,11 +54,11 @@ Version 1.0.0, slug 246, published as `bedrock-mantle-channels.md`. Mantle Chann
 
 ## Service Declaration Protocol
 
-Version 1.9.1. The Service Declaration Protocol specifies `## Service Declaration Protocol (SDP) Operations` under `# Construction`: the validator state, Common SDP Structures, `SDP_DECLARE`, `SDP_WITHDRAW`, SDP Epoch Finalization and `SDP_ACTIVE`.
+Version 1.10.1. The Service Declaration Protocol specifies `## Service Declaration Protocol (SDP) Operations` under `# Construction`: the validator state, Common SDP Structures, `SDP_DECLARE`, `SDP_WITHDRAW`, SDP Epoch Finalization and `SDP_ACTIVE`.
 
 ## Proof of Work
 
-Version 1.2.1. Proof of Work specifies `## Proof of Work Operations` under `# Protocol`: the validator state and `CLAIM_POW_REWARD`. The Introduction lists the claim Operation among what the document specifies.
+Version 1.3.1. Proof of Work specifies `## Proof of Work Operations` under `# Protocol`: the validator state and `CLAIM_POW_REWARD`. The Introduction lists the claim Operation among what the document specifies.
 
 ## Chores
 
@@ -80,15 +80,15 @@ Version 1.2.1. Proof of Work specifies `## Proof of Work Operations` under `# Pr
 | --- | --- | --- |
 | [Mantle](../bedrock-mantle.md) | Modified | 2.0.1, published as `bedrock-mantle.md` |
 | [Mantle Channels](../bedrock-mantle-channels.md) | Created | 1.0.0, published as `bedrock-mantle-channels.md` |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.9.1 |
-| [Proof of Work](../proof-of-work.md) | Modified | 1.2.1 |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.4.1, published as `bedrock-block-construction.md`; link targets only |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.3.1, published as `cryptarchia-protocol.md`; link targets only |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.0.4, published as `cryptarchia-bootstr-sync.md` with its images under `cryptarchia-bootstr-sync/`; link targets only |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.10.1 |
+| [Proof of Work](../proof-of-work.md) | Modified | 1.3.1 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.6.1, published as `bedrock-block-construction.md`; link targets only |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.5.1, published as `cryptarchia-protocol.md`; link targets only |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.1.1, published as `cryptarchia-bootstr-sync.md` with its images under `cryptarchia-bootstr-sync/`; link targets only |
 | [Gas Cost Determination](../analysis-gas-cost-determination.md) | Modified | 1.8.1, link targets only |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.3.1, link targets only |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.4.1, link targets only |
 | [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) | Modified | 1.4.1, link targets only |
-| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | 2.0.1, published as `bedrock-mantle-encoding.md`; link targets only |
+| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | 2.1.1, published as `bedrock-mantle-encoding.md`; link targets only |
 | [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | 1.3.1, link target only |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | 1.2.1, link targets only |
 | [Key Types and Generation](../key-types-and-generation.md) | Modified | 1.1.2, link target only |
@@ -99,10 +99,10 @@ Version 1.2.1. Proof of Work specifies `## Proof of Work Operations` under `# Pr
 | [Analysis: Static Minimum Stake Estimation for Service Declaration Protocol](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) | Modified | 1.0.3, link target only |
 | [Analysis: Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.1, link target only |
 | [Overview: Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.2.1, link target only |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.8.2, link targets only |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.9.2, link targets only |
 | [Block Rewards](../block-rewards.md) | Modified | 1.4.1, link targets only |
-| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.1.3, link targets only |
-| [Execution Market](../execution-market.md) | Modified | 1.3.1, link targets only |
+| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.2.1, link targets only |
+| [Execution Market](../execution-market.md) | Modified | 1.4.1, link targets only |
 | [Cryptarchia Fork Choice Rule](../fork-choice.md) | Modified | 1.1.1, link target only |
 | [Network Wire Format](../network-wire-format.md) | Modified | 1.0.2, link target only |
-| [Payload Formatting](../payload-formatting.md) | Modified | 1.2.2, link targets only |
+| [Payload Formatting](../payload-formatting.md) | Modified | 1.2.3, link targets only |
