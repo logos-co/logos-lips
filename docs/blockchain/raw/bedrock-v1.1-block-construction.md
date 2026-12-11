@@ -36,6 +36,7 @@
 | 1.4.0 | Reference resolution is specified in [Mempool](mempool.md#reference-resolution), which this document now links to instead of restating the procedure. Before reconstruction a proposal is checked only against the latest immutable block, the genesis slot, the block tree and its signature, as implemented, and Block Header Validation applies to the reconstructed block. Reconstruction checks the size of the resolved transactions before the body root. | 2026-10-21 |
 | 1.5.0 | Block Proposal Validation checks every rule of Block Header Validation that reads no transactions before reconstruction, the parent's presence and the proof of leadership included. Reconstruction checks the size of the resolved transactions after the body root, and a block over `MAX_BLOCK_SIZE` is condemned. | 2026-11-17 |
 | 1.6.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes, a signed header 360, and the maximum proposal 18,187 bytes, which follows the `MAX_UNCLES` and `MAX_BLOCK_TXS` of the era of the block's slot. A block's total Execution Gas is a validation rule. | 2026-12-02 |
+| 1.7.0 | Defined the canonical encoding of a block, with the signature last. | 2026-12-07 |
 
 # Introduction
 
@@ -162,13 +163,13 @@ Where:
 
 ## Canonical Encoding
 
-This section defines the byte-level wire format of the block proposal. It follows the same conventions as the [Mantle Transaction Encoding](mantle-transaction-encoding.md), in particular *"All multi-byte integers use little-endian encoding"* and *"Any lists are length-prefixed with fixed width uints"*, and reuses its primitive terminals rather than redefining them.
+This section defines the byte-level wire format of the block proposal and of the [block](#block). It follows the same conventions as the [Mantle Transaction Encoding](mantle-transaction-encoding.md), in particular *"All multi-byte integers use little-endian encoding"* and *"Any lists are length-prefixed with fixed width uints"*, and reuses its primitive terminals rather than redefining them.
 
-The encoding is canonical: every valid proposal has exactly one byte representation, and every byte string decodes to at most one proposal. The following rules are normative.
+The encoding is canonical: every valid proposal and every valid block has exactly one byte representation, and every byte string decodes to at most one proposal or block. The following rules are normative.
 
 1. All multi-byte integers are little-endian.
 2. The fields of a structure are concatenated in the order in which they are declared, with no separators, no alignment padding, and no per-field framing.
-3. A list is encoded as a fixed-width little-endian element count followed by that many elements, each encoded individually. The width is given per list below — a `UINT16` for `References`, a single byte for `UncleHeaders`, whose `MAX_UNCLES` bound one byte covers — following the [Mantle Transaction Encoding](mantle-transaction-encoding.md) convention that lists are *"length-prefixed with fixed width uints"*. The count must not exceed the list's declared bound.
+3. A list is encoded as a fixed-width little-endian element count followed by that many elements, each encoded individually. The width is given per list below — a `UINT16` for `References` and for `Transactions`, a single byte for `UncleHeaders`, whose `MAX_UNCLES` bound one byte covers — following the [Mantle Transaction Encoding](mantle-transaction-encoding.md) convention that lists are *"length-prefixed with fixed width uints"*. The count must not exceed the list's declared bound.
 4. Decoding must consume the input exactly. A decoder must reject input that ends before the structure is complete, and must equally reject input with bytes remaining after it. Accepting trailing bytes would allow two distinct wire messages to decode to the same proposal, which is a parser differential and therefore a consensus-split risk.
 
 ```schema
@@ -191,11 +192,15 @@ LeaderVoucher     = FieldElement
 References        = ReferenceCount *Reference
 ReferenceCount    = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
 Reference         = 16BYTE          ; REFERENCE_PREFIX_LENGTH bytes
+
+Block             = Header UncleHeaders Transactions Ed25519Signature
+Transactions      = TransactionCount *SignedMantleTx
+TransactionCount  = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
 ```
 
-The terminals `Byte`, `UINT16`, `UINT64`, `Hash32`, `FieldElement`, `Groth16`, `Ed25519PublicKey` and `Ed25519Signature` are those defined in [Mantle Transaction Encoding](mantle-transaction-encoding.md#common-structures). Note in particular that `FieldElement` is a little-endian BN254 field element, which fixes the byte order of `entropy_contribution` and `leader_voucher`.
+The terminals `Byte`, `UINT16`, `UINT64`, `Hash32`, `FieldElement`, `Groth16`, `Ed25519PublicKey` and `Ed25519Signature` are those defined in [Mantle Transaction Encoding](mantle-transaction-encoding.md#common-structures), and `SignedMantleTx` is that of [Signed Mantle Tx](mantle-transaction-encoding.md#signed-mantle-tx). Note in particular that `FieldElement` is a little-endian BN254 field element, which fixes the byte order of `entropy_contribution` and `leader_voucher`.
 
-This yields the following sizes, where `n` is the number of references:
+This yields the following sizes, where `n` is the number of references, `u` the number of uncles, and `t` the encoded size of a block's transactions without their count:
 
 | Structure | Encoded size | Minimum | Maximum |
 | --- | --- | --- | --- |
@@ -205,8 +210,9 @@ This yields the following sizes, where `n` is the number of references:
 | `UncleHeaders` | `1 + 360u` | 1 | 1,441 |
 | `References` | `2 + 16n` | 2 | 16,386 |
 | `Proposal` | `296 + (1 + 360u) + (2 + 16n) + 64` | 363 | 18,187 |
+| `Block` | `296 + (1 + 360u) + (2 + t) + 64` | 363 | 2,098,955 |
 
-The maximum, at `n = MAX_BLOCK_TXS` references and `u = MAX_UNCLES` uncles, is what [Payload Formatting](payload-formatting.md#body) uses as `Max_Body_Length`. `MAX_UNCLES` and `MAX_BLOCK_TXS` are era parameters ([Era Parameters](bedrock-eras.md#era-parameters)), so the maximum is that of the era of the block's slot: 18,187 bytes at `MAX_UNCLES = 4` and `MAX_BLOCK_TXS = 1024`.
+The maximum proposal, at `n = MAX_BLOCK_TXS` references and `u = MAX_UNCLES` uncles, is what [Payload Formatting](payload-formatting.md#body) uses as `Max_Body_Length`. The maximum block is at `u = MAX_UNCLES` and `t = MAX_BLOCK_SIZE`. `MAX_UNCLES`, `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE` are era parameters ([Era Parameters](bedrock-eras.md#era-parameters)), so each maximum is that of the era of the block's slot: 18,187 bytes for a proposal and 2,098,955 bytes for a block at `MAX_UNCLES = 4`, `MAX_BLOCK_TXS = 1024` and `MAX_BLOCK_SIZE = 2,097,152`.
 
 ## Block
 
@@ -215,17 +221,17 @@ A **block** is what a proposal becomes once its references have been resolved ag
 ```python
 class Block:
     header: Header                           # 296 bytes
-    signature: Ed25519Signature              # 64 bytes
     uncle_headers: list[SignedHeader]        # 1 + n × 360 bytes, n <= MAX_UNCLES
-    transactions: list[SignedMantleTx]       # up to MAX_BLOCK_SIZE
+    transactions: list[SignedMantleTx]       # 2-byte count + up to MAX_BLOCK_SIZE bytes
+    signature: Ed25519Signature              # 64 bytes
 ```
 
 Where:
 
 - `header` is the header of the proposal the block was reconstructed from, unchanged; defined above: [Header](#header).
-- `signature` is the proposal signature over that `header`, carried over unchanged. It is retained because `block_id` commits to the header alone and therefore does not cover the signature, so a node that receives the block without ever seeing the proposal — as happens during synchronization — would otherwise have nothing to check against step 8 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation); the size of the `Ed25519Signature` type is 64 bytes.
 - `uncle_headers` is the list carried over verbatim from the proposal, defined above: [Block Proposal](#block-proposal). It is committed by `header.body_root`, so it cannot be altered, reordered or truncated without changing the block ID, and every entry must satisfy the validity rules of [Uncle References](cryptarchia-v1-protocol.md#uncle-references) for the block to be valid.
 - `transactions` is the sequence of Mantle Transactions resolved from `references` during [Block Proposal Reconstruction](#block-proposal-reconstruction).
+- `signature` is the proposal signature over that `header`, carried over unchanged. It is retained because `block_id` commits to the header alone and therefore does not cover the signature, so a node that receives the block without ever seeing the proposal — as happens during synchronization — would otherwise have nothing to check against step 8 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation); the size of the `Ed25519Signature` type is 64 bytes.
 
 The `uncle_headers` list is part of the block rather than only of the proposal because both [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) and the [Total Stake Inference](cryptarchia-v1-protocol.md#total-stake-inference) need it. A node that obtained the chain by synchronizing from its peers — which transfers blocks, not proposals — would otherwise hold no record of the referenced uncles at all: it could not apply the validity rules of [Uncle References](cryptarchia-v1-protocol.md#uncle-references) to the blocks it downloads, could not compute $`N_\text{BLOCKS}`$, and therefore could not derive the difficulty $`D`$ that gates Proof-of-Leadership validity in the following epoch. Carrying the list in the block makes both the validation and the inference reproducible from chain data alone, for a bootstrapping node exactly as for a node that followed the chain live.
 
