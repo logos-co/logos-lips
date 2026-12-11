@@ -65,7 +65,7 @@ The [Notation](../blend-protocol.md#notation) of the Blend Protocol defines the 
 
 - [Proof of Selection](../blend-protocol.md#proof-of-selection): `m_i` is the index of the node on the list of core nodes, in the description of the public output and in the condition `m_i = CSPRNG(H_N(rho))_8 mod N`.
 - [Processing](../blend-protocol.md#processing-2), step 2.1: a valid Proof of Selection points to the index of the node `l` on the list of core nodes of the epoch the message was generated in.
-- The Blend Protocol revision is 1.8.3.
+- The Blend Protocol revision is 1.9.4.
 
 ## 3. Message Encapsulation indexes its nodes in the same order
 
@@ -76,7 +76,7 @@ In the [Notation](../message-encapsulation.md#notation) of Message Encapsulation
 +  Nodes = list[Ed25519PublicKey]  # signing public keys, in the order of the list of core nodes
 ```
 
-The `select_nodes` pseudocode, which reads `nodes[index]`, then indexes that list. The Message Encapsulation revision is 1.3.1.
+The `select_nodes` pseudocode, which reads `nodes[index]`, then indexes that list. The Message Encapsulation revision is 1.4.2.
 
 # Implementation
 
@@ -88,5 +88,5 @@ The `select_nodes` pseudocode, which reads `nodes[index]`, then indexes that lis
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.8.3 |
-| [Message Encapsulation](../message-encapsulation.md) | Modified | Revision 1.3.1 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.9.4 |
+| [Message Encapsulation](../message-encapsulation.md) | Modified | Revision 1.4.2 |
