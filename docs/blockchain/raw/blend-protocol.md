@@ -44,6 +44,7 @@
 | 1.9.1 | Updated `Max_Payload_Length` to 18190 bytes in the overhead calculation, and an encapsulated message to 19313 bytes, following the removal of the `bedrock_version` header field ([Bedrock Eras](bedrock-eras.md)). | 2026-11-02 |
 | 1.10.0 | Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs; corrected the public header's size in the encapsulation overhead. | 2026-12-02 |
 | 1.10.1 | Named the generator $`\text{CSPRBG}`$, as [Message Encapsulation](message-encapsulation.md) names it. | 2026-12-02 |
+| 1.11.0 | Added the X-Wing ciphertext to the blending header, and updated the overhead calculation to 4483 bytes and an encapsulated message to 22673 bytes ([Message Encapsulation Mechanism](message-encapsulation.md)). | 2026-12-08 |
 
 # Introduction
 
@@ -533,7 +534,7 @@ $$
 
 Flooding delivers each message once per neighbor, so $`F_1`$ must be below $`r_1`$; at $`r_1`$ a backlog on a connection never drains. $`F_T`$ is sized so that a backlog of one round's share drains, at $`r_1 - F_1`$ per round, within the time a message may spend at one hop, $`\Delta_{max} + \eta`$ ([Transition Period](#transition-period)): $`F_1 = r_1 \cdot (1 - 1 / (\Delta_{max} + \eta)) = 16`$. Messages backed by a proof of work count within $`F_T`$, which is the reference load of [Blend Difficulty](proof-of-work.md#blend-difficulty).
 
-A node reads at most $`(\Phi_{CC} + 1) \cdot r_1 + r_E = 124`$ messages in a round, which must not exceed $`V`$, and verifies the public header of novel messages only ([Relaying](#relaying)). At $`19313`$ bytes per message ([Message Formatting](message-formatting.md)) that is $`2.4`$ MB/s.
+A node reads at most $`(\Phi_{CC} + 1) \cdot r_1 + r_E = 124`$ messages in a round, which must not exceed $`V`$, and verifies the public header of novel messages only ([Relaying](#relaying)). At $`22673`$ bytes per message ([Message Formatting](message-formatting.md)) that is $`2.8`$ MB/s.
 
 ### Connectivity Maintenance
 
@@ -569,7 +570,7 @@ A failure of the authenticated stream is a violation of the framing of the strea
 **Edge Nodes**
 
 1. A core node holds at most $`\Phi_{CE}^{Max}`$ connections with edge nodes at once, and accepts at most $`r_E`$ of them in a round. A connection offered above either is closed.
-2. A connection with an edge node is closed once the edge node has sent its message, or once $`T_E`$ has elapsed from accepting it. $`T_E`$ covers one encapsulated message of $`19313`$ bytes ([Message Formatting](message-formatting.md)), which takes $`0.15`$ s over a $`1`$ Mbit/s link; a further $`20\%`$ for framing and $`0.5`$ s of latency keep the total under one round.
+2. A connection with an edge node is closed once the edge node has sent its message, or once $`T_E`$ has elapsed from accepting it. $`T_E`$ covers one encapsulated message of $`22673`$ bytes ([Message Formatting](message-formatting.md)), which takes $`0.18`$ s over a $`1`$ Mbit/s link; a further $`20\%`$ for framing and $`0.5`$ s of latency keep the total under one round.
 3. An edge node whose message fails header verification has its connection closed. It is not blacklisted.
 
 **Logging**
@@ -857,10 +858,11 @@ A node $`n`$ constructs a message $`\mathbf M = (\mathbf H, \mathbf h, \mathbf P
     3. $`\sigma_{K^{n}_{l}}(\mathbf h|\mathbf P_l)`$, a signature of the concatenation of the private header $`\mathbf h`$ and the $`l`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{l}`$.
     4. $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming a public key $`K^{n}_{l+1}`$.
     5. $`\Omega`$, a flag that indicates that this is the last blending header.
+    6. $`\mathbf c`$, the X-Wing ciphertext of the layer of the key $`K^{n}_{l+1}`$, from which the node $`m_{l+1}`$ derives the shared key of that layer.
 
 3. $`\mathbf P`$ is a payload.
 
->**Encapsulation Overhead Calculation:** Assuming that we use Groth16 SNARKs as a proving system, we need $`160`$ bytes per PoQ ($`128`$ for proof and $`32`$ for nullifier) quota. Which gives us $`289`$ bytes per hop (proof of quota $`160`$ bytes + proof of selection $`32`$ bytes + public key $`32`$ bytes + signature $`64`$ bytes + last flag $`1`$ byte) plus $`256`$ bytes for the public header. Which for $`3`$ hops gives us $`1123`$ bytes in total. That is added to the payload being encapsulated, which is `Max_Payload_Length` = $`18190`$ bytes ([Message Formatting](message-formatting.md)): the padded `Max_Body_Length` of [Payload Formatting](payload-formatting.md), set from the maximum size of the block proposal defined in [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md), plus the 3-byte payload header. The encapsulation therefore adds $`\approx 6.2\%`$.
+>**Encapsulation Overhead Calculation:** Assuming that we use Groth16 SNARKs as a proving system, we need $`160`$ bytes per PoQ ($`128`$ for proof and $`32`$ for nullifier) quota. Which gives us $`1409`$ bytes per hop (proof of quota $`160`$ bytes + proof of selection $`32`$ bytes + public key $`32`$ bytes + signature $`64`$ bytes + last flag $`1`$ byte + X-Wing ciphertext $`1120`$ bytes) plus $`256`$ bytes for the public header. Which for $`3`$ hops gives us $`4483`$ bytes in total. That is added to the payload being encapsulated, which is `Max_Payload_Length` = $`18190`$ bytes ([Message Formatting](message-formatting.md)): the padded `Max_Body_Length` of [Payload Formatting](payload-formatting.md), set from the maximum size of the block proposal defined in [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md), plus the 3-byte payload header. The encapsulation therefore adds $`\approx 24.6\%`$.
 
 ### Formatting
 

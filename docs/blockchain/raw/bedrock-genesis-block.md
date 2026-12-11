@@ -34,6 +34,7 @@
 | 1.2.0 | Seed the pow reward pool at genesis from the initial token distribution | 2026-09-08 |
 | 1.2.1 | Align the initial service declarations with the Service Declaration Protocol: the `BN` service type, the full `DeclarationMessage` shape, and multiaddr locators | 2026-10-01 |
 | 1.3.0 | Removed the `bedrock_version` header field and moved `slot` first, and set the `fork_digest` of the Genesis Mantle Transaction to zero, parsing it under era 0 ([Bedrock Eras](bedrock-eras.md)); the inscription, renamed Genesis Parameters with field names that drop the genesis prefix, also carries the pow reward pool seed and the consensus-excluded keys; the Genesis block is counted neither as an occupied slot nor as a block of epoch 0. | 2026-11-05 |
+| 1.3.1 | The Blend declarations of the Genesis Mantle Transaction carry a `kem_key` ([Service Declaration Protocol](bedrock-service-declaration-protocol.md)) | 2026-12-10 |
 
 # Introduction
 
@@ -99,6 +100,7 @@ BLEND_DECLARATIONS = [
         provider_id=PROVIDER_ID_0,
         service_note_id=STAKE_DISTRIBUTION_TX.output_note_id(0),
         zk_id=ZK_ID_0,
+        kem_key=KEM_KEY_0,
     ))),
     # ... 32 total declarations
 ]
@@ -274,6 +276,7 @@ BLEND_DECLARATIONS = [
         provider_id=PROVIDER_ID_0,
         service_note_id=STAKE_DISTRIBUTION.output_note_id(0),
         zk_id=ZK_ID_0,
+        kem_key=KEM_KEY_0,
     ))),
     # ... more declarations
 ]

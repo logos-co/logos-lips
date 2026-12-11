@@ -27,6 +27,7 @@
 | 1.0.0 | Initial revision. | 2026-04-09 |
 | 1.0.1 | [RFC] Remove Concept of a Session | 2026-06-22 |
 | 1.1.0 | Add the Proof of Work Nonce | 2026-08-31 |
+| 1.2.0 | Replaced the Non-ephemeral Encryption Key and the Ephemeral Encryption Key with the Non-ephemeral KEM Key | 2026-12-08 |
 
 # Introduction
 
@@ -37,11 +38,10 @@ This document defines the key types used in the Blend protocol and describes the
 This document ensures that the keys are used and generated in a common manner, which is necessary for making the Blend protocol work. The keys include:
 
 - **Non-ephemeral Quota Key (NQK)** — used for proving that a node is a core node.
-- **Non-ephemeral Signing Key (NSK)** — used to authenticate the node on the network level and derive the Non-ephemeral Encryption Key.
+- **Non-ephemeral Signing Key (NSK)** — used to authenticate the node on the network level.
 - **Ephemeral Signing Key (ESK)** — used for signing Blend messages, one per encapsulation.
 - **Proof of Work Nonce (PWN)** — used for proving that a node holds a proof of work solution, one per solution. It is a secret, not a key.
-- **Non-ephemeral Encryption Key (NEK)** — used for deriving shared secrets for message encryption.
-- **Ephemeral Encryption Key (EEK)** — used for encrypting Blend messages, one per encapsulation.
+- **Non-ephemeral KEM Key (NKK)** — used by a sender to encapsulate the shared secret of a message layer to the node.
 
 # Construction
 
@@ -55,7 +55,7 @@ The NQK is used to prove that the node is part of the set of core nodes as indic
 
 A node generates a Non-ephemeral Signing Key (NSK) that is a Ed25519 key. The NSK is stored on the ledger as the `provider_id` field in the `DeclarationInfo` of the node’s outcome of the participation in the Service Declaration Protocol (SDP — [Service Declaration Protocol](bedrock-service-declaration-protocol.md)).
 
-The NSK is used to authenticate the node on the network level and to derive Non-ephemeral Encryption Key.
+The NSK is used to authenticate the node on the network level.
 
 ## Ephemeral Signing Key
 
@@ -69,18 +69,10 @@ The key must not be reused. Otherwise, the messages that reuse the same key can 
 
 The Proof of Work Nonce (PWN) is a scalar field element found by search: the node samples candidates with full entropy until the puzzle ticket derived from the candidate and the epoch nonce falls below the Blend threshold of the epoch, as defined in [Proof of Quota](proof-of-quota.md). It is a private witness of the PoQ circuit, never appears in a message, and is bound to the epoch it was found for.
 
-## Non-ephemeral Encryption Key
+## Non-ephemeral KEM Key
 
-A node generates a Non-ephemeral Encryption Key (NEK). It is an X25519 curve key derived from the NSK (Ed25519) public key retrieved from the `provider_id`, which is stored on the ledger when the node executes the SDP protocol.
+A node generates a Non-ephemeral KEM Key (NKK) that is an [X-Wing](common-cryptographic-components.md#x-wing) key pair: a 32-byte decapsulation key and a 1216-byte encapsulation key. The encapsulation key is stored on the ledger as the `kem_key` field in the `DeclarationInfo` of the node’s outcome of the participation in the Service Declaration Protocol (SDP — [Service Declaration Protocol](bedrock-service-declaration-protocol.md)).
 
-The NEK key is used for deriving a shared secret (alongside EEK defined below) for the Blend message encapsulation purposes.
+A sender encapsulates to the NKK of every node it selects, once per encapsulation, as required by the [Message Encapsulation Mechanism](message-encapsulation.md). The node recovers the shared secret with its decapsulation key.
 
-## Ephemeral Encryption Key
-
-A node derives an Ephemeral Encryption Key (EEK) pair using the X25519 curve from the ESK.
-
-A unique encryption key must be generated for every encapsulation as required by the [Message Encapsulation Mechanism](message-encapsulation.md).
-
-The derivation of a shared secret for the encryption of an encapsulated message requires using the EEK of the sender and the derived X25519 key from the NEK of the recipient.
-
-The key must not be reused. Otherwise, the messages that reuse the same key can be linked together. The node is responsible for not reusing the key.
+The NKK is generated independently of the NSK.
