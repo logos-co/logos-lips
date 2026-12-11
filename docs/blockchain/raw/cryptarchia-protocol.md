@@ -122,6 +122,8 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | $`C_T`$ | adoptable tips of block tree $`T`$ | The blocks of $`T`$ whose chain is [adoptable](#adoptable-chains) and that have no child whose chain is. | $`C_T=\{b\in T:\textbf{adoptable}(b) \land \forall c \in T\space (\textbf{parent}(c) = b \Rightarrow \lnot \textbf{adoptable}(c)) \}`$ |
 | $`c_{loc}`$ | tip of local chain | The chain that a node considers to be the honest chain. | $`c_{loc} \in C_{T}`$ |
 | $`B_\text{imm}`$ | the latest immutable block | The latest block which was committed (finalized) by the chain maintenance. | $`B_\text{imm} \in \textbf{ancestors}(c_{loc})`$ |
+| $`\textbf{ancestors}(b)`$ | ancestors of $`b`$ | The block $`b`$ and every block of $`T`$ that $`b`$ descends from, down to the first block of $`T`$: the genesis block, or the checkpoint block of a node that started [from a checkpoint](cryptarchia-bootstr-sync.md#bootstrapping-from-checkpoint). |  |
+| $`\textbf{common\_ancestor}(a, b)`$ | common ancestor | The block with the highest slot in both $`\textbf{ancestors}(a)`$ and $`\textbf{ancestors}(b)`$. |  |
 | $`\textbf{w}(B)`$ | widest uncle window | The largest $`\lfloor W\cdot f^{-1} \rfloor`$ among the era of $`sl_B`$ and the eras after it in the [Era Schedule](bedrock-eras.md#era-schedule), each with its own $`W`$ and $`f`$. |  |
 | $`sl`$ | slot number | Index of slot. $`sl=0`$ denotes the genesis slot. | $`sl=0,1,2,3,\dots`$ |
 | $`ep`$ | epoch number | Index of epoch. $`ep=0`$ denotes the genesis epoch. | $`ep=0,1,2,3,\dots`$ |
@@ -331,9 +333,9 @@ A lottery win whose block is lost to a fork leaves no trace on the chain, so the
 
 Each entry of the `uncles` field of a block $`A`$ names an **uncle** of $`A`$ by its block ID and slot ([Block](bedrock-block-construction.md#block)). Entries need not be unique.
 
-Let $`X`$ be the block that an entry $`u`$ of $`A`$ names, and let its **fork point** be $`G = \textbf{common\_ancestor}(X, A)`$. The entry is **valid**, written $`\textbf{valid\_uncle}(u, A)`$, if and only if all of the following hold:
+Let $`X`$ be the block that an entry $`u`$ of $`A`$ names. The entry is **valid**, written $`\textbf{valid\_uncle}(u, A)`$, if and only if all of the following hold:
 
-- $`X`$ is in the block tree: $`X \in T`$.
+- $`X`$ is in the block tree: $`X \in T`$. Its **fork point** is $`G = \textbf{common\_ancestor}(X, A)`$.
 - $`X`$ is not on the chain of $`A`$: $`X \neq G`$.
 - The entry holds the slot of $`X`$, and that slot precedes the slot of $`A`$: $`u.\text{slot} = sl_X \lt sl_A`$.
 - The fork point lies within the uncle reference window: $`sl_A - sl_G \le W\cdot f^{-1}`$.
@@ -356,8 +358,8 @@ When constructing a block $`B`$, the proposer selects its uncles from the follow
 ```python
 def uncle_candidates(B) -> Set[Block]:
     # Slots occupied on the chain B extends: its blocks and the uncles they reference.
-    occupied = {A.slot for A in ancestors(B)} | {u.slot for A in ancestors(B) for u in A.uncles}
-    referenced = {u.block_id for A in ancestors(B) for u in A.uncles}
+    occupied = {A.slot for A in ancestors(parent(B))} | {u.slot for A in ancestors(parent(B)) for u in A.uncles}
+    referenced = {u.block_id for A in ancestors(parent(B)) for u in A.uncles}
 
     return {X for X in T if
               valid_uncle(UncleReference(block_id(X), X.slot), B)
@@ -425,8 +427,8 @@ We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constr
 6. $`header.\text{parent} \in T`$
   Ensure we have already accepted the block’s parent into the block tree.
 
-7. $`\textbf{is\_ancestor}(B_\text{imm}, B) \lor sl_{\textbf{common\_ancestor}(B, B_\text{imm})} + \textbf{w}(B_\text{imm}) \gt sl_{B_\text{imm}}`$
-  Ensure the block descends from the latest immutable block, or that its fork point with that block lies less than $`\textbf{w}(B_\text{imm})`$ slots before it.
+7. $`sl_{\textbf{common\_ancestor}(B, B_\text{imm})} + \textbf{w}(B_\text{imm}) \gt sl_{B_\text{imm}}`$
+  Ensure the common ancestor of the block and the latest immutable block lies less than $`\textbf{w}(B_\text{imm})`$ slots before the latest immutable block.
 
 8. Verify the leader’s right to propose this block:
   Given the slot lottery win proof $`\pi_\text{PoL}`$ of the header $`H`$, as defined in [Proof of Leadership](cryptarchia-proof-of-leadership.md), the proposal is valid if
@@ -454,7 +456,7 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
   $`T' \coloneqq T \cup \{B\}`$
 
-> Each fork is compared with $`c_{loc}`$ under the $`k`$ and $`s`$ of the era of the slot of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
+> Each fork is compared with $`c_{loc}`$ under the $`k`$ and $`s`$ of the era of the slot of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)). $`C_{T'}`$ reads $`c_{loc}`$ from $`state`$.
 
   $`c_{loc}' \coloneqq \textbf{fork\_choice}(c_{loc}, C_{T'}, k, s)`$
 
@@ -502,7 +504,7 @@ $`\text{define } \textbf{prune\_forks}(T, B)\to T':`$
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`B_{\text{div}} \coloneqq \textbf{common\_ancestor}(B_\text{tip}, B)`$
 
-&nbsp;&nbsp;&nbsp;&nbsp;$`\text{if } B_\text{div} \neq B \land sl_{B_\text{div}} + \textbf{w}(B) \le sl_B:`$
+&nbsp;&nbsp;&nbsp;&nbsp;$`\text{if } sl_{B_\text{div}} + \textbf{w}(B) \le sl_B:`$
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$`T' \coloneqq \textbf{prune\_blocks}(B_\text{tip}, B_\text{div}, T')`$
 

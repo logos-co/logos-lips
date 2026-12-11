@@ -490,7 +490,7 @@ In every record, the largest [Block Proposal](bedrock-block-construction.md#bloc
 
 In every record, the largest block, with `max_uncles` uncle entries and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
 
-In every record, $`\lfloor W\cdot f^{-1} \rfloor`$ is at most the length of the Lottery Constants Finalization phase ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)) and greater than `T_M` of [Uncle Selection](cryptarchia-protocol.md#uncle-selection). Otherwise the uncle of a valid entry can be won under an epoch state other than that of the chain that references it, or that selection finds no candidate.
+In every record, $`\lfloor W\cdot f^{-1} \rfloor`$ is at most the length of the Lottery Constants Finalization phase ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)) and greater than `T_M` of [Uncle Selection](cryptarchia-protocol.md#uncle-selection). Otherwise the uncle of a valid entry can be won under an epoch state other than that of the chain that references it, or that selection finds no candidate. A $`\textbf{w}(B_\text{imm})`$ ([Notation](cryptarchia-protocol.md#notation)) of 0 makes rule 7 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) reject every block and [Fork Pruning](cryptarchia-protocol.md#fork-pruning) remove every block after $`B_\text{imm}`$.
 
 In every record, `replication_factor` is 0. Otherwise a core node's quota grows while no cover message is replicated.
 
