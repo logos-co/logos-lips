@@ -73,8 +73,6 @@ Two points follow from the design and need no assumption on the KEM:
 
 **Computation.** Every core node attempts to decapsulate every message it relays, because it learns whether it is the receiver from the proof of selection. The decapsulation key is a 32-byte seed, and expanding it includes an ML-KEM-768 key generation, so a node keeps the expanded keys in memory and does not expand the seed for each message. A model of one layer on an Apple M3 measures 192 µs for the receiver today and 256 µs with X25519 and ML-KEM-768 ([research#30](https://github.com/logos-blockchain/research/pull/30)). At 124 messages in a round that is 8 ms more per second. The model is not the node code, leaves out the Groth16 verification, and uses a hash-based combiner in place of the X-Wing one.
 
-> **TODO (author):** measure a layer on the Raspberry Pi 5 reference, in the node's `blend/message` crate.
-
 **Ledger.** A declaration grows by 1216 bytes. Its locators may already take 8 × 329 = 2632 bytes.
 
 **Gas.** `EXECUTION_SDP_DECLARE_GAS` is not changed here. The key check decodes 1152 bytes into 768 values and compares each with the ML-KEM modulus. Measuring it is an [Implementation](#implementation) task.
@@ -223,7 +221,6 @@ A new section, Key Encapsulation Mechanisms, defines X-Wing by reference to revi
 - [ ]  Add `kem_ciphertext` to the blending header, mask the header key stream at position 1, and derive the layer key under `BlendLayerKey`.
 - [ ]  Remove the conversion of Ed25519 keys to X25519 from the message path.
 - [ ]  Measure `SDP_DECLARE` with the key check and update `EXECUTION_SDP_DECLARE_GAS` if it moves.
-- [ ]  Measure one layer on the Raspberry Pi 5 reference in the `blend/message` crate.
 - [ ]  Add tests: a round trip for every number of layers up to $`\beta_{max}`$; a node that is not the receiver fails; an altered ciphertext fails the relay check; a declaration with a key that fails the check is rejected; the `SDP_DECLARE` vectors and the layer key vector of the specification.
 - [ ]  Verify the implementation matches this specification.
 
