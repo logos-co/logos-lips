@@ -3118,6 +3118,17 @@ that holds keys. A and B stand for other modules and are local to one item.
   on a stop "Runtime MUST close every route whose consumer is that module instance" (RUNTIME l.589).
   Whether that close lets a thread waiting in `subscribe` return, so that it can be joined, depends
   on the first point.
+- CA l.210 and l.373 against RUNTIME l.2611-2627 and l.2650-2659: `remote_enrollment_scope` "covers
+  enrolling, refreshing, or removing an identified remote Runtime" (l.373), and its actions are
+  `"enroll"`, `"refresh"` and `"remove"` (l.210). An enrollment record has two forms, `active` and
+  `revoked` (RUNTIME l.2616, l.2626), and for one enrollment key "A higher revision replaces a lower
+  revision" (l.2651). No text says which change of a record each action authorizes. Under one reading
+  a removal is the `revoked` record, and the key keeps its revision. Under the other it deletes the
+  record, and nothing says whether the revision it had reached stays retained. If it does not, a
+  later record for that key at a lower revision is no longer the "stale" one of l.2652, and an
+  identifier that was removed can be enrolled again from the first revision, with another public key.
+  "refresh" is not tied to a change either: a higher active revision, or a certificate replaced under
+  an unchanged key, which "does not require an enrollment revision" (l.2659).
 
 ---
 
