@@ -15,7 +15,7 @@ Read the PR's Motivation first. The two fixes are independent: entries 1 and 2 b
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here**: [Mantle Channels](#affected-specifications), [posting timeout bound](#1-the-posting-timeout-is-at-most-the-posting-timeframe) | new validity rule of `CHANNEL_CONFIG`; the zero cases; the claim that the turn only moves forward |
-| 2 | Critical | [Mantle Zones](#affected-specifications), [same bound for zones](#1-the-posting-timeout-is-at-most-the-posting-timeframe) | the same assertion in `ZONE_CREATE` and in `ZONE_PROVE` step 6 |
+| 2 | Critical | [Mantle ZK Channels](#affected-specifications), [same bound for ZK channels](#1-the-posting-timeout-is-at-most-the-posting-timeframe) | the same assertion in `ZK_CHANNEL_CREATE` and in `ZK_CHANNEL_PROVE` step 6 |
 | 3 | High | **Start here**: [Cryptarchia Bootstrapping and Synchronization](#affected-specifications), [download fallback](#2-a-download-uses-a-response-only-once-its-first-block-is-valid) | `"NoMoreBlock"` as a failed first item; fallback to the next response; when a request fails; `download_blocks` |
 
 # Discussion
@@ -28,9 +28,9 @@ The bound applies only when both parameters are non-zero. A timeout of `0` never
 
 Its cost: a configuration cannot keep a sequencer's turn for `posting_timeframe` slots while tolerating a silence longer than that. Such a configuration has no use, since the timeframe already hands the turn on before the timeout would.
 
-The node checks the bound in `ChannelConfigOp::new` (`core/src/mantle/ops/channel/config.rs`), next to the threshold check, since canonical decoding and serde deserialization both build the Operation through it. A transaction carrying a configuration that breaks the bound fails to decode, as one whose threshold exceeds its key count does. The node has no zone Operations yet, so the bound in `ZONE_CREATE` and `ZONE_PROVE` lands with them.
+The node checks the bound in `ChannelConfigOp::new` (`core/src/mantle/ops/channel/config.rs`), next to the threshold check, since canonical decoding and serde deserialization both build the Operation through it. A transaction carrying a configuration that breaks the bound fails to decode, as one whose threshold exceeds its key count does. The node has no ZK channel Operations yet, so the bound in `ZK_CHANNEL_CREATE` and `ZK_CHANNEL_PROVE` lands with them.
 
-The Test Vectors of [Mantle](../bedrock-mantle.md#test-vectors) keep their configurations, whose timeout is one above the timeframe (`CHANNEL_CONFIG`, `ZONE_CREATE` and the next configuration of `ZONE_PROVE`). They are encoding vectors whose fields hold distinct values, so they need not pass validation: the `CHANNEL_CONFIG` vector also holds a threshold of 12 over two keys.
+The Test Vectors of [Mantle](../bedrock-mantle.md#test-vectors) keep their configurations, whose timeout is one above the timeframe (`CHANNEL_CONFIG`, `ZK_CHANNEL_CREATE` and the next configuration of `ZK_CHANNEL_PROVE`). They are encoding vectors whose fields hold distinct values, so they need not pass validation: the `CHANNEL_CONFIG` vector also holds a threshold of 12 over two keys.
 
 ## A download uses a response only once its first block is valid
 
@@ -65,9 +65,9 @@ In the node, a block's verdict comes from the chain service after the orphan dow
 +        or config.posting_timeframe == 0)
 ```
 
-[`ZONE_CREATE`](../bedrock-mantle-zones.md#zone_create) step 2 gains the same assertion on `create.config`, and [`ZONE_PROVE`](../bedrock-mantle-zones.md#zone_prove) step 6 on the next configuration a step carries.
+[`ZK_CHANNEL_CREATE`](../bedrock-mantle-zk-channels.md#zk_channel_create) step 2 gains the same assertion on `create.config`, and [`ZK_CHANNEL_PROVE`](../bedrock-mantle-zk-channels.md#zk_channel_prove) step 6 on the next configuration a step carries.
 
-Revisions: Mantle Channels 1.2.0, Mantle Zones 1.1.0.
+Revisions: Mantle Channels 1.2.0, Mantle ZK Channels 1.1.0.
 
 ## 2. A download uses a response only once its first block is valid
 
@@ -117,7 +117,7 @@ Revisions: Mantle Channels 1.2.0, Mantle Zones 1.1.0.
 
 The paragraph on duplicate traffic states that the node keeps unread responses open until the request ends and that a fallback response may repeat blocks.
 
-Revision: Cryptarchia Bootstrapping and Synchronization 1.1.0.
+Revision: Cryptarchia Bootstrapping and Synchronization 1.3.0.
 
 # Implementation
 
@@ -147,5 +147,5 @@ Node repository `logos-blockchain`, paths from its root.
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Mantle Channels](../bedrock-mantle-channels.md) | Modified | Revision 1.2.0: Decentralized Sequencing, `CHANNEL_CONFIG` validation |
-| [Mantle Zones](../bedrock-mantle-zones.md) | Modified | Revision 1.1.0: `ZONE_CREATE` and `ZONE_PROVE` validation |
-| [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.1.0: Downloading Blocks, Selecting Peers for Downloading |
+| [Mantle ZK Channels](../bedrock-mantle-zk-channels.md) | Modified | Revision 1.1.0: `ZK_CHANNEL_CREATE` and `ZK_CHANNEL_PROVE` validation |
+| [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.3.0: Downloading Blocks, Selecting Peers for Downloading |

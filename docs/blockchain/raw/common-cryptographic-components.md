@@ -30,6 +30,7 @@
 | 1.3.1 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
 | 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
 | 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
+| 1.4.2 | Poseidon2: width 3, with rate 1 and capacity 2; the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-03 |
 
 # Introduction
 
@@ -144,21 +145,30 @@ Use in the Logos Blockchain:
 
 Used as the hash function and compression function for all hand-written zero-knowledge circuits (e.g., note commitments, membership proofs) in the Logos Blockchain. For these protocols, the Logos Blockchain relies on the BN254 elliptic curve, so the $`\mathbb{F}_p`$ elements are taken from the prime field corresponding to BN254. The parameters of the Poseidon2 permutation are the following in the Logos Blockchain:
 
+- The width = 3, the number of field elements of the state.
 - The rate = 1.
-- The capacity = 3.
+- The capacity = 2.
 - 8 external rounds and 56 internal rounds.
 - The rounds constants are derived following the original Poseidon paper following their [implementation referenced in the paper](https://extgit.isec.tugraz.at/krypto/hadeshash/-/blob/master/code/generate_params_poseidon.sage?ref_type=heads).
 - The state of the sponge is initialized with three 0s.
+- The S-box is $`x \mapsto x^5`$.
+- The rounds run in this order: 4 external rounds, then the 56 internal rounds, then 4 external rounds. An external round applies the S-box to the three elements, an internal round to the first element only.
+- The external linear layer is the matrix $`M_E`$ and the internal one the matrix $`M_I`$, and $`M_E`$ is applied once to the state before the first round:
+
+  $$
+  M_E = \begin{pmatrix} 2 & 1 & 1 \\ 1 & 2 & 1 \\ 1 & 1 & 2 \end{pmatrix}, \qquad
+  M_I = \begin{pmatrix} 2 & 1 & 1 \\ 1 & 2 & 1 \\ 1 & 1 & 3 \end{pmatrix}
+  $$
 
 We provide test values in [Poseidon2 Test Values](#poseidon2-test-values).
 
-We use the 10* padding rule for the hash mode of Poseidon2. Since our rate is 1, this means a single field element with value 1 is appended to the input before absorption.
+We use the 10* padding rule for the hash mode of Poseidon2. Since our rate is 1, this means a single field element with value 1 is appended to the input before absorption. The hash mode starts from the state $`(0, 0, 0)`$ and, for each element of the padded input in order, adds the element to the first element of the state and applies the permutation. The output is the first element of the final state.
 
-We modified the compression mode compared to the Poseidon2 paper: to compress two elements (with rate=1), we compute zkhash(a,b) instead of zkhash(a,b) + a.
+The compression mode takes two elements $a$ and $b$, applies the permutation once to the state $`(a, b, 0)`$ and outputs the first element of the result. It has no padding and no feed-forward: compared to the Poseidon2 paper, the output is not added to $a$.
 
 Throughout the Logos Blockchain specifications, Poseidon2 is referred to as zkhash.
 
-In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, we can interpret 32 bytes as an $`\mathbb{F}_p`$ element provided the resulting number is smaller than $p$.
+In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, a byte string of at most 32 bytes converts to an $`\mathbb{F}_p`$ element by reading it as a little-endian unsigned integer and reducing it modulo $p$. A field element encoded in a transaction or a message is a different case: its 32 bytes must encode a number smaller than $p$.
 
 > We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the [nullifier key](bedrock-mantle.md#keys) derivation `zkhash(NF_KDF_V1, spending_sk)` and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, nf_sk)` hashes three elements and uses the hash function mode.
 
@@ -235,7 +245,7 @@ Description: Groth16 is a succinct zero-knowledge proof system that allows provi
 
 Technical Details:
 
-- Proof Size: Approximately 192 bytes per proof (128 bytes if compressed).
+- Proof Size: 128 bytes per proof with compressed points over BN254 (256 bytes uncompressed).
 - Verification Complexity: Efficient pairing checks (typically ~3 pairing operations).
 - Trusted Setup: Required.
 - Curve Family: Pairing-friendly elliptic curves (e.g., BN254 or BLS12-381).
@@ -274,13 +284,13 @@ Security Considerations:
 | [2,1] | 0x26418d3cada2e7ad9e17b50731f6de916c80fc0ef88ea3ea6520dafbd37f4d7b |
 | [1,0,0] | 0x129e88e8d9ae077e2e750222bc131da8b2268ad957cbf83d2b9beed6b9eed7c2 |
 | [0,0,1] | 0x2a29cf254d2376ef660166c0647bcbed3decee8b3903eadeebecf304cd404dd0 |
-| [0,1,0,1] | 0x793b1db3204a1bbb8cd7d06dac0b8ef98ae2664aa1ed57fccd37baf01682d3d |
+| [0,1,0,1] | 0x0793b1db3204a1bbb8cd7d06dac0b8ef98ae2664aa1ed57fccd37baf01682d3d |
 
 ### Compression Mode
 
 | Input | Output |
 | --- | --- |
 | [0,0] | 0x2ed1da00b14d635bd35b88ab49390d5c13c90da7e9e3a5f1ea69cd87a0aa3e82 |
-| [1,0] | 0x63c4e8cac9a858304f0035b069255b069288c2af698ececf362cd8ec8c96665 |
+| [1,0] | 0x063c4e8cac9a858304f0035b069255b069288c2af698ececf362cd8ec8c96665 |
 | [0,1] | 0x222816f2669279d4c256ed2f196e8b0d54df83d35d61811bac36ea4e858483fc |
 | [1,1] | 0x277530b5f2b87dfe4535f43bb1998eda77736b4b05d15d983503566743c88031 |
