@@ -84,7 +84,7 @@ The proof's public signal vector is fixed by the circuit: the output first, then
 
 `pow_blend_difficulty` is $`d_{blend}`$ for the epoch, derived in [Blend Difficulty](proof-of-work.md#blend-difficulty).
 
-For the epoch $`ep`$, `pol_window_first_slot` is $`ep \cdot \text{EPOCH\_LENGTH}`$ and `pol_window_last_slot` is $`(ep + 1) \cdot \text{EPOCH\_LENGTH} - 1`$, where $`\text{EPOCH\_LENGTH}`$ is the [epoch length](cryptarchia-protocol.md#epoch-schedule) in slots.
+For the epoch $`ep`$, `pol_window_first_slot` is $`\textbf{first\_slot}(ep)`$ and `pol_window_last_slot` is $`\textbf{first\_slot}(ep + 1) - 1`$, where $`\textbf{first\_slot}`$ is the first slot of an epoch ([Era Boundaries](bedrock-eras.md#era-boundaries)).
 
 ### Witness
 

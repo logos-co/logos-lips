@@ -124,6 +124,6 @@ The [Wallet Technical Standard](../wallet-technical-standard.md#leader-reward-no
 | --- | --- | --- |
 | [Mantle](../bedrock-mantle.md) | Modified | 2.2.0: ZkTransfer output nonces; unique commitments |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | 1.4.0: leader reward nonce |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.6.0: the leader's reward witnesses |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.9.0: the leader's reward witnesses |
 | [Wallet Technical Standard](../wallet-technical-standard.md) | Modified | 1.4.0: reward randomness, reward key, recovery, transfer output nonces |
-| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | 1.4.2: compression-mode uses |
+| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | 1.4.3: compression-mode uses |
