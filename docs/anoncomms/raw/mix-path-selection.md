@@ -11,7 +11,7 @@
 
 ## Abstract
 
-This specification defines a generic/pluggable component for selecting a Mix path and lists two ways for an initiator to select a path through the [Mix protocol](mix.md). The default random selector samples fresh relays for each packet. The session selector draws relays for some positions from candidate sets (possibly trusted) retained across related packets, such as the requests and replies in an anonymous download/upload. Retaining those sets limits how many different peers a session uses at those positions. 
+This specification defines a generic/pluggable component for selecting a Mix path and lists two ways for an initiator to select a path through the [Mix protocol](mix.md). The default random selector samples fresh relays for each packet. The session selector draws relays for some positions from candidate sets (possibly trusted) retained across related packets, such as the requests and replies in an anonymous download/upload. Retaining those sets limits how many different peers a session uses at those positions.
 
 The document is organized as follows. [Section 1](#1-path-selector) defines what a path selector does and the interface Mix uses to request a path. [Section 2](#2-how-mix-uses-the-selector) describes how Mix uses that interface for forward packets, SURBs, and cover traffic, and the checks every returned path must pass. [Section 3](#3-random-path-selection-random) and [Section 4](#4-session-based-path-selection-session) specify the two selectors, `RANDOM` and `SESSION`: how each is created, how it selects a path, its de-anonymization probability, and implementation suggestions. [Section 5](#5-security-considerations) covers security considerations and [Section 6](#6-future-work) future work.
 
@@ -54,11 +54,13 @@ MixPath = seq[MixPubInfo]              // in packet traversal order
 selectPath(selector: PathSelector, request: PathRequest) -> Result<MixPath, Error>
 ```
 
-The above interface gives an overview of the selector interface which Mix uses. Mix builds a `PathRequest` for each packet, from the packet's purpose and endpoint, excluding the nodes in the `excluded` set. The request applies to that packet only and never changes selector state.
+The above interface gives an overview of the selector interface which Mix uses. Mix builds a `PathRequest` for each packet, from the packet's purpose and endpoint, and lists in `excluded` the nodes that must not be used as relays. The request applies to that packet only and never changes selector state.
+
+`purpose` tells the selector which end of the path the initiator is on: forward and cover paths start at the initiator, and a SURB path ends there.
 
 The selector owns the path length `L`. If the request has an endpoint, it is the hop at index `L - 1` and the selector fills the other `L - 1` positions. Otherwise the selector fills all `L`. The request cannot fix any other hop: choosing the structure of each hop is done only through the selector's configuration.
 
-An implementation MAY add further exclusions to a request from its own local state, for example to keep a peer it cannot currently reach out of the first hop. A selector MUST honour every exclusion in the request it is given.
+An implementation MAY add further exclusions to a request from its own local state, for example to keep a peer it cannot currently reach out of the first hop. A selector MUST honor every exclusion in the request it is given.
 
 Given a request, a selector returns a path in packet traversal order or reports failure. See [Section 2.2](#22-validation) for the conditions every selector must enforce.
 
@@ -88,12 +90,12 @@ Each selector implements a read-only `pathLength` getter and a `samplePath` meth
 
 The public `selectPath` entry point validates the selector, pool, and request, calls the selector’s `samplePath` method, then validates the returned path.
 
-The request in the Nim implementation carries one implementation-specific exclusion, `excludedFirstHop`: 
+The request in the Nim implementation carries one implementation-specific exclusion, `excludedFirstHop`:
 
-```
+```text
 PathRequest {
     purpose: PathPurpose
-    endpoint: Option<MixNodeRecord>    // fixed final hop, if any
+    endpoint: Option<MixPubInfo>       // fixed final hop, if any
     excluded: Set<NodeId>              // never used as a relay on this path
     excludedFirstHop: Set<NodeId>      // not used as the first hop
 }
@@ -118,7 +120,6 @@ With an endpoint, the selector fills `L - 1` positions. For a forward packet who
 
 Cover paths are requested from a selector like any other path. A node MAY use a different selector for its cover packets than for its messages.
 
-
 ### 2.2 Validation
 
 The completed path returned from the selector MUST satisfy all of the following:
@@ -129,7 +130,7 @@ The completed path returned from the selector MUST satisfy all of the following:
 4. Every sampled node is currently resolvable from the Mix pool and has usable addressing and key material.
 5. No sampled node is excluded by the request.
 
-Note that usable pool information does not establish that a node is online or trusted. The selector MUST return an error if the request is invalid or it cannot produce a valid path.
+Note that usable pool information does not establish that a node is online or trusted. The selector MUST return an error if it cannot produce a valid path.
 
 ## 3. Random Path Selection (`RANDOM`)
 
@@ -146,7 +147,7 @@ The allowlist restricts which identities can be drawn, and applies to every open
 For each path request, the random selector uses the distinct IDs in its configured allowlist, or the current pool identities if no allowlist was provided.
 
 1. Place the endpoint, if the request has one, and reserve its identity.
-2. For each open position, draw uniformly from the remaining identities in the sampling source that have a usable pool record and are allowed at that position.
+2. For each open position, draw uniformly from the remaining identities in the sampling source that have a usable pool record and are not excluded by the request.
 3. Return the completed path, or an error if a path position cannot be filled.
 
 Each new request starts with a fresh draw from the configured source (trusted peers or general mix pool).
@@ -166,6 +167,7 @@ $$
 $$
 
 ### 3.4 Implementation suggestions
+
 A simple API for the random selector can be as follows:
 
 ```text
@@ -187,7 +189,7 @@ Examples include:
 
 The initiator creates it before selecting the first forward path or building the first single-use reply block (SURB). It reuses that instance for subsequent sends, retries, control packets, and fresh SURBs in the session. The initiator discards the selector when the application ends the session and creates a separate instance for each independent session.
 
-The initiator configures relay positions in order from its end of the path. Any of these positions can use a retained candidate set or a fresh draw from the pool. The selector samples a path for each packet. For example, when the destination is the exit, STANDARD uses four Mix hops. It draws one relay from `S1`, one from `S2`, and one from the general pool before reaching the fixed destination. This is the candidate-set strategy studied for [anonymous downloads](https://forum.research.logos.co/t/mix-path-selection/721).
+The initiator configures relay positions in order from its end of the path. Any of these positions can use a retained candidate set or a fresh draw from the pool. The selector samples a path for each packet. For example, when the destination is the exit, the STANDARD profile ([Section 4.4](#44-session-anonymity-profiles)) uses four Mix hops. It draws one relay from `S1`, one from `S2`, and one from the general pool before reaching the fixed destination. This is the candidate-set strategy studied for [anonymous downloads](https://forum.research.logos.co/t/mix-path-selection/721).
 
 ### 4.1 Creating the selector
 
@@ -249,7 +251,7 @@ The session selector constructs each forward, SURB, or cover path in the followi
 1. Place the endpoint, if any, at the final hop and reserve its identity for this path.
 2. The selector MUST map configured relay positions, including fresh pool draws, onto open positions in traversal order for a forward or cover path and in reverse traversal order for a SURB, so that the first configured position is always the relay next to the initiator.
 3. Fill positions with candidate sets first. For each, draw one eligible identity from its own set and reserve it for this path.
-4. Fill the remaining $`L-F-L_f`$ open positions from the current pool, reserving each choice. These include both configured fresh draws and positions beyond the descriptions.
+4. Fill the remaining open positions from the current pool, reserving each choice. These include both configured fresh draws and positions beyond the descriptions.
 5. Return the completed path in packet traversal order.
 
 For each draw, the initiator resolves the candidate's identity through its local pool. With key rotation enabled, a peer whose record was last obtained from discovery more than `U` seconds ago is ineligible until discovery returns its record again ([Mix Key Rotation §5](mix-key-rotation.md#5-initiating-node-behavior)). If no member of a required set can fill its position, the selector fails that path request. The session continues with the same candidate identities, so a later request can use a member whose record has been refreshed.
