@@ -32,6 +32,7 @@
 | 1.3.0 | Removed the `version` field from the public header ([Bedrock Eras](bedrock-eras.md)), and set `PAYLOAD_BODY_SIZE` to `Max_Body_Length`. | 2026-10-20 |
 | 1.4.0 | Fill the epoch's first and last slots in the Proof of Quota public values, and `pol_sl` with a slot of the epoch in the core and proof of work cases | 2026-11-10 |
 | 1.4.1 | The sender derives the X25519 public key of each selected node from its NSK public key with `derive_x25519` | 2026-12-03 |
+| 1.4.2 | Updated the value of `PAYLOAD_BODY_SIZE` to 16819 bytes, due to updated [Payload Formatting](payload-formatting.md) | 2026-12-14 |
 
 # Introduction
 
