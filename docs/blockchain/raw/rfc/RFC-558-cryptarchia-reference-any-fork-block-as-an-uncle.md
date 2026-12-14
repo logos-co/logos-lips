@@ -125,7 +125,7 @@ The Total Stake Inference algorithm truncates `f` to thousandths. With that arit
 
 ## Compatibility
 
-Bedrock has no deployed network, so no migration is needed. The change alters the proposal and block encodings, the `body_root` preimage, the largest Blend payload, the inputs of the fork choice, and what a node keeps. Nodes on the old and the new rules cannot share a chain.
+Bedrock has no mainnet. A testnet running the old rules restarts at the release that carries this change. The change alters the proposal and block encodings, the `body_root` preimage, the largest Blend payload, the inputs of the fork choice, and what a node keeps. Nodes on the old and the new rules cannot share a chain.
 
 ## Not changed here
 
@@ -150,7 +150,7 @@ Bedrock has no deployed network, so no migration is needed. The change alters th
 ```
 
 - Any block off the chain of `A` can be an uncle, not only the first block of a fork. Entries need not be unique. A referenced uncle earns no reward and adds no fork-choice weight.
-- Step 10 of [Block Header Validation](../cryptarchia-protocol.md#block-header-validation), which made every carried uncle a validity condition, is removed.
+- Step 9 of [Block Header Validation](../cryptarchia-protocol.md#block-header-validation), which made every carried uncle a validity condition, is removed.
 
 The chain of a block `b` is **adoptable** if and only if it contains `B_imm` and every entry is valid in each block of the chain after `common_ancestor(b, c_loc)`, except a block that has a descendant in `T` `k` or more blocks higher. The fork choice takes the adoptable tips `C_T` (new in Notation: the blocks whose chain is adoptable and that have no child whose chain is), and `c_loc ∈ C_T`:
 
@@ -304,6 +304,7 @@ In Bedrock Eras:
 - Block ID no longer claims that two blocks with the same ID are identical byte for byte.
 - Header Validation in Block Proposal Validation names "the position relative to the latest immutable block" in place of "the height against the latest immutable block".
 - Bedrock Genesis Block: the `body_root` description names the `uncles` list.
+- Block Proposal Validation gives the block of Block Header Validation as `B = (header, uncles, transactions)`, in place of `(header, transactions)`.
 
 # Implementation
 
