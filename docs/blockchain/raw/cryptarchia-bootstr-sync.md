@@ -33,7 +33,7 @@
 | 1.1.2 | The checkpoint provider serves its API over HTTPS, and the node rejects a checkpoint response whose certificate does not validate | 2026-12-03 |
 | 1.2.0 | A restarting node starts with the Online rule only if it establishes that it has been offline for at most $`T_\text{offline}`$ since it last used the Online rule, and with the Bootstrap rule in every other case, including when it cannot measure how long it has been offline. | 2026-12-03 |
 | 1.3.0 | Added [Downloading Uncles](#downloading-uncles), served blocks of forks, and bounded how recent a checkpoint may be, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-11 |
-| 1.4.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` by the finality window `K`. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule switches to the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-11 |
+| 1.4.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` by the finality window `K`. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule switches to the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-14 |
 
 # Introduction
 
@@ -120,7 +120,7 @@ The node can **propose blocks** after switching to the Online fork choice rule.
 | $`N_\text{conn}`$ | Connected Peers per Download | The maximum number of connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 | $`N_\text{disc}`$ | Discovered Peers per Download | The maximum number of discovered but not connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 
-Where this document measures $`K`$ or $`s_\text{gen}`$ slots between two slots, it uses the $`K`$ or $`s_\text{gen}`$ of the era of the earlier slot: the Genesis block, the tip, or the block the rule names ([Era Boundaries](bedrock-eras.md#era-boundaries)).
+Where this document measures $`K`$ or $`s_\text{gen}`$ slots between two slots, it uses the $`K`$ or $`s_\text{gen}`$ of the era of the earlier slot: the Genesis block, the tip, or the block the rule names ([Era Boundaries](bedrock-eras.md#era-boundaries)). Where this document compares the time between two slots with $`T_\text{offline}`$, that time runs from the start of the earlier slot to the start of the later one, each slot lasting the slot length of its era.
 
 ## Setting the Fork Choice Rule
 
@@ -140,7 +140,7 @@ A node stores $`T`$, $`c_{loc}`$, $`B_\text{imm}`$, the fork choice rule it uses
 
 A node keeps across a restart, for each block of $`T`$, whether `broadcast` holds ([Uncle Selection](cryptarchia-protocol.md#uncle-selection)). It keeps the ledger state after each block that a block admitted by step 7 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) can extend.
 
-A node under the Online rule switches to the Bootstrap rule once the later of the slot of the tip of $`c_{loc}`$ and the slot at which it last switched to the Online rule lies more than $`T_\text{offline}`$ behind the slot of its clock ([Clocks](cryptarchia-protocol.md#clocks)). It checks this when it starts, before it processes any block. It also checks this at every slot, and when its process resumes after a suspension. It then stops proposing and continues as a restart that loaded the Online rule: [Initial Block Download](#initial-block-download), the [Prolonged Bootstrap Period](#prolonged-bootstrap-period) or its skip, and [Switching to the Online Rule](#switching-to-the-online-rule).
+A node under the Online rule switches to the Bootstrap rule once the later of the slot of the tip of $`c_{loc}`$ and the slot at which it last switched to the Online rule lies more than $`T_\text{offline}`$ behind the slot of its clock ([Clocks](cryptarchia-protocol.md#clocks)). It checks this when it starts, before it processes any block. It also checks this at every slot, and when its process resumes after a suspension. It then stops proposing and continues as a restart that loaded the Online rule and for which the operator did not set the Bootstrap rule: [Initial Block Download](#initial-block-download), the [Prolonged Bootstrap Period](#prolonged-bootstrap-period) or its skip, and [Switching to the Online Rule](#switching-to-the-online-rule).
 
 ## Initial Block Download
 
@@ -334,7 +334,7 @@ class GetTipResponse:
     height: int
 ```
 
-A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them. The requesting node treats the rejection as a failed request.
+A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them. The requesting node treats the rejection as a failed request. It also treats a response that stops before its end as a failed request.
 
 The target block can be on a fork. A peer answers from its whole block tree, not only from its local chain.
 
