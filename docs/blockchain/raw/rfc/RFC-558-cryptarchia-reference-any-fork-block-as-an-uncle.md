@@ -7,7 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-27 |
-| v2 | Aligned the Details with the specifications: step 7, the widest uncle window `w` and the bounds of Bedrock Eras on the window, fork pruning that removes every fork, and the affected documents | 2026-12-14 |
+| v2 | Aligned the Details with the specifications: step 7, the widest uncle window `w` and the bounds of Bedrock Eras on the window, fork pruning that removes every fork, the proposal, sizes and test vectors against master, and the affected documents | 2026-12-14 |
 
 ## Reviewer Orientation
 
@@ -28,9 +28,9 @@ Read the PR's Motivation first. The [Cryptarchia Fork Choice Rule](../fork-choic
 
 ## What changes in the guarantees
 
-| | Before (Cryptarchia 1.2.5) | After (1.3.0) |
+| | Before (Cryptarchia 1.5.3) | After (1.6.0) |
 | --- | --- | --- |
-| What an entry check reads | the chain and the carried signed header | the chain and the block tree |
+| What an entry check reads | the chain and the carried uncle header | the chain and the block tree |
 | When a node can decide | at once | once it holds the uncle |
 | Two nodes that hold the same blocks | agree | agree, unless an uncle is lost everywhere |
 | A node that syncs from genesis | checks every entry | checks the entries of its last `k` blocks |
@@ -40,7 +40,7 @@ An uncle lost everywhere stops only the block that names it. No honest node adop
 
 ## A missing uncle delays adoption and never invalidates a block
 
-The signed-header design made every entry a validity condition. That was safe because the entry carried all a node needed to check it. With an entry of ID and slot, validity would depend on what each node holds. So block validity stays as it was, and the entries gate adoption instead:
+The carried-header design made every entry a validity condition. That was safe because the entry carried all a node needed to check it. With an entry of ID and slot, validity would depend on what each node holds. So block validity stays as it was, and the entries gate adoption instead:
 
 - A block enters the block tree without an uncle check. A node reads entries only from blocks whose `body_root` it has confirmed, so a tampered copy cannot send nodes looking for uncles that do not exist.
 - A chain is adoptable when every entry is valid in each block it would add to the node's chain, except blocks with a descendant `k` or more blocks higher in the tree. A missing uncle delays one chain. After `k` blocks it no longer matters.
@@ -119,9 +119,9 @@ The Total Stake Inference algorithm truncates `f` to thousandths. With that arit
 - Without the broadcast condition, nodes waited for an uncle in about half to all of the simulated epochs, depending on the Blend delay. With it, in none of 1,823.
 - On a testnet-like network (60 nodes, half of the producers reaching 9 % of the nodes), orphans rise from 50.5 to 51.3 % at `W = 240` when a node asks three peers every second, and from 54.5 to 63.4 % when it asks one peer every ten seconds.
 - A node that syncs downloads the fork blocks of its last `k` blocks once, about 490 to 700 at design load.
-- A Blend message carries a transaction of at most 16,908 bytes, down from 18,192.
+- A Blend message carries a transaction of at most 16,819 bytes, down from 17,747.
 - An entry is no longer free to its proposer: it can delay the block's adoption at nodes that lack the uncle.
-- In return, the largest proposal falls from 18,192 to 16,908 bytes, a Blend message from 19,318 to 18,034 bytes, and an entry needs no proof or signature check.
+- In return, the largest proposal falls from 17,747 to 16,819 bytes, a Blend message from 18,873 to 17,945 bytes, and an entry needs no proof check.
 
 ## Compatibility
 
@@ -186,27 +186,25 @@ Step 7 of [Block Header Validation](../cryptarchia-protocol.md#block-header-vali
 [Block Construction, Validation and Execution](../bedrock-block-construction.md):
 
 ```diff
--class Proposal:                              # 364..18192 bytes
-+class Proposal:                              # 364..16908 bytes
-     header: Header                           # 297 bytes
--    uncle_headers: list[SignedHeader]        # 1 + u * 361 bytes, u <= MAX_UNCLES
+-class Proposal:                              # 275..17747 bytes
++class Proposal:                              # 275..16819 bytes
+     header: Header                           # 272 bytes
+-    uncle_headers: list[Header]              # 1 + u * 272 bytes, u <= MAX_UNCLES
 +    uncles: list[UncleReference]             # 1 + u * 40 bytes, u <= MAX_UNCLES
      references: References                   # 2..16386 bytes (2-byte count + entries)
-     signature: Ed25519Signature              # 64 bytes
-
--class SignedHeader:                          # 361 bytes
--    header: Header                           # 297 bytes
--    signature: Ed25519Signature              # 64 bytes
++
 +class UncleReference:                        # 40 bytes
 +    block_id: hash                           # 32 bytes
 +    slot: SlotNumber                         # 8 bytes
 ```
 
 ```diff
--UncleHeaders      = UncleCount *SignedHeader
+-Proposal          = Header UncleHeaders References
++Proposal          = Header Uncles References
+ ...
+-UncleHeaders      = UncleCount *Header
 +Uncles            = UncleCount *UncleReference
  UncleCount        = Byte            ; MUST NOT exceed MAX_UNCLES
--SignedHeader      = Header Ed25519Signature
 +UncleReference    = BlockId Slot
 +BlockId           = Hash32
 ```
@@ -290,27 +288,26 @@ In Bedrock Eras:
 
 | Value | Before | After | Specification |
 | --- | --- | --- | --- |
-| Largest proposal | 18,192 bytes | 16,908 bytes | Block Construction, Validation and Execution |
-| `Max_Body_Length` | 18,192 | 16,908 | Payload Formatting |
-| `Max_Payload_Length` | 18,195 | 16,911 | Message Formatting |
-| Blend message | 19,318 bytes | 18,034 bytes | Blend Protocol |
-| Blend read rate at 124 messages a round | 2.4 MB/s | 2.2 MB/s | Blend Protocol |
+| Largest proposal | 17,747 bytes | 16,819 bytes | Block Construction, Validation and Execution |
+| `Max_Body_Length` | 17,747 | 16,819 | Payload Formatting |
+| `Max_Payload_Length` | 17,750 | 16,822 | Message Formatting |
+| Blend message | 18,873 bytes | 17,945 bytes | Blend Protocol |
+| Blend read rate at 124 messages a round | 2.34 MB/s | 2.23 MB/s | Blend Protocol |
 | One edge message over 1 Mbit/s | 0.15 s | 0.14 s | Blend Protocol |
-| Encapsulation overhead | 6.2 % | 6.6 % | Blend Protocol |
-| Full-hash layout in the prefix-length annex | 34,574 bytes | 33,290 bytes | Block Construction, Validation and Execution |
+| Encapsulation overhead | 6.3 % | 6.7 % | Blend Protocol |
 
-[Test Vectors](../cryptarchia-protocol.md#test-vectors): the two-entry `body_root` is recomputed over two 40-byte entries, the block IDs and slots of the two uncle headers of the previous vector, and is now `0xf1e1f71b031f5d0e499f54480bd2572148af16a6375161600def977601c1197c`. The empty-list `body_root` and the header `block_id` are unchanged.
+[Test Vectors](../cryptarchia-protocol.md#test-vectors): the two-entry `body_root` is recomputed over two 40-byte entries, the block IDs and slots of the two uncle headers of the previous vector, and is now `0xad63af1969f78874e6a080e97d17c68285ec5879b46079d896ba1b57bdcd7ac2`. The empty-list `body_root` and the header `block_id` are unchanged.
 
 ## Chores
 
-- Removed the text that explained the signed-header design: the notes on the virtual bound of `W` and on structural availability, the rationale of Uncle References and Uncle Selection, and the Block Construction passages on carried signatures.
+- Removed the text that explained the carried-header design: the notes on the virtual bound of `W` and on structural availability, the rationale of Uncle References and Uncle Selection, and the Block Construction passages on carried uncle headers, including the prefix-length annex's comparison with a full-hash layout that carries them.
 - Block ID no longer claims that two blocks with the same ID are identical byte for byte.
 - Header Validation in Block Proposal Validation names "the position relative to the latest immutable block" in place of "the height against the latest immutable block".
 - Bedrock Genesis Block: the `body_root` description names the `uncles` list.
 
 # Implementation
 
-- [ ] Core: replace `uncle_headers` of signed headers with `uncles` of 40-byte `UncleReference` entries in the proposal and the block, with their encoding, `body_root` and the proposal size limit (`core/src/header/mod.rs`).
+- [ ] Core: replace `uncle_headers`, the full uncle headers, with `uncles` of 40-byte `UncleReference` entries in the proposal and the block, with their encoding, `body_root` and the proposal size limit (`core/src/header/mod.rs`).
 - [ ] Engine: keep forks whose fork point lies less than `w(B_imm)` slots before the latest immutable block; record per block whether its entries were found valid and the height of its highest descendant; run the fork choice over adoptable tips (`consensus/cryptarchia-engine/src/lib.rs`).
 - [ ] Chain service: drop `verify_uncles` from header verification (`services/chain/chain-service/src/uncle.rs`); recover the block tree with its forks, and the record of broadcast blocks, after a restart.
 - [ ] Chain network: download the missing uncles of preferred chains with the limits of Downloading Uncles, naming the parent of the referencing block as a known block; let the filter of blocks older than the latest immutable block admit uncles (`services/chain/chain-network/src/lib.rs`).
