@@ -21,12 +21,11 @@
 
 ## Reviewer Orientation
 
-Read the PR's Motivation first. The rules that count finality in slots stay as they are. Only the finality window, what its row requires, the floor and the unit of the epoch change.
+Read the PR's Motivation first. The rules that count finality in slots stay as they are. Only the finality window, the bound and the conditions that size it, the floor, and uncle selection change.
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Cryptarchia Protocol](#affected-specifications): [the window and the floor](#1-the-finality-window-is-10-hours) | the rule that gives 10 hours, what 10 hours holds against 30 %, what a third of the stake keeps, and what the window takes of the epoch nonce ([What the finality window holds](#what-the-finality-window-holds), [What a third keeps](#what-a-third-keeps), [The epoch nonce](#the-epoch-nonce)) |
-| 2 | High | [Cryptarchia Protocol, Total Stake Inference](#affected-specifications): [the epoch](#2-the-epoch-keeps-its-length) | every epoch value stays as it is |
 
 # Discussion
 
@@ -59,7 +58,7 @@ The wait that holds that chance, in hours, with an unbiased nonce unless the row
 | Random delay | 3.1 | 5.1 |
 
 - A deflated inference is what an adversary gets by withholding every block for one observation period, 4.5 days. The inferred stake falls by its share `α` of the total active stake, and every lottery threshold rises by `1/(1 − α)` for the next epoch. With the honest stake alone filling slots at `f`, the fixed delay weighs more.
-- 10 hours holds 30 % through each of three disturbances alone: a deflated inference, 15 s of worst-case delay, and 90 % of the honest stake online. Without a deflation it holds up to 15 s, and not at 16 s, where the wait is 10.4 hours. After one it holds up to 12 s, where the wait is 8.6 hours, and not at 13 s, where it is 10.1.
+- Under the bound of [Finality Window](../cryptarchia-protocol.md#finality-window), 10 hours holds 30 % through each of three disturbances alone: a deflated inference, 17 s of worst-case delay, and 90 % of the honest stake online. Without a deflation it holds up to 18 s, where the wait is 9.95 hours, and not at 19 s, where it is 10.9. After one it holds up to 15 s, where the wait is 9.8 hours, and not at 16 s, where it is 11.4.
 - These are the three disturbances of the `K` row, which requires a coalition of 30 % of the total active stake to be held through one at a time. 10 hours also holds one pair: a tenth of the honest stake offline after a deflated inference needs 9.8 hours at 10 s. A delay of 15 s needs 14.0 hours with a tenth of the honest stake offline, and 14.2 after a deflated inference. All three together need 25.3. After 10 hours the chance of displacement is then `3.4·10^-7`, `4.6·10^-7` and `2.8·10^-4` per block. Through any two of the three, 10 hours holds 28 % of the stake, and through all three 26 %.
 - The rows on honest stake offline read the lottery once the inference has corrected to the stake that is online. With a tenth of the honest stake offline, a coalition of 30 % of the total active stake holds 32.3 % of the stake that is still active. At 10 s, 10 hours holds 30 % down to 86 % of the honest stake online, and not at 85 %, where the wait is 10.45 hours.
 - Stake that joins faster than the inference corrects also makes blocks come faster than `f`. At 10 s, 10 hours holds 30 % while the true active stake stays within 2.097 times the inferred, against 2.628 times at 18 hours. At 15 s the limit is 1.094, against 1.593 at 18 hours. With the active stake at most 30 % of the supply, it holds whenever the inferred active stake is at least 14.4 % of the supply. A deflation, or a coalition of 30 % entering, makes 1.43.
@@ -68,7 +67,7 @@ The wait that holds that chance, in hours, with an unbiased nonce unless the row
 
 ### How 10 hours is chosen
 
-`K` is the least whole number of hours that meets every bound and each of the row's three disturbances alone. The disturbance that binds is the delay of `T_M`, 15 s. Against 30 % its wait is 9.37 hours with the epoch nonce taken as unbiased, as the row takes it. That gives 10 hours. The other two need less: 8.4 hours with a tenth of the honest stake offline at 10 s, and 6.4 after a deflated inference at 10 s. Two density windows need 9.
+`K` is the least whole number of hours that meets every bound and each of the row's three disturbances alone. The disturbance that binds is the delay of `T_M`, 17 s. Against 30 %, under the bound of [Finality Window](../cryptarchia-protocol.md#finality-window), its wait is 9.09 hours with the epoch nonce taken as unbiased, as the row takes it. That gives 10 hours. The other two need less: 7.3 hours with a tenth of the honest stake offline at 10 s, and 5.1 after a deflated inference at 10 s. Two density windows need 9.
 
 At 64,800 slots the row requires two disturbances to be held together, which needs 14.2 hours against 30 %. 10 hours gives that up: through any two together it holds 28 % of the stake.
 
@@ -148,7 +147,7 @@ Missing the floor costs time, not safety, because finality waits for the next bl
 - At 15 s there is no margin. With 9.9 % of the stake absent, finality is late with chance `1e-3`, and with 19.8 % half of the time. At 10 s the margin is 12.0 % of the stake at `1e-9`. A delay above `T_M` raises the chance quickly: with all of the stake building, the floor is missed with chance `8.7e-8` at 16 s and `4.6e-6` at 17 s.
 - The derivation takes slots as occupied at `f` while all of the stake builds. The stake inference stores `f` at three decimals, so it settles where slots are occupied at 0.033 a slot, 1 % below `f`. At that rate the whole stake misses the floor at 15 s with chance `5.6e-9`, and the same derivation gives 683. An estimate that is 2 % high for an epoch gives `2.6e-8`. At 10 s the chance stays below `1e-18` in each of these cases. An inference that computes with `f` exactly removes the first effect, and not the noise of its estimate, about 0.9 % an epoch.
 
-The floor holds back a side cut off from the rest until it has made `φ + 1` blocks, or `φ` when its blocks reference the first honest block after the divergence block as an uncle. The table takes `φ + 1`. With `φ`, each figure is lower by 0.1 %:
+The floor holds back a side cut off from the rest until it has made `φ + 1` blocks, or `φ` when its blocks reference the first honest block after the common ancestor as an uncle. The table takes `φ + 1`. With `φ`, each figure is lower by 0.1 %:
 
 | The side's share of the stake | Days to fix its fork, mean | Earliest at `1e-9` |
 | --- | --- | --- |
@@ -175,7 +174,7 @@ The floor holds back a side cut off from the rest until it has made `φ + 1` blo
 - With an unbiased nonce, this path covers 30 % at 10 s, where the wait is 5.9 hours, and after a deflated inference, where it is 6.4.
 - It does not cover 15 s of delay, where the wait is 9.4 hours, above 8.8. So on this path 10 hours keeps the deflated inference and not the disturbance that sizes `K`.
 
-A restart that loads the Online rule and a tip at most `K` behind its clock skips the [Prolonged Bootstrap Period](../cryptarchia-v1-bootstr-sync.md#prolonged-bootstrap-period). After a common stop of every honest node, the chain is then silent for the stop and the last round, where it was silent for 24 hours more. The race after such a silence reads `K`. The honest chain grows over the `K − S` slots after a block that are not silent, and a fork from the block's parent over all `K`. Summed over fork points, the longest silence that keeps the chance of a split at `1e-9` against 30 % is:
+A restart that loads the Online rule and a tip at most `K` behind its clock skips the [Prolonged Bootstrap Period](../cryptarchia-bootstr-sync.md#prolonged-bootstrap-period). After a common stop of every honest node, the chain is then silent for the stop and the last round, where it was silent for 24 hours more. The race after such a silence reads `K`. The honest chain grows over the `K − S` slots after a block that are not silent, and a fork from the block's parent over all `K`. Summed over fork points, the longest silence that keeps the chance of a split at `1e-9` against 30 % is:
 
 | State | 10 hours | 18 hours |
 | --- | --- | --- |
@@ -192,14 +191,14 @@ A restart that loads the Online rule and a tip at most `K` behind its clock skip
 - A fork built while a node was away can be fixed at its switch only if the coalition alone fills the floor. For 30 % after a deflated inference that happens within `K` slots and 20 minutes with chance `1.2·10^-10`, and with chance `1e-9` only after 10.5 hours. At 18 hours it takes 21 hours.
 - A node that restarts with every peer the adversary's is exposed as a running node is. A prepared fork of 30 % needs the eclipse of [The finality floor](#the-finality-floor), about 10.8 hours at mean rates and 9.7 on the specification's Blend, counted from the last honest block the node received, so the time offline counts. The Prolonged Bootstrap Period protected such a node until the switch.
 
-A node that starts from Genesis before slot `K` uses the Online rule ([Setting the Fork Choice Rule](../cryptarchia-v1-bootstr-sync.md#setting-the-fork-choice-rule)). With the Prolonged Bootstrap Period, the chain held no honest block for its first 24 h 20 min, and the window counted them:
+A node that starts from Genesis before slot `K` uses the Online rule ([Setting the Fork Choice Rule](../cryptarchia-bootstr-sync.md#setting-the-fork-choice-rule)). With the Prolonged Bootstrap Period, the chain held no honest block for its first 24 h 20 min, and the window counted them:
 
 - The coalition's fork from Genesis splits the network once nodes fix the first honest block, for 30 % with chance 1. The largest share held at `1e-9` is 14.4 % at 10 s and 13.0 % at 15 s, against 21.1 % and 19.4 % at 18 hours.
 - The inference for epoch 1 came out as low as 0.78 of the stake, so the lottery of epoch 1 ran up to 1.29 times `f`. That is above the 1.094 that 10 hours holds at 15 s ([What the finality window holds](#what-the-finality-window-holds)), where 18 hours holds 1.593.
 
 ## Comparing forks and the switch
 
-- `s_gen` stays at 16,200 slots. `2·s_gen` is 32,400 slots, 9 hours, within `K`. The proof behind `s_gen` reads two windows after the divergence block, and 10 hours holds 2.2 of them, where 18 hours holds four.
+- `s_gen` stays at 16,200 slots. `2·s_gen` is 32,400 slots, 9 hours, within `K`. The proof behind `s_gen` reads two windows after the common ancestor, and 10 hours holds 2.2 of them, where 18 hours holds four.
 - The density test now decides forks from 10 to 18 hours old, which the length test decided before. Over one window of `s_gen` at 10 s, a fork of 30 % is at least as dense as the honest chain with chance `6.0·10^-14`. Against a third the same estimate is `3.9·10^-9`, the shortfall of a 4.5-hour window that counting in slots already accepts. These are single-window estimates, not the study's bound. A fork that wins the window is fixed at the switch after 690 blocks, against 1,292 at 18 hours.
 - A fork the Bootstrap rule rejected by density needs a lag to survive the switch. Against 30 % at mean rates the lag is about 10.8 hours with no delivery delay, and 8.9 at 10 s. The last round before the switch closes this when an IBD peer returns the honest tip and serves its blocks, or a peer that is not an IBD peer does so within `T_offline`.
 - The reference code of the rules passes its 49 tests at `K = 36,000` and `φ = 689`, and each of 33 deliberately broken versions fails at least one of them.
@@ -208,9 +207,9 @@ A node that starts from Genesis before slot `K` uses the Online rule ([Setting t
 
 - **The epoch.** Every epoch value stays as it is: phases of 194,400, 194,400 and 259,200 slots, an epoch of 648,000 and a `PERIOD` of 388,800. Each phase that waits for a value to finalize lasts at least 5.4 times `K`.
 - **The epoch's waits.** A value is final when its phase ends only if `φ` occupied slots follow it by then. At mean rates the 54-hour phase that waits for the stake snapshot needs 10.5 % of the inferred stake to produce blocks, and the 72-hour phase that waits for the nonce and the inferred stake needs 7.9 %, against 19.7 % and 14.7 % at 18 hours.
-- **The uncle window.** It is 360 slots against 36,000.
+- **The uncle window.** It is 7,200 slots against 36,000.
 - **Blocks above `B_imm`.** About 1,014 on the specification's Blend, against about 1,825 at 18 hours. A node keeps the ledger states of these blocks.
-- **Who waits for `B_imm`.** A Zone that credits a deposit only once the deposit is final ([CHANNEL_DEPOSIT](../bedrock-v1.1-mantle-specification.md#channel_deposit)), and a client that waits for a Zone's inscription to be final ([Sovereign Zones](../bedrock-architecture-overview.md#sovereign-zones)). On a chain that meets the floor each waits `K`, 10 hours in place of 18.
+- **Who waits for `B_imm`.** A Zone that credits a deposit only once the deposit is final ([CHANNEL_DEPOSIT](../bedrock-mantle-channels.md#channel_deposit)), and a client that waits for a Zone's inscription to be final ([Sovereign Zones](../bedrock-architecture-overview.md#sovereign-zones)). On a chain that meets the floor each waits `K`, 10 hours in place of 18.
 - **The last round.** Its requests name the block that lies `K` behind the local tip, and the block that lay `K` behind it when the Prolonged Bootstrap Period started. Each lies 10 hours behind in place of 18, so a stream starts at most 34 hours of blocks back when the round starts, against 42, and 10 hours back after a restart that skips the period.
 - **The block time.** [\[Analysis\] Block Times & Blend Network](../analysis-block-times-blend-network.md) says that Cryptarchia wants shorter block times for faster finality. With `K` sized by the rule above, a shorter block time does not shorten the wait. Against 30 % at 10 s it is 5.9 hours with a block every 30 s, 6.6 with a block every 20 s and 9.5 with a block every 15 s. This RFC does not change that document.
 
@@ -237,32 +236,30 @@ The figures on a restart after a short absence in [The restart path](#the-restar
 
 ## 1. The finality window is 10 hours
 
-In [Constants](../cryptarchia-v1-protocol.md#constants):
+In [Constants](../cryptarchia-protocol.md#constants):
 
-- `K` is 36,000 slots, 10 hours, in place of `⌊k/f⌋` = 64,800 slots. Its row no longer sets the Epoch Schedule.
-- The row requires its target share to be held while at most one of its three disturbances holds, in place of at most two together.
-- The row states the rule that gives `K`: the least whole number of hours that meets its bounds and each disturbance alone. At 64,800 slots the row required `K` to meet its bounds and its pairs.
-- The row adds that `K` must not exceed a phase of the Epoch Schedule that waits for a value to finalize. A change that required the pairs to be checked again now requires `K` to be sized again.
-- `φ` is 689 occupied slots, in place of 1,291.
+- `K` is 36,000 slots, 10 hours, in place of 75,600 slots.
+- [Finality Window](../cryptarchia-protocol.md#finality-window) requires the chance in each state of its table alone, in place of each pair of its three disturbances as well.
+- Finality Window states the rule that gives `K`: the least whole number of hours that meets its conditions.
+- Finality Window takes the bound of Theorem 2 slot by slot, through its reach `ρ` and margin `μ`, with the honest leaders of a slot taken as Poisson.
+- A change that required the conditions to be checked again now requires `K` to be sized again.
+- `φ` is 1,001 occupied slots, in place of 1,457.
 
-[Finality Floor](../cryptarchia-v1-protocol.md#finality-floor) reads `K` and not `α_max`, so its code does not change. With `K = 36000`, `f = 1/30` and `T_M = 15`, `finality_floor()` returns 689.
+[Finality Floor](../cryptarchia-protocol.md#finality-floor) counts every slot the stake wins, through a block of the chain or an uncle. `slots_short` replaces `blocks_short`: it takes the wins in the `K − T_M` slots that precede the last `T_M`, in place of a delay of `T_M` slots per block. With `K = 36000`, `f = 1/30` and `T_M = 17`, `finality_floor()` returns 1001.
 
-## 2. The epoch keeps its length
-
-The phases of the [Epoch Schedule](../cryptarchia-v1-protocol.md#epoch-schedule) read `⌊k/f⌋` in place of `K`: `3⌊k/f⌋`, `3⌊k/f⌋` and `4⌊k/f⌋` slots, and an epoch of `10⌊k/f⌋`. The epoch nonce's slot and the inference's window in [Epoch State Pseudocode](../cryptarchia-v1-protocol.md#epoch-state-pseudocode) read `6⌊k/f⌋`, and so does `PERIOD` in [Parameters and variables](../cryptarchia-total-stake-inference.md#parameters-and-variables) of the Total Stake Inference, which inherits `k` in place of `K`.
-
-Each phase that waits for a value to finalize must still last at least `K` slots. With `K` apart from the epoch's unit, this is now a bound: `3⌊k/f⌋` is 194,400 slots against 36,000.
+In [Uncle Selection](../cryptarchia-protocol.md#uncle-selection), a proposer must set `uncles` to `select_uncles(B)`, in place of only not referencing a block that fails the `T_M` or the `broadcast` condition. [Block Header Validation](../cryptarchia-protocol.md#block-header-validation) does not check this rule.
 
 # Implementation
 
-- [ ] Set the finality window to 36,000 slots, apart from the epoch's unit `⌊k/f⌋`, so that the epoch stays at 648,000 slots and `PERIOD` at 388,800
-- [ ] Set the floor to 689 occupied slots
-- [ ] Add tests: the floor's first and last slot at `K = 36,000` and `φ = 689`, and the epoch's phases at their lengths with `K = 36,000`
+- [ ] Set the finality window to 36,000 slots
+- [ ] Derive the floor from the wins in the `K − T_M` slots (`slots_short`), in place of `blocks_short`
+- [ ] Set the floor to 1,001 occupied slots
+- [ ] Set `uncles` to `select_uncles(B)` in every proposal
+- [ ] Add tests: the floor's first and last slot at `K = 36,000` and `φ = 1,001`
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-v1-protocol.md) | Modified | 1.4.0 |
-| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.2.1 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.8.0 |
