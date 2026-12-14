@@ -181,7 +181,7 @@ Every other specification that reads the epoch keeps its rules per epoch:
 
 ## Compatibility
 
-This is a consensus change. Nodes with a different epoch compute different epoch states, so a network runs one schedule. Every epoch boundary, the cut-off slot, `PERIOD`, the learning rate and the retained share change, and so do the per-epoch values of proof of work and Blend. No header or wire format changes. Bedrock has no deployed network, so the change needs no migration.
+This is a consensus change. Nodes with a different epoch compute different epoch states, so a network runs one schedule. Every epoch boundary, the cut-off slot, `PERIOD`, the learning rate and the retained share change, and so do the per-epoch values of proof of work and Blend. No header or wire format changes. Bedrock has no mainnet. A testnet running the old schedule restarts at the release that carries this change.
 
 ## Reproducing the figures
 
