@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-27 |
+| v2 | Aligned the Details with the specifications: step 7, the widest uncle window `w` and the bounds of Bedrock Eras on the window, fork pruning that removes every fork, and the affected documents | 2026-12-14 |
 
 ## Reviewer Orientation
 
@@ -15,12 +16,12 @@ Read the PR's Motivation first. The [Cryptarchia Fork Choice Rule](../fork-choic
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Cryptarchia Protocol](#affected-specifications): [entries and adoptable chains](#1-entries-and-adoptable-chains) | a missing or wrong uncle delays adoption and never invalidates a block; the exemption of blocks with a descendant `k` blocks higher; the fork choice over adoptable tips |
-| 2 | Critical | **Start here** — [Cryptarchia Protocol](#affected-specifications): [admission, pruning and retention](#2-admission-pruning-and-retention) | forks kept up to `W/f` slots below `B_imm`; what a node keeps across a restart |
+| 2 | Critical | **Start here** — [Cryptarchia Protocol](#affected-specifications): [admission, pruning and retention](#2-admission-pruning-and-retention) | forks kept up to `w(B_imm)` slots below `B_imm`; one call of fork pruning removes every fork; what a node keeps across a restart |
 | 3 | Critical | [Block Construction, Validation and Execution](#affected-specifications): [entries in proposals and blocks](#3-entries-in-proposals-and-blocks) | the 40-byte `UncleReference`, `body_root`, Uncle Validation removed, the parent is `c_loc` |
 | 4 | High | [Cryptarchia Bootstrapping & Synchronization](#affected-specifications): [downloading uncles](#4-downloading-uncles) | which entries a node downloads, the stop at the window, the retry wait; serving forks; the checkpoint bound |
 | 5 | High | [Cryptarchia Protocol](#affected-specifications): [uncle selection](#5-uncle-selection) | the binding `T_M` and `broadcast` conditions |
 | 6 | Medium | [Cryptarchia Protocol](#affected-specifications), [Total Stake Inference](#affected-specifications): [the count](#6-the-count) | the count reads entry slots, whether or not the node holds the uncle |
-| 7 | Medium | [Cryptarchia Protocol](#affected-specifications): [the window](#7-the-window) | `W = 240`; `W/f ≤ 4⌊k/f⌋` and `W/f > T_M` |
+| 7 | Medium | [Cryptarchia Protocol, Bedrock Eras](#affected-specifications): [the window](#7-the-window) | `W = 240`; `⌊W·f⁻¹⌋` at most the Lottery Constants Finalization phase and above `T_M` |
 | 8 | Low | [Payload Formatting, Message Formatting, Blend Protocol, Bedrock Genesis Block](#affected-specifications): [sizes and test vectors](#8-sizes-and-test-vectors) | skim — values derived from the proposal size |
 
 # Discussion
@@ -72,7 +73,7 @@ Without a coalition, no window moves the estimate above the noise at these loads
 
 In this simulator 240 gives nothing over 144. Its gain shows on a replay of 14 days of testnet block trees (`k = 1000`), where about half of the blocks are off the chain and 37 % of the orphans lie three or more blocks deep. There the chain counts 0.613 of the occupied slots today. Under this change it counts 0.915 to 0.934 at `W = 240` over the last 7 days, depending on how often a node got a branch block by broadcast (0.5 to 0.9), against 0.861 to 0.882 at `W = 144`.
 
-The bound `W·f⁻¹ ≤ 4⌊k/f⌋` replaces `W ≤ ⌊0.6k⌋`. The old bound kept uncles inside the pruning horizon, which step 8 and Fork Pruning now handle directly. The new one keeps every valid uncle under the epoch state of the chain that references it. The states agree up to `4⌊k/f⌋ + 2` slots, so the bound is sufficient.
+The bound of `⌊W·f⁻¹⌋` by the length of the Lottery Constants Finalization phase, `4⌊k/f⌋` at the reference `epoch_config`, replaces `W ≤ ⌊0.6k⌋`. The old bound kept uncles inside the pruning horizon, which step 7 and Fork Pruning now handle directly. The new one keeps every valid uncle under the epoch state of the chain that references it. The states agree up to `4⌊k/f⌋ + 2` slots, so the bound is sufficient.
 
 One block's entries can make a node fetch up to 400 blocks (four branches as long as a coalition of 0.3 wins in the window, 99.9th percentile).
 
@@ -106,7 +107,7 @@ Downloading for the chain of `best_tip()` alone was rejected. A node that lacks 
 
 ## The count
 
-The count reads the chain's entries only, whether or not the node holds the uncle. By the first use of an estimate, every counted block is at least `4⌊k/f⌋` slots old. So all chains a running node holds share the count, unless fewer than `k` blocks were made in the last `4⌊k/f⌋ − W/f` slots, which takes growth below a quarter of the target (10⁻²⁹² at half the target growth).
+The count reads the chain's entries only, whether or not the node holds the uncle. By the first use of an estimate, every counted block is at least `4⌊k/f⌋` slots old. So all chains a running node holds share the count, unless fewer than `k` blocks were made in the last `4⌊k/f⌋ − ⌊W·f⁻¹⌋` slots, which takes growth below a quarter of the target (10⁻²⁹² at half the target growth).
 
 Trusting old entries is safe because a forged entry cannot help the chain that carries it. Entries add no weight and earn nothing, and a higher count gives a higher estimate: fewer wins and a lower block reward on that chain.
 
@@ -129,13 +130,13 @@ Bedrock has no deployed network, so no migration is needed. The change alters th
 ## Not changed here
 
 - [Cryptarchia Fork Choice Rule](../fork-choice.md): the tie-break comment in both rules says "first-seen chain". The functions receive adoptable tips only, so it reads as the first seen among them.
-- [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md): three older gaps in block downloads also affect uncle downloads. A download takes the first response whose first item is not an error, so a fast malicious peer wins every race. `download_blocks` does not check that a stream is one chain, so a malicious provider can push any number of valid blocks into a download; the stop at the window limits which blocks an uncle download adds, not how many. And `download_blocks` compares a block with a block ID (`block == req.target_block`).
+- [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md): three older gaps in block downloads also affect uncle downloads. A download takes the first response whose first item is not an error, so a fast malicious peer wins every race. `download_blocks` does not check that a stream is one chain, so a malicious provider can push any number of valid blocks into a download; the stop at the window limits which blocks an uncle download adds, not how many. And `download_blocks` compares a block with a block ID (`block == req.target_block`).
 
 # Details
 
 ## 1. Entries and adoptable chains
 
-[Uncle References](../cryptarchia-v1-protocol.md#uncle-references) and [Adoptable Chains](../cryptarchia-v1-protocol.md#adoptable-chains) in the Cryptarchia Protocol. An entry of the `uncles` field of a block `A` names an uncle by its block ID and slot. With `X` the block it names and `G = common_ancestor(X, A)`, the entry is valid if and only if:
+[Uncle References](../cryptarchia-protocol.md#uncle-references) and [Adoptable Chains](../cryptarchia-protocol.md#adoptable-chains) in the Cryptarchia Protocol. An entry of the `uncles` field of a block `A` names an uncle by its block ID and slot. With `X` the block it names and `G = common_ancestor(X, A)`, the entry is valid if and only if:
 
 ```diff
 +- X ∈ T
@@ -149,7 +150,7 @@ Bedrock has no deployed network, so no migration is needed. The change alters th
 ```
 
 - Any block off the chain of `A` can be an uncle, not only the first block of a fork. Entries need not be unique. A referenced uncle earns no reward and adds no fork-choice weight.
-- Step 10 of [Block Header Validation](../cryptarchia-v1-protocol.md#block-header-validation), which made every carried uncle a validity condition, is removed.
+- Step 10 of [Block Header Validation](../cryptarchia-protocol.md#block-header-validation), which made every carried uncle a validity condition, is removed.
 
 The chain of a block `b` is **adoptable** if and only if it contains `B_imm` and every entry is valid in each block of the chain after `common_ancestor(b, c_loc)`, except a block that has a descendant in `T` `k` or more blocks higher. The fork choice takes the adoptable tips `C_T` (new in Notation: the blocks whose chain is adoptable and that have no child whose chain is), and `c_loc ∈ C_T`:
 
@@ -161,26 +162,28 @@ The chain of a block `b` is **adoptable** if and only if it contains `B_imm` and
 
 ## 2. Admission, pruning and retention
 
-Step 8 of [Block Header Validation](../cryptarchia-v1-protocol.md#block-header-validation) admits the blocks of forks that can still hold an uncle of a block after `B_imm`, and [Fork Pruning](../cryptarchia-v1-protocol.md#fork-pruning) keeps them:
+Step 7 of [Block Header Validation](../cryptarchia-protocol.md#block-header-validation) admits the blocks of forks that can still hold an uncle of a block after `B_imm`, and [Fork Pruning](../cryptarchia-protocol.md#fork-pruning) keeps them. `w(B)` is the widest uncle window: the largest `⌊W·f⁻¹⌋` among the era of `sl_B` and the eras after it in the [Era Schedule](../bedrock-eras.md#era-schedule).
 
 ```diff
--8. height(B) > height(B_imm)
-+8. is_ancestor(B_imm, B) ∨ sl_common_ancestor(B, B_imm) + W·f⁻¹ > sl_B_imm
+-7. height(B) > height(B_imm)
++7. sl_common_ancestor(B, B_imm) + w(B_imm) > sl_B_imm
 ```
 
 ```diff
  B_div := common_ancestor(B_tip, B)
 -if B_div ≠ B:
-+if B_div ≠ B ∧ sl_B_div + W·f⁻¹ ≤ sl_B:
-     T' := prune_blocks(B_tip, B_div, T)
+-    T' := prune_blocks(B_tip, B_div, T)
++if sl_B_div + w(B) ≤ sl_B:
++    T' := prune_blocks(B_tip, B_div, T')
 ```
 
-- Commit prunes the forks that step 8 admits no further block on.
-- A node keeps `T` across a restart, and for each of its blocks whether `broadcast` holds ([5](#5-uncle-selection)). It keeps the ledger state after each block that a block admitted by step 8 can extend.
+- `prune_forks` restarted from `T` on every iteration, so one call removed only one fork. It now accumulates in `T'`.
+- Commit prunes the forks that step 7 admits no further block on. It calls `prune_forks(T, B_imm')`, where it passed a third argument, `c_loc`, that `prune_forks` does not take.
+- A node keeps `T` across a restart, and for each of its blocks whether `broadcast` holds ([5](#5-uncle-selection)). It keeps the ledger state after each block that a block admitted by step 7 can extend.
 
 ## 3. Entries in proposals and blocks
 
-[Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md):
+[Block Construction, Validation and Execution](../bedrock-block-construction.md):
 
 ```diff
 -class Proposal:                              # 364..18192 bytes
@@ -210,14 +213,14 @@ Step 8 of [Block Header Validation](../cryptarchia-v1-protocol.md#block-header-v
 
 - `Block` carries the same `uncles` list, verbatim from the proposal.
 - `body_root` hashes `serialize(uncles)`, a count byte followed by the 40-byte entries, with the transaction Merkle root under the same `BODY_ROOT_V1` tag.
-- [Block Proposal Validation](../bedrock-v1.1-block-construction.md#block-proposal-validation) loses its Uncle Validation step. The later steps move up by one.
+- [Block Proposal Validation](../bedrock-block-construction.md#block-proposal-validation) loses its Uncle Validation step. The later steps move up by one.
 - A block builder takes the tip of its local chain, `c_loc`, as the parent block.
 
 ## 4. Downloading uncles
 
-New section [Downloading Uncles](../cryptarchia-v1-bootstr-sync.md#downloading-uncles) in Cryptarchia Bootstrapping & Synchronization. A node downloads the missing uncles of every chain that contains `B_imm`, is not adoptable, and that the fork choice rule would prefer to `c_loc` if it were adoptable. It does so after each block it receives and in each round of Initial Block Download. For an entry `u` of a block `A`:
+New section [Downloading Uncles](../cryptarchia-bootstr-sync.md#downloading-uncles) in Cryptarchia Bootstrapping & Synchronization. A node downloads the missing uncles of every chain that contains `B_imm`, is not adoptable, and that the fork choice rule would prefer to `c_loc` if it were adoptable. It does so after each block it receives and in each round of Initial Block Download. For an entry `u` of a block `A`:
 
-- It skips `u` if the slot of `u` is not before the slot of `A`, or lies `W·f⁻¹` or more slots before it.
+- It skips `u` if the slot of `u` is not before the slot of `A`, or lies `W·f⁻¹` or more slots before it, with the `W` and `f` of the era of the slot of `A`.
 - It stops the download before it adds a block outside the window of `u`, as `outside_window` defines.
 - It downloads the entries of the chain of `best_tip()` before any other.
 - Of the blocks of one lottery win, which share their slot and `entropy_contribution`, it handles one at a time, and moves to the next after a failure.
@@ -235,13 +238,13 @@ def download_missing_uncles(local_tree: Tree):
         download_blocks(local_tree, target_block=uncle.block_id, known=[block.parent_block], stop=outside_window)
 ```
 
-- [Downloading Blocks](../cryptarchia-v1-bootstr-sync.md#downloading-blocks): `download_blocks` takes `known` (more blocks for `KnownBlocks.additional_blocks`) and `stop` (checked before it adds a block not yet in the tree), and sends `best_tip()` as `local_tip`. `best_tip()` is the block the fork choice rule would select if every chain that contains `B_imm` were adoptable. A peer answers a download request from its whole block tree, forks included.
+- [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks): `download_blocks` takes `known` (more blocks for `KnownBlocks.additional_blocks`) and `stop` (checked before it adds a block not yet in the tree), and sends `best_tip()` as `local_tip`. `best_tip()` is the block the fork choice rule would select if every chain that contains `B_imm` were adoptable. A peer answers a download request from its whole block tree, forks included.
 - `T_round` is also the first wait before a failed uncle download is repeated.
-- [Bootstrapping from Checkpoint](../cryptarchia-v1-bootstr-sync.md#bootstrapping-from-checkpoint): the checkpoint block must lie at least `W·f⁻¹` slots before the provider's latest immutable block.
+- [Bootstrapping from Checkpoint](../cryptarchia-bootstr-sync.md#bootstrapping-from-checkpoint): the checkpoint block must lie at least `w(B_imm)` slots before the provider's latest immutable block.
 
 ## 5. Uncle selection
 
-[Uncle Selection](../cryptarchia-v1-protocol.md#uncle-selection) in the Cryptarchia Protocol:
+[Uncle Selection](../cryptarchia-protocol.md#uncle-selection) in the Cryptarchia Protocol:
 
 ```python
 def uncle_candidates(B) -> Set[Block]:
@@ -262,7 +265,7 @@ def uncle_candidates(B) -> Set[Block]:
 
 ## 6. The count
 
-[Epoch State Pseudocode](../cryptarchia-v1-protocol.md#epoch-state-pseudocode) in the Cryptarchia Protocol, and `density_over_slots` in the [Total Stake Inference](../cryptarchia-total-stake-inference.md): an uncle counts at the slot its entry holds, whether or not the node holds the uncle.
+[Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode) in the Cryptarchia Protocol, and `density_over_slots` in the [Total Stake Inference](../cryptarchia-total-stake-inference.md): an uncle counts at the slot its entry holds, whether or not the node holds the uncle.
 
 ```diff
 -referenced_uncles := { U : A ∈ chain, in_window(sl_A), (U, σ_U) ∈ A.uncle_headers }
@@ -273,10 +276,15 @@ def uncle_candidates(B) -> Set[Block]:
 
 ## 7. The window
 
-[Constants](../cryptarchia-v1-protocol.md#constants) in the Cryptarchia Protocol:
+[Constants](../cryptarchia-protocol.md#constants) in the Cryptarchia Protocol:
 
 - `W` is 240, was 12. The window is measured to the fork point, was to the parent of the uncle.
-- `W·f⁻¹` must be at most `4⌊k/f⌋`, the length of the Lottery Constants Finalization phase, and must exceed `T_M`. The virtual bound `W ≤ ⌊0.6k⌋` is removed.
+- The virtual bound `W ≤ ⌊0.6k⌋` is removed. The bounds on `W` are in [Era Parameters](../bedrock-eras.md#era-parameters).
+
+In Bedrock Eras:
+
+- In every record, `⌊W·f⁻¹⌋` is at most the length of the Lottery Constants Finalization phase, and greater than `T_M`.
+- Every era after the first keeps `⌊W_n·f_n⁻¹⌋` at most the length of the Lottery Constants Finalization phase of era `n − 1`.
 
 ## 8. Sizes and test vectors
 
@@ -291,7 +299,7 @@ def uncle_candidates(B) -> Set[Block]:
 | Encapsulation overhead | 6.2 % | 6.6 % | Blend Protocol |
 | Full-hash layout in the prefix-length annex | 34,574 bytes | 33,290 bytes | Block Construction, Validation and Execution |
 
-[Test Vectors](../cryptarchia-v1-protocol.md#test-vectors): the two-entry `body_root` is recomputed over two 40-byte entries, the block IDs and slots of the two uncle headers of the previous vector, and is now `0xf1e1f71b031f5d0e499f54480bd2572148af16a6375161600def977601c1197c`. The empty-list `body_root` and the header `block_id` are unchanged.
+[Test Vectors](../cryptarchia-protocol.md#test-vectors): the two-entry `body_root` is recomputed over two 40-byte entries, the block IDs and slots of the two uncle headers of the previous vector, and is now `0xf1e1f71b031f5d0e499f54480bd2572148af16a6375161600def977601c1197c`. The empty-list `body_root` and the header `block_id` are unchanged.
 
 ## Chores
 
@@ -303,13 +311,13 @@ def uncle_candidates(B) -> Set[Block]:
 # Implementation
 
 - [ ] Core: replace `uncle_headers` of signed headers with `uncles` of 40-byte `UncleReference` entries in the proposal and the block, with their encoding, `body_root` and the proposal size limit (`core/src/header/mod.rs`).
-- [ ] Engine: keep forks whose fork point lies less than `W/f` slots before the latest immutable block; record per block whether its entries were found valid and the height of its highest descendant; run the fork choice over adoptable tips (`consensus/cryptarchia-engine/src/lib.rs`).
+- [ ] Engine: keep forks whose fork point lies less than `w(B_imm)` slots before the latest immutable block; record per block whether its entries were found valid and the height of its highest descendant; run the fork choice over adoptable tips (`consensus/cryptarchia-engine/src/lib.rs`).
 - [ ] Chain service: drop `verify_uncles` from header verification (`services/chain/chain-service/src/uncle.rs`); recover the block tree with its forks, and the record of broadcast blocks, after a restart.
 - [ ] Chain network: download the missing uncles of preferred chains with the limits of Downloading Uncles, naming the parent of the referencing block as a known block; let the filter of blocks older than the latest immutable block admit uncles (`services/chain/chain-network/src/lib.rs`).
 - [ ] Block provider: serve fork blocks, also after a restart.
 - [ ] Leader: select uncles by fork point, from `T_M` slots after the uncle's slot, only among blocks reconstructed from broadcast proposals or referenced on the chain; record which blocks were reconstructed from broadcast proposals.
-- [ ] Configuration: set the uncle reference window to 240; replace the `⌊0.6k⌋` maximum, and the check against a fifth of `s`, with `W/f ≤ 4⌊k/f⌋`.
-- [ ] Checkpoint provider: serve a block at least `W/f` slots before its latest immutable block.
+- [ ] Configuration: set the uncle reference window to 240; replace the `⌊0.6k⌋` maximum, and the check against a fifth of `s`, with the bounds of Era Parameters on `⌊W·f⁻¹⌋`.
+- [ ] Checkpoint provider: serve a block at least `w(B_imm)` slots before its latest immutable block.
 - [ ] Add tests: the `body_root` vectors with no entry and with two, adoption with missing and with invalid entries, the exemption at `k` descendants, pruning at the window, and each download limit.
 - [ ] Verify the implementation matches this specification.
 
@@ -317,11 +325,14 @@ def uncle_candidates(B) -> Set[Block]:
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-v1-protocol.md) | Modified | 1.3.0 |
-| [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md) | Modified | 1.4.0 |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md) | Modified | 1.1.0 |
-| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.1.1 |
-| [Payload Formatting](../payload-formatting.md) | Modified | 1.2.1 |
-| [Message Formatting](../message-formatting.md) | Modified | 1.0.3 |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.8.2 |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.2.2 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.6.0 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.9.0 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.3.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.5.0 |
+| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.3.1 |
+| [Payload Formatting](../payload-formatting.md) | Modified | 1.2.4 |
+| [Message Formatting](../message-formatting.md) | Modified | 1.1.3 |
+| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | 1.4.2 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.9.4 |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.5.2 |
+| [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | 1.3.1 |
