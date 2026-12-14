@@ -14,14 +14,14 @@
 
 This document defines the **action envelope**: what every app-to-app intent that asks a module to
 act on the person's behalf carries, and what the module that performs it must check, show and
-return. The envelope states the action's effect, what it needs, what it touches, who will see what
-(per class of observer), how it was agreed, and where each of its inputs came from. The provider
-re-derives what it will do from the effect, refuses on any mismatch with what the requester
-expects, shows the person the same five answers, and returns a receipt that commits to what it
-did and to what it disclosed.
+return. The envelope states the action's effect, what it needs and touches, how it was agreed,
+and where each of its inputs came from. The provider re-derives what it will do from the effect,
+refuses on any mismatch with what the requester expects, shows the person what will happen
+(including what becomes visible to whom outside the request), and returns a receipt that commits
+to what it did.
 
-Profiles define the intents of one kind of provider on top of this envelope. The first is
-[WALLET-INTENTS](wallet-intents.md).
+Profiles define the intents of one kind of provider on top of this envelope, one document per
+chain family or provider class. The first is [LEZ-WALLET-INTENTS](lez-wallet-intents.md).
 
 ## Motivation
 
@@ -30,47 +30,31 @@ person chooses which installed app services it, and one result comes back
 ([Basecamp, app-to-app intents][intents]). That mechanism routes requests. It says nothing about
 what a request means, and it cannot check that a provider shows the person what it actually does:
 "A provider decides what you see" ([§6][intents]). Every provider today defines its own
-parameters, and the only statement of what an action discloses, and to whom, is whatever its
-prompt happens to say.
+parameters.
 
-That is the gap this document fills, and it fills it with an object that already exists and is
-already enforced. [Muster][muster] coordinates actions among people inside a conversation: payments,
-multisig approvals and votes, bill splits, file shares, charters. It acts against wallets, signers,
-chain RPCs, storage and arbitrary modules, so it has had to answer, for every action, the five
-questions a person needs answered before agreeing to anything:
+[Muster][muster] coordinates actions among people inside a conversation: payments, multisig
+approvals and votes, bill splits, file shares. It acts against wallets, signers, chain RPCs,
+storage and other modules, so for every action it has had to answer the questions a person needs
+answered before agreeing to anything: what will it do, what is needed, what will it touch, who
+will see what, and how do we agree. It answers them with an action manifest declared by the code
+that performs the action ([Muster, the action manifest][manifest]), and it enforces, as
+invariants, that what is signed is re-derived from what was reviewed and refused on mismatch, and
+that nothing is signed whose inputs cannot be accounted for ([Muster, invariants][invariants]).
 
-1. **What will it do?** The effect.
-2. **What is needed?** Who must supply which key, address, asset, module or infrastructure.
-3. **What will it touch?** What it reads and what it alters.
-4. **What will happen?** Which piece of the action becomes visible to which observer: the other
-   members, the relay that carries messages, the RPC provider, anyone reading the chain.
-5. **How do we agree?** Who must approve, and what makes it final.
+None of that needs a conversation. This document takes the parts of that model that hold between
+independent apps and providers, and makes them the envelope every action intent carries, so that:
 
-Muster answers them with an **action manifest**, declared per action by the code that performs it,
-checked by a conformance suite so that a manifest cannot claim less than the code does, and shown
-on every proposal ([Muster, the action manifest][manifest]). It also enforces, as invariants, that
-what is signed is re-derived from what was reviewed and refused on mismatch, that a signature
-commits to where it is valid, and that nothing is signed whose inputs cannot be accounted for
-([Muster, invariants][invariants]).
-
-None of that needs a conversation. A single-user app asking a wallet to pay, an app asking a
-storage module to share a file, and a group asking each member's wallet to pay its share all need
-the same five answers, and all benefit from the same checks. This document takes Muster's manifest
-and checks, removes what is specific to its rooms, and makes them the envelope every action intent
-carries, so that:
-
-- a person sees the same five answers, in the same terms, whichever app asks and whichever
-  provider acts;
-- disclosure is a declared, checkable field, not prompt copy;
-- a requester that hands off an action agreed elsewhere (by other people, or at an earlier step)
+- a person sees the same answers, in the same terms, whichever app asks and whichever provider
+  acts;
+- a requester that hands off an action decided elsewhere (by other people, or at an earlier step)
   can bind the provider to exactly that action;
 - providers of one kind are interchangeable, because a profile fixes what their intents mean.
 
 ## Scope
 
-In scope: the envelope's fields and encoding; the effect digest; the manifest vocabulary
-(requirements, touches, disclosure, credibility); expectation, agreement, provenance, legs and
-grants; the receipt; the rules for providers, requesters and profiles.
+In scope: the envelope's fields and encoding; the effect digest; requirements and touches;
+disclosure rows and where they come from; expectation, agreement, provenance and legs; the
+receipt; the rules for providers, requesters and profiles; what a conformance suite checks.
 
 Out of scope:
 
@@ -78,9 +62,16 @@ Out of scope:
   error codes, limits and deadlines.
 - **What a specific provider does.** Profiles define it.
 - **Reads that need no decision.** A read is a module call under Logos Core's grants, not an
-  intent. A profile may define how a read is graded (verified or attested).
+  intent.
+- **Intents that act only on the provider's own state** and move nothing: unlocking a wallet,
+  configuring a node, opening a management screen ([below](#intents-outside-the-envelope)).
+- **Standing approvals.** Signatures a person lets an app make without a prompt each time
+  (routine authorship signatures, for example) are a signer's policy, as the signer manager's
+  unlock terms are today (`request_unlock`, [logos-signer-manager-module][signer-manager]). Later
+  steps under such terms are module calls to a known module, not intents, and the host cannot
+  route them past its consent step. Nothing here specifies them.
 - **Authorizing module-to-module calls.** A host that refuses a module call unless it matches an
-  agreed effect would use the same effect digest; that policy is not specified here.
+  agreed effect could key on the effect digest; that policy is not specified here.
 
 ## Terminology
 
@@ -99,19 +90,21 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 - **Materialization:** the exact bytes the provider will sign or submit to carry out the effect,
   as a profile defines them.
 - **Profile:** a document that defines a set of intents on this envelope: their effect schemas,
-  materializations and minimum disclosure.
+  materializations and disclosure.
 
 ## Relationship to the host
 
 Intent names stay per capability: `lez.transactions.send`, `storage.files.share`. Basecamp finds
 providers by name alone, so one generic name would put every provider in every chooser. Every
-intent defined by a profile carries this envelope as its parameters, and declares in its `provides`
-entry the same top-level parameters (Appendix A).
+intent defined by a profile carries this envelope as its parameters, and declares in its
+`provides` entry the same top-level parameters (Appendix A).
 
 Everything the host imposes applies: plain JSON data, integers within ±(2⁵³−1), the result
 `{ ok, data, error }` with `error` one of `not_declared`, `unavailable`, `bad_request`,
-`cancelled`, `timeout`, `failed`, a 10-minute backstop on an accepted dispatch, and a request from
-a module opening only after the person's click ([Basecamp, app-to-app intents §3–5, §9][intents]).
+`cancelled`, `timeout`, `failed` (a provider answering through `intents_module` can send only
+`cancelled`, `bad_request` and `failed`), a 10-minute backstop on an accepted dispatch, and a
+request from a module opening only after the person's click
+([Basecamp, app-to-app intents §3–5, §9][intents]). The envelope on `failed` carries no reason.
 
 ## The envelope
 
@@ -119,13 +112,12 @@ a module opening only after the person's click ([Basecamp, app-to-app intents §
 | --- | --- | --- | --- |
 | `purpose` | string | yes | One line, in the requester's words, saying what this is for. At most 280 characters. |
 | `effect` | object | yes | What to do: `{ "schema": <id>, … }`, fields as the profile's schema defines. |
-| `manifest` | object | no | What the requester declares the action needs, touches and discloses (below). |
+| `manifest` | object | no | What the requester says the action needs and touches (below). |
 | `expect` | object | no | What the provider's re-derivation must match (below). |
 | `exact` | bool | no | Default `false`. When `true`, the provider performs the effect as given or refuses. |
 | `agreement` | object | no | How the action was agreed, as the requester claims it (below). |
 | `provenance` | array | no | Where each input of the effect came from (below). |
 | `legs` | array | no | Further effects decided together with this one (below). |
-| `grant` | object | no | A scope beyond this one request, where the profile allows it (below). |
 | `refs` | array | no | Opaque strings returned in the receipt and kept with the provider's record, at most 8 of at most 128 characters. |
 | `expiresAt` | number | no | Seconds since the Unix epoch. After it, the provider MUST NOT act and MUST answer `cancelled`. |
 
@@ -150,20 +142,19 @@ domain-separated hash input every digest in this document uses; another digest t
 domain string.
 
 The digest lets a requester, a group and a provider refer to one effect without agreeing on JSON
-spelling, and it is what `expect`, the receipt and any later authorization bind to.
+spelling, and it is what `expect` and the receipt bind to.
 
-## The manifest
+## Requirements and touches
 
 ```json
 {
   "requires": [ { "kind": "authority", "name": "lez account", "party": "contributor" } ],
-  "touches":  [ { "target": "lez:<ref>:<account>", "mode": "write" } ],
-  "discloses": [
-    { "field": "amount", "to": "chain-observer", "binding": "exposed" },
-    { "field": "timing", "to": "relay", "binding": "motivational", "party": "relay operator" }
-  ]
+  "touches":  [ { "target": "lez:<ref>:<account>", "mode": "write" } ]
 }
 ```
+
+These are the requester's description, shown to the person as the requester's. A manifest grants
+nothing.
 
 **Requirements** say what must be in place and who supplies it.
 
@@ -185,35 +176,66 @@ spelling, and it is what `expect`, the receipt and any later authorization bind 
 | `counterparty` | A specific other person, before the action completes. |
 | `payer` | Each person who pays their own part. |
 
+A requirement MAY name a `remedy`: an intent outside the envelope that would meet it, such as the
+intent that unlocks a wallet for an `authority` requirement.
+
 **Touches** name what the action reads (`read`) or alters (`write`): an account, a contract, a
 file, a module.
 
-**Disclosure rows** say which piece of the action becomes visible to which observer. `field` is a
-name the profile defines (`effect`, `amount`, `payer`, `payee`, `account`, `content`, `timing`,
-`topic`, `args`). `to` is one of:
+## Disclosure
+
+A disclosure row says that one piece of the action becomes visible to one observer outside the
+request: `{ "field": "amount", "to": "chain-observer" }`. The requester and the provider are not
+observers here: the requester learns what the receipt tells it, and the provider performs the
+action.
 
 | Observer | Who |
 | --- | --- |
-| `requester` | The app that asked. |
 | `group` | The requester's group, when there is one. |
-| `provider` | The provider and the module behind it. |
+| `counterparty` | The other party to a transfer or exchange. |
 | `relay` | The infrastructure that carries or stores messages about the action (a Logos Delivery store node). |
-| `rpc-provider` | The endpoint the provider submits or reads through. |
+| `rpc-provider` | The endpoint or node the provider submits or reads through. |
 | `chain-observer` | Anyone reading the ledger. |
 | `target-module` | A further module the action calls. |
 | `storage-peer` | A storage node that serves or fetches the action's data. |
 | `storage-dht` | Anyone reading the storage network's routing table. |
-| `counterparty` | The other party to a transfer or exchange. |
+| `service` | A remote service the provider uses, named in the row. |
 
-A row MAY carry a **binding**, which classifies how the observer is kept to it. It never scores it:
+`field` is a name the profile defines (`amount`, `payer`, `payee`, `account`, `content`, `timing`,
+`transaction`, `address`).
 
-| `binding` | Meaning |
-| --- | --- |
-| `imperative` | The observer cannot do otherwise; a structure removes the choice (encryption, a proof, re-derivation). |
-| `motivational` | The observer can do otherwise and is relied on not to. `party` names who holds that discretion. |
-| `exposed` | Nothing binds it: the information reaches an observer by design. |
+Rows come from two places:
 
-A manifest is a description. It grants nothing.
+1. **The profile.** For each effect, and for each variant of it that changes what leaks (a
+   public or a private payment, for example), the profile fixes the rows that hold for every
+   correct implementation of the protocol. These describe the protocol, not a provider.
+2. **The provider.** A provider adds rows for its own infrastructure and configuration: which
+   endpoint or node it submits through, whether through Tor, any remote service it calls. These
+   are the provider's account of itself.
+
+The requester declares no disclosure rows. What it does with the receipt, and what it shows its
+group, is its own.
+
+### What disclosure rows give you, and what they don't
+
+Nothing in this protocol enforces a disclosure row. What the rows give is narrower than a
+guarantee, and differs by where the row came from:
+
+- **Profile rows are checkable against the world.** They state what the protocol publishes. A
+  `chain-observer` row can be compared with what the ledger shows for a test action, and a
+  provider that implements the protocol correctly cannot disclose less to that observer, or
+  avoid disclosing it.
+- **Infrastructure rows are checkable from outside the provider.** Whether a provider talks only
+  to the `rpc-provider`, `relay`, `storage-peer` and `service` endpoints it names can be checked by
+  watching its network traffic during a test action. A conformance suite can do that today; the
+  host cannot, since it does not limit a module's network access.
+- **Anything else is the provider's word.** That a provider sends nothing beyond what it names can
+  be audited only by reading the code of an open-source provider, and a build of it.
+
+So for a closed or compromised provider, the rows are information for the person, and a clean
+prompt proves nothing. Their value is that every provider describes the same action in the same
+terms, that the part of it the protocol fixes is not a provider's to state, and that the rest is
+a claim someone can test.
 
 ## Expectation, agreement and provenance
 
@@ -265,17 +287,6 @@ that records it, for example. Each leg is `{ "effect": {…}, "expect"?: {…} }
 profile. The provider MUST show every leg in the same prompt, MUST perform all of them or none, and
 returns one receipt entry per leg.
 
-## Grants
-
-By default an approval covers one request. A profile MAY mark an intent **grantable**, and then a
-request MAY carry `grant: { "until": <time>, "count": <n> }`, asking the person to let later
-steps of the same kind, for the same requester and account, proceed without a prompt: authorship
-signatures on every message, or the later rounds of a multi-round signing session. The provider
-returns a `grantId` in the receipt. Later steps reach the provider through its module API under that
-grant, as the profile says. The person MUST be able to see and revoke every grant in the provider.
-An intent that moves value is never grantable here; a standing policy the person sets in the
-provider itself is the only way past its prompt.
-
 ## The receipt
 
 On `ok`, `data` is:
@@ -285,20 +296,38 @@ On `ok`, `data` is:
   "state": "done",
   "effect": "<effectDigest hex>",
   "materialization": "<hex>",
-  "disclosed": [ { "field": "amount", "to": "chain-observer", "binding": "exposed" } ],
+  "disclosed": [ { "field": "transaction", "to": "rpc-provider" } ],
   "legs": [],
   "refs": []
 }
 ```
 
-- `state` is `done` (complete), `submitted` (handed to a system that decides finality, such as a
-  chain), or `accepted` (approved, still being carried out, with `job` naming it in the provider).
-  `ok` never means final where finality is external.
+`state` is one of:
+
+| `state` | Meaning |
+| --- | --- |
+| `done` | Complete. |
+| `submitted` | Handed to a system that decides finality, such as a chain. Not final. |
+| `accepted` | Approved and still being carried out (a proof, for example); `job` names it in the provider. Not final. |
+| `handed-off` | The provider took the person to its own screen to finish there. Nothing is done yet, and the requester learns the outcome only from the world. |
+| `indeterminate` | The provider may have submitted the action and cannot tell. The requester MUST find out from the world before acting again. |
+
 - `materialization` is the digest or identifier the profile names (a transaction hash, a signature
   digest), so the requester can check what was done against what it expected.
-- `disclosed` is what the provider made visible in performing the action, by its own account:
-  every row it declared or showed, whether or not the requester declared it.
+- `disclosed` is the provider's own infrastructure rows for this action, and is its account of
+  itself.
 - Profiles add their own fields.
+
+**Failure.** For an intent that moves value, a provider MUST answer `failed` only when nothing was
+submitted and nothing will be. When it cannot tell, it answers `ok` with
+`state: "indeterminate"`. A `timeout` is indeterminate too. A profile that cannot meet this, because
+a provider it records predates it, says so, and its requesters treat its `failed` as indeterminate.
+
+## Intents outside the envelope
+
+Intents that move nothing and act only on the provider's own state (unlocking a wallet,
+configuring a node or Tor, opening an account manager) are not action intents. They carry no
+envelope. A requirement may name one as its `remedy`.
 
 ## Rules for providers
 
@@ -308,23 +337,23 @@ A provider of any intent defined on this envelope:
    and refuses on any mismatch with `expect`. It builds what it signs or submits from the same
    parsed effect it shows, and never signs bytes or a digest a requester supplied in place of an
    effect it can show.
-2. **Shows the five answers.** Before acting it shows the person: the attested requester and
-   `purpose`, labelled as the requester's words; the effect, decoded; what is needed and, where it
-   can tell, what is missing on this device; what will be touched; every disclosure row, grouped
-   by observer, with its binding; and the agreement, labelled as the requester's claim.
-3. **Discloses at least what it does.** The profile fixes a minimum set of disclosure rows for
-   each intent. The provider shows the union of those, the requester's rows, and anything else it
-   knows it will disclose. A row the requester did not declare is marked as such. A provider MUST
-   NOT drop a row the requester declared, and MUST NOT perform an action whose disclosure it cannot
-   state: it shows that row as `undeclared` and the person decides.
+2. **Shows what will happen.** Before acting it shows the person the attested requester and
+   `purpose`, labelled as the requester's words; the effect, decoded; the requester's requirements
+   and touches, labelled as the requester's, and where it can tell, what is missing on this device;
+   the profile's disclosure rows for this effect and its own infrastructure rows, grouped by
+   observer; and the agreement and provenance, labelled as the requester's claims.
+3. **Discloses as the profile says.** It shows every profile row for the effect, and its own
+   infrastructure rows. It does not perform an action whose disclosure the profile does not
+   state; it refuses with `failed`.
 4. **Is exact when asked.** With `exact: true`, it changes nothing in the effect, adds nothing to
    it, and fills only what the profile lists as provider-filled (a nonce, a fee within a cap,
    signatures, proofs). If it cannot, it answers `failed` and signs nothing. With `exact: false`
    it MAY let the person edit the effect, and the receipt describes what was actually done.
 5. **Keeps to the requester's bounds:** `expiresAt`, and any cap the effect sets.
-6. **Answers exactly once,** and signs or submits nothing after answering anything but `ok`.
-7. **Keeps the request to itself.** It sends nothing about a request (the effect, `refs`, the
-   requester) to any party but those the disclosure rows name, and never `refs` at all.
+6. **Answers exactly once,** never `failed` for a value-moving action it may have submitted, and
+   signs or submits nothing after answering anything but `ok`.
+7. **Keeps the request to itself.** It sends nothing about a request to any party but those its
+   rows name, and never `refs` at all.
 8. **Reveals nothing unasked.** An answer reveals no account, holding or other provider that the
    person did not choose to share.
 
@@ -334,33 +363,47 @@ A requester raising an intent defined on this envelope:
 
 1. Declares it in `uses` as an object with `"cardinality": "single"`, and raises it from the
    person's own action (the click that asks for it).
-2. Sends a manifest that is true of the action as far as it knows, and never one that claims less
-   than it knows.
-3. Sends `expect.effect`, and `expect.materialization` where the profile allows it, whenever the
-   action was decided anywhere but in this prompt. It sets `exact: true` in that case.
-4. Sends `provenance` for every input when it acts for a group.
-5. Checks the receipt: the effect digest is its own, the materialization matches what it expected
-   or the fixed parts of the effect, and the `disclosed` rows are the ones it declared. A row it
-   did not declare is something to tell the person and, for a group, the group.
-6. Treats `submitted` and `accepted` as not final, and reads finality from where it is decided.
-7. Never retries a `failed` action blindly: a provider that lost contact after submitting may not
-   know whether it went out.
-8. Treats `unavailable` as "nothing here can do this", not as an error to retry, and never tries
+2. Sends `expect.effect`, and `expect.materialization` where the profile allows it, whenever the
+   action was decided anywhere but in this prompt, and sets `exact: true` in that case.
+3. Sends `provenance` for every input when it acts for a group.
+4. Checks the receipt: the effect digest is its own, and the materialization matches what it
+   expected or the fixed parts of the effect.
+5. Treats `submitted`, `accepted` and `handed-off` as not final, and reads finality from where it
+   is decided.
+6. Treats `indeterminate` and `timeout` as "may have happened", and never acts again before finding
+   out.
+7. Treats `unavailable` as "nothing here can do this", not as an error to retry, and never tries
    to learn which providers exist.
 
 ## Rules for profiles
 
 A profile:
 
-1. names its intents in the host's grammar, with the provider class as the first segment
+1. covers one chain family or one provider class;
+2. names its intents in the host's grammar, with the family or class as the first segment
    (`lez.*`, `storage.*`);
-2. defines each intent's effect schemas, in CDDL, and their `schema` ids, versioned in the id
+3. defines each intent's effect schemas, in CDDL, and their `schema` ids, versioned in the id
    (`lez.transfer.v1`);
-3. defines each effect's materialization, which of its inputs the provider fills, and whether a
+4. defines each effect's materialization, which of its inputs the provider fills, and whether a
    requester can compute it (so whether `expect.materialization` applies);
-4. defines each intent's minimum disclosure rows;
-5. says which intents are grantable, if any, and what a later step under a grant is;
-6. adds observers or fields only by extending this document's lists, never by redefining them.
+5. fixes the disclosure rows for each effect and each variant of it, and says how each can be
+   checked against the world;
+6. says whether its providers meet the failure rule;
+7. adds observers or fields only by extending this document's lists, never by redefining them.
+
+## Conformance
+
+A conformance suite for a profile runs a provider against a test network and checks, for each
+intent:
+
+- refusals: an effect digest or materialization that does not match `expect`, a value it cannot
+  parse, an `exact` request it cannot meet;
+- that the prompt and the receipt carry every profile row for the effect variant;
+- that the rows describe what the test network shows: for a `chain-observer` row, what the ledger
+  holds afterwards;
+- that the provider's network traffic during the action goes only to the endpoints its
+  infrastructure rows name;
+- that the receipt's `state` matches what happened, `failed` included.
 
 ## Compatibility
 
@@ -375,33 +418,31 @@ it; where that is impossible, the field belongs in a new intent name.
 - **Unsigned identities.** Module names are not signed yet. The attested requester is a name a
   package chose, and a provider must not present it as more.
 - **The provider renders the prompt.** The host cannot check that a provider shows what it does.
-  `expect`, the receipt and the requester's check of the receipt against the outside world (the
-  chain, the storage network) are what make a substitution detectable, and `expect.materialization`
-  is what lets the provider refuse one.
-- **Disclosure is stated, not proven.** A manifest says what the provider believes it discloses. A
-  provider that lies is caught only by an observer who sees more than was declared. Bindings are
-  classified so that the trust that remains stays visible: a `motivational` row names who is
-  trusted.
+  `expect`, the receipt and the requester's check of the receipt against the world are what make a
+  substitution detectable, and `expect.materialization` is what lets the provider refuse one.
+- **Disclosure is stated, not enforced.** See
+  [what disclosure rows give you](#what-disclosure-rows-give-you-and-what-they-dont).
 - **Provenance names classes, not people.** A `group` input's `source` is an opaque handle. The
   provider learns that another member supplied a field, never who.
 - **`refs`** let a requester join the provider's record to its own. Meaningful strings in `refs`
   give that meaning to the provider.
-- **No oracle.** Requirements are graded for the person's own device only. A provider never answers
-  in a way that reveals what else is installed or held.
+- **No oracle.** A provider never answers in a way that reveals what else is installed or held.
 
 ## Open questions
 
 1. **Readiness.** A group wants to know, before it commits, whether each member's device can carry
    out an action. An intent cannot answer that without a prompt, and a silent answer would be an
    oracle. Is there a host-mediated way, or does readiness stay each member's own report?
-2. **Signed receipts.** A receipt is the provider's word. Should a profile sign it with the key
-   that acted, so a group can verify a member's report?
-3. **Following jobs.** `accepted` names a `job`. Should every provider expose one status read for
+2. **Signed receipts.** A receipt is the provider's word. Signed by the key that acted, it would
+   still not prove the provider truthful, but it would hold the provider to what it said, which a
+   group could reconcile against the chain or the relay.
+3. **Egress enforced by the host.** If Logos Core limited a module's network access to the
+   endpoints it declares, infrastructure rows would be enforced rather than checked. Is that in
+   scope for the capability work?
+4. **Following jobs.** `accepted` names a `job`. Should every provider expose one status read for
    it, so requesters need no profile-specific call?
-4. **Authorizing module calls.** The effect digest could key a host policy that refuses a module
-   call unless it matches an agreed effect. Where would such a policy live?
-5. **Where well-known intents are published.** This document and its profiles, and RFP-030's
-   `<module>.manage` intents, need one registry.
+5. **Where well-known intents are published.** These documents, and RFP-030's `<module>.manage`
+   intents, need one registry.
 
 ## Appendix A: CDDL
 
@@ -414,46 +455,45 @@ envelope = {
   purpose: tstr .size (1..280),
   effect: effect,
   ? manifest: manifest,
-  ? expect: { ? effect: digest, ? materialization: hex },
+  ? expect: expectation,
   ? exact: bool,
   ? agreement: { by: "self" / "group", ? threshold: { k: uint, n: uint }, ? record: digest },
   ? provenance: [* input],
-  ? legs: [* { effect: effect, ? expect: { ? effect: digest, ? materialization: hex } }],
-  ? grant: { ? until: time, ? count: uint },
+  ? legs: [* { effect: effect, ? expect: expectation }],
   ? refs: [* tstr .size (1..128)] .size (0..8),
   ? expiresAt: time,
 }
 
-effect = { schema: tstr, * tstr => any }
+effect      = { schema: tstr, * tstr => any }
+expectation = { ? effect: digest, ? materialization: hex }
 
 manifest = {
-  ? requires: [* { kind: req-kind, name: tstr, party: party, ? target: tstr }],
+  ? requires: [* { kind: req-kind, name: tstr, party: party, ? target: tstr, ? remedy: tstr }],
   ? touches: [* { target: tstr, mode: "read" / "write" }],
-  ? discloses: [* disclosure],
 }
 req-kind = "module" / "environment" / "authority" / "infra" / "capability" / "address" / "asset"
 party    = "instance" / "requester" / "contributor" / "counterparty" / "payer"
 
-disclosure = { field: tstr, to: observer, ? binding: binding, ? party: tstr }
-observer   = "requester" / "group" / "provider" / "relay" / "rpc-provider" / "chain-observer" /
-             "target-module" / "storage-peer" / "storage-dht" / "counterparty" / "undeclared"
-binding    = "imperative" / "motivational" / "exposed"
+disclosure = { field: tstr, to: observer, ? name: tstr }
+observer   = "group" / "counterparty" / "relay" / "rpc-provider" / "chain-observer" /
+             "target-module" / "storage-peer" / "storage-dht" / "service"
 
 input = { field: tstr, class: "person" / "group" / "read" / "derived",
           ? source: tstr, ? grade: "verified" / "attested" }
 
 receipt = {
-  state: "done" / "submitted" / "accepted",
+  state: "done" / "submitted" / "accepted" / "handed-off" / "indeterminate",
   effect: digest,
   ? materialization: hex,
   ? job: tstr,
-  ? grantId: tstr,
   disclosed: [* disclosure],
   ? legs: [* receipt],
   refs: [* tstr],
   * tstr => any,
 }
 ```
+
+`name` on a disclosure row names the endpoint or service, where the provider can say which.
 
 The `provides` entry every intent on this envelope declares:
 
@@ -468,7 +508,6 @@ The `provides` entry every intent on this envelope declares:
     { "name": "agreement",  "type": "object", "required": false },
     { "name": "provenance", "type": "array",  "required": false },
     { "name": "legs",       "type": "array",  "required": false },
-    { "name": "grant",      "type": "object", "required": false },
     { "name": "refs",       "type": "array",  "required": false },
     { "name": "expiresAt",  "type": "number", "required": false } ],
   "result": [
@@ -480,24 +519,25 @@ The `provides` entry every intent on this envelope declares:
 
 ## Appendix B: the provider classes this is derived from
 
-Muster acts against each class below today, and each class's actions carry the manifest this
-document generalizes. The table says which profile covers each class.
+Muster acts against each class below today. One profile per chain family or class covers it.
 
 | Provider class | What a group asks of it | Profile |
 | --- | --- | --- |
-| Wallets and signers | share accounts and addresses; pay; vote or call a program; approve a multisig transaction; sign a PSBT; authorship signatures | [WALLET-INTENTS](wallet-intents.md) |
-| Threshold signers | a FROST ceremony and its rounds; a Monero multisig's rounds; a key a group shares | reserved: a threshold profile |
-| Chain RPC and nodes | configure the endpoint a person reads and submits through | ships as `evm.rpc.configure`; a profile would add the envelope. Reads are module calls, graded `verified` or `attested` |
+| LEZ wallets | share accounts and addresses; pay; vote or call a program; sign a message a program verifies | [LEZ-WALLET-INTENTS](lez-wallet-intents.md) |
+| EVM, Bitcoin, Monero, Zcash and Logos blockchain wallets | the same, per chain: typed data and transactions, PSBTs, subaddresses and sends | one profile per family, to be written with each wallet's maintainers |
+| Threshold signers | a FROST ceremony and its rounds; a Monero multisig's rounds; a key a group shares | a threshold profile, to come |
+| Chain RPC and nodes | configure the endpoint a person reads and submits through | outside the envelope (`evm.rpc.configure` ships); reads are module calls |
 | Storage | share a file with a group, fetch it, keep seeding it | a storage profile, to come |
-| Messaging | the relay that carries a group's messages | no intent: it appears as the `relay` observer in every manifest |
-| Packages | install a module an action needs | ships as `packages.install`; a `module` requirement names the package |
-| Any module | call a method a module's contract declares, as a group decision | a generic invoke profile, to come: its effect names the module, method and arguments, and its manifest comes from the module's own declarations |
+| Messaging | the relay that carries a group's messages | no intent: it is the `relay` observer |
+| Packages | install a module an action needs | outside the envelope (`packages.install` ships); a `module` requirement's remedy |
+| Any module | call a method a module's contract declares, as a group decision | a generic invoke profile, to come |
 
 ## References
 
 - [Logos Basecamp: app-to-app intents][intents]
-- [WALLET-INTENTS](wallet-intents.md), the first profile
+- [LEZ-WALLET-INTENTS](lez-wallet-intents.md), the first profile
 - [Muster: the action manifest][manifest], [Muster: invariants][invariants]
+- [logos-signer-manager-module][signer-manager]
 - [RFP-030: Core Module Standard API][rfp-030]
 - [CAIP-2: Blockchain ID][caip-2], [CAIP-10: Account ID][caip-10]
 
@@ -509,6 +549,7 @@ Copyright and related rights waived via [CC0](https://creativecommons.org/public
 [muster]: https://github.com/corpetty/muster
 [manifest]: https://github.com/corpetty/muster/blob/main/docs/design/action-manifest.md
 [invariants]: https://github.com/corpetty/muster/blob/main/CLAUDE.md
+[signer-manager]: https://github.com/logos-co/logos-signer-manager-module/blob/main/docs/specs.md
 [rfp-030]: https://github.com/logos-co/rfp/pull/310
 [caip-2]: https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-2.md
 [caip-10]: https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-10.md
