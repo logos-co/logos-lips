@@ -17,8 +17,10 @@ Read the PR's Motivation first. The finality window `K` stays at 36,000 slots, 1
 | 1 | Critical | **Start here** — [Cryptarchia Protocol](#affected-specifications): [the Epoch Schedule](#1-the-epoch-schedule-has-phases-of-4k-and-2k-slots) | why the Buffer phase can go, what each phase still needs, and why the window gets the longer phase ([What 60 hours hold](#what-60-hours-hold), [The split of 60 hours](#the-split-of-60-hours)) |
 | 2 | Critical | **Start here** — [Total Stake Inference](#affected-specifications): [the window, the learning rate and the retained share](#2-the-stake-inference-reads-4k-learns-at-12-and-keeps-34) | the bound on the retained share, the choice of the learning rate, and how slowly the estimate then follows a change ([The stake inference](#the-stake-inference)) |
 | 3 | High | [Proof of Work](#affected-specifications): [the reward per claim](#3-proof-of-work-keeps-its-reward-per-claim) | the distribution rate that keeps the reward of a claim |
-| 4 | Medium | [Blend Protocol](#affected-specifications): [the epoch's length](#4-blend-reads-the-epochs-length) | the values derived from the rounds per epoch |
-| 5 | Low | [Block Rewards](#affected-specifications) | skim: two examples ([Chores](#chores)) |
+| 4 | Medium | [Blend Protocol](#affected-specifications): [the epoch's length](#4-blend-reads-the-epochs-length) | the values derived from the rounds per epoch, and the sensitivity `θ` |
+| 5 | Medium | [Storage Markets](#affected-specifications): [the price per epoch](#6-storage-markets-adjust-the-price-per-60-hour-epoch) | the adjustment and smoothing rates per 60-hour epoch |
+| 6 | Low | [Bedrock Eras](#affected-specifications): [the record](#5-eras-record-the-phases-in-multiples-of-k-and-the-retained-share) | the new field and the conditions on every record |
+| 7 | Low | [Block Rewards](#affected-specifications) | skim: the Supply Projection reads the inferred total stake every 7,200 blocks ([Chores](#chores)) |
 
 # Discussion
 
@@ -26,7 +28,7 @@ Read the PR's Motivation first. The finality window `K` stays at 36,000 slots, 1
 
 The epoch has two phases. The first lasts `4K`, 40 hours, for the stake snapshot to become final. It ends at the **cut-off**, the slot at which the epoch nonce and the inferred total stake `D` of the next epoch are read. The second phase lasts `2K`, 20 hours, for those values to become final. Today the epoch has three phases of 54, 54 and 72 hours.
 
-A phase keeps its value **final in time** when [Commit](../cryptarchia-v1-protocol.md#commit) makes the value final before its first use, except with chance `1e-9`. This depends on the share of `D` that builds blocks and on the delay of each block. The table takes every block `T_M` late, 15 s. The specification states no such standard. This RFC does not add one.
+A phase keeps its value **final in time** when [Commit](../cryptarchia-protocol.md#commit) makes the value final before its first use, except with chance `1e-9`. This depends on the share of `D` that builds blocks and on the delay of each block. The table takes every block `T_M` late, 15 s. The specification states no such standard. This RFC does not add one.
 
 | Phase | Today | 60 hours |
 | --- | --- | --- |
@@ -51,7 +53,7 @@ The Buffer phase was there so that an honest leader contributes to the epoch non
 
 The snapshot phase holds an honest block with chance `1 − 1e-9` in every state of the `K` row once it lasts 17,709 slots. At least 971 slots are necessary.
 
-The Epoch Schedule states both conditions in place of the Buffer row. Each must hold except with chance `ε`, under the coalition and the disturbances of the `K` row. The lengths above follow from them.
+The Epoch Schedule states both conditions for the Stake Distribution Snapshot and Buffer phases together. Each must hold except with chance `ε`, under the coalition and the states of [Finality Window](../cryptarchia-protocol.md#finality-window). The Epoch Schedule derives from them a least length `ℓ` of these phases, at most 86,500 slots.
 
 What the Buffer phase gave instead was length for the stake inference's window. The window ends at the cut-off and lies in one epoch, so without a Buffer phase it is at most the snapshot phase. This RFC gives it the whole phase.
 
@@ -122,12 +124,12 @@ What a learning rate of 1/2 and a retained share of 3/4 cost, under the specific
 | A coalition of 30 % that withholds every block brings `D` to where it settles on the honest stake | in one window, withholding 3,894 wins | to within 22 %, 11 %, 6 % and 3 % after one to four windows, withholding 1,442, 1,692, 1,854 and 1,948 wins in turn |
 | Daily growth of the active stake that `K` holds at 15 s, with new stake joining at epoch boundaries | 1.32 % | 2.03 % |
 | Noise of `D`, one standard deviation | 0.87 % | 0.83 % |
-| Chance that a chain misses the floor of 689 occupied slots in `K` | `1.4·10^-8` | `1.3·10^-8` |
+| Chance that a chain misses the floor of 1,001 occupied slots in `K` | `3.9·10^-9` | `3.5·10^-9` |
 
 - After the stake halves, `D` is too high, so slots are occupied more slowly than `f`. At mean rates with blocks 10 s late, finality then takes about 13.4 hours until the first correction under any `beta`. It takes 10.6 hours for the next 60 hours with `beta` = 1/2. A chain that misses the floor delays finality past `K`. It never makes a block immutable early.
 - At launch, if only 30 % of the genesis `D` builds, the stake that builds is 0.40, 0.53, 0.69 and 0.81 times `D` after one to four windows. Without the retained share it would be 0.46, 0.63, 0.76 and 0.86. With `beta` = 1 and no retained share it is 0.98 after one window.
 - The retained share binds only when a window counts less than half of the blocks it expects. A halving of the stake is therefore followed as with `beta` = 1/2 alone. A fall to 30 % is followed more slowly: without the retained share `D` would be 117 % off at 80 h and 59 % at 140 h.
-- The floor is sized while the stake that builds equals `D`. The noise and the rule's 1 % offset already put the chance of missing it above `1e-9` today. With a rule that computes with `f` exactly, the chance is `2.5·10^-9`.
+- The floor is sized while the stake that builds equals `D`. The noise of `D` puts the chance of missing it above `1e-9`, today and with 60-hour epochs.
 
 ## The epoch nonce
 
@@ -150,12 +152,12 @@ A note may lead once it was in the note set at the beginning of the previous epo
 Every other specification that reads the epoch keeps its rules per epoch:
 
 - **Proof of work.** `EXPECTED_BLOCKS_PER_EPOCH` is the epoch's length times `f`, 7,200. The distribution rate `ρ` is 1/600 per epoch. The reward of a claim divides the pool by `EPOCH_POW_DISTRIBUTION_RATE_DEN · TARGET_CLAIMS_PER_BLOCK · EXPECTED_BLOCKS_PER_EPOCH`, 43,200,000 as today. So the reward of a claim does not change, and at the target rate the pool pays out 21.6 % of itself a year before refills, as today. `difficulty_blend` may move by a factor of 2 every 60 hours, and reads the transactions of 7,200 expected blocks.
-- **Blend.** An epoch lasts 216,000 rounds. The core quota is derived from the rounds per epoch, so a core node gets 1/3 of today's quota per epoch and the same number of cover messages per hour. The nullifier cache needs about 111 MB. A node rebuilds its connections and sends its active message once per epoch, 3 times as often per hour. The activity threshold of the reward lottery reads the cover messages of an epoch. Counting only the tokens of cover traffic, a core node at 10,000 core nodes wins a base reward with chance 0.19 per epoch, or 0.48 over 180 hours, against 0.89 per epoch today. The chance falls below a half from 8,192 core nodes, against 16,384, and the threshold is 0 for every count from 262,144 core nodes, against 972,000. Blend's sensitivity `θ` is not derived again here.
+- **Blend.** An epoch lasts 216,000 rounds. The core quota is derived from the rounds per epoch, so a core node gets 1/3 of today's quota per epoch and the same number of cover messages per hour. The nullifier cache needs about 111 MB. A node rebuilds its connections and sends its active message once per epoch, 3 times as often per hour. The activity threshold of the reward lottery reads the cover messages of an epoch, and Blend's sensitivity `θ` goes from 1 to 0. Counting only the tokens of cover traffic, a core node at 10,000 core nodes then wins a base reward with chance 0.52 per epoch, or 0.89 over 180 hours, against 0.89 per epoch today. The chance falls below a half from 10,800 core nodes, against 16,384, and the threshold is 0 for every count from 648,000 core nodes, against 972,000. The times to infer a stake and to link a proposer, which Blend states in epochs, are 3 times as many epochs.
 - **Blend admission by proof of work.** A solution's ticket hashes the epoch nonce, so a solution serves one epoch, 60 hours in place of 180. It can be searched only once the nonce is read at the cut-off, 20 hours before the epoch in place of 72.
 - **Leader rewards.** The vouchers of an epoch enter the voucher tree together in the first block of the next epoch. An epoch holds 7,200 blocks on average in place of 21,600, and that is the smallest set a voucher hides in.
 - **Service declarations.** A message takes effect at the start of the second epoch after its block, so it waits one to two epochs: 60 to 120 hours in place of 180 to 360.
-- **Storage markets.** The price may still change by up to 12.5 % per epoch, now every 60 hours.
-- **Block rewards.** Its chosen time step is one block. Only its examples of a one-epoch time step change ([Chores](#chores)).
+- **Storage markets.** The price may change by up to 4 % per epoch in place of 12.5 %, so by at most 12.5 % up or 11.5 % down over 180 hours. The usage average gives the latest epoch a weight of 1/5 in place of 1/2, and spans about 9 epochs. The price floor is 24 LEPTA in place of 7.
+- **Block rewards.** Its time step is one block. Its [Supply Projection](../block-rewards.md#supply-projection) reads the inferred total stake once per epoch, every 7,200 blocks in place of 21,600. The mean net circulating growth after 10 years is then 3.03 % in place of 3.00 %, and the reserve releases at its maximum rate for the first eight months in place of the first year.
 - **Analyses.** [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) studies a window of `6k/f` slots with `beta` = 1, and [\[Analysis\] Resilience and Anonymity](../analysis-resilience-and-anonymity.md) an epoch of 648,000 slots. This RFC does not change them.
 
 ## Alternatives
@@ -195,7 +197,7 @@ The bounds hold in the specification's own model of the floor. The mapping of ea
 
 ## 1. The Epoch Schedule has phases of 4K and 2K slots
 
-In the [Epoch Schedule](../cryptarchia-v1-protocol.md#epoch-schedule), the Buffer phase is removed and the two remaining phases read `K`:
+In the [Epoch Schedule](../cryptarchia-protocol.md#epoch-schedule), the Buffer phase is removed and the two remaining phases read `K`:
 
 ```diff
 -An epoch is divided into 3 phases, as outlined below.
@@ -208,13 +210,14 @@ In the [Epoch Schedule](../cryptarchia-v1-protocol.md#epoch-schedule), the Buffe
 ```
 
 - The epoch length is `4K + 2K = 6K` slots. With `K = 36000`, an epoch lasts 216,000 slots.
-- In [Epoch State Pseudocode](../cryptarchia-v1-protocol.md#epoch-state-pseudocode), the slot at which the epoch nonce is read and the end of the inference's window read `4K`.
-- The sentence "Each phase that waits for a value to finalize must last at least the finality window `K` …" is removed from the Epoch Schedule.
-- The Epoch Schedule adds two conditions on the Stake Distribution Snapshot phase. Each must hold except with the chance `ε` of [Finality Floor](../cryptarchia-v1-protocol.md#finality-floor), under the coalition and the disturbances of the `K` row:
-  - the chain on which the phase becomes final holds a block of an honest leader in the phase, or a coalition that predicts the epoch nonce can grind its notes;
+- In [Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode), the slot at which the epoch nonce is read and the end of the inference's window read `4K`.
+- The sentence "Each phase that waits for a value to finalize must last longer than the finality window `K` …" is removed from the Epoch Schedule.
+- The Epoch Schedule adds two conditions on the Stake Distribution Snapshot and Buffer phases together. Each must hold except with the chance `ε`, under the coalition and the states of [Finality Window](../cryptarchia-protocol.md#finality-window):
+  - the chain on which these phases become final holds a block of an honest leader in them, or a coalition that predicts the epoch nonce can grind its notes;
   - the snapshot is final at every honest node, by Commit, before the slot of the last such block, or a coalition can keep two branches with different snapshots and choose between their epoch nonces.
+- The Epoch Schedule derives, over the states of Finality Window, the least length `ℓ` of these phases at which both conditions hold: at most 86,500 slots with `K` = 36,000, `φ` = 1,001, `f` = 1/30 and `T_M` = 17.
 - The Epoch Schedule adds: the Lottery Constants Finalization phase must last at least `2K − 1` slots, or the argument that the Bootstrap rule keeps a joining node on the honest chain no longer holds.
-- The `K` row of [Constants](../cryptarchia-v1-protocol.md#constants) says that `K` also sets the Epoch Schedule. It no longer says that `K` must not exceed a phase of the Epoch Schedule that waits for a value to finalize.
+- The `K` row of [Constants](../cryptarchia-protocol.md#constants) says that `K` also sets the Epoch Schedule. [Finality Window](../cryptarchia-protocol.md#finality-window) no longer requires `K` to meet a bound from the phases of the Epoch Schedule.
 
 ## 2. The stake inference reads 4K, learns at 1/2 and keeps 3/4
 
@@ -257,7 +260,7 @@ In [Parameters](../proof-of-work.md#parameters):
 ```
 
 - [Notation](../proof-of-work.md#notation) defines `K`, 36,000 slots, in place of `k`.
-- The Parameters add: `EPOCH_POW_DISTRIBUTION_RATE_DEN` · `EXPECTED_BLOCKS_PER_EPOCH` is 4,320,000, so that at the target rate the pool pays out 1/4,320,000 of itself per expected block. A change of the epoch length changes `EXPECTED_BLOCKS_PER_EPOCH`, and `EPOCH_POW_DISTRIBUTION_RATE_DEN` must keep the product, or the reward of a claim changes.
+- The Parameters add: "$`\rho / N_b`$ is 1/4,320,000, so that at the target rate the pool pays out 1/4,320,000 of itself per expected block. When $`N_b`$ changes, $`\rho`$ must change in the same proportion, or the reward of a claim changes."
 
 ## 4. Blend reads the epoch's length
 
@@ -265,11 +268,30 @@ In [Parameters](../proof-of-work.md#parameters):
 - [Global Parameters](../blend-protocol.md#global-parameters): `E` is 216,000 rounds, the epoch length of the Epoch Schedule.
 - [Leadership Quota](../blend-protocol.md#leadership-quota): `L_Avg = E · F_D = 216000/30 = 7200`.
 - [Relaying](../blend-protocol.md#relaying-2): the nullifier cache needs at least `(216000 + 30) · (1 + 130/30) · 3 · 32 = 110607360` bytes, about 111 MB.
+- [Activity Threshold](../blend-protocol.md#activity-threshold): `θ` is 0 in place of 1, and the sentence that assumed 1 is removed.
+- [Impact of the Blend Protocol on the Time to Link and Time to Infer the Stake](../blend-protocol.md#impact-of-the-blend-protocol-on-the-time-to-link-and-time-to-infer-the-stake): the times are stated in epochs of 216,000 slots, 3 times as many epochs, and the cap of 10 years is 1,460 epochs in place of 487.
+
+## 5. Eras record the phases in multiples of K and the retained share
+
+In [Era Parameters](../bedrock-eras.md#era-parameters):
+
+- `epoch_config` counts the phases in multiples of `K`, and `epoch_length(n)` multiplies its sum by `K`.
+- The new field `retained_share` holds `gamma` of Total Stake Inference.
+- Every record keeps the third entry of `epoch_config` at least 2, and the first two phases together at least `ℓ` long. Its `learning_rate` and `retained_share` meet the bounds that Total Stake Inference sets for `beta` and `gamma`.
+
+## 6. Storage Markets adjust the price per 60-hour epoch
+
+In [Protocol Constants](../storage-markets.md#protocol-constants) and [Implementation](../storage-markets.md#implementation):
+
+- `α` is 1/25 in place of 1/8: the price changes by at most 4 % per epoch.
+- `β` is 1/5 in place of 1/2: the usage average gives the latest epoch a weight of 1/5.
+- The price floor `⌈1/α⌉ − 1` is 24 LEPTA in place of 7.
 
 ## Chores
 
-- [Block Rewards](../block-rewards.md): the two examples of a one-epoch time step read an epoch of 60 hours: `Δ_t = 1/146` and `f = 7200`.
-- [Epoch State Pseudocode](../cryptarchia-v1-protocol.md#epoch-state-pseudocode): the comment on the inferred total stake names the Stake Distribution Snapshot phase in place of "the stake freezing phase".
+- [Block Rewards](../block-rewards.md): the [Supply Projection](../block-rewards.md#supply-projection) reads the inferred total stake every 7,200 blocks, once per epoch, and its figures and plot are rerun.
+- [\[Overview\] Cryptoeconomics](../overview-cryptoeconomics.md): the price floors link to the markets that derive them, in place of 7 LEPTA per gas unit.
+- [Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode): the comment on the inferred total stake names the Stake Distribution Snapshot phase in place of "the stake freezing phase".
 
 # Implementation
 
@@ -285,8 +307,11 @@ In [Parameters](../proof-of-work.md#parameters):
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-v1-protocol.md) | Modified | 1.5.0 |
-| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.3.0 |
-| [Proof of Work](../proof-of-work.md) | Modified | 1.2.0 |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.9.0 |
-| [Block Rewards](../block-rewards.md) | Modified | 1.2.1 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.9.0 |
+| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.5.0 |
+| [Proof of Work](../proof-of-work.md) | Modified | 1.5.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.10.0 |
+| [Block Rewards](../block-rewards.md) | Modified | 1.4.3 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.7.0 |
+| [Storage Markets](../storage-markets.md) | Modified | 1.4.0 |
+| [\[Overview\] Cryptoeconomics](../overview-cryptoeconomics.md) | Modified | 1.5.2 |
