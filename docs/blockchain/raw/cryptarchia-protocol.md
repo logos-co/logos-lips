@@ -601,7 +601,7 @@ $`\text{define } \textbf{prune\_forks}(T, B)\to T':`$
 
   $`\text{for each } B_\text{tip} \in F_T:`$
 
-> If $`B_\text{tip}`$ is such a fork, prune the fork.
+> If the fork of $`B_\text{tip}`$ diverged $`\textbf{w}(B)`$ or more slots before $`B`$, prune the fork.
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`B_{\text{div}} \coloneqq \textbf{common\_ancestor}(B_\text{tip}, B)`$
 
