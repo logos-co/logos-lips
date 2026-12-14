@@ -19,7 +19,7 @@ Read the PR's Motivation first; it states the attack being closed.
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Message Encapsulation](../message-encapsulation.md) | the reconstructable pre-encryption in [Message Initialization](../message-encapsulation.md#message-initialization) step 4, checked against the Appendix tables: an error there surfaces as a signature failure several hops later, and each table must equal the one a layer below it |
-| 2 | Important | [Message Encapsulation](../message-encapsulation.md), Appendix test vector | recompute $`\kappa`$ from the two seeds with `derive_x25519`, then the $`289`$ bytes: the BLAKE2b-256 digest of `b"BlendHeader"` followed by $`\kappa`$ seeds ChaCha20, the nonce is zero, and the slice is the bytes $`[867,~1156)`$ |
+| 2 | Medium | [Message Encapsulation](../message-encapsulation.md), Appendix test vector | recompute $`\kappa`$ from the two seeds with `derive_x25519`, then the $`289`$ bytes: the BLAKE2b-256 digest of `b"BlendHeader"` followed by $`\kappa`$ seeds ChaCha20, the nonce is zero, and the slice is the bytes $`[867,~1156)`$ |
 
 # Discussion
 
@@ -132,7 +132,7 @@ The example is rewritten as one table per header state, each row giving a blendi
 
 ## The header key stream test vector
 
-The Appendix states one slice of the key stream: position $`\beta_{max}+1`$ of a $`\beta_{max}=3`$ stream. That is the position the offset arithmetic gets wrong. A generator restarted for each blending header returns the bytes of position $`1`$ instead. A single stateful generator that advances by whole 32-bit words returns the bytes $`[876,~1165)`$, which differ from the specified slice in $`288`$ of its $`289`$ bytes. Both round-trip against themselves, so no encapsulation and decapsulation test separates them from the specified stream.
+The Appendix states one slice of the key stream: position $`\beta_{max}+1`$ of a $`\beta_{max}=3`$ stream. It is the last position, so an offset error moves it furthest. A generator restarted for each blending header returns the bytes of position $`1`$ instead. A single stateful generator that advances by whole 32-bit words returns the bytes $`[876,~1165)`$, which differ from the specified slice in $`288`$ of its $`289`$ bytes. Both round-trip against themselves, so no round-trip test separates them from the specified stream.
 
 The vector starts from two Ed25519 seeds and states $`\kappa`$ on the way, so a mismatch shows whether the key derivation or the key stream is wrong. The value is cross-checked against the node, against a standard-library implementation of the primitives checked against RFC 8032 and RFC 7748, and against libsodium's Ed25519 to X25519 conversion.
 
