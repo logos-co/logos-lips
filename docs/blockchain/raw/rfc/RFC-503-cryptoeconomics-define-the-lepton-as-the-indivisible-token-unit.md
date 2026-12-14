@@ -35,7 +35,7 @@ Three facts about the surrounding specifications constrain $`d`$:
 
 - `Note.value` is a `TokenValue`, which is a `uint64`, and all token arithmetic is checked.
 - The hard cap is $`S_{cap} = 10^{10}`$ LOGOS.
-- The Execution base fee and the Permanent Storage price are integers with a reachable floor of 7 LEPTA per gas unit at their adjustment rates of 1/8. An update never lowers a price at or below the floor, and never takes a higher price below it.
+- The Execution base fee and the Permanent Storage price are integers with reachable floors, derived in [Execution Market](../execution-market.md#base-fee-update-rule) and [Storage Markets](../storage-markets.md#implementation). An update never lowers a price at or below its floor, and never takes a higher price below it.
 
 The requirements are:
 
