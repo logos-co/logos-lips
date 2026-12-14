@@ -35,8 +35,8 @@ Read the PR's Motivation first.
 | 1 | Critical | **Start here** — [Cryptarchia Protocol](#affected-specifications): [the rule](#1-the-latest-immutable-block-is-counted-in-slots) | the `commit` loop, its first slot and its last slot; `K`, what it must hold, and `φ` ([What the finality window holds](#what-the-finality-window-holds), [The finality floor](#the-finality-floor)) |
 | 2 | Critical | [Fork Choice Rule](#affected-specifications), [Cryptarchia Protocol](#affected-specifications): [both rules](#2-the-fork-choice-rules-read-the-age-of-a-fork-in-slots) | the Bootstrap test runs on every block; both rules visit forks by block ID; the Online rule's only bound is descent from `B_imm` ([Comparing forks](#comparing-forks)) |
 | 3 | Critical | **Start here** — [Bootstrapping & Synchronization](#affected-specifications): [the switch](#3-the-switch-to-online-runs-a-last-round-and-commit) | the last round takes each tip from the peer that returned it, and waits at most `T_offline` for a peer that is not an IBD peer; a fork whose divergence block `commit` passes must not win after the switch, even across a restart; the rule a restart takes, what it loads, and when it skips the Prolonged Bootstrap Period; the rule of a start from Genesis before slot `K` ([The switch to Online](#the-switch-to-online)) |
-| 4 | High | [Cryptarchia Protocol](#affected-specifications): [the epoch schedule](#4-the-finality-window-sets-the-epoch-schedule) | every epoch value stays as it is |
-| 5 | Medium | [Cryptarchia Protocol, Fork Choice Rule, Bootstrapping & Synchronization](#affected-specifications): [three periods](#5-three-periods-stay-within-the-finality-window) | the bound on the uncle window, and two density windows within `K` |
+| 4 | High | [Cryptarchia Protocol](#affected-specifications): [the epoch schedule](#4-each-waiting-phase-lasts-longer-than-the-finality-window) | every epoch value stays as it is |
+| 5 | Medium | [Cryptarchia Protocol, Fork Choice Rule, Bootstrapping & Synchronization](#affected-specifications): [two periods](#5-two-periods-stay-within-the-finality-window) | two density windows within `K`, and `T_offline` |
 | 6 | Medium | [Total Stake Inference](#affected-specifications): [the count](#6-the-count-of-occupied-slots-takes-a-chain) | the inference's own count does not change |
 | 7 | Medium | [Cryptarchia Protocol](#affected-specifications): [fork pruning](#7-fork-pruning-removes-every-fork) | one call removes every fork |
 | 8 | High | [Blend Protocol](#affected-specifications): [the traversal time](#8-blend-counts-the-broadcast-of-the-payload) | `T_M` counts the last broadcast; the sender's deadline stays at 15 rounds and is now `T_M − η` |
@@ -184,7 +184,7 @@ Missing the floor costs time, not safety, because finality waits for the next bl
 
 The floor reads the delay of the `K` row's first disturbance, `T_M`. It is also the deadline after which a proposer broadcasts its block directly when Blend has not delivered it ([Direct Broadcast](../blend-protocol.md#direct-broadcast)). The gossip that follows is not counted, and a delay above `T_M` raises the chance quickly: with all of the stake building, the floor is missed with chance `4.9e-7` at 16 s and `8.2e-5` at 17 s. The floor and `K` read the stake differently: `K` must hold against 30 %, and the floor is what the chain makes when all of the stake builds.
 
-The count covers the slots after the block, up to and including the slot of the tip, as `density_over_slots` counts them. Every canonical block occupies its own slot, so the count of occupied slots is at least the count of blocks, and a floor sized on blocks is met whenever the blocks are there. Under the worst case no larger lower bound is derived, because an adversary that orphans a run of honest blocks leaves one countable uncle. An uncle counts only a genuine lottery win, and a slot counts once. So a side cut off from the rest counts the slots it won, and the slots of the honest blocks that hang from its chain, which its blocks can reference as uncles for 360 slots. In practice that is the first honest block after the divergence block.
+The count covers the slots after the block, up to and including the slot of the tip, as `density_over_slots` counts them. Every canonical block occupies its own slot, so the count of occupied slots is at least the count of blocks, and a floor sized on blocks is met whenever the blocks are there. Under the worst case no larger lower bound is derived, because an adversary that orphans a run of honest blocks leaves one countable uncle. An uncle counts only a genuine lottery win, and a slot counts once. So a side cut off from the rest counts the slots it won, and the slots of the honest blocks that hang from its chain, which its blocks can reference as uncles for 360 slots. In practice that is the first honest block after the common ancestor.
 
 The floor holds back a side cut off from the rest until it has made `φ + 1` blocks, or `φ` with that uncle. The table takes `φ + 1`. With `φ`, each figure is lower by 0.1 %:
 
@@ -231,11 +231,11 @@ The floor holds back a side cut off from the rest until it has made `φ + 1` blo
 
 - The floor bounds the damage under both rules: `B_imm` stays about 1,291 occupied slots deep, about 1,090 blocks on the specification's Blend. Against a third at 10 s the study's depth bound proves 1,510 blocks at the count of its code and 755 at the count of the paper's text ([The epoch nonce](#the-epoch-nonce)). So a shifted node loses that guarantee at the first count and keeps it at the second.
 - Under the tip rule the attacker needs a forged reply plus one block in the shifted range. That block may be the node's own: a staking node on a shifted clock proposes at the shifted slot. With 1 % of stake its first win takes 49 minutes on average, and that win reaches the floor. An attacker with 1 % of stake has about 13 wins in the part of the range that reaches the floor.
-- This revision adds no clock rule. The [Clocks](../cryptarchia-v1-protocol.md#clocks) annex already assumes in-sync clocks.
+- This revision adds no clock rule. The [Clocks](../cryptarchia-protocol.md#clocks) annex already assumes in-sync clocks.
 
 ## The switch to Online
 
-A node under the Bootstrap rule keeps `B_imm` frozen, and the forks it rejected stay in its block tree. The Online rule has no depth bound to refuse them. So the node runs `commit` on `c_loc` before it processes any further block. Without this step, the first block processed after the switch that does not extend `c_loc`, which an attacker can send, makes a longer rejected fork win by length, and `B_imm` then passes the divergence block. A model of the rules shows this: a fork sparse in the density window but longer overall loses under Bootstrap, and wins at the next such block when `commit` is left out.
+A node under the Bootstrap rule keeps `B_imm` frozen, and the forks it rejected stay in its block tree. The Online rule has no depth bound to refuse them. So the node runs `commit` on `c_loc` before it processes any further block. Without this step, the first block processed after the switch that does not extend `c_loc`, which an attacker can send, makes a longer rejected fork win by length, and `B_imm` then passes the common ancestor. A model of the rules shows this: a fork sparse in the density window but longer overall loses under Bootstrap, and wins at the next such block when `commit` is left out.
 
 ### Alternative: hold `B_imm` until the node has been online for `K`
 
@@ -292,7 +292,7 @@ A node that restarts more than `T_offline` after it stopped takes the Bootstrap 
 With `S` silent slots inside the `K` slots after `C`, honest nodes propose during `K − S` slots and the coalition during all `K`. The coalition succeeds at `C` with chance `P(A ≥ H)`:
 
 - `A` is the coalition's wins from the slot after `D` to `Δ` slots after the honest block that fixes `C`. Each slot is won with chance `1 − (1 − f)^a`, where `a` is the coalition's share of the inferred stake.
-- `H` is the honest blocks after `D` within the `K − S` slots. Each block takes `Δ` slots and then a geometric wait, whose chance per slot is `1 − (1 − f)^h`, where `h` is the share of the inferred stake that is honest and online. So `P(H < n)` is the tail of [Finality Floor](../cryptarchia-v1-protocol.md#finality-floor) with `K − S` slots in place of `K`, `Δ` in place of `T_M` and that chance in place of `f`.
+- `H` is the honest blocks after `D` within the `K − S` slots. Each block takes `Δ` slots and then a geometric wait, whose chance per slot is `1 − (1 − f)^h`, where `h` is the share of the inferred stake that is honest and online. So `P(H < n)` is the tail of [Finality Floor](../cryptarchia-protocol.md#finality-floor) with `K − S` slots in place of `K`, `Δ` in place of `T_M` and that chance in place of `f`.
 
 Every honest block before the stop is a fork point. For one more than `K − S` slots before the stop, the fix waits for the first honest block after the silence, so the honest chain holds only the blocks made before the stop. The sum of the chance over all fork points bounds the chance that the coalition succeeds at any one of them. The longest silence that keeps this sum at `1e-9` against 30 %, in the states of the `K` row, taking the worse of the two readings of honest stake offline ([What the finality window holds](#what-the-finality-window-holds)):
 
@@ -325,7 +325,7 @@ Every honest block before the stop is a fork point. For one more than `K − S` 
 **What is left.**
 
 - A common stop longer than these silences allow is not covered by any choice of `T_boot`.
-- A silence leaves a hole in the chain. A node that bootstraps later compares density over the `s_gen` slots after a divergence block, and the hole stays there. Over a window that holds a hole of 41 minutes, 30 % is at least as dense with chance `8·10^-8` to `2·10^-5`. Over a hole of 101 minutes the chance is 5 to 24 %, and a hole longer than `s_gen` lets one block win. This predates the revision.
+- A silence leaves a hole in the chain. A node that bootstraps later compares density over the `s_gen` slots after a common ancestor, and the hole stays there. Over a window that holds a hole of 41 minutes, 30 % is at least as dense with chance `8·10^-8` to `2·10^-5`. Over a hole of 101 minutes the chance is 5 to 24 %, and a hole longer than `s_gen` lets one block win. This predates the revision.
 - An IBD peer that goes on delivering blocks holds a node on the Bootstrap rule ([The last round](#the-last-round)). After a common stop, an IBD peer that many nodes share can thereby lengthen the silence of all of them.
 - A node that stops during the last round loads the Bootstrap rule, and runs the whole period at its next start.
 
@@ -335,7 +335,7 @@ At the launch every node starts with `B_imm` set to the Genesis block. Before th
 
 **Why it changes nothing else.** Before slot `K` the two rules hold the same chain and the same `B_imm`:
 
-- The Bootstrap rule compares two chains by density only when their divergence block lies at least `K` slots before the later tip. Before slot `K` no tip lies `K` slots past any block, so both rules compare by length, keep a tie, and visit the forks by block ID.
+- The Bootstrap rule compares two chains by density only when their common ancestor lies at least `K` slots before the later tip. Before slot `K` no tip lies `K` slots past any block, so both rules compare by length, keep a tie, and visit the forks by block ID.
 - `commit` moves `B_imm` past a block `C` only when `sl_C + K` is at most the slot of the tip, and before slot `K` no tip has such a slot.
 
 So the node differs only in that it proposes. From slot `K` on it is a running node.
@@ -343,7 +343,7 @@ So the node differs only in that it proposes. From slot `K` on it is a running n
 **What the period did at the launch.**
 
 - The first honest block came after the silence, and nodes fixed it `K` slots later. The coalition's fork from Genesis holds its wins of the silence and of those `K` slots. If it is then at least as long as the honest chain, the coalition splits the network as in [A restart after a short absence](#a-restart-after-a-short-absence). For 30 % the chance is 1. The largest share held at `1e-9` is 21.1 % at 10 s and 19.4 % at 15 s.
-- The first `s_gen` slots held no honest block. A node that starts from Genesis later compares density over the `s_gen` slots after a divergence block, so a fork with one block in them is denser than the honest chain for every such node.
+- The first `s_gen` slots held no honest block. A node that starts from Genesis later compares density over the `s_gen` slots after a common ancestor, so a fork with one block in them is denser than the honest chain for every such node.
 - The inference for epoch 1 reads the first 388,800 slots of epoch 0, of which 87,600 held no honest block. Its stake came out as low as 0.78 of the stake, so the lottery of epoch 1 ran up to 1.29 times `f`. 18 hours holds that at 15 s, where the limit is 1.593 ([What the finality window holds](#what-the-finality-window-holds)).
 
 **What it costs.** A node that starts from Genesis before slot `K` with every peer the adversary's is exposed from its start as a running node is ([What the floor leaves open](#what-the-floor-leaves-open)). The period gave it until its switch to find an honest peer. It also proposes from its first slot, so its clock must be right from the start.
@@ -362,7 +362,7 @@ So the node differs only in that it proposes. From slot `K` on it is a running n
 
 **Forks below `B_imm`.** Both rules check descent from `B_imm` explicitly, because step 8 of Block Header Validation allows incomplete pruning. Without the check, a node that restarts under the Bootstrap rule can select a denser fork below `B_imm`, and `commit` then has no path from `B_imm` to `c_loc`.
 
-**Where the two rules differ.** The Online and Bootstrap rules compare a fork differently in one case: its divergence block `D` is at least `K` slots before the later tip, but `B_imm` has not passed it. That happens for three reasons:
+**Where the two rules differ.** The Online and Bootstrap rules compare a fork differently in one case: its common ancestor `D` is at least `K` slots before the later tip, but `B_imm` has not passed it. That happens for three reasons:
 
 - `D`'s child is younger than `K`, for about one block interval.
 - The floor holds `B_imm` back on a sparse chain.
@@ -385,7 +385,7 @@ The Online rule visits the forks in the same order. There the order decides only
 - **The epoch.** Every epoch value stays as it is: phases of 194,400, 194,400 and 259,200 slots, an epoch of 648,000 and a `PERIOD` of 388,800. Changing `K` now changes the epoch.
 - **The epoch's waits.** A value is final when its phase ends only if `φ` occupied slots follow it by then, where it needed 2,160 blocks. At mean rates, the 54-hour phase that waits for the stake snapshot needs 19.7 % of the inferred stake to produce blocks, against 33.0 %. The 72-hour phase that waits for the nonce and the inferred stake needs 14.7 %, against 24.7 %. What a node does when a value is not final at the end of its phase is specified under neither rule.
 - **The density window.** `s_gen` stays at `⌊k/4f⌋`, 4.5 hours. Over one window at 10 s, a fork of 30 % is at least as dense as the honest chain with chance `6.0·10^-14`. A third's fork is with chance `3.9·10^-9`, and would need a window of 4.8 to 4.9 hours for `1e-9`. These are single-window estimates, not the study's bound. The chance of winning the window does not change. What a win buys does: a fork that wins the window is fixed at the switch after 1,292 blocks, where it needed 2,161.
-- **Two windows within `K`.** `s_gen` comes from Theorem 2 of Ouroboros Genesis. Its proof reads two windows of `s_gen` slots after the divergence block: one for the growth of the honest chain, and one for an honest block that follows it. Both must lie within the age of the fork when densities are compared. Under the depth rule that follows from `k` blocks. Here the comparison starts at `K` slots, so the bound becomes `2·s_gen ≤ K`, 9 hours against 18.
+- **Two windows within `K`.** `s_gen` comes from Theorem 2 of Ouroboros Genesis. Its proof reads two windows of `s_gen` slots after the common ancestor: one for the growth of the honest chain, and one for an honest block that follows it. Both must lie within the age of the fork when densities are compared. Under the depth rule that follows from `k` blocks. Here the comparison starts at `K` slots, so the bound becomes `2·s_gen ≤ K`, 9 hours against 18.
 - **The uncle window.** It is 360 slots against 64,800. A candidate's parent is above the proposer's `B_imm` exactly, not with high probability, because a `B_imm` that has moved lies at least `K` behind the slot being built. No candidate was pruned in a model of 9,000 random trees.
 - **Blocks above `B_imm`.** Their number is no longer bounded by `k`, which changes how a node sizes the ledger states it keeps. On the specification's Blend, `K` slots hold about 1,825 blocks.
 - **The last round.** Its requests name the block that lies `K` behind the local tip, and the block that lay `K` behind it when the Prolonged Bootstrap Period started.
@@ -421,7 +421,7 @@ Snippets leave out the specifications' comments and markup, and a `...` line sta
 
 ## 1. The latest immutable block is counted in slots
 
-In [Constants](../cryptarchia-v1-protocol.md#constants), `k` stops being a depth, and `K` and `φ` are added. The Notation row of `s` is deleted.
+In [Constants](../cryptarchia-protocol.md#constants), `k` stops being a depth, and `K` and `φ` are added. The Notation row of `s` is deleted.
 
 ```diff
 -| k | security parameter | Block depth finality. Blocks deeper than k on any given chain are considered immutable. | 2160 blocks |
@@ -430,9 +430,9 @@ In [Constants](../cryptarchia-v1-protocol.md#constants), `k` stops being a depth
 +| φ | finality floor | The number of occupied slots that must follow a block before Commit can make it immutable, derived in Finality Floor. ... | 1,238 occupied slots |
 ```
 
-A new subsection, [Finality Window](../cryptarchia-v1-protocol.md#finality-window), states the conditions on `K`:
+A new subsection, [Finality Window](../cryptarchia-protocol.md#finality-window), states the conditions on `K`:
 
-- the bounds that `W`, `T_offline`, `s_gen` and the phases of the Epoch Schedule state ([§5](#5-three-periods-stay-within-the-finality-window)), by pointing to each;
+- the bounds that `T_offline`, `s_gen` and the phases of the Epoch Schedule state ([§5](#5-two-periods-stay-within-the-finality-window)), by pointing to each;
 - a chance of at most `ε` that a block is displaced, in each state of a table and in each pair of its three disturbances. A block of slot `s` is displaced if two honest nodes, each at slot `s + K` or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced;
 - the bound: Theorem 2 of Gaži, Ren and Russell, evaluated on the slot lottery;
 - the coalition: a share `α_max` of the total active stake, counted while all of the honest stake is online. It leads the slots its stake wins, delays each honest block up to the delay of the state, and wins every tie. A block of slot `s` that is `d` slots late may be missing at the leaders of slots `s + 1` to `s + d`;
@@ -450,25 +450,28 @@ A new subsection, [Finality Window](../cryptarchia-v1-protocol.md#finality-windo
 - that the conditions take the epoch nonce as unbiased, that a coalition can bias it, and that the conditions are not shown for a biased nonce;
 - that a change of `k`, `f`, the slot length, `T_M`, the epoch nonce or a target requires the conditions to be checked again and `φ` to be derived again.
 
-[Latest Immutable Block](../cryptarchia-v1-protocol.md#latest-immutable-block) says that a block is final at a node once it is `B_imm` or an ancestor of it, and that two nodes on the same chain can hold different `B_imm`, since `B_imm` depends on the order in which a node received its blocks.
+[Latest Immutable Block](../cryptarchia-protocol.md#latest-immutable-block) says that a block is final at a node once it is `B_imm` or an ancestor of it, and that two nodes on the same chain can hold different `B_imm`, since `B_imm` depends on the order in which a node received its blocks.
 
 `commit` moves `B_imm` along `c_loc` instead of reading the block at a depth. It runs in `on_block` under the Online rule, and at the switch.
 
 ```python
-def commit(T, c_loc, B_imm):                    # was: commit(T, c_loc, depth)
+def commit(T, c_loc, B_imm):
     assert fork_choice_rule == ONLINE
     B = B_imm
     while B != c_loc:
         C = child_on_chain(B, c_loc)
-        if sl(C) + K > sl(c_loc) or density_over_slots(c_loc, sl(C) + 1, sl(c_loc) - sl(C)) < phi:
+        n = era(sl(B))
+        if sl(C) + K[n] > sl(c_loc) or floor_count(c_loc, sl(C) + 1, sl(c_loc) - sl(C)) < phi[n]:
             break
         B = C
     return prune_forks(T, B), B
 ```
 
-[Finality Floor](../cryptarchia-v1-protocol.md#finality-floor) derives `φ` from `K`, `f`, `T_M` and `ε`: it is the number of blocks the chain holds in `K` slots, but for a chance of `ε`, while all of the stake builds and every block is `T_M` slots late. With `T_M = 17` it is 1,238.
+`K` and `φ` are those of the era of the slot of `B`. `floor_count` is defined in [§6](#6-the-count-of-occupied-slots-takes-a-chain).
 
-An uncle's slot now also counts for the floor, in [Uncle References](../cryptarchia-v1-protocol.md#uncle-references).
+[Finality Floor](../cryptarchia-protocol.md#finality-floor) derives `φ` from `K`, `f`, `T_M` and `ε`: it is the number of blocks the chain holds in `K` slots, but for a chance of `ε`, while all of the stake builds and every block is `T_M` slots late. With `T_M = 17` it is 1,238.
+
+In [Bedrock Eras](../bedrock-eras.md), the `cryptarchia` section of the parameter record gains `finality_window_in_slots` and `finality_floor_in_slots`. In every record the first meets the conditions of Finality Window, and the second is the value Finality Floor derives, under the record's values. An era must not change the comparison of chains whose common ancestor lies less than `K` slots before the later of their tips, with `K` the smaller of its own and the previous era's, where it read `k` blocks.
 
 ## 2. The fork choice rules read the age of a fork in slots
 
@@ -476,37 +479,37 @@ Both rules also visit the forks in increasing order of block ID, the lexicograph
 
 ```diff
 -def bootstrap_fork_choice(c_local, forks, k, s_gen):
-+def bootstrap_fork_choice(c_local, forks, K, s_gen, B_imm):
++def bootstrap_fork_choice(c_local, forks):
      c_max = c_local
 -    for c_fork in forks:
 +    for c_fork in sorted(forks, key=block_id):
 -        depth_max, depth_fork = common_prefix_depth(c_max, c_fork):
 -        if depth_max <= k:
-+        if not is_ancestor(B_imm, c_fork):
-+            continue
 +        depth_max, depth_fork = common_prefix_depth(c_max, c_fork)
 +        sl_div = grandparent(c_max, depth_max).slot
 +        sl_top = max(c_max.slot, c_fork.slot)
-+        if sl_div + K > sl_top:
++        if sl_div + K[era(sl_div)] > sl_top:
              ...  # longest chain
          else:
-             ...  # density over s_gen
+             ...  # density over s_gen[era(sl_div)]
 +    return c_max
 ```
+
+Both rules read `K` and `s_gen` of the era of the slot of the common ancestor ([Definitions](../fork-choice.md#definitions)).
 
 On equal density the Bootstrap rule takes the longer chain, and a tie of both keeps `c_max`. It kept `c_max` on equal density whatever the lengths, so after a silence longer than `s_gen`, where both windows are empty, one block could hold a node against a thousand.
 
 ```diff
 -            if density(c_max, depth_max, s_gen) < density(c_fork, depth_fork, s_gen):
-+            d_max = density(c_max, depth_max, s_gen)
-+            d_fork = density(c_fork, depth_fork, s_gen)
++            d_max = density(c_max, depth_max, s_gen[era(sl_div)])
++            d_fork = density(c_fork, depth_fork, s_gen[era(sl_div)])
 +            if d_max < d_fork or (d_max == d_fork and depth_max < depth_fork):
                  c_max = c_fork
 ```
 
 ```diff
 -def online_fork_choice(c_local, forks, k):
-+def online_fork_choice(c_local, forks, B_imm):
++def online_fork_choice(c_local, forks):
      c_max = c_local
 -    for c_fork in forks:
 +    for c_fork in sorted(forks, key=block_id):
@@ -516,30 +519,26 @@ On equal density the Bootstrap rule takes the longer chain, and a tie of both ke
 -                c_max = c_fork
 -        else:
 -            continue
-+        if not is_ancestor(B_imm, c_fork):
-+            continue
 +        depth_max, depth_fork = common_prefix_depth(c_max, c_fork)
 +        if depth_max < depth_fork:
 +            c_max = c_fork
 +    return c_max
 ```
 
-[Chain Maintenance](../cryptarchia-v1-protocol.md#chain-maintenance) calls each rule with its own arguments, and runs the Bootstrap rule on every block:
+[Chain Maintenance](../cryptarchia-protocol.md#chain-maintenance) runs the rule in use on every block, including one that extends `c_loc`. Both rules take the adoptable tips `C_T'`:
 
 ```diff
--c_loc' = B if parent(B) == c_loc else fork_choice(c_loc, F_T', k, s)
-+c = B if parent(B) == c_loc else c_loc
+-c_loc' = fork_choice(c_loc, C_T', k, s)
++c = B if parent(B) == c_loc and B in C_T' else c_loc
 +if fork_choice_rule == BOOTSTRAP:
-+    c_loc' = bootstrap_fork_choice(c, F_T', K, s_gen, B_imm)
-+elif parent(B) == c_loc:
-+    c_loc' = c
++    c_loc' = bootstrap_fork_choice(c, C_T')
 +else:
-+    c_loc' = online_fork_choice(c_loc, F_T', B_imm)
++    c_loc' = online_fork_choice(c, C_T')
 ```
 
 ## 3. The switch to Online runs a last round and `commit`
 
-[Switching to the Online Rule](../cryptarchia-v1-bootstr-sync.md#switching-to-the-online-rule) is a new section. When the timer of the Prolonged Bootstrap Period completes, the node runs a last round under the Bootstrap rule, and keeps listening for new blocks during it:
+[Switching to the Online Rule](../cryptarchia-bootstr-sync.md#switching-to-the-online-rule) is a new section. When the timer of the Prolonged Bootstrap Period completes, the node runs a last round under the Bootstrap rule, and keeps listening for new blocks during it:
 
 ```python
 def last_round(ibd_peers, local_tree, recorded):
@@ -561,7 +560,7 @@ def last_round(ibd_peers, local_tree, recorded):
 - For each peer the node asks the tip, downloads up to it from that peer, and waits `T_round`, until the tip it gets is in the local block tree. A tip request that fails is followed by the same wait, and the node is not terminated if no tip arrives.
 - When the Prolonged Bootstrap Period starts, the node records the latest block of `c_loc` whose slot lies at least `K` behind the slot of its tip, or `B_imm` if there is none. Each request names that block in `KnownBlocks.additional_blocks`.
 - The requests of a download also name the last valid block that the peer delivered in an earlier download of the round. If it has delivered none, they name the latest blocks of `c_loc` whose slots lie at least `T_offline`, `s_gen` and `K` behind the slot of its tip, where each exists.
-- In [Downloading Blocks](../cryptarchia-v1-bootstr-sync.md#downloading-blocks), a responder ignores a known block that it does not hold. The round relies on this.
+- In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a responder ignores a known block that it does not hold. The round relies on this.
 - The handling of an IBD peer ends when `T_offline` has passed since the round started, or since the peer last delivered a block that counts, whichever is later. A block counts if it is valid and no download from the peer delivered it earlier in the round. The handling of any other peer ends `T_offline` after the round started. What is running then is cancelled, and the blocks it delivered stay.
 - The requests name each block once, since a block can be both the recorded block and one of the three behind the tip.
 - `download_blocks` gains the arguments `peers` and `known`. Without them it behaves as before.
@@ -569,16 +568,16 @@ def last_round(ibd_peers, local_tree, recorded):
 
 The node then switches to the Online rule and runs `commit` on `c_loc` before it processes any further block.
 
-The sentence that the node does not wait `s_gen` slots after Initial Block Download is removed. [Proposing New Blocks](../cryptarchia-v1-bootstr-sync.md#proposing-new-blocks) lets a node propose once it has switched to the Online rule, where it said after the Prolonged Bootstrap Period, before the last round. The orphan check of [Listening for New Blocks](../cryptarchia-v1-bootstr-sync.md#listening-for-new-blocks) compares the block's slot with the slot of `B_imm`, since a header has no height.
+The sentence that the node does not wait `s_gen` slots after Initial Block Download is removed. [Proposing New Blocks](../cryptarchia-bootstr-sync.md#proposing-new-blocks) lets a node propose once it has switched to the Online rule, where it said after the Prolonged Bootstrap Period, before the last round. The orphan check of [Listening for New Blocks](../cryptarchia-bootstr-sync.md#listening-for-new-blocks) compares the block's slot with the slot of `B_imm`, since a header has no height.
 
-[Setting the Fork Choice Rule](../cryptarchia-v1-bootstr-sync.md#setting-the-fork-choice-rule) changes in four places ([What a restart loads](#what-a-restart-loads), [A start from Genesis](#a-start-from-genesis)):
+[Setting the Fork Choice Rule](../cryptarchia-bootstr-sync.md#setting-the-fork-choice-rule) changes in four places ([What a restart loads](#what-a-restart-loads), [A start from Genesis](#a-start-from-genesis)):
 
 - The first case selects the Bootstrap rule for a start from Genesis only while the slot of the clock is at least `K`, so a start from Genesis before slot `K` takes the Online rule. A start from a checkpoint keeps the Bootstrap rule. The first condition of the Overview's diagram says so.
 - A new case selects the Bootstrap rule: the node is restarting after it stopped under the Bootstrap rule.
 - The offline case also covers a node that cannot tell how long it was offline. It selects the Bootstrap rule unless it is certain that the node has been offline for at most `T_offline` since it last used the Online rule. It selected that rule only if it was certain that the node had been offline for longer.
 - The node stores `c_loc`, `B_imm` and the fork choice rule it uses together: after it sets the rule at startup, after each block it processes, and after it switches to the Online rule and has run `commit`. A restart loads the three as last stored. Stored before the switch's `commit`, a crash between the two would load the Online rule with the `B_imm` from before the switch.
 
-[Prolonged Bootstrap Period](../cryptarchia-v1-bootstr-sync.md#prolonged-bootstrap-period) gains the case in which a node skips the period ([A restart after a short absence](#a-restart-after-a-short-absence)):
+[Prolonged Bootstrap Period](../cryptarchia-bootstr-sync.md#prolonged-bootstrap-period) gains the case in which a node skips the period ([A restart after a short absence](#a-restart-after-a-short-absence)):
 
 ```text
 A restarting node skips the period if all of the following hold:
@@ -589,28 +588,27 @@ A restarting node skips the period if all of the following hold:
 
 - Such a node records the block `K` behind its tip as before, and switches at once.
 - The row of `T_boot` and the Overview say that a restart after a short absence skips the period. The Overview's diagram says so in its timer.
-- [Offline Grace Period](../cryptarchia-v1-bootstr-sync.md#offline-grace-period) no longer says that a short absence costs the whole period, and drops its paragraph on replacing the period.
+- [Offline Grace Period](../cryptarchia-bootstr-sync.md#offline-grace-period) no longer says that a short absence costs the whole period, and drops its paragraph on replacing the period.
 
-## 4. The finality window sets the epoch schedule
+## 4. Each waiting phase lasts longer than the finality window
 
-Phases of `3K`, `3K` and `4K` slots, an epoch of `10K`, and a `PERIOD` of `6K` replace `s` and `⌊k/f⌋`. Each phase that waits for a value to finalize must last longer than `K` slots, or `commit` cannot make the value final within the phase. A phase of exactly `K` slots does not suffice, because a value at its first slot is final only at a tip `K` slots later.
+The phases stay their entries of `epoch_config` times `⌊k/f⌋` slots. `s` is deleted. Each phase that waits for a value to finalize must last longer than `K` slots, or `commit` cannot make the value final within the phase. A phase of exactly `K` slots does not suffice, because a value at its first slot is final only at a tip `K` slots later.
 
-## 5. Three periods stay within the finality window
+## 5. Two periods stay within the finality window
 
-- `W·f⁻¹ ≤ K` replaces `W ≤ ⌊0.6k⌋`. It sits in the `W` row, with what breaks if it fails, and the note in [Uncle Selection](../cryptarchia-v1-protocol.md#uncle-selection) says why it suffices. The note holds at equality and fails at `K + 1`.
 - `2·s_gen ≤ K`, in [Definitions](../fork-choice.md#definitions) of the Fork Choice Rule.
-- `T_offline < K`, in [Constants](../cryptarchia-v1-bootstr-sync.md#constants) of Bootstrapping & Synchronization.
+- `T_offline < K`, in [Constants](../cryptarchia-bootstr-sync.md#constants) of Bootstrapping & Synchronization.
 
 ## 6. The count of occupied slots takes a chain
 
-`density_over_slots` read "the honest chain". `commit` reads it over `c_loc`, so it gains an argument:
+`density_over_slots` read "the honest chain". `commit` counts over `c_loc`, so it gains an argument:
 
 ```diff
 -density_over_slots(s, p)
 +density_over_slots(c, s, p)
 ```
 
-The range stays `[s, s + p)`. `commit` passes `s = sl_C + 1` and `p = sl_tip − sl_C`, so `C` itself does not count and the tip does. The inference's function takes the tip of the chain the estimate is derived on as its first argument, `total_stake_inference(tip, total_stake_estimate, epoch_slot)`, and passes it on.
+The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, which is `density_over_slots(c, s, p)` with only the entries `u` of each block `A` for which `valid_uncle(u, A)` holds. It passes `s = sl_C + 1` and `p = sl_tip − sl_C`, so `C` itself does not count and the tip does. The inference's function takes the tip of the chain the estimate is derived on as its first argument, `total_stake_inference(tip, total_stake_estimate, epoch_slot)`, and passes it on.
 
 ## 7. Fork pruning removes every fork
 
@@ -638,15 +636,14 @@ The range stays `[s, s + p)`. `commit` passes `s = sl_C + 1` and `p = sl_tip −
 
 - Removed `s`, the name "slot security parameter", `block_at_depth`, "slot finality period" and the second name for `k`, "safety parameter".
 - Fixed `s` where `s_gen` was meant in `density`, made both fork choice functions valid Python, defined `grandparent`, and corrected their tie-break comments.
-- In the [Cryptarchia Fork Choice Rule](../fork-choice.md), named both headings of the long range attack after the rules, Bootstrap and Online, reworded its Introduction, its Overview and the Online section around `B_imm`, and defined the divergence block.
-- In the [Cryptarchia Protocol](../cryptarchia-v1-protocol.md), named `commit` as what moves `B_imm`, wrote "divergence block" throughout [Uncle References](../cryptarchia-v1-protocol.md#uncle-references), dropped "a proposer has no incentive to deviate from it" from [Uncle Selection](../cryptarchia-v1-protocol.md#uncle-selection), and corrected step 8 of Block Header Validation to name step 7. Its Introduction said that longest-chain protocols tolerate half of the participants, and called that a large threshold. It now says that this holds when blocks are delivered at once, and points to the share the document sizes immutability against.
-- In [Setting the Fork Choice Rule](../cryptarchia-v1-bootstr-sync.md#setting-the-fork-choice-rule) and [Offline Grace Period](../cryptarchia-v1-bootstr-sync.md#offline-grace-period), reworded the lines that read `k`, restated the example's attack in slots, and replaced two images with one diagram. In [Downloading Blocks](../cryptarchia-v1-bootstr-sync.md#downloading-blocks), named the floor of `commit` among the readers of the uncle headers.
-- In [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md), named `commit` among the readers of the uncle headers.
+- In the [Cryptarchia Fork Choice Rule](../fork-choice.md), named both headings of the long range attack after the rules, Bootstrap and Online, and reworded its Introduction, its Overview and the Online section around `B_imm`.
+- In the [Cryptarchia Protocol](../cryptarchia-protocol.md), named `commit` as what moves `B_imm`. Its Introduction said that longest-chain protocols tolerate half of the participants, and called that a large threshold. It now says that this holds when blocks are delivered at once, and points to the share the document sizes immutability against.
+- In [Setting the Fork Choice Rule](../cryptarchia-bootstr-sync.md#setting-the-fork-choice-rule) and [Offline Grace Period](../cryptarchia-bootstr-sync.md#offline-grace-period), reworded the lines that read `k`, restated the example's attack in slots, and replaced two images with one diagram.
 - In [\[Overview\] Bedrock Architecture](../bedrock-architecture-overview.md) and the [Bedrock Genesis Block](../bedrock-genesis-block.md), reworded the lines that read finality as a depth. In [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md), stated the effect of participation on finality through the floor.
 - In the [Logos Oracle Network (LON) Oracle Zone](../../../anoncomms/raw/logos-oracle-zone.md), stated the finality of the Logos Blockchain as the finality window `K`, with a link to `commit`, in its parameter list, its two parameter rows and its paragraph on the cooldown. The cooldown and the window's row also count the time the floor can add.
-- In the [Cryptarchia Protocol](../cryptarchia-v1-protocol.md), its Introduction no longer says that finality stalls when a chain prioritizes liveness. A side of a partition that makes too few blocks waits, and one that makes enough finalizes its own chain. The second note of Uncle Selection says that an adversary can also affect which honest fork blocks are referenced. The Fork Choice Rule section names the switch before `commit`, as the switch runs them.
+- In the [Cryptarchia Protocol](../cryptarchia-protocol.md), its Introduction no longer says that finality stalls when a chain prioritizes liveness. A side of a partition that makes too few blocks waits, and one that makes enough finalizes its own chain. The Fork Choice Rule section names the switch before `commit`, as the switch runs them.
 - In the [Cryptarchia Fork Choice Rule](../fork-choice.md), the Introduction names the switch before `commit`. The long range attack needs a chain that does not hold a block of the honest chain and is at least as long, `K` slots after that block or later, where it said a longer chain.
-- In [Offline Grace Period](../cryptarchia-v1-bootstr-sync.md#offline-grace-period), the last line of the example says that the Bootstrap rule rejects the fork unless the fork is denser over the `s_gen` slots after the divergence block.
+- In [Offline Grace Period](../cryptarchia-bootstr-sync.md#offline-grace-period), the last line of the example says that the Bootstrap rule rejects the fork unless the fork is denser over the `s_gen` slots after the common ancestor.
 - In the [Bedrock Genesis Block](../bedrock-genesis-block.md), expanded `LIB`, and stated that Blend takes its provider set from the snapshot two epochs earlier, where it said that Blend waits until a block is finalized.
 - In [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md), a sparse chain delays finality when it misses the floor. The claim that this makes the epoch schedule hard to keep is removed. At the 62 % participation of its example, the chain still meets the floor.
 - In the [Service Declaration Protocol](../bedrock-service-declaration-protocol.md), the protocol is tracked from a block that is final at every honest node, not from a node's own latest immutable block. Epochs 0 and 1 read the snapshot at the Genesis block because no epoch lies two before them. Queries read the registry of the current snapshot.
@@ -654,9 +651,9 @@ The range stays `[s, s + p)`. `commit` passes `s = sl_C + 1` and `p = sl_tip −
 # Implementation
 
 - [ ] Replace the update of `B_imm` with the `commit` loop, reading `K` and `φ`, with no slot tick. The loop's test is monotone along the chain, so one walk down from the tip with a running count finds the new `B_imm`
-- [ ] Compute the floor with `density_over_slots` over the local chain, uncles included
-- [ ] Remove the depth bound from the Online fork choice, and check descent from `B_imm` in both rules. With complete pruning the check can be skipped, which spares a walk per tip on every Bootstrap block
-- [ ] Replace the depth test of the Bootstrap fork choice with the test on the divergence block's slot, and run it on every block, including one that extends the local chain
+- [ ] Compute the floor with `floor_count` over the local chain: its blocks and the slots of their valid uncle entries
+- [ ] Remove the depth bound from the Online fork choice
+- [ ] Replace the depth test of the Bootstrap fork choice with the test on the common ancestor's slot, and run it on every block, including one that extends the local chain
 - [ ] Visit the tips in increasing order of block ID in both fork choice rules
 - [ ] In the Bootstrap fork choice, take the longer chain when the densities are equal
 - [ ] Set `T_M` to 17 rounds, and broadcast a payload directly when it is not observed `T_M − η` rounds after its release
@@ -672,7 +669,6 @@ The range stays `[s, s + p)`. `commit` passes `s = sl_C + 1` and `p = sl_tip −
 - [ ] At a start from Genesis before slot `K`, use the Online rule and propose from the first slot
 - [ ] At a restart, skip the Prolonged Bootstrap Period when the record holds the Online rule, the operator did not set the Bootstrap rule, and the record's tip lies at most `K` slots behind the slot of the clock: record the block `K` behind the tip, and run the last round at once
 - [ ] Prune all forks below `B_imm` in one call, at every move of `B_imm` and at the switch to Online
-- [ ] Expire the wallet's leader-claim reservations after `K` slots instead of `k` immutable blocks
 - [ ] Size the kept ledger states for blocks above `B_imm`, which `k` no longer bounds
 - [ ] Update the fork monitor of the test framework
 - [ ] Review the forward step of the time service against [the clock faults](#counting-from-the-tips-slot)
@@ -684,14 +680,14 @@ The range stays `[s, s + p)`. `commit` passes `s = sl_C + 1` and `p = sl_tip −
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-v1-protocol.md) | Modified | 1.3.0 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.7.0 |
 | [Cryptarchia Fork Choice Rule](../fork-choice.md) | Modified | 1.2.0 |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md) | Modified | 1.1.0 |
-| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.2.0 |
-| [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md) | Modified | 1.3.1, wording only |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.8.2 |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.8.1, wording only |
-| [\[Overview\] Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.1.1, wording only |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.2.2, wording only |
-| [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.1, wording only |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.4.0 |
+| [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.4.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.6.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.9.5 |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.11.1, wording only |
+| [\[Overview\] Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.2.2, wording only |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.5.3, wording only |
+| [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.2, wording only |
 | [Logos Oracle Network (LON) Oracle Zone](../../../anoncomms/raw/logos-oracle-zone.md) | Modified | wording only |
