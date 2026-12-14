@@ -10,6 +10,7 @@
 | v2 | The digest hashes the selection randomness, which relays never see, in place of the PoQ nullifier; the proof of work cost is stated for the base reward, from the fixing of $`R_{e+1}`$ inside epoch $`e`$; the two claims of the Blend Protocol that the node cannot bias the lottery are scoped; Compatibility removed; Details quotes the spec text in one item; the encoding of $`R_{e+1}`$ is left to the Epoch Randomness | 2026-12-01 |
 | v3 | The Discussion names both other hashes of $`\rho`$, the PoQ nullifier and the selection hash, each with its own tag | 2026-12-01 |
 | v4 | Removed the author question on the proof of work cost; the Discussion states that cost | 2026-12-01 |
+| v5 | The definition of $`H()`$ in the Activity Proof is shortened to the hash, its inputs, the distance and one sentence of reasons; the Discussion keeps the full reasoning | 2026-12-14 |
 
 ## Reviewer Orientation
 
@@ -58,7 +59,7 @@ In the [Activity Proof](../blend-protocol.md#activity-proof), the definition of 
 
 ```diff
 -  - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
-+  - $`H()`$ is BLAKE2b with a digest length of $`\epsilon / 8`$ bytes, unkeyed, without salt or personalization. $`H(t)`$ hashes the secret selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, in the 32-byte little-endian [field-element encoding](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function) of the `proof_of_selection` field of the [Active Message](#active-message), and $`H(R_{e+1})`$ hashes the [Epoch Randomness](#epoch-randomness) $`R_{e+1}`$. $`H(\cdot)_{\epsilon}`$ is the whole $`\epsilon`$-bit digest, and $`\Delta_{\mathcal H}`$ counts the bits set in the bytewise XOR of the two digests. The selection randomness is the part of the token its holder cannot vary: anyone holding a valid Groth16 proof of quota can re-randomize it into other valid proofs of the same statement, and the node that generated the proof can prove the same quota for another signing key, while $`\rho`$ is fixed by the secret, the index and the period nonce of the quota ([Constraints](proof-of-quota.md#constraints)) and determines the PoQ nullifier. Each blending token thus has a single digest. $`\rho`$ travels only in the encrypted private header, so until the active message only the sender and the recipient of a message can compute the digest of its token, and a relay cannot single out the messages whose token would win.
++  - $`H()`$ is BLAKE2b with an $`\epsilon / 8`$-byte digest and no key, salt or personalization, so $`H(\cdot)_{\epsilon}`$ is the whole digest. $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it, and $`H(R_{e+1})`$ hashes the [Epoch Randomness](#epoch-randomness). $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
 ```
 
 The `SDP_ACTIVE` metadata keeps its 229-byte layout.
