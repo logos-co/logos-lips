@@ -23,6 +23,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2025-08-25 |
 | 1.0.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.1.0 | The number of time-slots between two consecutive blocks is computed for an epoch of $`216,000`$ slots | 2026-12-14 |
 
 # Introduction
 
@@ -558,7 +559,7 @@ Let us assume that $\Delta=10s$, $d=5s$ and sender node is not delaying messages
 
 ## The Number of Time-Slots Between Two Consecutive Blocks
 
-In the [leader election process](#leader-election-process) the probability of winning a slot is $f=1/30$ and the number of time-slots per epoch is $T=648000$. Assuming that winning a slots results in generation of a valid block, the number of time-slots between two consecutive blocks, $`n_0`$, follow the [geometric distribution](https://en.wikipedia.org/wiki/Geometric_distribution)
+In the [leader election process](#leader-election-process) the probability of winning a slot is $f=1/30$ and the number of time-slots per epoch is $T=216000$. Assuming that winning a slots results in generation of a valid block, the number of time-slots between two consecutive blocks, $`n_0`$, follow the [geometric distribution](https://en.wikipedia.org/wiki/Geometric_distribution)
 
 $$
 \mathrm{P}(n_0)=(1-f)^{n_0}f
@@ -580,22 +581,22 @@ where $p=1-f$.
 
 ![Diagram](analysis-resilience-and-anonymity/assets/1fd261aa-09df-81c2-9b70-df6e52ab9176.png)
 
-> <sub>The probability distribution $`\mathrm{P}(x)`$ as a function of $`x`$ plotted for $`T= 648000`$ and $`f=1/30`$.</sub>
+> <sub>The probability distribution $`\mathrm{P}(x)`$ as a function of $`x`$ plotted for $`T= 216000`$ and $`f=1/30`$.</sub>
 
-We note that the mode of $`\mathrm{P}\left(x\right)`$ is at $`x=\frac{\log(T(1-p))}{\log(1/p)}`$ and hence the typical value of the maximum of $`n_0`$ observed in $T=648000$ time-slots for $f=1/30$ is $\approx 295$. The prob. that the maximum of $`n_0`$ observed in $T=648000$ time-slots for $f=1/30$ is greater than $295$ can be computed with high accuracy from simulations and is $\approx 0.62$ as suggested by the simulation data tabulated below.
+We note that the mode of $`\mathrm{P}\left(x\right)`$ is at $`x=\frac{\log(T(1-p))}{\log(1/p)}`$ and hence the typical value of the maximum of $`n_0`$ observed in $T=216000$ time-slots for $f=1/30$ is $\approx 262$. The prob. that the maximum of $`n_0`$ observed in $T=216000$ time-slots for $f=1/30$ is greater than $262$ can be computed with high accuracy from simulations and is $\approx 0.62$ as suggested by the simulation data tabulated below.
 
-| Num. of samples | Prob. $`n_0 \gt 295`$​ |
+| Num. of samples | Prob. $`n_0 \gt 262`$​ |
 | --- | --- |
 | $`10^3`$​ | $0.612$​ |
-| $`10^4`$​ | $0.617$​ |
-| $`10^5`$​ | $0.62379$​ |
-| $`10^6`$​ | $0.624018$​ |
+| $`10^4`$​ | $0.622$​ |
+| $`10^5`$​ | $0.61467$​ |
+| $`10^6`$​ | $0.619601$​ |
 
 The histogram of the maximum of $`n_0`$ obtained in one such simulation is presented below
 
 ![Diagram](analysis-resilience-and-anonymity/assets/1fd261aa-09df-8106-8b30-df0034a2e6d9.png)
 
-> <sub>This histogram of the maximum number of time-slots between two consecutive blocks, $`n_0`$, obtained in $`10^6`$ simulations of one epoch with $`T=648000`$ and $`f=1/30`$. The red vertical line corresponds to the typical value of $`295`$. Here estimating the prob. that $`n_0 \gt 295`$ gives us the value of $`0.624018`$.</sub>
+> <sub>This histogram of the maximum number of time-slots between two consecutive blocks, $`n_0`$, obtained in $`10^6`$ simulations of one epoch with $`T=216000`$ and $`f=1/30`$. The red vertical line corresponds to the typical value of $`262`$. Here estimating the prob. that $`n_0 \gt 262`$ gives us the value of $`0.619601`$.</sub>
 
 # Bibliography
 

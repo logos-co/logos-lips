@@ -7,7 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-27 |
-| v2 | The figures follow the derived values of the specifications: `ℓ`, the stake limits 2.697 and 1.144, and the exact inference rule | 2026-12-14 |
+| v2 | Describes θ = 0, the Storage Markets rates and the Eras record; the figures follow `ℓ`, the stake limit `L` and the exact inference rule; the analysis of the gap between blocks is restated for 216,000 slots | 2026-12-14 |
 
 ## Reviewer Orientation
 
@@ -158,7 +158,7 @@ Every other specification that reads the epoch keeps its rules per epoch:
 - **Service declarations.** A message takes effect at the start of the second epoch after its block, so it waits one to two epochs: 60 to 120 hours in place of 180 to 360.
 - **Storage markets.** The price may change by up to 4 % per epoch in place of 12.5 %, so by at most 12.5 % up or 11.5 % down over 180 hours. The usage average gives the latest epoch a weight of 1/5 in place of 1/2, and spans about 9 epochs. The price floor is 24 LEPTA in place of 7.
 - **Block rewards.** Its time step is one block. Its [Supply Projection](../block-rewards.md#supply-projection) reads the inferred total stake once per epoch, every 7,200 blocks in place of 21,600. In a rebuild of the projection, with the same seeds at both lengths, the mean net circulating growth after 10 years is 3.03 %, against 3.04 % at 21,600 blocks. The reserve releases at its maximum rate for the first eight months, against the first year.
-- **Analyses.** [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) studies a window of `6k/f` slots with `beta` = 1, and [\[Analysis\] Resilience and Anonymity](../analysis-resilience-and-anonymity.md) an epoch of 648,000 slots. This RFC does not change them.
+- **Analyses.** [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) studies a window of `6k/f` slots with `beta` = 1. This RFC does not change it.
 
 ## Alternatives
 
@@ -228,7 +228,7 @@ In [Parameters and variables](../cryptarchia-total-stake-inference.md#parameters
 - `gamma`, the retained share, is new: 3/4. The next estimate keeps at least `gamma` of the current one, rounded down to a whole unit. Its row states:
   - `gamma` must be below 1, or the estimate cannot fall;
   - the share that an observation period without an occupied slot keeps, `max(1 − beta, gamma)`, must be at least `1/√L`, with `L` the stake limit of Finality Window, or two such periods in a row let the total active stake exceed `L` times the estimate;
-  - the Late blocks state of Finality Window is assumed not to coincide with a total active stake above the limit that Finality Window gives with honest blocks at most `T_M` late.
+  - the Late blocks state of Finality Window is assumed not to coincide with a total active stake above the estimate times the limit that Finality Window gives with honest blocks at most `T_M` late.
 
 In the [Algorithm](../cryptarchia-total-stake-inference.md#algorithm):
 
@@ -285,6 +285,7 @@ In [Protocol Constants](../storage-markets.md#protocol-constants) and [Implement
 
 - [Block Rewards](../block-rewards.md): the [Supply Projection](../block-rewards.md#supply-projection) reads the inferred total stake every 7,200 blocks, once per epoch, and its figures and plot are rerun.
 - [\[Overview\] Cryptoeconomics](../overview-cryptoeconomics.md): the price floors link to the markets that derive them, in place of 7 LEPTA per gas unit.
+- [\[Analysis\] Resilience and Anonymity](../analysis-resilience-and-anonymity.md): the number of slots between two consecutive blocks is computed for an epoch of 216,000 slots, and its two figures are redrawn.
 
 # Implementation
 
@@ -311,3 +312,4 @@ In [Protocol Constants](../storage-markets.md#protocol-constants) and [Implement
 | [Bedrock Eras](../bedrock-eras.md) | Modified | 1.7.0 |
 | [Storage Markets](../storage-markets.md) | Modified | 1.4.0 |
 | [\[Overview\] Cryptoeconomics](../overview-cryptoeconomics.md) | Modified | 1.5.2 |
+| [\[Analysis\] Resilience and Anonymity](../analysis-resilience-and-anonymity.md) | Modified | 1.1.0 |
