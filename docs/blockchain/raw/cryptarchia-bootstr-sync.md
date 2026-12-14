@@ -120,7 +120,7 @@ The node can **propose blocks** after switching to the Online fork choice rule.
 | $`N_\text{conn}`$ | Connected Peers per Download | The maximum number of connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 | $`N_\text{disc}`$ | Discovered Peers per Download | The maximum number of discovered but not connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 
-Where this document measures $`K`$ or $`s_\text{gen}`$ slots between two slots, it uses the $`K`$ or $`s_\text{gen}`$ of the era of the earlier slot: the Genesis block, the tip, or the block the rule names ([Era Boundaries](bedrock-eras.md#era-boundaries)). Where this document compares the time between two slots with $`T_\text{offline}`$, that time runs from the start of the earlier slot to the start of the later one, each slot lasting the slot length of its era.
+Where this document measures $`K`$ or $`s_\text{gen}`$ slots between two slots, it uses the $`K`$ or $`s_\text{gen}`$ of the era of the earlier slot: the Genesis block, the tip, or the block the rule names ([Era Boundaries](bedrock-eras.md#era-boundaries)). Where this document compares the time between two slots with $`T_\text{offline}`$, that time runs from the start of the earlier slot to the start of the later one.
 
 ## Setting the Fork Choice Rule
 
@@ -194,7 +194,7 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
 
 The downloaded blocks are validated and added to the local block tree using the fork choice rule determined above. Both block headers and block bodies must be validated. Each block is parsed and validated under the era of its slot ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)). The header validation rules are defined in [Block Header Validation](cryptarchia-protocol.md#block-header-validation).
 
-If none of the IBD peers returns its tip (e.g., network errors), the node is terminated with an error, allowing the operator to restart the node with other IBD peers. A request dropped at the end of an [Era Transition Period](bedrock-eras.md#era-transition-period) is not a failure.
+If none of the IBD peers returns its tip (e.g., network errors), the node is terminated with an error, allowing the operator to restart the node with other IBD peers. A request dropped at the end of an [Era Transition Period](bedrock-eras.md#era-transition-period) is not a failed request.
 
 If downloading is done successfully, the node starts listening for new blocks as described in [Listening for New Blocks](#listening-for-new-blocks).
 
@@ -334,7 +334,7 @@ class GetTipResponse:
     height: int
 ```
 
-A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them. The requesting node treats the rejection as a failed request. It also treats a response that stops before its end as a failed request.
+A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them. The requesting node treats the rejection as a failed request. It also treats a `DownloadBlocksResponse` stream that stops before `"NoMoreBlock"` as a failed request.
 
 The target block can be on a fork. A peer answers from its whole block tree, not only from its local chain.
 
