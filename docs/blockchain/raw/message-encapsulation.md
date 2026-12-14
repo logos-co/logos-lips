@@ -773,3 +773,13 @@ Node $`l_{1}`$ reveals $`\mathbf B_{1}`$ at position $`1`$ and reconstructs $`\m
 | $`4`$ | $`\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})`$ |
 
 The last table is the state of step 4, which is $`\mathbf h_{E_0}`$. Each hop's reconstruction is the state the sender signed for that layer, which step 10 verifies.
+
+## Test Vectors
+
+### Header Key Stream
+
+The ESK seed of the sender is 32 bytes of `0x01`, and the NSK seed of the node is 32 bytes of `0x02`. With the keys derived by `derive_x25519` ([X25519 Key Derivation](key-types-and-generation.md#x25519-key-derivation)), the shared key $`\kappa`$ is `4181d7302557342bdb6d061c4b1eebea828ecb625c3368b7111680793307220b`. With $`\beta_{max} = 3`$, the key stream of the reconstructed blending header, $`\mathbf s_{\beta_{max}+1}(H_\mathbf{b}(\kappa))`$, is the bytes $`[867,~1156)`$ of the $`1156`$-byte key stream:
+
+```text
+5e1c463a22c57f2de58c582ccf7803fca0329ea69f50ad2a929da5fa6527ae65e11de89e17e308fcb72ce6335e26a6bc7508e35035b65e63f8b3b63e3ade84c9c716b6331b621e799ab06a52c69b940ea15df3cb25ec7316c1a3a6ccadab5d2707613567897208dd60df7d04dda56fd05b56df2c7ecb8192218f4b5eed2fa48e22a8caae7b37fb622e81330d74c84e3d9aae877e149f7bda9ddc989dfdffaaabb0ecb27a9cd4b678919c3291fec2223de5164b63f928d314367099d000b6d4830f1625097dc8ce63bb5cb7c76698af5187c36a3a90fe8f2862088b7a0477805824dce79861dc29964469051ed31bfce822b63903666423b1aab1f2a9b582d70e8599158915325f28c7a45caa8df2e9fb8d019d672be7873f31bc380181efd866b3
+```
