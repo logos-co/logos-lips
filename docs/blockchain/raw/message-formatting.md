@@ -105,7 +105,7 @@ Where:
 - `signature` is $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature over the bytes of the private header $`\mathbf h`$ followed by the bytes of the $`l`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by public key $`K^{n}_{l}`$.
 - `proof_of_selection` is $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming valid proof of quota $`\pi^{K^{n}_{l}}_{Q}`$.
 - `is_last` is $`\Omega`$, a flag that indicates that this is the last encapsulation.
-- `kem_ciphertext` is $`\mathbf c`$, the X-Wing ciphertext of the layer the `proof_of_selection` belongs to, 1120 bytes. The key stream of that layer does not cover it.
+- `kem_ciphertext` is $`\mathbf c`$, the X-Wing ciphertext of the layer the `proof_of_selection` belongs to, 1120 bytes. The key stream of a layer leaves unencrypted the ciphertext at position $`1`$ only, which is the ciphertext of that layer ([$`\mathbf S(k)`$ in Message Encapsulation](message-encapsulation.md#notation)).
 
 ### Payload
 

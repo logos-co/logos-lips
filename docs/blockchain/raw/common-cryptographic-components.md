@@ -314,8 +314,9 @@ Technical Details:
 - Ciphertext Size: 1120 bytes, the ML-KEM-768 ciphertext (1088 bytes) followed by the X25519 ephemeral public key (32 bytes).
 - Shared Secret Size: 32 bytes.
 - Operations: `GenerateKeyPair() -> (decapsulation_key, encapsulation_key)`, `Encapsulate(encapsulation_key) -> (shared_secret, ciphertext)` and `Decapsulate(ciphertext, decapsulation_key) -> shared_secret`.
-- Encapsulation key check, `CheckEncapsulationKey(encapsulation_key) -> bool`: the first 1184 bytes of the key pass the encapsulation key check of ML-KEM-768 (FIPS 203, Section 7.2). `Encapsulate` fails on a key that does not pass. The X25519 public key is not checked.
-- Decapsulation: `Decapsulate` returns a shared secret for every 1120-byte input. A ciphertext made for another key yields an unrelated shared secret, not an error.
+- Encapsulation key check, `CheckEncapsulationKey(encapsulation_key) -> bool`: the first 1184 bytes of the key pass the encapsulation key check of ML-KEM-768 (FIPS 203, Section 7.2), and the X25519 public key is not a point of small order. `Encapsulate` fails on a key that does not pass.
+- Points of small order: a 32-byte value `u` is a point of small order, an order that divides 8, if and only if `X25519(k, u)` is the all-zero value, which does not depend on the scalar `k` ([RFC 7748 §6.1](https://datatracker.ietf.org/doc/html/rfc7748#section-6.1)). X25519 ignores the most significant bit of the last byte of `u`. With that bit cleared, the points of small order are seven values: the integers $`0`$, $`1`$, $`2^{255}-20`$, $`2^{255}-19`$ and $`2^{255}-18`$ in little-endian order, and the byte strings `0xe0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800` and `0x5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157`.
+- Decapsulation: `Decapsulate` fails on a ciphertext whose X25519 public key is a point of small order, and returns a shared secret for every other 1120-byte input. A ciphertext made for another key yields an unrelated shared secret, not an error.
 
 Use in the Logos Blockchain:
 

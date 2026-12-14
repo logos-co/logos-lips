@@ -229,7 +229,7 @@ class Message:
     3. $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature over the $`|\mathbf h|`$ bytes of the private header followed by the bytes of the $`l`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by public key $`K^{n}_{l}`$.
     4. $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming public key $`K^{n}_{l+1}`$.
     5. $`\Omega`$, a flag that indicates that this is the last blending header. It is $`0`$ or $`1`$.
-    6. $`\mathbf c^{n,m_{l+1}}_{l+1}`$, the X-Wing ciphertext of the layer of the key $`K^{n}_{l+1}`$, for the node $`m_{l+1}`$. The key stream of that layer leaves it as it is.
+    6. $`\mathbf c^{n,m_{l+1}}_{l+1}`$, the X-Wing ciphertext of the layer of the key $`K^{n}_{l+1}`$, for the node $`m_{l+1}`$. The key stream of that layer does not encrypt it at position $`1`$ ([Notation](#notation)).
 
     ```python
     EncryptedBlendingHeader = bytes
@@ -477,8 +477,6 @@ For $`i \in \{ 1,…,h \}`$ do the following:
 
     $`\mathbf{h}_{E_{i}} = \mathbf{h}_i \oplus \mathbf S(H_{\mathbf b}(\kappa^{n,l_i}_i))_{[0,~ |\mathbf h|)}`$.
 
-    The key stream leaves $`\mathbf c^{n,l_i}_i \in \mathbf b_1`$ as it is, and encrypts the ciphertexts of the layers below it.
-
 Fill in the public header: $`\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf h_{E_h}|\mathbf P_h) \}`$.
 
 The message is encapsulated.
@@ -584,7 +582,7 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
     $`z = \text{Decapsulate}(\mathbf c, p^l)`$ and $`\kappa^{n,l}_l = H_{\mathbf K}(z | K^{n}_l)`$.
 
-    $`\text{Decapsulate}`$ returns a shared secret for every ciphertext. A node that the layer was not encapsulated to derives another key, and the message fails the checks of step 3.
+    If $`\text{Decapsulate}`$ fails ([X-Wing](common-cryptographic-components.md#x-wing)), discard the message. A node that the layer was not encapsulated to derives another key, and the message fails the checks of step 3.
 
 2. Decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
 
@@ -645,6 +643,7 @@ def decapsulate(
     public_header = PublicHeader.from_bytes(message[: PublicHeader.SIZE])
     private_part = message[PublicHeader.SIZE :]
     private_header_bytes = private_part[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
+    assert len(private_header_bytes) == BlendingHeader.SIZE * ENCAPSULATION_COUNT
     kem_ciphertext = private_header_bytes[
         BlendingHeader.SIZE - KEM_CIPHERTEXT_SIZE : BlendingHeader.SIZE
     ]
@@ -721,8 +720,6 @@ This example follows one message with $`\beta_{max}=4`$ and $`h=3`$, so $`\beta_
 - $`\mathbf s_j(\kappa_x)`$ is $`\mathbf s_j(H_{\mathbf b}(\kappa^{n,l_x}_x))`$, the key stream of position $`j`$ under the shared key of node $`l_x`$.
 - $`\mathbf B_i = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega, \mathbf c^{n,l_i}_i \}`$ is the blending header layer $`i`$ inserts.
 - $`\mathbf R_i = \{ r_{i,1}, r_{i,2} ,r_{i,3}, r_{i,4}, \Omega, r_{i,5} \}`$ is the reconstructable blending header built from $`\kappa^{n,l_i}_i`$.
-
-$`\mathbf s_{1}(\kappa_{i})`$ leaves the ciphertext $`\mathbf c^{n,l_i}_i`$ of $`\mathbf B_i`$ as it is ([Notation](#notation)), so the node $`l_i`$ reads it at position $`1`$ before it derives $`\kappa^{n,l_i}_i`$.
 
 ### **Initialization**
 
