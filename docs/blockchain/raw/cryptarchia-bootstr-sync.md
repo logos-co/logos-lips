@@ -194,7 +194,7 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
 
 The downloaded blocks are validated and added to the local block tree using the fork choice rule determined above. Both block headers and block bodies must be validated. Each block is parsed and validated under the era of its slot ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)). The header validation rules are defined in [Block Header Validation](cryptarchia-protocol.md#block-header-validation).
 
-If none of the IBD peers returns its tip (e.g., network errors), the node is terminated with an error, allowing the operator to restart the node with other IBD peers. A request dropped at the end of an [Era Transition Period](bedrock-eras.md#era-transition-period) is not a failed request.
+If none of the IBD peers returns its tip (e.g., network errors), the node is terminated with an error, allowing the operator to restart the node with other IBD peers.
 
 If downloading is done successfully, the node starts listening for new blocks as described in [Listening for New Blocks](#listening-for-new-blocks).
 
@@ -334,7 +334,7 @@ class GetTipResponse:
     height: int
 ```
 
-A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them. The requesting node treats the rejection as a failed request. It also treats a `DownloadBlocksResponse` stream that stops before `"NoMoreBlock"` as a failed request.
+A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them. The requesting node treats the rejection as a failed request. It also treats a `DownloadBlocksResponse` stream that stops before `"NoMoreBlock"` as a failed request. A request dropped at the end of an [Era Transition Period](bedrock-eras.md#era-transition-period) is not a failed request, and a `GetTipRequest` dropped there is sent again over the identifiers of the era in force.
 
 The target block can be on a fork. A peer answers from its whole block tree, not only from its local chain.
 
