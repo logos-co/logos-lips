@@ -51,7 +51,7 @@ In [Active Message](../blend-protocol.md#active-message):
 +The active message is constructed after the current epoch, once its blending tokens are collected and the next epoch randomness, fixed during the epoch, is final (see [Epoch Randomness](#epoch-randomness)).
 ```
 
-The Blend Protocol revision is 1.9.4.
+The Blend Protocol revision is 1.9.6.
 
 # Implementation
 
@@ -62,4 +62,4 @@ The Blend Protocol revision is 1.9.4.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.9.4 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.9.6 |
