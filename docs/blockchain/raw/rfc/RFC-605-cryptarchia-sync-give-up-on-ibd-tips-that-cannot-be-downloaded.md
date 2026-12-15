@@ -1,6 +1,6 @@
 # [RFC] Cryptarchia-Sync: Give up on IBD tips that cannot be downloaded
 
-**Motivation and proposal:** [PR #000](https://github.com/logos-co/logos-lips/pull/000)
+**Motivation and proposal:** [PR #605](https://github.com/logos-co/logos-lips/pull/605)
 
 ## Change log
 
