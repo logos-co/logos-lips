@@ -25,6 +25,8 @@
 | v5 | Blend's message traversal time counts the last blend node's broadcast, 17 rounds, and a sender broadcasts directly at `T_M − η`, so a payload reaches every node within `T_M` on either path ([§7](#7-blend-counts-the-broadcast-of-the-payload)). `φ` is 1,238 | 2026-11-30 |
 | | The conditions on `K` move to a Finality Window subsection that names the event, the bound, the coalition's powers, the slot convention of lateness and `D` in each disturbance | |
 | | On equal density the Bootstrap rule takes the longer chain. Corrected how other rules read finality: SDP's snapshot, Blend's provider set at genesis, the oracle zone's waits, the record stored after the switch's `commit`, and the proposing rule | |
+| v6 | `K` is 21 hours and `φ` is 1,457, with `T_M` at 17 s. [What the finality window holds](#what-the-finality-window-holds) names the bound its figures read, and every figure follows | 2026-12-15 |
+| | A node that restarts under the Online rule with IBD peers runs `commit` only when Initial Block Download completes ([The restart path](#the-restart-path)) | |
 
 ## Reviewer Orientation
 
@@ -90,40 +92,40 @@ This RFC does not change the epoch nonce, and the nonce stays as it is. It is a 
 
 **What the bound proves.** The study bounds from two sides the factor by which the choice among nonces raises an attack's chance, for a coalition that evaluates up to `2^64` nonces at each cut-off. Under the worst case, against 30 %, for an attack that meets two nonces, with the row's disturbances in force at both cut-offs:
 
-| Disturbances | Wait with an unbiased nonce (hours) | Wait with today's nonce (hours) | Share 18 hours proves with today's nonce |
+| Disturbances | Wait with an unbiased nonce (hours) | Wait with today's nonce (hours) | Share 21 hours proves with today's nonce |
 | --- | --- | --- | --- |
-| None | 5.9 | 16.0–18.8 | 29.8–30.5 % |
-| 15 s | 9.4 | 29.4–34.5 | 27.4–28.1 % |
-| A tenth of the honest stake offline | 8.4 | 28.5–32.5 | 27.7–28.3 % |
-| Deflated inference | 6.4 | 19.6–23.0 | 29.1–29.7 % |
-| 15 s, a tenth of the honest stake offline | 14.0 | 55.7–60.3 | 25.4–26.0 % |
-| 15 s, deflated inference | 14.2 | 54.7–59.7 | 25.8–26.4 % |
-| A tenth of the honest stake offline, deflated inference | 9.8 | 38.5–41.9 | 27.0–27.5 % |
+| None | 5.9 | 16.0–18.8 | 30.5–31.1 % |
+| 17 s | 11.5 | 38.5–44.1 | 27.0–27.7 % |
+| A tenth of the honest stake offline | 8.4 | 28.5–32.5 | 28.3–28.9 % |
+| Deflated inference | 6.4 | 19.6–23.0 | 29.7–30.2 % |
+| 17 s, a tenth of the honest stake offline | 17.6 | 74.4–77.4 | 25.0–25.6 % |
+| 17 s, deflated inference | 20.7 | 86.8–90.3 | 25.0–25.6 % |
+| A tenth of the honest stake offline, deflated inference | 9.8 | 38.5–41.9 | 27.5–28.1 % |
 
 - The ranges span the two bounds on the factor. The proof holds at the upper bound, which gives the longer wait and the smaller share. Neither end is an attack.
 - The table evaluates the factor on a coarser grid than the study's notes. For its first row the notes give 16.1–18.7 hours.
-- With an unbiased nonce, 18 hours holds 30 % in every row, as the `K` row requires. With today's nonce the bound proves 30 % in no row that has a disturbance. Through any two disturbances it proves 25.4 %.
-- If a disturbance does not raise the factor at all, and the factor of an undisturbed lottery at 10 s is taken at both cut-offs, every row that has a disturbance still needs more than 18 hours at the upper bound: 20.2 hours at the least.
-- The bound takes `2^64` nonces. With at most `2^8`, `2^16` and `2^24` nonces at each cut-off, 30 % needs at most 14.4, 19.5 and 24.5 hours at 15 s, and 9.2, 12.4 and 15.6 at 10 s.
-- The choice can sustain itself. A ground nonce gives the coalition more slots before the next cut-off. From 30 % of the stake and about `2^16` nonces, it holds `2^8` nonces or more at 4 to 6 % of cut-offs at first, and at 91 % or more after 40 epochs. Such a coalition is visible: at every cut-off its published fork replaces 11 to 68 honest blocks at 10 s, for months.
+- With an unbiased nonce, 21 hours holds 30 % in every row, as the `K` row requires. With today's nonce the bound proves 30 % only in the row with no disturbance. Through any two disturbances it proves 25.0 %.
+- If a disturbance does not raise the factor at all, and the factor of an undisturbed lottery at 10 s is taken at both cut-offs, the deflated inference at 10 s needs 20.2 hours at the upper bound. Every other row that has a disturbance needs more than 21 hours: 26.6 hours at the least.
+- The bound takes `2^64` nonces. With at most `2^8`, `2^16` and `2^24` nonces at each cut-off, 30 % needs at most 17.7, 23.9 and 30.1 hours at 17 s, and 9.2, 12.4 and 15.6 at 10 s.
+- The choice can sustain itself. A ground nonce gives the coalition more slots before the next cut-off. From 30 % of the stake and about `2^16` nonces, it holds `2^8` nonces or more at 4 to 7 % of cut-offs at first, and at 91 % or more after 40 epochs. Such a coalition is visible: at every cut-off its published fork replaces 11 to 68 honest blocks at 10 s, for months.
 - In the rows with a deflated inference the factor is taken for the faster lottery of that state, as the wait bound takes it. The study's own runs derive the factor at `f` only.
 
-**What can be played.** The strongest attack on today's nonce that the study can run keeps, of the nonces the coalition holds at a cut-off, the one that gives it the most slots during the wait, and then builds in private. Against 30 %, its chance falls to `1e-9` after 4.75 hours at 10 s and 7.0 at 15 s. Without a choice of nonce it does so after 3.25 and 4.25 hours. No attack known to the study comes near 18 hours, so the table shows a loss of proof, not a known attack.
+**What can be played.** The strongest attack on today's nonce that the study can run keeps, of the nonces the coalition holds at a cut-off, the one that gives it the most slots during the wait, and then builds in private. Against 30 %, its chance falls to `1e-9` after 4.75 hours at 10 s and 8.25 at 17 s. Without a choice of nonce it does so after 3.25 and 4.75 hours. No attack known to the study comes near 21 hours, so the table shows a loss of proof, not a known attack.
 
-**What grinding gives besides.** A coalition that grinds also wins more slots. 30 % has a choice of nonces at 48 % of cut-offs at 10 s and at 52 % at 15 s. With at most `2^16` nonces its blocks rise by 0.70 % and 0.82 % on average, 46 and 54 blocks an epoch, before the rewards of the blocks it withholds are taken off. If every staker restakes, its share moves from 30 % to 30.02 % in ten years at this gain, and to 30.15 % at most, if it held the best of `2^16` nonces in every epoch.
+**What grinding gives besides.** A coalition that grinds also wins more slots. 30 % has a choice of nonces at 48 % of cut-offs at 10 s and at 54 % at 17 s. With at most `2^16` nonces its blocks rise by 0.70 % and 0.88 % on average, 46 and 58 blocks an epoch, before the rewards of the blocks it withholds are taken off. If every staker restakes, its share moves from 30 % to 30.02 % in ten years at this gain, and to 30.15 % at most, if it held the best of `2^16` nonces in every epoch.
 
 **The share each rule holds with today's nonce**, with two ground nonces at the upper end of the factor and no other disturbance:
 
-| Delay model | `k` = 2,160 blocks | `K` = 18 h |
+| Delay model | `k` = 2,160 blocks | `K` = 21 h |
 | --- | --- | --- |
-| Worst case at 10 s | 0.288 | 0.298 |
-| Worst case at 15 s | 0.267 | 0.274 |
-| Random delay on the specification's Blend | 0.358 | 0.322 |
+| Worst case at 10 s | 0.288 | 0.305 |
+| Worst case at 17 s | 0.258 | 0.270 |
+| Random delay on the specification's Blend | 0.358 | 0.329 |
 
-- Under random delay the depth rule holds more with today's nonce, because 2,160 blocks take 30 to 32 hours on that model's clock while 30 % to a third withholds, and `K` stays at 18. With no one withholding they take 21 hours.
-- Under the worst case the two figures of a row come from different bounds: 0.288 and 0.267 from a depth bound, 0.298 and 0.274 from the wait bound. So the second column against the first does not show a gain. The 0.288 reads the depth bound at the count of its authors' code, which stops at `k`. The paper's text counts `2k` for proof of stake, and at that count 2,160 blocks hold 0.317 to 0.323. The rule of this RFC reads neither count.
-- Two ground nonces reach only targets past the cut-off and within `K` slots of the epoch's end: 10 % of targets at 18 hours. On a chain that meets the floor, a race lasts about `K`, far below the `4K` slots from a cut-off to the next epoch, so the grinding bounds cover every target.
-- A race that outlasts the 72 hours from a cut-off to the next epoch runs on a nonce that its own private chain set, and no bound here covers it. So the block at the cut-off must be final before the epoch starts. At mean rates the floor gives that while at least 14.7 % of the inferred stake builds ([What else reads `K`](#what-else-reads-k)).
+- Under random delay the depth rule holds more with today's nonce, because 2,160 blocks take 30 to 32 hours on that model's clock while 30 % to a third withholds, and `K` stays at 21. With no one withholding they take 21 hours.
+- Under the worst case the two figures of a row come from different bounds: 0.288 and 0.258 from a depth bound, 0.305 and 0.270 from the wait bound. So the second column against the first does not show a gain. The 0.288 reads the depth bound at the count of its authors' code, which stops at `k`. The paper's text counts `2k` for proof of stake, and at that count 2,160 blocks hold 0.317 to 0.323. The rule of this RFC reads neither count.
+- Two ground nonces reach only targets past the cut-off and within `K` slots of the epoch's end: 12 % of targets at 21 hours. On a chain that meets the floor, a race lasts about `K`, far below the 72 hours from a cut-off to the next epoch, so the grinding bounds cover every target.
+- A race that outlasts the 72 hours from a cut-off to the next epoch runs on a nonce that its own private chain set, and no bound here covers it. So the block at the cut-off must be final before the epoch starts. At mean rates the floor gives that while at least 16.6 % of the inferred stake builds ([What else reads `K`](#what-else-reads-k)).
 
 **Alternative: a nonce with a sequential delay.** The nonce would be a hash of the output of a sequential delay function on today's value at the cut-off. Its steps cannot be run in parallel, so a coalition sees the nonce that a choice gives only after it had to make the choice. With a delay of 9 hours on the fastest hardware, the factor stays at 1.00 in each disturbance of the row alone, while the coalition runs at most a million delay machines at the speed the design assumes. That restores the first column of the table.
 
@@ -135,9 +137,9 @@ It is not proposed. The attacks known to the study stay far below 21 hours witho
 
 ### Alternatives
 
-- **A window sized on today's nonce.** With today's nonce the bound needs up to 34.5 hours against 30 % for each disturbance alone, and up to 60.3 hours for two together. `2⌊k/f⌋`, 36 hours, would hold the first. No window within the epoch's 54-hour phase holds the second. Every block would wait at least twice as long, for a proof against a coalition that evaluates `2^64` nonces.
-- **A third as the target.** 18 hours holds a third through each disturbance alone, with 3.7 % of room for the inference at 15 s, and not through two together. Two together need `2⌊k/f⌋`, 36 hours, with no margin: a delay of 15 s after a deflated inference needs 35.6 hours. Every block then waits twice as long, and the floor is 2,669 occupied slots.
-- **Each disturbance alone.** The row then asks for 11.5 hours against 30 %, and 12 hours meets it. 12 hours holds 27 % of the stake through any two together.
+- **A window sized on today's nonce.** With today's nonce the bound needs up to 44.1 hours against 30 % for each disturbance alone, and up to 90.3 hours for two together. A window of 45 hours would hold the first. No window within the epoch's 54-hour phase holds the second. Every block would wait at least twice as long, for a proof against a coalition that evaluates `2^64` nonces.
+- **A third as the target.** 21 hours does not hold a third at 17 s, where it needs 22.2 hours. Two disturbances together need up to 60.3 hours, with a delay of 17 s and a deflated inference. Every block then waits about three times as long, and the floor is 4,414 occupied slots.
+- **Each disturbance alone.** The row then asks for 11.5 hours against 30 %, and 12 hours meets it. 12 hours holds 27.5 % of the stake through any two together.
 - **18 hours, `⌊k/f⌋`.** It misses the row: a delay of 17 s after a deflated inference needs 20.7 hours, and after 18 hours its chance of displacement is `1.4·10^-8` per block.
 
 ### A change of parameters
@@ -267,7 +269,7 @@ After Initial Block Download a node receives new blocks only from its connected 
 - **Each tip comes from the peer that returned it.** Initial Block Download asks a tip's blocks from up to 16 connected and 16 discovered peers and uses the first usable answer, which spares the IBD peers. In this round that would defeat the purpose. The adversary that fills the connections answers first, one invalid block ends the download, and the node switches without the honest chain.
 - **Each peer is handled on its own, in parallel.** A peer that holds back its tip, returns a tip on a long fork, or streams slowly then delays only its own download.
 - **The steps repeat for each peer, as the rounds of Initial Block Download do.** The node asks the peer's tip, downloads up to it, waits `T_round` and asks again, until the tip it gets is in its block tree. So one failed tip request or one broken download does not cost the node the honest chain. The node also gets the blocks the peer added while it was downloading. As in Initial Block Download, the handling of an IBD peer does not end while each tip it returns is new to the node and each pass brings a block that counts. A node whose clock lags behind the newest block is such a case.
-- **Requests name blocks the peer is likely to hold.** A peer starts its stream at the latest block it shares with the blocks a request names: the local tip, `B_imm` and the last block downloaded. One private block on the node's tip makes that tip unknown to an honest peer, whose stream then starts at `B_imm`, which the Bootstrap rule never moves. So the round's requests also name the latest blocks of `c_loc` that lie at least `T_offline`, `s_gen` and `K` behind its tip. An adversary whose fork has been the node's chain for more than `K` slots made all three. So the requests also name a block the node recorded when its Prolonged Bootstrap Period started: the block that lay `K` behind its tip then. If the node was on the honest chain at that time, every honest peer holds that block, and a stream starts there at the latest. When the round starts, that is 42 hours of blocks, `K` and `T_boot`, or 18 hours after a restart that skips the period. That also keeps the load on the IBD peers small.
+- **Requests name blocks the peer is likely to hold.** A peer starts its stream at the latest block it shares with the blocks a request names: the local tip, `B_imm` and the last block downloaded. One private block on the node's tip makes that tip unknown to an honest peer, whose stream then starts at `B_imm`, which the Bootstrap rule never moves. So the round's requests also name the latest blocks of `c_loc` that lie at least `T_offline`, `s_gen` and `K` behind its tip. An adversary whose fork has been the node's chain for more than `K` slots made all three. So the requests also name a block the node recorded when its Prolonged Bootstrap Period started: the block that lay `K` behind its tip then. If the node was on the honest chain at that time, every honest peer holds that block, and a stream starts there at the latest. When the round starts, that is 45 hours of blocks, `K` and `T_boot`, or 21 hours after a restart that skips the period. That also keeps the load on the IBD peers small.
 - **A peer that has delivered a block is asked to go on from it.** A download that follows an earlier one names the last valid block the peer delivered, beside the recorded block and in place of the three blocks behind the tip. A peer that still holds that block goes on from it. Without it, a download that is started again brings blocks the peer has delivered before, which make no progress below, and an honest IBD peer is given up while it sends them. The recorded block stays for a peer that no longer holds the block it delivered. With the three blocks as well, the list would pass the limit of 5 on `additional_blocks` once `download_blocks` adds its own latest block.
 - **The round waits at most `T_offline` for a peer that is not an IBD peer.** Without a limit, one such peer that streams slowly, or that returns a tip on a long valid fork, holds the node on the Bootstrap rule, where it must not propose.
 - **An IBD peer is given up only when it stops delivering.** Its handling ends when `T_offline` passes without a block that counts. A block counts if it is valid and this peer has not delivered it earlier in the round, even when the node holds it. So a stream that starts below what the node holds counts as progress. A peer that sends the same blocks again, or a new invalid block on every request, makes none. With one limit for every peer, a node that is far behind would switch, and make its chain immutable, while a peer its operator chose is still delivering another. The cost is that an IBD peer holds the node on the Bootstrap rule for as long as it delivers, in each `T_offline`, one valid block it has not delivered before. It needs no fork for that, because blocks the node holds count. Today an IBD peer holds Initial Block Download with less: a tip that cannot be downloaded.
