@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/3337ad0cbbf2c60314be3c072a59d71fa54a8e71/docs/blockchain/raw/proof-of-work.md"><code>3337ad0</code></a> — [RFC] Proof-of-Work: Check a reward claim against the chain its block extends (#572)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/proof-of-work.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/proof-of-work.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-10-01</strong> — <a href="https://github.com/logos-co/logos-lips/blob/760f5ee6f27cdb0b7b4d2fc1c79a49831dfcba6a/docs/blockchain/raw/proof-of-work.md"><code>760f5ee</code></a> — [RFC] Mantle: EmPoWering — retarget bounds and pool funding (#443)</li>
@@ -207,6 +208,7 @@
 <tr><td>1.3.0</td><td>A reward claim searches a nonce for the public key to be paid, carries no signature and hashes no epoch nonce. Each block credits its fee share to the pool, and the reward per claim stays fixed for the epoch</td><td>2026-11-06</td></tr>
 <tr><td>1.3.1</td><td>The claim of proof of work rewards, <code>CLAIM_POW_REWARD</code>, is specified in this document. Links to Mantle point to <code>bedrock-mantle.md</code> and links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.4.0</td><td>The note a reward claim creates has the public key of the claim as both its public key and its staking key</td><td>2026-11-25</td></tr>
+<tr><td>1.4.1</td><td>The block a reward claim references must be on the chain the block including the claim extends</td><td>2026-12-01</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -265,7 +267,7 @@
 <ul>
 <li>the ticket is below <code>difficulty_reward</code>,</li>
 <li>the ticket has not been claimed before,</li>
-<li>the referenced block is canonical and inside the acceptance window,</li>
+<li>the referenced block is on the chain the block including the claim extends, and inside the acceptance window,</li>
 <li><code>epoch_pow_reward</code> is positive and <code>pow_reward_pool</code> still holds it.</li>
 </ul>
 <p><a href="#claim_pow_reward">CLAIM_POW_REWARD</a> specifies these checks and the order they run in. A claim that fails any of them makes its transaction invalid. On acceptance the node pays <code>epoch_pow_reward</code> to the key, marks the ticket spent, and subtracts the same amount from <code>pow_reward_pool</code>.</p>
@@ -277,14 +279,14 @@
 epoch_pow_reward: TokenValue     # Reward per claim, fixed for the epoch
 difficulty_reward: PowTarget     # the reward threshold, retargeted every block
 pow_nullifiers: set[zkhash]      # Spent solutions, retained for the acceptance window
-block_slots: dict[hash, SlotNumber]  # Slots of recently seen blocks, for the window check
+block_slots: dict[hash, SlotNumber]  # Slots of the recent blocks of the chain the validated block extends, for the window check
 </code></pre>
 <p><code>PowTarget</code>, the acceptance window, and the maintenance of <code>pow_reward_pool</code>, <code>epoch_pow_reward</code> and <code>difficulty_reward</code> between blocks are specified in <a href="#details">Details</a>.</p>
 <h3 id="claim_pow_reward"><a class="header" href="#claim_pow_reward">CLAIM_POW_REWARD</a></h3>
 <p>This Operation claims a reward from the proof of work <a href="#reward-pool">reward pool</a> by presenting a puzzle solution.</p>
 <h4 id="payload"><a class="header" href="#payload">Payload</a></h4>
 <pre><code class="language-python">class ClaimPowRewardOp:
-    block_hash: hash           # Block ID of a recent canonical block the solution is anchored to
+    block_hash: hash           # Block ID of the recent block the solution is anchored to
     public_key: ZkPublicKey    # Key the reward note is paid to
     nonce: zkhash              # Value searched for a ticket satisfying the reward threshold
 </code></pre>
@@ -311,8 +313,9 @@ epoch_pow_reward: TokenValue
 assert epoch_pow_reward &gt; 0
 assert pow_reward_pool &gt;= epoch_pow_reward
 
-# 2. The referenced block must be canonical and within the acceptance window.
-block = get_block_from_hash(claim.block_hash)   # None if unknown or not canonical
+# 2. The referenced block must be on the chain the block including this claim extends,
+#    and within the acceptance window.
+block = get_block_from_hash(claim.block_hash)   # None unless a block of that chain
 assert block is not None
 assert 0 &lt;= current_slot - block.slot &lt;= WINDOW
 
@@ -414,7 +417,7 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 <h3 id="exhaustion-within-an-epoch"><a class="header" href="#exhaustion-within-an-epoch">Exhaustion within an epoch</a></h3>
 <p>The reward is fixed for the epoch while every claim draws on the pool and every block credits it. The first condition of <a href="#claim_pow_reward">CLAIM_POW_REWARD</a> validation, that the reward is positive and the pool covers it, is evaluated for every claim against the pool as it stands at that point in the block, and a claim it rejects invalidates its transaction. When the reward is positive, claiming resumes in the block after the fee shares of the blocks bring the pool back to the reward, or at the next epoch boundary at which the recomputed reward is positive and the pow reward pool covers it, whichever comes first. A reward of <code>0</code> holds for its epoch whatever the fees. Since the pool receives only the share <code>POW_SHARE / SHARE_DEN</code> of a fee, paying fees to resume claiming costs <code>SHARE_DEN / POW_SHARE</code> times what the pool lacks: a pool just short of the reward can make one claim cheap, and each further reward costs <code>SHARE_DEN / POW_SHARE</code> times its value in fees, less what the payer earns back through block rewards.</p>
 <h2 id="acceptance-window"><a class="header" href="#acceptance-window">Acceptance Window</a></h2>
-<p>A claim's referenced block must be canonical and at most <code>WINDOW</code> slots older than the block including the claim; the check is step 2 of <a href="#claim_pow_reward">CLAIM_POW_REWARD</a> validation. A nullifier may be discarded once the block its claim referenced has left the window. Both the check and the discarding use the <code>WINDOW</code> of the era of the referenced block's slot (<a href="bedrock-eras.html#era-boundaries">Era Boundaries</a>). Otherwise an era that changes <code>WINDOW</code> lets a discarded nullifier be claimed again.</p>
+<p>A claim's referenced block must be on the chain the block including the claim extends (the ancestors of that block) and at most <code>WINDOW</code> slots older than the block including the claim; the check is step 2 of <a href="#claim_pow_reward">CLAIM_POW_REWARD</a> validation. The check reads only the block and the chain it extends, so every node reaches the same verdict on the block whichever fork it follows, and a claim is valid only in the blocks that descend from the block it references. A nullifier may be discarded once the block its claim referenced has left the window. Both the check and the discarding use the <code>WINDOW</code> of the era of the referenced block's slot (<a href="bedrock-eras.html#era-boundaries">Era Boundaries</a>). Otherwise an era that changes <code>WINDOW</code> lets a discarded nullifier be claimed again.</p>
 <h2 id="reward-difficulty"><a class="header" href="#reward-difficulty">Reward Difficulty</a></h2>
 <pre><code class="language-python">def compute_new_reward_difficulty(claims_in_block: uint64,
                                   current_target: PowTarget) -&gt; PowTarget:

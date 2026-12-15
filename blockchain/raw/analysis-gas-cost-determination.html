@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/3337ad0cbbf2c60314be3c072a59d71fa54a8e71/docs/blockchain/raw/analysis-gas-cost-determination.md"><code>3337ad0</code></a> — [RFC] Proof-of-Work: Check a reward claim against the chain its block extends (#572)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/analysis-gas-cost-determination.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-10-27</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6b84187f0ae37a0e8c28c32d3bb1e6f619cec147/docs/blockchain/raw/analysis-gas-cost-determination.md"><code>6b84187</code></a> — [RFC] SDP: Identify declarations by service and <code>zk_id</code> (#407)</li>
 <li><strong>2026-10-04</strong> — <a href="https://github.com/logos-co/logos-lips/blob/47a73cdc412af55f1bebc5441c4783a9ac595240/docs/blockchain/raw/analysis-gas-cost-determination.md"><code>47a73cd</code></a> — docs(blockchain): gas for strict EdDSA verification (#464)</li>
@@ -223,6 +224,7 @@
 <tr><td>1.8.0</td><td>Follow the private ledger of Mantle: the notes are proven with a ZkTransfer and spent by nullifier, channel inscriptions carry the ZkTransfer of their steps, channel withdrawals and SDP withdrawals carry a ZkTransfer, the proof of work claim carries no proof, and the <code>CHANNEL_TRANSFER</code> and <code>LEADER_CLAIM</code> Operations are removed. The ZkTransfer is priced from the measured batch verification of Groth16 proofs, a fixed part per block and 619 Execution Gas per proof</td><td>2026-10-07</td></tr>
 <tr><td>1.8.1</td><td>Links to Mantle point to <code>bedrock-mantle.md</code>, links to <code>CHANNEL_INSCRIBE</code> to <code>bedrock-mantle-channels.md</code> and links to Block Construction to <code>bedrock-block-construction.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.8.2</td><td>The execution of a channel inscription applies its steps to the note set of an existing channel and updates its tip</td><td>2026-11-25</td></tr>
+<tr><td>1.8.3</td><td>The Execution Gas of <code>CLAIM_POW_REWARD</code> covers the lookup of the referenced block on the chain the including block extends</td><td>2026-12-01</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -362,7 +364,7 @@ CLAIM_POW_REWARD_GAS          = 0
 </li>
 </ul>
 <h2 id="claim-pow-reward"><a class="header" href="#claim-pow-reward">Claim PoW Reward</a></h2>
-<p>This gas covers the re-derivation of the puzzle ticket from the Operation payload, the comparison of that ticket against the reward difficulty, the lookup confirming the referenced block is canonical and within the acceptance window, the check that the ticket is not already in the nullifier set, and the check that the pool can cover a reward. The Operation carries no proof. Execution then inserts the nullifier, creates a single output note and decrements the pool.</p>
+<p>This gas covers the re-derivation of the puzzle ticket from the Operation payload, the comparison of that ticket against the reward difficulty, the lookup confirming the referenced block is on the chain the including block extends and within the acceptance window, the check that the ticket is not already in the nullifier set, and the check that the pool can cover a reward. The Operation carries no proof. Execution then inserts the nullifier, creates a single output note and decrements the pool.</p>
 <p>Execution: negligible.</p>
 <ul>
 <li>Re-derivation of the puzzle ticket: one <code>zkhash</code> over the tag and three field elements, negligible.</li>

@@ -473,7 +473,7 @@
     "title": "[Analysis] Gas Cost Determination",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-12-11",
+    "updated": "2026-12-15",
     "path": "blockchain/raw/analysis-gas-cost-determination.html"
   },
   {
@@ -572,7 +572,7 @@
     "title": "Mantle Transaction Encoding",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-15",
     "path": "blockchain/raw/bedrock-mantle-encoding.html"
   },
   {
@@ -887,7 +887,7 @@
     "title": "Proof of Work",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-15",
     "path": "blockchain/raw/proof-of-work.html"
   },
   {
