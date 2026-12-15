@@ -1013,7 +1013,7 @@ In other words, the activity proof is $`\text{true}`$ when:
 
 - A node $`l`$ has a [blending token](blend-protocol.md#activity-proof) $`t \in \mathcal{T}^{l,s}`$ collected during epoch $`e`$, and that:
   - [Proof of Quota](#proof-of-quota) $`\pi^{K^{n}_l}_{Q} \in t`$ is true assuming epoch $`e`$.
-  - [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$ is true assuming epoch $`e`$, with $`m_l`$ the index of the node $`l`$ in $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)); a node absent from $`\mathcal N`$ has no index, and its activity proof is false. The sender of a message chooses the selection randomness $`\rho`$ of every layer it builds, so it holds a valid proof of quota and proof of selection for each of them; the index ties the token to the one node the selection points to, the node that processed the message.
+  - [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$ is true assuming epoch $`e`$, with $`m_l`$ the index of the node $`l`$ in $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)); a node absent from $`\mathcal N`$ has no index, and its activity proof is false.
   - $`K^{n}_l`$, a public key from the set $`\mathbf K^n_h`$, that is used to verify the above proofs.
 
 - The Hamming distance ($`\Delta_{\mathcal H}(a,b)`$ — returns the number of different bits between $`a`$ and $`b`$ binary strings) between the blending token $`t`$ and the next epoch randomness $`R_{e+1}`$ is not greater than the node activity threshold $`\mathcal A _{\epsilon}`$. That is:
