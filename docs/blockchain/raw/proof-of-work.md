@@ -25,6 +25,7 @@
 | 1.3.0 | A reward claim searches a nonce for the public key to be paid, carries no signature and hashes no epoch nonce. Each block credits its fee share to the pool, and the reward per claim stays fixed for the epoch | 2026-11-06 |
 | 1.3.1 | The claim of proof of work rewards, `CLAIM_POW_REWARD`, is specified in this document. Links to Mantle point to `bedrock-mantle.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.0 | The note a reward claim creates has the public key of the claim as both its public key and its staking key | 2026-11-25 |
+| 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
 
 # Introduction
 
@@ -107,7 +108,7 @@ A validator checks a claim against the `difficulty_reward` the previous block pr
 
 - the ticket is below `difficulty_reward`,
 - the ticket has not been claimed before,
-- the referenced block is canonical and inside the acceptance window,
+- the referenced block is on the chain the block including the claim extends, and inside the acceptance window,
 - `epoch_pow_reward` is positive and `pow_reward_pool` still holds it.
 
 [CLAIM_POW_REWARD](#claim_pow_reward) specifies these checks and the order they run in. A claim that fails any of them makes its transaction invalid. On acceptance the node pays `epoch_pow_reward` to the key, marks the ticket spent, and subtracts the same amount from `pow_reward_pool`.
@@ -125,7 +126,7 @@ pow_reward_pool: TokenValue      # Reserve the rewards are paid from
 epoch_pow_reward: TokenValue     # Reward per claim, fixed for the epoch
 difficulty_reward: PowTarget     # the reward threshold, retargeted every block
 pow_nullifiers: set[zkhash]      # Spent solutions, retained for the acceptance window
-block_slots: dict[hash, SlotNumber]  # Slots of recently seen blocks, for the window check
+block_slots: dict[hash, SlotNumber]  # Slots of the recent blocks of the chain the validated block extends, for the window check
 ```
 
 `PowTarget`, the acceptance window, and the maintenance of `pow_reward_pool`, `epoch_pow_reward` and `difficulty_reward` between blocks are specified in [Details](#details).
@@ -138,7 +139,7 @@ This Operation claims a reward from the proof of work [reward pool](#reward-pool
 
 ```python
 class ClaimPowRewardOp:
-    block_hash: hash           # Block ID of a recent canonical block the solution is anchored to
+    block_hash: hash           # Block ID of the recent block the solution is anchored to
     public_key: ZkPublicKey    # Key the reward note is paid to
     nonce: zkhash              # Value searched for a ticket satisfying the reward threshold
 ```
@@ -178,8 +179,9 @@ epoch_pow_reward: TokenValue
 assert epoch_pow_reward > 0
 assert pow_reward_pool >= epoch_pow_reward
 
-# 2. The referenced block must be canonical and within the acceptance window.
-block = get_block_from_hash(claim.block_hash)   # None if unknown or not canonical
+# 2. The referenced block must be on the chain the block including this claim extends,
+#    and within the acceptance window.
+block = get_block_from_hash(claim.block_hash)   # None unless a block of that chain
 assert block is not None
 assert 0 <= current_slot - block.slot <= WINDOW
 
@@ -302,7 +304,7 @@ The reward is fixed for the epoch while every claim draws on the pool and every 
 
 ## Acceptance Window
 
-A claim's referenced block must be canonical and at most `WINDOW` slots older than the block including the claim; the check is step 2 of [CLAIM_POW_REWARD](#claim_pow_reward) validation. A nullifier may be discarded once the block its claim referenced has left the window. Both the check and the discarding use the `WINDOW` of the era of the referenced block's slot ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise an era that changes `WINDOW` lets a discarded nullifier be claimed again.
+A claim's referenced block must be on the chain the block including the claim extends (the ancestors of that block) and at most `WINDOW` slots older than the block including the claim; the check is step 2 of [CLAIM_POW_REWARD](#claim_pow_reward) validation. The check reads only the block and the chain it extends, so every node reaches the same verdict on the block whichever fork it follows, and a claim is valid only in the blocks that descend from the block it references. A nullifier may be discarded once the block its claim referenced has left the window. Both the check and the discarding use the `WINDOW` of the era of the referenced block's slot ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise an era that changes `WINDOW` lets a discarded nullifier be claimed again.
 
 ## Reward Difficulty
 
