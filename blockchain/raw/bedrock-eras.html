@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/87a75c7564de2345ff958d3ff09abdf893f91b03/docs/blockchain/raw/bedrock-eras.md"><code>87a75c7</code></a> — [RFC] Storage-Markets: Define the storage price state and when it updates (#573)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-eras.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e9d7886b792d986bb775385953647d61c4ace9a8/docs/blockchain/raw/bedrock-eras.md"><code>e9d7886</code></a> — [RFC] Mempool: Make the transaction time to live an era parameter (#492)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/bedrock-eras.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
@@ -202,6 +203,7 @@
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-09-04</td></tr>
 <tr><td>1.1.0</td><td>Added the <code>mempool</code> section, the transaction time to live and the retirement grace of <a href="mempool.html">Mempool</a>.</td><td>2026-11-10</td></tr>
 <tr><td>1.2.0</td><td>Follows the private ledger of Mantle: <code>gas_profile</code> holds no <code>channel_transfer</code> or <code>leader_claim</code>, <code>block_rewards</code> holds the parameters of <a href="block-rewards.html#parameters">Block Rewards</a> and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to <code>bedrock-mantle.md</code>, <code>bedrock-block-construction.md</code>, <code>bedrock-mantle-encoding.md</code>, <code>proof-of-work.md</code>, <code>cryptarchia-protocol.md</code> and <code>cryptarchia-bootstr-sync.md</code></td><td>2026-12-11</td></tr>
+<tr><td>1.2.1</td><td>The number of slots of an epoch times <code>max_transactions_size</code> is below <span class="math-inline" data-tex="2^{64}"></span>, so that the usage of an epoch of <a href="storage-markets.html#state-variables">Storage Markets</a> fits a <code>uint64</code></td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -593,6 +595,7 @@ def encode(p: EraParameters) -&gt; bytes:
 <p>In every record, <code>max_transactions</code> is at least 1. Otherwise no block can carry a transaction.</p>
 <p>In every record, the largest <a href="bedrock-block-construction.html#block-proposal">Block Proposal</a> is at most 65,535 bytes. Otherwise it does not fit the <code>body_length</code> of <a href="payload-formatting.html#length">Length</a>, and Blend cannot carry it. A transaction holding one <code>CLAIM_POW_REWARD</code> and the <code>TRANSFER</code> that spends its note fits both that size and <code>max_transactions_size</code>. Otherwise a reward claim can reach no block.</p>
 <p>In every record, the largest block, with <code>max_uncles</code> uncle headers and <code>max_transactions_size</code> bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot <a href="cryptarchia-bootstr-sync.html#downloading-blocks">download</a> it.</p>
+<p>In every record, the number of slots of an epoch, <code>epoch_length</code> of <a href="#era-boundaries">Era Boundaries</a>, times <code>max_transactions_size</code> is below <span class="math-inline" data-tex="2^{64}"></span>. Otherwise the storage gas of an epoch can exceed the <code>uint64</code> Timeframe Usage of <a href="storage-markets.html#state-variables">State Variables</a>.</p>
 <p>In every record, <code>replication_factor</code> is 0. Otherwise a core node's quota grows while no cover message is replicated.</p>
 <p>In every record, <code>expected_deliveries_per_observation_window</code> is at least 1. Otherwise the observation window <span class="math-inline" data-tex="W"></span> of <a href="blend-protocol.html#global-parameters">Global Parameters</a> is 0 rounds.</p>
 <p>In every record, <code>max_gas_per_block</code> is at least 2. Otherwise <span class="math-inline" data-tex="G_{\mathrm{target}}"></span> of <a href="execution-market.html#notation">Notation</a> is 0, and the base fee update divides by zero. Each field of <code>gas_profile</code> is at most <code>max_gas_per_block</code>. Otherwise no block can include an Operation that costs that field or more.</p>
