@@ -1013,7 +1013,7 @@
     "title": "Cryptarchia Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-15",
     "path": "blockchain/raw/cryptarchia-protocol.html"
   },
   {
@@ -1022,7 +1022,7 @@
     "title": "Block Construction, Validation and Execution",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-15",
     "path": "blockchain/raw/bedrock-block-construction.html"
   },
   {
