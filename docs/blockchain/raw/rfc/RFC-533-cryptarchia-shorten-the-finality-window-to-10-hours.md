@@ -18,7 +18,7 @@
 | | [Reproducing the figures](#reproducing-the-figures) links the published study and the folder that holds every script behind the figures | |
 | v4 | Merged the restart that skips the Prolonged Bootstrap Period. [The restart path](#the-restart-path) gives the silence 10 hours holds after a common stop of every honest node | 2026-11-27 |
 | | Merged the start from Genesis with the Online rule before slot `K`. [The restart path](#the-restart-path) gives what the launch held at 10 hours before it | |
-| v5 | `K` is sized through each state alone under the bound of Finality Window, `φ` counts every win in `K − T_M` slots, and a proposer references the uncles `select_uncles` gives. Every figure follows, and compares with 21 hours | 2026-12-14 |
+| v5 | `K` is sized through each state alone under the bound of Finality Window, `φ` counts every win in `K − T_M` slots, and a proposer references the uncles `select_uncles` gives. Every figure follows, and compares with 21 hours. [The restart path](#the-restart-path) reads the rule that a restart under the Online rule runs `commit` only when Initial Block Download completes | 2026-12-15 |
 
 ## Reviewer Orientation
 
@@ -162,10 +162,7 @@ The floor holds back a side cut off from the rest until it has won 1,002 slots, 
 
 ## The restart path
 
-`T_offline` stays at 20 minutes, so `K/T_offline` falls from 63 to 30. In a private race against 30 %, the head start costs about 1.2 hours with no disturbance and 1.45 with late blocks, so 10 hours behaves like about 8.8 and 8.55. This is an estimate from a private race, not the bound.
-
-- With an unbiased nonce, this path covers 30 % with no disturbance, where the wait is 5.2 hours, with stake offline, where it is 7.3, and with the coalition not inferred, where it is 5.1.
-- It does not cover late blocks, where the wait is 9.1 hours, above 8.55. So on this path 10 hours keeps every state but the one that sizes `K`.
+`T_offline` stays at 20 minutes, so `K/T_offline` falls from 63 to 30. A node that restarts under the Online rule and performs [Initial Block Download](../cryptarchia-bootstr-sync.md#initial-block-download) (IBD) runs `commit` only when IBD completes. If an honest IBD peer, a peer configured for IBD, returns its tip in the round in which IBD completes, this path covers 30 % in every state of [What the finality window holds](#what-the-finality-window-holds), late blocks included. A node with no IBD peer, or with no honest IBD peer that answers in that round, can make the fork immutable.
 
 A restart that loads the Online rule and a tip at most `K` behind its clock skips the [Prolonged Bootstrap Period](../cryptarchia-bootstr-sync.md#prolonged-bootstrap-period). After a common stop of every honest node, the chain is then silent for the stop and the last round, where it was silent for 24 hours more. The race after such a silence reads `K`. The honest chain grows over the `K − S` slots after a block that are not silent, and a fork from the block's parent over all `K`. Summed over fork points, the longest silence that keeps the chance of a split at `1e-9` against 30 % is:
 
@@ -218,7 +215,7 @@ The figures come from the finality study, [`tools/simulators/finality`](https://
 - The study's grinding bound and its attack on today's nonce, run at 17 slots: the factor in every state, which [The epoch nonce](#the-epoch-nonce) multiplies by the bound of Finality Window, the cut-offs with a choice, the gain in blocks, and the sequential delay.
 - Two models of the attack with two chains and a floor of occupied slots, each an exact recursion over cycles with a union bound for the best of many nonces: the chances of [The epoch nonce](#the-epoch-nonce) and of the alternatives of [The finality floor](#the-finality-floor).
 - A simulation of the rules of [Uncle Selection](../cryptarchia-protocol.md#uncle-selection) at a fixed delay to every node: the share of the wins they count.
-- Small models at mean rates: the eclipse, the restart race, the switch lag, the days a side needs, the split in halves, and the participation the epoch's waits need.
+- Small models at mean rates: the eclipse, the switch lag, the days a side needs, the split in halves, and the participation the epoch's waits need.
 - The floor's own formula and binomials over the wins: the tables of [The finality floor](#the-finality-floor) and the times to finality while stake does not build. For the specification's Blend, the times and the small models take a delay of 5.5 slots per block, fitted so that 64,800 slots hold 1,825 blocks with all of the stake building.
 
 The figures of [The restart path](#the-restart-path) evaluate the race after a silence exactly, with the floor's formula for the honest chain and a binomial for the coalition's wins. The bound with a silence is the exact evaluation with a silent stretch, within 0.6 % of an estimate by splitting.
