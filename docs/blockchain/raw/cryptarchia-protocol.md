@@ -44,7 +44,7 @@
 | 1.6.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-11 |
 | 1.7.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. Commit counts an uncle entry only if it is valid at the node. After a start under the Online rule, Commit waits until Initial Block Download completes. | 2026-12-15 |
 | 1.8.0 | Set the finality window `K` to 36,000 slots, sized for one disturbance at a time under the bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins, and made [uncle selection](#uncle-selection) a rule for proposers. | 2026-12-11 |
-| 1.9.0 | The phases of the [Epoch Schedule](#epoch-schedule) are multiples of `K`, at the reference (4, 0, 2): an epoch of 216,000 slots with an empty Buffer phase. The phases before the lottery constants finalization must hold a block of an honest leader with the snapshot final before it, and the last phase must last at least `2K − 1` slots. | 2026-12-11 |
+| 1.9.0 | The phases of the [Epoch Schedule](#epoch-schedule) are multiples of `K`, at the reference (3, 0, 3): an epoch of 216,000 slots with an empty Buffer phase. The phases before the lottery constants finalization must hold a block of an honest leader with the snapshot final before it, and the last phase must last at least `2K − 1` slots. | 2026-12-15 |
 
 # Introduction
 
@@ -158,13 +158,13 @@ Epochs are numbered consecutively from `0`, the epoch the Genesis block belongs 
 
 ### Epoch Schedule
 
-An epoch is divided into 3 phases. A phase lasts its entry of `epoch_config` ([Era Parameters](bedrock-eras.md#era-parameters)) times $`K`$ slots. The table gives the lengths at the reference `epoch_config` of $`(4, 0, 2)`$.
+An epoch is divided into 3 phases. A phase lasts its entry of `epoch_config` ([Era Parameters](bedrock-eras.md#era-parameters)) times $`K`$ slots. The table gives the lengths at the reference `epoch_config` of $`(3, 0, 3)`$.
 
 | Epoch Phase | Phase Length | Description |
 | --- | --- | --- |
-| Stake Distribution Snapshot | $`4K`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
+| Stake Distribution Snapshot | $`3K`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
 | Buffer phase | 0 slots | A further wait before the next phase. |
-| Lottery Constants Finalization | $`2K`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
+| Lottery Constants Finalization | $`3K`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
 
 The Stake Distribution Snapshot and Buffer phases together must meet two conditions. Each must hold except with the chance $`\varepsilon`$, under the coalition and the states of [Finality Window](#finality-window):
 
@@ -187,9 +187,9 @@ $`\ell`$ is the least length for which, in each state, some $`g`$, $`y`$ and $`z
 
 The Lottery Constants Finalization phase must last at least $`2K - 1`$ slots, or the argument that the [Bootstrap](fork-choice.md) rule keeps a joining node on the honest chain no longer holds (see [What 60 hours hold](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-559-cryptarchia-shorten-the-epoch-to-60-hours.md#what-60-hours-hold) for the source of the argument).
 
-The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`4K + 0 + 2K = 6K`$ slots. With $`K = 36000`$, an epoch lasts $`216000`$ slots.
+The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`3K + 0 + 3K = 6K`$ slots. With $`K = 36000`$, an epoch lasts $`216000`$ slots.
 
-The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`4K + 0 = 4K`$ slots.
+The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`3K + 0 = 3K`$ slots.
 
 ### Epoch State
 
