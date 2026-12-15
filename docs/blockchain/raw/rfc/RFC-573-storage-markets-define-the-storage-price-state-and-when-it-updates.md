@@ -9,6 +9,7 @@
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | Discussion states that the node starts the Genesis price at the `storage_gas_price` of its Genesis inscription, and Implementation gains the task starting it at $`P_{\text{storage}}(0)`$. The usage bound says that the storage gas of a transaction is its encoded size. The Genesis value column of the State Variables table is replaced with one sentence. The revision numbers stay only in Affected Specifications, and the Chores section is removed | 2026-12-01 |
 | v3 | Discussion states that the Genesis inscription of the node carries $`P_{\text{storage}}(0)`$, and the implementation task starting the Genesis at that price is removed | 2026-12-01 |
+| v4 | The bound of the usage reads the number of slots of the epoch and the `MAX_BLOCK_SIZE` of its era, and Bedrock Eras keeps their product below $`2^{64}`$. The bound of the price reads the $`\alpha`$ of the era, which the era rule of [PR #603](https://github.com/logos-co/logos-lips/pull/603) limits | 2026-12-15 |
 
 ## Reviewer Orientation
 
@@ -18,8 +19,9 @@ Read the PR's Motivation first.
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here**: [Storage Markets](#affected-specifications), [when the update runs](#1-the-update-runs-at-the-first-block-of-an-epoch) | the update block, the blocks tallied, the epochs without a block |
 | 2 | Critical | [Block Construction, Validation and Execution](#affected-specifications), [the Block Execution steps](#2-block-execution) | the update before the transactions, the usage added after them |
-| 3 | High | [Storage Markets](#affected-specifications), [types and bounds](#3-types-and-bounds) | the bound on the price, and the 128-bit intermediates |
+| 3 | High | [Storage Markets](#affected-specifications), [types and bounds](#3-types-and-bounds) | the bounds on the usage and the price under the values of the era, and the 128-bit intermediates |
 | 4 | Medium | [Bedrock Genesis Block](#affected-specifications), [Genesis values](#4-genesis-values) | the three initial values |
+| 5 | Medium | [Bedrock Eras](#affected-specifications), [era rule](#5-era-rule) | the bound on the epoch length times `max_transactions_size` |
 
 # Discussion
 
@@ -35,11 +37,11 @@ When a block follows its parent by more than one epoch, the update runs once per
 
 ## Types and bounds
 
-The price is a `TokenValue`, the type Mantle charges it as, and the usage and the usage EMA are `uint64` counts of storage gas, as in the node (`GasPrice` and `Gas`, both wrapping a `u64`, in `core/src/mantle/gas.rs`). Each value is bounded within its type from rules that already hold, so no cap is needed:
+The price is a `TokenValue`, the type Mantle charges it as, and the usage and the usage EMA are `uint64` counts of storage gas, as in the node (`GasPrice` and `Gas`, both wrapping a `u64`, in `core/src/mantle/gas.rs`). Each value is bounded within its type, so no cap is needed. An era record sets the epoch length, `MAX_BLOCK_SIZE` and $`\alpha`$ without changing any specification, so each bound reads the values of the era and holds for every value the era rules allow:
 
-- the usage of an epoch is below $`2^{41}`$ from the epoch length and `MAX_BLOCK_SIZE`, the storage gas of a transaction being the size of its encoding ([Mantle Transaction Fee](../bedrock-mantle.md#mantle-transaction-fee));
+- the usage of an epoch is at most the number of slots of the epoch times the `MAX_BLOCK_SIZE` of its era, the storage gas of a transaction being the size of its encoding ([Mantle Transaction Fee](../bedrock-mantle.md#mantle-transaction-fee)), and an era rule keeps that product below $`2^{64}`$;
 - the usage EMA is at most the larger of the usage and its previous value;
-- the price rises only after a timeframe in which some transaction paid at least the price for its storage, out of a balance of at most the $`10^{19}`$ LEPTA supply, and an update multiplies it by at most $`9/8`$, so the price stays at or below $`1.125 \cdot 10^{19} < 2^{64}`$.
+- the price rises only after a timeframe in which some transaction paid at least the price for its storage, out of a balance of at most the $`10^{19}`$ LEPTA supply, and an update multiplies it by at most $`1 + \alpha`$, so the price stays at or below $`\lceil 10^{19} \cdot (1 + \alpha) \rceil`$, which the era rule of [PR #603](https://github.com/logos-co/logos-lips/pull/603), $`S_{cap} \cdot (1 + \alpha) \le 2^{64}-1`$, keeps within a `TokenValue`.
 
 The reference code computes on unsigned 128-bit integers, as `update_storage_market` does: each product multiplies two `uint64` values, such as the previous price by the usage, which a `uint64` cannot hold. Since every value fits its type, checked arithmetic never fails in the update, and the node's conversion of the results back to `u64` (`as Value`) never truncates.
 
@@ -49,7 +51,7 @@ Genesis sets the price to $`P_{\text{storage}}(0)`$ and the usage EMA to $`T_{\t
 
 The node takes the initial price from the `storage_gas_price` of the Genesis parameters it inscribes (`GenesisParameters` in `core/src/mantle/transactions/genesis_tx.rs`), and its deployment inscriptions (`deployment/ceremony/genesis/*/inscribe.yaml`) carry $`P_{\text{storage}}(0) = 8 \cdot 10^{5}`$ LEPTA per Permanent Storage Gas, the Protocol Constant the specification fixes.
 
-The node already behaves as the three specifications read with this change, the Genesis value of the price included, so each takes a patch bump.
+The node already behaves as the four specifications read with this change, the Genesis value of the price included, so each takes a patch bump.
 
 # Details
 
@@ -81,11 +83,19 @@ The State Variables table gains a type column and a third row:
 | $`T_{\text{RA}}(s)`$ | Usage EMA | `uint64` |
 | $`C_{\text{usage}}(s)`$ | Timeframe Usage | `uint64` |
 
-The price row names it the `permanent_storage_gas_price` that [Mantle Validation](../bedrock-mantle.md#validation) charges. A list under the table gives the bound of each value, as in [the Discussion](#types-and-bounds); the bound of the usage states that the Logos Blockchain Storage Gas of a transaction is the size of its encoding ([Mantle Transaction Fee](../bedrock-mantle.md#mantle-transaction-fee)). After the reference code of [Implementation](../storage-markets.md#implementation), one paragraph states that it computes on unsigned 128-bit integers and that every intermediate value fits.
+The price row names it the `permanent_storage_gas_price` that [Mantle Validation](../bedrock-mantle.md#validation) charges. A list under the table gives the bound of each value, as in [the Discussion](#types-and-bounds); the bound of the usage states that the Logos Blockchain Storage Gas of a transaction is the size of its encoding ([Mantle Transaction Fee](../bedrock-mantle.md#mantle-transaction-fee)). The bound of the usage is the number of slots of epoch $s$ times the `MAX_BLOCK_SIZE` of its era, and the bound of the price is $`\lceil 10^{19} \cdot (1 + \alpha) \rceil`$ with the $`\alpha`$ of the era of timeframe $s$, each kept within its type by [Era Parameters](../bedrock-eras.md#era-parameters). After the reference code of [Implementation](../storage-markets.md#implementation), one paragraph states that it computes on unsigned 128-bit integers and that every intermediate value fits.
 
 ## 4. Genesis values
 
 [Mantle Ledger Initialization](../bedrock-genesis-block.md#mantle-ledger-initialization) initializes the state of the Permanent Storage market: the price to $`P_{\text{storage}}(0)`$, the usage EMA to $`T_{\text{RA}}(-1) = 0`$ and the usage of epoch 0 to `0`, linking [State Variables](../storage-markets.md#state-variables). State Variables states in one sentence that Genesis sets the price to $`P_{\text{storage}}(0)`$ and the usage EMA to $`T_{\text{RA}}(-1)`$, both Protocol Constants, and the usage to `0`, and that the Genesis Mantle Transaction, accounted as costing no gas, adds nothing to $`C_{\text{usage}}(0)`$.
+
+## 5. Era rule
+
+[Era Parameters](../bedrock-eras.md#era-parameters) gains a rule after the one on the largest block:
+
+> In every record, the number of slots of an epoch, `epoch_length` of [Era Boundaries](../bedrock-eras.md#era-boundaries), times `max_transactions_size` is below $`2^{64}`$. Otherwise the storage gas of an epoch can exceed the `uint64` Timeframe Usage of [State Variables](../storage-markets.md#state-variables).
+
+The bound of the price relies on the rule of [PR #603](https://github.com/logos-co/logos-lips/pull/603) in the same section, $`S_{cap} \cdot (1 + \alpha) \le 2^{64}-1`$.
 
 # Implementation
 
@@ -98,5 +108,6 @@ The price row names it the `permanent_storage_gas_price` that [Mantle Validation
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Storage Markets](../storage-markets.md) | Modified | Revision 1.3.2 |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.8.2 |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.5.2 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.8.3 |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.5.3 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.2.1 |

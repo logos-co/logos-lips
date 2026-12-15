@@ -22,6 +22,7 @@
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
 | 1.2.0 | Follows the private ledger of Mantle: `gas_profile` holds no `channel_transfer` or `leader_claim`, `block_rewards` holds the parameters of [Block Rewards](block-rewards.md#parameters) and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md`, `cryptarchia-protocol.md` and `cryptarchia-bootstr-sync.md` | 2026-12-11 |
+| 1.2.1 | The number of slots of an epoch times `max_transactions_size` is below $`2^{64}`$, so that the usage of an epoch of [Storage Markets](storage-markets.md#state-variables) fits a `uint64` | 2026-12-15 |
 
 # Introduction
 
@@ -487,6 +488,8 @@ In every record, `max_transactions` is at least 1. Otherwise no block can carry 
 In every record, the largest [Block Proposal](bedrock-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and the `TRANSFER` that spends its note fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
 
 In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
+
+In every record, the number of slots of an epoch, `epoch_length` of [Era Boundaries](#era-boundaries), times `max_transactions_size` is below $`2^{64}`$. Otherwise the storage gas of an epoch can exceed the `uint64` Timeframe Usage of [State Variables](storage-markets.md#state-variables).
 
 In every record, `replication_factor` is 0. Otherwise a core node's quota grows while no cover message is replicated.
 
