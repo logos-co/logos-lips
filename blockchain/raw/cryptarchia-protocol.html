@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a0031f06fa43187a0af247a993d39b94f1778a5f/docs/blockchain/raw/cryptarchia-protocol.md"><code>a0031f0</code></a> — [RFC] Cryptarchia: Define the nonce of the Genesis block (#562)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6749626db6d88a51323afc7083199da3d5c347aa/docs/blockchain/raw/cryptarchia-protocol.md"><code>6749626</code></a> — [RFC] Cryptarchia: Define the bytes the block size limit measures (#569)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/cryptarchia-protocol.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/cryptarchia-v1-protocol.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
@@ -228,6 +229,7 @@
 <tr><td>1.5.2</td><td>The transaction Merkle root, body root and block ID test vectors cover the ZK channel Operations and follow the encoding of <code>ChannelInscribe</code> and <code>SDPDeclare</code></td><td>2026-11-25</td></tr>
 <tr><td>1.5.3</td><td>The epoch nonce is the Poseidon2 hash of the four field elements <code>EPOCH_NONCE_V1</code>, the parent nonce, the entropy contribution and the slot. <code>merkle_root</code> hashes each node as BLAKE2b-256 of its two children with no tag, pads the leaves with all-zero leaves, and gives an empty list the root of 32 zero bytes</td><td>2026-12-03</td></tr>
 <tr><td>1.5.4</td><td>Rule 1 of <a href="#block-header-validation">Block Header Validation</a> measures the transactions of a block as the sum of the lengths of their <code>SignedMantleTx</code> encodings, and <code>MAX_BLOCK_SIZE</code> bounds the transactions of the block body</td><td>2026-12-01</td></tr>
+<tr><td>1.5.5</td><td>The nonce of the Genesis block is <span class="math-inline" data-tex="\eta_\text{GENESIS}"></span>, the <code>epoch_nonce</code> of the Genesis Parameters, from which the first block after Genesis derives its nonce, and <code>epoch_nonce_at_slot</code> is the nonce of the last block before a slot, the Genesis block included</td><td>2026-12-01</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -336,7 +338,8 @@
                eta_parent, rho_LEAD, FiniteField(sl, byte_order="little", modulus= p))
 </code></pre>
 <p>where <code>zkhash</code> is Poseidon2 in hash mode, as specified in <a href="common-cryptographic-components.html#poseidon2-zk-friendly-hash-function">Common Cryptographic Components</a>, over these four field elements in this order: the domain separator <code>EPOCH_NONCE_V1</code>, the nonce <span class="math-inline" data-tex="\eta_{\mathrm{parent}}"></span> of the parent, the entropy contribution <span class="math-inline" data-tex="\rho_\text{LEAD}"></span> and the slot number <span class="math-inline" data-tex="sl"></span> taken as the corresponding scalar in Poseidon’s scalar field.</p>
-<p>The epoch nonce used in the next epoch is <span class="math-inline" data-tex="\eta_{B&#x27;}"></span> where <span class="math-inline" data-tex="B&#x27;"></span> is the last block before the start of the “Lottery Constants Finalization” phase in the epoch schedule.</p>
+<p>The nonce of the Genesis block is <span class="math-inline" data-tex="\eta_\text{GENESIS}"></span>, the <code>epoch_nonce</code> field element the Genesis block carries in its <a href="bedrock-genesis-block.html#genesis-parameters">Genesis Parameters</a>, and the derivation above starts with the first block after Genesis, whose <span class="math-inline" data-tex="\eta_{\mathrm{parent}}"></span> is <span class="math-inline" data-tex="\eta_\text{GENESIS}"></span>. The Genesis block has no parent, and its header is not processed (<a href="bedrock-genesis-block.html#initializing-bedrock">Initializing Bedrock</a>), so its <code>entropy_contribution</code> of <code>0</code> is not hashed into any nonce.</p>
+<p>The epoch nonce used in the next epoch is <span class="math-inline" data-tex="\eta_{B&#x27;}"></span> where <span class="math-inline" data-tex="B&#x27;"></span> is the last block, the Genesis block included, before the start of the “Lottery Constants Finalization” phase in the epoch schedule.</p>
 <h3 id="total-stake-inference"><a class="header" href="#total-stake-inference">Total Stake Inference</a></h3>
 <p>Given that stake is private in Cryptarchia, and that we want to maintain an approximately constant block rate, we must therefore adjust the difficulty of the slot lottery somehow based on the level of participation. The inference counts the number of <strong>occupied slots</strong> of the honest chain — the slots holding a canonical block or one of the <a href="#uncle-references">uncle</a> blocks it references. Therefore, lottery wins lost to forks still contribute to the estimate, and each slot is counted once however many blocks fall in it. The details can be found in the following document:</p>
 <p><a href="cryptarchia-total-stake-inference.html">Total Stake Inference</a></p>
@@ -364,6 +367,9 @@
 <p>The epoch nonce for epoch <span class="math-inline" data-tex="ep"></span> is the value of <span class="math-inline" data-tex="\eta"></span> at the beginning of the lottery constants finalization phase in the epoch schedule</p>
 </blockquote>
 <p>    <span class="math-inline" data-tex="\eta^{ep} \coloneqq \textbf{epoch\_nonce\_at\_slot}(sl_{ep-1} + \text{PERIOD}, tip)"></span></p>
+<blockquote>
+<p><span class="math-inline" data-tex="\textbf{epoch\_nonce\_at\_slot}(sl, tip)"></span> is the nonce <span class="math-inline" data-tex="\eta_B"></span> of the last block <span class="math-inline" data-tex="B"></span> of the chain of <span class="math-inline" data-tex="tip"></span> with a slot below <span class="math-inline" data-tex="sl"></span>, the Genesis block included (<a href="#epoch-nonce">Epoch Nonce</a>).</p>
+</blockquote>
 <blockquote>
 <p>Total active stake is inferred from the number of blocks produced in the previous epoch during the observation period. It is also derived from the previous estimate of total stake, thus we recurse here to retrieve the previous epochs estimate <span class="math-inline" data-tex="D^{ep-1}"></span></p>
 </blockquote>
