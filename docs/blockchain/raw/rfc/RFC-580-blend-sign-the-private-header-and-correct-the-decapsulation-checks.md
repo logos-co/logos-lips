@@ -10,7 +10,7 @@
 | v2 | Master merged: the public header keeps no version field, the overhead calculation keeps master's 256-byte public header and 18,190-byte payload, and the rows become Blend 1.10.0, Message Encapsulation 1.5.0 and Message Formatting 1.2.0. | 2026-12-02 |
 | v3 | `PublicHeader.SIZE` drops the version byte the master merge removed, so it is 256 bytes, and the Blend Protocol no longer claims an overhead correction. Decapsulation step 3 drops its closing sentence, which said a failed message is discarded, against Processing's release of a message whose next layer is not for the node. | 2026-12-11 |
 | v4 | Master merged: the Message Encapsulation row becomes 1.6.0. | 2026-12-14 |
-| v5 | Notation no longer states its own signature verification rule: signatures are verified as the EdDSA section of Common Cryptographic Components states for every node, which accepts a key of mixed order. | 2026-12-15 |
+| v5 | Notation no longer states its own signature verification rule: signatures are verified as the EdDSA section of Common Cryptographic Components states for every node, which accepts a key of mixed order. The dummy key nullifier is drawn with `FiniteField` modulo $`p`$, as Mantle writes it, in place of `modular_bytes` and a `FIELD_MODULUS` no other document names. | 2026-12-15 |
 
 ## Reviewer Orientation
 
@@ -97,7 +97,7 @@ $`\Omega`$ was defined as a flag with no stated domain and no rule for any other
 
 ## The dummy proof of quota decodes
 
-Encapsulation step 5.1.1 states the rule alone: a key nullifier of $`32`$ random bytes reduced into the field of $`\text{zkhash}`$, with random bytes in place of the proof. The reasoning is in the Discussion above. The reference code draws it with `modular_bytes`, which the document already defines, and the two sizes it is composed of, `KEY_NULLIFIER_SIZE` and `PROOF_SIZE`, replace the literal `160`.
+Encapsulation step 5.1.1 states the rule alone: a key nullifier of $`32`$ random bytes reduced into the field of $`\text{zkhash}`$, with random bytes in place of the proof. The reasoning is in the Discussion above. The reference code draws it with `FiniteField` modulo $`p`$, as Mantle reduces into that field, and the two sizes it is composed of, `KEY_NULLIFIER_SIZE` and `PROOF_SIZE`, replace the literal `160`.
 
 ## The public header's length is stated from its fields
 
