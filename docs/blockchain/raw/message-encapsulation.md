@@ -75,9 +75,6 @@ This document outlines the cryptographic notation, data structures, and algorith
   class ProofOfQuota:
       key_nullifier: zkhash
       proof: bytes
-
-  # The modulus of the BN254 scalar field that Poseidon2 uses.
-  FIELD_MODULUS: int
   ```
 
   For more information about key generation mechanism please refer to [Key Types and Generation](key-types-and-generation.md).
@@ -465,7 +462,7 @@ def encapsulate(
     # Step 5.1: the innermost blending header carries a fresh key and, in place of a
     # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
-    nullifier = modular_bytes(entropy(), FIELD_MODULUS)
+    nullifier = FiniteField(entropy(), byte_order="little", modulus=p)
     prev_keypair.proof_of_quota = nullifier.to_bytes(
         KEY_NULLIFIER_SIZE, "little"
     ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
