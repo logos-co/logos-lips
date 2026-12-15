@@ -33,7 +33,7 @@
 | 1.1.2 | The checkpoint provider serves its API over HTTPS, and the node rejects a checkpoint response whose certificate does not validate | 2026-12-03 |
 | 1.2.0 | A restarting node starts with the Online rule only if it establishes that it has been offline for at most $`T_\text{offline}`$ since it last used the Online rule, and with the Bootstrap rule in every other case, including when it cannot measure how long it has been offline. | 2026-12-03 |
 | 1.3.0 | Added [Downloading Uncles](#downloading-uncles), served blocks of forks, and bounded how recent a checkpoint may be, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-11 |
-| 1.4.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` above by the finality window `K` and below by the gaps between blocks, and a node does not start outside these bounds. After a start under the Online rule, Commit waits until Initial Block Download completes. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule switches to the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-15 |
+| 1.4.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` above by the finality window `K` and below by the gaps between blocks, and a node does not start outside these bounds. After a start under the Online rule, Commit waits until Initial Block Download completes or is skipped. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule switches to the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-15 |
 
 # Introduction
 
@@ -159,7 +159,7 @@ IBD runs in rounds. In each round, the node:
 
 IBD completes when every tip fetched in a round is already in the local block tree. Because tips are fetched again in every round, the node also catches up with the blocks that the IBD peers added while the node was downloading.
 
-A node that set the Online rule at startup and performs IBD runs no [Commit](cryptarchia-protocol.md#commit) until IBD completes. When IBD completes, a node still under the Online rule runs Commit on $`c_{loc}`$ before it processes any further block.
+A node that set the Online rule at startup runs no [Commit](cryptarchia-protocol.md#commit) until it completes or skips IBD. A node still under the Online rule then runs Commit on $`c_{loc}`$ before it processes any further block.
 
 ```python
 def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
