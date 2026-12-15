@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/bedrock-mantle.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 </ul>
 <!-- timeline:end -->
@@ -226,6 +227,7 @@
 <tr><td>2.0.0</td><td>Changed the UTXO ledger to private notes with transaction unlinkability, kept in a ledger, an SDP and one note set per channel but the null channel. Channel notes are moved by the steps their holders sign, each with its own inscription, grouped in the mini-blocks of an inscription, each proven against a recent root and the transaction buffer before its mini-block, and are withdrawn by their holders. Removed <code>LEADER_CLAIM</code>, <code>CHANNEL_TRANSFER</code> and the Example sections of the Operations, signed <code>SDP_ACTIVE</code> with the <code>provider_id</code>, made the <code>CLAIM_POW_REWARD</code> ticket publicly verifiable and independent of the epoch nonce, and moved <code>CLAIM_POW_REWARD</code> to the opcode <code>0x30</code>. A declaration names in <code>note_pk</code> the key of its service note, and <code>SDP_WITHDRAW</code> carries no nonce, consumes the service note, and releases its outputs with the channel withdrawals when its declaration is removed. A channel deposit carries an <code>inscription</code>. The commitment MMR and the nullifier IMT of a note set have depth <code>NOTE_SET_DEPTH</code> = 40, and a commitment root stays recent for <code>ROOT_WINDOW</code> = 1024 blocks</td><td>2026-11-06</td></tr>
 <tr><td>2.0.1</td><td>The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as <code>bedrock-mantle.md</code>, links to Block Construction point to <code>bedrock-block-construction.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
 <tr><td>2.1.0</td><td>A note carries a staking key, <code>stake_public_key</code>, hashed in its commitment, and a note whose staking key is <code>0</code> cannot lead. The Keys section derives the nullifier key <code>nf_sk</code> from the spending secret key and the public key from <code>nf_sk</code>, the nullifier hashes <code>nf_sk</code>, and the ZkTransfer proves the spending secret key; <code>PK0</code> and <code>NF_SK0</code> are the keys of the spending secret key <code>0</code>. The Opcodes table lists <code>ZK_CHANNEL_CREATE</code>, which creates a ZK channel with its parent and its configuration, <code>ZK_CHANNEL_INSCRIBE</code>, <code>ZK_CHANNEL_DEPOSIT</code> and <code>ZK_CHANNEL_PROVE</code> at <code>0x40</code> to <code>0x43</code>, specified in Mantle ZK Channels: the excess value of <code>ZK_CHANNEL_DEPOSIT</code> pays fees, the ZkTransfers of <code>ZK_CHANNEL_PROVE</code> are bound to the <code>op_id</code> of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the <code>mantle_txhash</code>. <code>EXECUTION_ZK_CHANNEL_KEY_GAS</code> and <code>EXECUTION_ZK_CHANNEL_PROOF_GAS</code> are not part of <code>gas_profile</code>. Validation reads the channels of both kinds, <code>CHANNEL</code> and <code>ZK_CHANNEL</code>, from one map, <code>channels: dict[ChannelId, ChannelState]</code>. The Ledger table gives every channel, the genesis channel included, a note set from index <code>2</code> on, in creation order. The test vectors cover the ZK channel Operations, a <code>ZK_CHANNEL_CREATE</code> with its parent and a <code>ZK_CHANNEL_PROVE</code> with the id of its inscription, its STF slot and a next configuration, each verification key with nine <code>ic</code> points, and follow the encoding of <code>ChannelInscribe</code> and <code>SDPDeclare</code></td><td>2026-11-25</td></tr>
+<tr><td>2.1.1</td><td>The <a href="#declaration-id">Declaration Id</a> test vector hashes the domain separation tag <code>DECLARATION_ID_V1</code> before <code>service</code> and <code>zk_id</code> (<a href="bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>)</td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -876,12 +878,13 @@ threshold: u16                     # the number of required signatures
 </tbody></table>
 </div>
 <h3 id="declaration-id"><a class="header" href="#declaration-id">Declaration Id</a></h3>
-<p>The <code>declaration_id</code> (<a href="bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>) is <code>Hash(service||zk_id)</code>. This vector reuses the fields of the <code>SDP_DECLARE</code> payload from <a href="#operation-id">Operation Id</a>.</p>
+<p>The <code>declaration_id</code> (<a href="bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>) is <code>Hash(b"DECLARATION_ID_V1"||service||zk_id)</code>. This vector reuses the fields of the <code>SDP_DECLARE</code> payload from <a href="#operation-id">Operation Id</a>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Tag</td><td><code>DECLARATION_ID_V1</code>, 0x4445434c41524154494f4e5f49445f5631</td></tr>
 <tr><td><code>service</code></td><td>0x00</td></tr>
 <tr><td><code>zk_id</code></td><td>0x1900000000000000000000000000000000000000000000000000000000000000</td></tr>
-<tr><td>Preimage</td><td>0x001900000000000000000000000000000000000000000000000000000000000000</td></tr>
-<tr><td><code>declaration_id</code></td><td>0x67fa7d1fe7f1391195fdd479bba30dd97c9e6d2e1525436ac2427f2bf8567a0d</td></tr>
+<tr><td>Preimage</td><td>0x4445434c41524154494f4e5f49445f5631001900000000000000000000000000000000000000000000000000000000000000</td></tr>
+<tr><td><code>declaration_id</code></td><td>0x964b84f6893ded3941937e62dae0c901a751ac86aa924cd62c94ac6bf5b594ce</td></tr>
 </tbody></table>
 </div>
                     </main>

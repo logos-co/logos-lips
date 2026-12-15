@@ -23013,6 +23013,7 @@ ledger.sets[LEDGER_SET].execute_adding([block.header.proof_of_leadership.reward_
 </div><!-- timeline:start -->
 <h2 id="timeline-86"><a class="header" href="#timeline-86">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/bedrock-mantle.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 </ul>
 <!-- timeline:end -->
@@ -23047,6 +23048,7 @@ ledger.sets[LEDGER_SET].execute_adding([block.header.proof_of_leadership.reward_
 <tr><td>2.0.0</td><td>Changed the UTXO ledger to private notes with transaction unlinkability, kept in a ledger, an SDP and one note set per channel but the null channel. Channel notes are moved by the steps their holders sign, each with its own inscription, grouped in the mini-blocks of an inscription, each proven against a recent root and the transaction buffer before its mini-block, and are withdrawn by their holders. Removed <code>LEADER_CLAIM</code>, <code>CHANNEL_TRANSFER</code> and the Example sections of the Operations, signed <code>SDP_ACTIVE</code> with the <code>provider_id</code>, made the <code>CLAIM_POW_REWARD</code> ticket publicly verifiable and independent of the epoch nonce, and moved <code>CLAIM_POW_REWARD</code> to the opcode <code>0x30</code>. A declaration names in <code>note_pk</code> the key of its service note, and <code>SDP_WITHDRAW</code> carries no nonce, consumes the service note, and releases its outputs with the channel withdrawals when its declaration is removed. A channel deposit carries an <code>inscription</code>. The commitment MMR and the nullifier IMT of a note set have depth <code>NOTE_SET_DEPTH</code> = 40, and a commitment root stays recent for <code>ROOT_WINDOW</code> = 1024 blocks</td><td>2026-11-06</td></tr>
 <tr><td>2.0.1</td><td>The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as <code>bedrock-mantle.md</code>, links to Block Construction point to <code>bedrock-block-construction.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
 <tr><td>2.1.0</td><td>A note carries a staking key, <code>stake_public_key</code>, hashed in its commitment, and a note whose staking key is <code>0</code> cannot lead. The Keys section derives the nullifier key <code>nf_sk</code> from the spending secret key and the public key from <code>nf_sk</code>, the nullifier hashes <code>nf_sk</code>, and the ZkTransfer proves the spending secret key; <code>PK0</code> and <code>NF_SK0</code> are the keys of the spending secret key <code>0</code>. The Opcodes table lists <code>ZK_CHANNEL_CREATE</code>, which creates a ZK channel with its parent and its configuration, <code>ZK_CHANNEL_INSCRIBE</code>, <code>ZK_CHANNEL_DEPOSIT</code> and <code>ZK_CHANNEL_PROVE</code> at <code>0x40</code> to <code>0x43</code>, specified in Mantle ZK Channels: the excess value of <code>ZK_CHANNEL_DEPOSIT</code> pays fees, the ZkTransfers of <code>ZK_CHANNEL_PROVE</code> are bound to the <code>op_id</code> of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the <code>mantle_txhash</code>. <code>EXECUTION_ZK_CHANNEL_KEY_GAS</code> and <code>EXECUTION_ZK_CHANNEL_PROOF_GAS</code> are not part of <code>gas_profile</code>. Validation reads the channels of both kinds, <code>CHANNEL</code> and <code>ZK_CHANNEL</code>, from one map, <code>channels: dict[ChannelId, ChannelState]</code>. The Ledger table gives every channel, the genesis channel included, a note set from index <code>2</code> on, in creation order. The test vectors cover the ZK channel Operations, a <code>ZK_CHANNEL_CREATE</code> with its parent and a <code>ZK_CHANNEL_PROVE</code> with the id of its inscription, its STF slot and a next configuration, each verification key with nine <code>ic</code> points, and follow the encoding of <code>ChannelInscribe</code> and <code>SDPDeclare</code></td><td>2026-11-25</td></tr>
+<tr><td>2.1.1</td><td>The <a href="blockchain/raw/bedrock-mantle.html#declaration-id">Declaration Id</a> test vector hashes the domain separation tag <code>DECLARATION_ID_V1</code> before <code>service</code> and <code>zk_id</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>)</td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-22"><a class="header" href="#introduction-22">Introduction</a></h1>
@@ -23697,12 +23699,13 @@ threshold: u16                     # the number of required signatures
 </tbody></table>
 </div>
 <h3 id="declaration-id"><a class="header" href="#declaration-id">Declaration Id</a></h3>
-<p>The <code>declaration_id</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>) is <code>Hash(service||zk_id)</code>. This vector reuses the fields of the <code>SDP_DECLARE</code> payload from <a href="blockchain/raw/bedrock-mantle.html#operation-id">Operation Id</a>.</p>
+<p>The <code>declaration_id</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>) is <code>Hash(b"DECLARATION_ID_V1"||service||zk_id)</code>. This vector reuses the fields of the <code>SDP_DECLARE</code> payload from <a href="blockchain/raw/bedrock-mantle.html#operation-id">Operation Id</a>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Tag</td><td><code>DECLARATION_ID_V1</code>, 0x4445434c41524154494f4e5f49445f5631</td></tr>
 <tr><td><code>service</code></td><td>0x00</td></tr>
 <tr><td><code>zk_id</code></td><td>0x1900000000000000000000000000000000000000000000000000000000000000</td></tr>
-<tr><td>Preimage</td><td>0x001900000000000000000000000000000000000000000000000000000000000000</td></tr>
-<tr><td><code>declaration_id</code></td><td>0x67fa7d1fe7f1391195fdd479bba30dd97c9e6d2e1525436ac2427f2bf8567a0d</td></tr>
+<tr><td>Preimage</td><td>0x4445434c41524154494f4e5f49445f5631001900000000000000000000000000000000000000000000000000000000000000</td></tr>
+<tr><td><code>declaration_id</code></td><td>0x964b84f6893ded3941937e62dae0c901a751ac86aa924cd62c94ac6bf5b594ce</td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><h1 id="mantle-channels-1"><a class="header" href="#mantle-channels-1">MANTLE-CHANNELS</a></h1>
 <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
@@ -25705,6 +25708,7 @@ def integer_nth_root(x: int, n: int) -&gt; int:
 </div><!-- timeline:start -->
 <h2 id="timeline-92"><a class="header" href="#timeline-92">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-11-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/bd1ca2c881ae94606d4ab23af1255fd922e85dd6/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>bd1ca2c</code></a> — docs(blockchain): hold the SDP minimum stake as one MinStake, as the implementation does (#498)</li>
@@ -25742,6 +25746,7 @@ def integer_nth_root(x: int, n: int) -&gt; int:
 <tr><td>1.10.0</td><td>Support the private ledger of Mantle: a declaration consumes notes and creates its own service note under the <code>note_pk</code> it names in the SDP note set, the withdrawal consumes it with a ZkTransfer, releases its outputs when the declaration is removed and carries no <code>nonce</code>, and the active and withdraw messages are signed by the <code>provider_id</code></td><td>2026-11-06</td></tr>
 <tr><td>1.10.1</td><td>The SDP Operations <code>SDP_DECLARE</code>, <code>SDP_WITHDRAW</code> and <code>SDP_ACTIVE</code>, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to <code>bedrock-mantle.md</code>, links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.11.0</td><td>A declaration names the staking key <code>note_stake_pk</code> of its service note, and its <code>DeclarationInfo</code> keeps <code>note_pk</code> and <code>note_stake_pk</code>, the keys the rewards of the validator are created under. The <code>zk_id</code> is the key the validator proves in the Proof of Quota and holds no funds</td><td>2026-11-25</td></tr>
+<tr><td>1.12.0</td><td>[RFC] The <code>declaration_id</code> hashes the domain separation tag <code>DECLARATION_ID_V1</code> before <code>service</code> and <code>zk_id</code>, a 50-byte preimage</td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-28"><a class="header" href="#introduction-28">Introduction</a></h1>
@@ -25911,14 +25916,15 @@ Each snapshot updates the common view of the registry. Changes to the declaratio
 <li>has a <code>sequence</code> greater than the <code>sequence</code> of the <code>nonce</code> of the <code>DeclarationInfo</code>.</li>
 </ul>
 <p>Two declarations with the same <code>declaration_id</code> never share a <code>created</code> epoch, because a declaration is removed no earlier than epoch <code>created + 3</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#withdraw"><strong>Withdraw</strong></a>). If they could, a message signed for the earlier declaration would be valid for the later one.</p>
-<p>The <code>declaration_id</code> (of a <code>DeclarationId</code> type) is the hash of the concatenation of <code>service</code> and <code>zk_id</code>:</p>
-<pre><code class="language-python">declaration_id = Hash(service||zk_id)
+<p>The <code>declaration_id</code> (of a <code>DeclarationId</code> type) is the hash of the concatenation of the tag <code>DECLARATION_ID_V1</code>, <code>service</code> and <code>zk_id</code>:</p>
+<pre><code class="language-python">declaration_id = Hash(b"DECLARATION_ID_V1"||service||zk_id)
 </code></pre>
 <p>where:</p>
 <ul>
+<li><code>b"DECLARATION_ID_V1"</code> is the 17 ASCII bytes of the domain separation tag of the <code>declaration_id</code>;</li>
 <li><code>service</code> is the <code>ServiceType</code> production, one byte (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#service-types">Service Types</a>);</li>
 <li><code>zk_id</code> is the <code>ZkId</code> production, 32 bytes (<a href="blockchain/raw/bedrock-mantle-encoding.html#sdp-operations">Mantle Transaction Encoding</a>);</li>
-<li><code>||</code> is byte concatenation, so the preimage is 33 bytes;</li>
+<li><code>||</code> is byte concatenation, so the preimage is 50 bytes;</li>
 <li><code>Hash</code> is BLAKE2b with a digest length of 32 bytes, unkeyed, without salt or personalization.</li>
 </ul>
 <p>The <code>declaration_id</code> is not stored as part of the <code>DeclarationInfo</code> but is used to index it. All <code>DeclarationInfo</code> entries are held in <code>declarations</code>, indexed by service and then by <code>declaration_id</code>.</p>
@@ -41299,6 +41305,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 </div><!-- timeline:start -->
 <h2 id="timeline-138"><a class="header" href="#timeline-138">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/blend-protocol.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6633fd4fa48c2d3ae31d8a1524ec3c343c3d9e18/docs/blockchain/raw/blend-protocol.md"><code>6633fd4</code></a> — [RFC] Blend: Define the epoch randomness as the epoch nonce (#560)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b163c2b28d5c7f20bb483b1ac39403b4ee67266/docs/blockchain/raw/blend-protocol.md"><code>5b163c2</code></a> — [RFC] Blend: Order the list of core nodes by zk_id (#563)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/8bf8ca188cc2113c893aea8bd29eb18945cdc985/docs/blockchain/raw/blend-protocol.md"><code>8bf8ca1</code></a> — [RFC] Blend: Bind the activity proof to the index of its declaration (#561)</li>
@@ -41353,6 +41360,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <tr><td>1.9.5</td><td>The activity proof verifies its proof of selection against the index, in the set of core nodes of the epoch, of the node whose declaration its active message names</td><td>2026-12-01</td></tr>
 <tr><td>1.9.6</td><td>The list of core nodes the Proof of Selection indexes is ordered by <code>zk_id</code> compared as integers, the order of the leaves of the Merkle tree of core nodes of the Proof of Quota</td><td>2026-12-01</td></tr>
 <tr><td>1.9.7</td><td>The <a href="blockchain/raw/blend-protocol.html#epoch-randomness">epoch randomness</a> <span class="math-inline" data-tex="R_{e+1}"></span> is the epoch nonce of epoch <span class="math-inline" data-tex="e+1"></span>, fixed during epoch <span class="math-inline" data-tex="e"></span> and hashed in its 32-byte little-endian encoding</td><td>2026-12-01</td></tr>
+<tr><td>1.10.0</td><td>[RFC] The activity-proof lottery hashes the domain separation tag <code>BLENDING_TOKEN_EVALUATION_V1</code> before the blending token and before the epoch randomness, hashes the token in its 224-byte encoding, and gives an example</td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-75"><a class="header" href="#introduction-75">Introduction</a></h1>
@@ -42271,11 +42279,13 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <div class="math-block" data-tex="\Delta_{\mathcal H}(H(t)_{\epsilon},H(R_{e+1})_{\epsilon}) \leq {\mathcal A}_{\epsilon}"></div>
 <p>Where:</p>
 <ul>
+<li><span class="math-inline" data-tex="t"></span> is hashed in its 224-byte encoding: <code>signing_key</code>, <code>proof_of_quota</code> and <code>proof_of_selection</code>, concatenated in that order and encoded as the <a href="blockchain/raw/blend-protocol.html#active-message">Active Message</a> encodes them.</li>
 <li><span class="math-inline" data-tex="R_{e+1}"></span> is the <a href="blockchain/raw/blend-protocol.html#epoch-randomness">epoch randomness</a> of epoch <span class="math-inline" data-tex="e+1"></span>, hashed in its 32-byte encoding.</li>
-<li><span class="math-inline" data-tex="H()"></span> is a hash function (the implementation of the hash function is <code>blake2b</code> returning <span class="math-inline" data-tex="\epsilon"></span> bits).</li>
+<li><span class="math-inline" data-tex="H(x)"></span> is BLAKE2b with a digest length of <span class="math-inline" data-tex="\epsilon/8"></span> bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag <code>BLENDING_TOKEN_EVALUATION_V1</code> followed by <span class="math-inline" data-tex="x"></span>.</li>
 <li><span class="math-inline" data-tex="\epsilon"></span> is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the <code>blake2b</code> hash algorithm:</li>
 </ul>
 <div class="math-block" data-tex="\epsilon = \left\lceil \log_2(Q_C^{Total}+1) \over 8\right\rceil\cdot8"></div>
+<p>For example, at <span class="math-inline" data-tex="\epsilon = 16"></span>, the token of the <code>signing_key</code> 0x3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29, the Ed25519 public key of the all-zero secret key, with a <code>proof_of_quota</code> of 160 zero bytes and a <code>proof_of_selection</code> of 32 zero bytes, hashes to 0x0d1e, and <span class="math-inline" data-tex="R_{e+1} = 0"></span> hashes to 0xfe7f: their Hamming distance is 9.</p>
 <p>The comparison is inclusive: a token whose distance equals <span class="math-inline" data-tex="{\mathcal A}_{\epsilon}"></span> satisfies the proof. The difficulty of the lottery is tuned through the sensitivity parameter <span class="math-inline" data-tex="\theta"></span> of the <a href="blockchain/raw/blend-protocol.html#activity-threshold">Activity Threshold</a>, not through the choice of comparison operator.</p>
 <p>The requirement <span class="math-inline" data-tex="C \cdot \beta_{max} \gt 0"></span> (see <a href="blockchain/raw/blend-protocol.html#core-quota">Core Quota</a>) guarantees <span class="math-inline" data-tex="Q_C \geq 1"></span> and therefore <span class="math-inline" data-tex="Q^{Total}_C \geq N \geq 1"></span>. It follows that <span class="math-inline" data-tex="\log_2(Q^{Total}_C+1) \geq 1"></span> and hence <span class="math-inline" data-tex="\epsilon \geq 8"></span>: the digest is always at least one byte wide, which the <code>blake2b</code> algorithm requires.</p>
 <p>The Hamming distance verification prevents nodes from the grinding or pre-computation attacks due to the unpredictability of the randomness of the next epoch. Even if a node knows the value of the randomness in advance, it will not increase its chance for getting a reward as the node does not control the process of generating blending tokens. However, a dishonest node could use that knowledge to refrain from sending a message with a token that has a potential (probabilistic, not deterministic) of granting a premium reward for the recipient blend node.</p>

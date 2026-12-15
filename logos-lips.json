@@ -968,7 +968,7 @@
     "title": "Service Declaration Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-15",
     "path": "blockchain/raw/bedrock-service-declaration-protocol.html"
   },
   {
@@ -1067,7 +1067,7 @@
     "title": "Mantle",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-12-11",
+    "updated": "2026-12-15",
     "path": "blockchain/raw/bedrock-mantle.html"
   },
   {

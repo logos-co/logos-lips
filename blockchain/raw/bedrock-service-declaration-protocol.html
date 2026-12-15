@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-11-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/bd1ca2c881ae94606d4ab23af1255fd922e85dd6/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>bd1ca2c</code></a> — docs(blockchain): hold the SDP minimum stake as one MinStake, as the implementation does (#498)</li>
@@ -229,6 +230,7 @@
 <tr><td>1.10.0</td><td>Support the private ledger of Mantle: a declaration consumes notes and creates its own service note under the <code>note_pk</code> it names in the SDP note set, the withdrawal consumes it with a ZkTransfer, releases its outputs when the declaration is removed and carries no <code>nonce</code>, and the active and withdraw messages are signed by the <code>provider_id</code></td><td>2026-11-06</td></tr>
 <tr><td>1.10.1</td><td>The SDP Operations <code>SDP_DECLARE</code>, <code>SDP_WITHDRAW</code> and <code>SDP_ACTIVE</code>, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to <code>bedrock-mantle.md</code>, links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.11.0</td><td>A declaration names the staking key <code>note_stake_pk</code> of its service note, and its <code>DeclarationInfo</code> keeps <code>note_pk</code> and <code>note_stake_pk</code>, the keys the rewards of the validator are created under. The <code>zk_id</code> is the key the validator proves in the Proof of Quota and holds no funds</td><td>2026-11-25</td></tr>
+<tr><td>1.12.0</td><td>[RFC] The <code>declaration_id</code> hashes the domain separation tag <code>DECLARATION_ID_V1</code> before <code>service</code> and <code>zk_id</code>, a 50-byte preimage</td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -398,14 +400,15 @@ Each snapshot updates the common view of the registry. Changes to the declaratio
 <li>has a <code>sequence</code> greater than the <code>sequence</code> of the <code>nonce</code> of the <code>DeclarationInfo</code>.</li>
 </ul>
 <p>Two declarations with the same <code>declaration_id</code> never share a <code>created</code> epoch, because a declaration is removed no earlier than epoch <code>created + 3</code> (<a href="#withdraw"><strong>Withdraw</strong></a>). If they could, a message signed for the earlier declaration would be valid for the later one.</p>
-<p>The <code>declaration_id</code> (of a <code>DeclarationId</code> type) is the hash of the concatenation of <code>service</code> and <code>zk_id</code>:</p>
-<pre><code class="language-python">declaration_id = Hash(service||zk_id)
+<p>The <code>declaration_id</code> (of a <code>DeclarationId</code> type) is the hash of the concatenation of the tag <code>DECLARATION_ID_V1</code>, <code>service</code> and <code>zk_id</code>:</p>
+<pre><code class="language-python">declaration_id = Hash(b"DECLARATION_ID_V1"||service||zk_id)
 </code></pre>
 <p>where:</p>
 <ul>
+<li><code>b"DECLARATION_ID_V1"</code> is the 17 ASCII bytes of the domain separation tag of the <code>declaration_id</code>;</li>
 <li><code>service</code> is the <code>ServiceType</code> production, one byte (<a href="#service-types">Service Types</a>);</li>
 <li><code>zk_id</code> is the <code>ZkId</code> production, 32 bytes (<a href="bedrock-mantle-encoding.html#sdp-operations">Mantle Transaction Encoding</a>);</li>
-<li><code>||</code> is byte concatenation, so the preimage is 33 bytes;</li>
+<li><code>||</code> is byte concatenation, so the preimage is 50 bytes;</li>
 <li><code>Hash</code> is BLAKE2b with a digest length of 32 bytes, unkeyed, without salt or personalization.</li>
 </ul>
 <p>The <code>declaration_id</code> is not stored as part of the <code>DeclarationInfo</code> but is used to index it. All <code>DeclarationInfo</code> entries are held in <code>declarations</code>, indexed by service and then by <code>declaration_id</code>.</p>
