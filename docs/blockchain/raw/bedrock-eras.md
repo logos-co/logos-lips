@@ -22,6 +22,7 @@
 | 1.0.0 | Initial revision. | 2026-09-04 |
 | 1.1.0 | Added the `mempool` section, the transaction time to live and the retirement grace of [Mempool](mempool.md). | 2026-11-10 |
 | 1.2.0 | Follows the private ledger of Mantle: `gas_profile` holds no `channel_transfer` or `leader_claim`, `block_rewards` holds the parameters of [Block Rewards](block-rewards.md#parameters) and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md`, `cryptarchia-protocol.md` and `cryptarchia-bootstr-sync.md` | 2026-12-11 |
+| 1.3.0 | Bound `max_adjustment_factor`, and `max_gas_per_block` against `fee_adjustment_rate`, so that the market prices and the base fee update fit their integer types | 2026-12-15 |
 
 # Introduction
 
@@ -492,9 +493,11 @@ In every record, `replication_factor` is 0. Otherwise a core node's quota grows 
 
 In every record, `expected_deliveries_per_observation_window` is at least 1. Otherwise the observation window $`W`$ of [Global Parameters](blend-protocol.md#global-parameters) is 0 rounds.
 
-In every record, `max_gas_per_block` is at least 2. Otherwise $`G_{\mathrm{target}}`$ of [Notation](execution-market.md#notation) is 0, and the base fee update divides by zero. Each field of `gas_profile` is at most `max_gas_per_block`. Otherwise no block can include an Operation that costs that field or more.
+In every record, `max_gas_per_block` is at least 2. Otherwise $`G_{\mathrm{target}}`$ of [Notation](execution-market.md#notation) is 0, and the base fee update divides by zero. Each field of `gas_profile` is at most `max_gas_per_block`. Otherwise no block can include an Operation that costs that field or more. `max_gas_per_block` times the denominator of `fee_adjustment_rate` is at most $`2^{64}`$. Otherwise the product of the [Base Fee Update Rule](execution-market.md#base-fee-update-rule) can exceed a `uint128`.
 
 In every record, the ratios of `execution_market` and `storage_market`, and `max_emission_rate`, `stake_target` and `blend_share`, lie strictly between 0 and 1. Otherwise a price can fall to 0 or stop following usage, an average can stop smoothing usage, the reserve releases nothing or at least the supply cap in a year, the stake target is 0 or at least the supply cap, or the Blend nodes or the leaders receive no share of the block reward.
+
+In every record, $`S_{cap}`$ of [Parameters](block-rewards.md#parameters) times one plus `max_adjustment_factor` is at most $`2^{64}-1`$. Otherwise the price per Permanent Storage Gas can exceed the largest `TokenValue` of [Mantle](bedrock-mantle.md#arithmetic).
 
 In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 and `pooled_fees_window` is at least 1. The constants that [Deterministic Implementation](block-rewards.md#deterministic-implementation) derives from `block_rewards` each fit in 64 bits, `A_SCALE` is at least 1, and every step of `block_reward` stays within an `int128` while each pooled fee is at most $`S_{cap}`$. Otherwise deriving the constants divides by zero, or `block_reward` divides by zero or overflows.
 

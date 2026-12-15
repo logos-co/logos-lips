@@ -31,6 +31,7 @@
 | 1.4.0 | The base fee update uses the $`q`$, $`\phi`$ and $`G_{\max}`$ of the era of the block ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
 | 1.4.1 | Links to Block Construction point to `bedrock-block-construction.md` | 2026-11-25 |
 | 1.4.2 | Correct the reachable floor of the base fee from 1 to $`\lceil 1/\phi \rceil - 1`$, which is 7 | 2026-12-02 |
+| 1.5.0 | Cap the base fee at $`2^{64}-1`$ and compute its update in `uint128` | 2026-12-15 |
 
 > Disclaimer:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -186,10 +187,10 @@ $$
 \end{align*}
 $$
 
-The integer base fee is obtained by rounding this quantity upwards, while the smoothed average $`G_\text{avg}[s]`$ is rounded downwards:
+The integer base fee is obtained by rounding this quantity upwards and capping it at $`2^{64}-1`$, the largest `TokenValue` of [Mantle](bedrock-mantle.md#arithmetic), while the smoothed average $`G_\text{avg}[s]`$ is rounded downwards:
 
 $$
-b_\text{exec}[s+1] = \left\lceil b_\text{exec}[s] \cdot \frac{(\phi_d - \phi_n) \cdot G_\text{target} + \phi_n \cdot G_\text{avg}[s]}{\phi_d \cdot G_\text{target}} \right\rceil,\qquad G_\text{avg}[s] = \left\lfloor \frac{(q_d - q_n) \cdot G[s] + q_n \cdot G_\text{avg}[s-1]}{q_d} \right\rfloor
+b_\text{exec}[s+1] = \min\left(2^{64}-1,\ \left\lceil b_\text{exec}[s] \cdot \frac{(\phi_d - \phi_n) \cdot G_\text{target} + \phi_n \cdot G_\text{avg}[s]}{\phi_d \cdot G_\text{target}} \right\rceil\right),\qquad G_\text{avg}[s] = \left\lfloor \frac{(q_d - q_n) \cdot G[s] + q_n \cdot G_\text{avg}[s-1]}{q_d} \right\rfloor
 $$
 
 And so we propose the following code reference:
@@ -201,6 +202,7 @@ FEE_RATE_DENOMINATOR = 8  # denominator of phi = 1/8
 FEE_RATE_NUMERATOR = 1  # numerator of phi = 1/8
 G_MAX = 3_196_459
 G_TARGET = G_MAX // 2
+MAX_BASE_FEE = 2**64 - 1  # largest TokenValue
 
 def ceil_div(numerator: int, denominator: int) -> int:
     return (numerator + denominator - 1) // denominator
@@ -211,8 +213,10 @@ def update_g_avg(prev_g_avg: int, block_gas_used: int) -> int:
 
 def update_base_fee(base_fee: int, g_avg: int) -> int:
     numerator = base_fee * ((FEE_RATE_DENOMINATOR - FEE_RATE_NUMERATOR) * G_TARGET + FEE_RATE_NUMERATOR * g_avg)
-    return ceil_div(numerator, FEE_RATE_DENOMINATOR * G_TARGET)
+    return min(MAX_BASE_FEE, ceil_div(numerator, FEE_RATE_DENOMINATOR * G_TARGET))
 ```
+
+The base fee is a `TokenValue` and the smoothed average a `uint64`. Both updates compute their numerators and quotients in `uint128`. The rules of [Era Parameters](bedrock-eras.md#era-parameters) keep every numerator within a `uint128`.
 
 The two rounding directions are not interchangeable. The base fee is multiplied by a factor smaller than one whenever the smoothed average is below the target, so rounding it downwards would make 0 an absorbing state: a base fee of 1 would be mapped to 0 by the first downward update, and every subsequent update would keep it at 0, making execution permanently free. With upward rounding, an update lowers the base fee $`b_{\mathrm{exec}}[s]`$ by at most $`\lfloor \phi \cdot b_{\mathrm{exec}}[s] \rfloor`$. A base fee of $`\lceil 1/\phi \rceil - 1`$ or less is therefore never lowered, and a higher base fee never falls below $`\lceil 1/\phi \rceil - 1`$. At $`\phi = 1/8`$ this floor is 7. The smoothed average is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as demand resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle network.
 
