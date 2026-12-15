@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6633fd4fa48c2d3ae31d8a1524ec3c343c3d9e18/docs/blockchain/raw/blend-protocol.md"><code>6633fd4</code></a> — [RFC] Blend: Define the epoch randomness as the epoch nonce (#560)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b163c2b28d5c7f20bb483b1ac39403b4ee67266/docs/blockchain/raw/blend-protocol.md"><code>5b163c2</code></a> — [RFC] Blend: Order the list of core nodes by zk_id (#563)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/8bf8ca188cc2113c893aea8bd29eb18945cdc985/docs/blockchain/raw/blend-protocol.md"><code>8bf8ca1</code></a> — [RFC] Blend: Bind the activity proof to the index of its declaration (#561)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/ef978cb49d3cf089f1af7133765045b4a9b818b3/docs/blockchain/raw/blend-protocol.md"><code>ef978cb</code></a> — [RFC] Blend: List the checks of an active message (#565)</li>
@@ -244,6 +245,7 @@
 <tr><td>1.9.4</td><td>Listed the checks under which the ledger accepts an active message, any failure making its <code>SDP_ACTIVE</code> Operation invalid, and the state that detects a second message for an attested epoch</td><td>2026-12-01</td></tr>
 <tr><td>1.9.5</td><td>The activity proof verifies its proof of selection against the index, in the set of core nodes of the epoch, of the node whose declaration its active message names</td><td>2026-12-01</td></tr>
 <tr><td>1.9.6</td><td>The list of core nodes the Proof of Selection indexes is ordered by <code>zk_id</code> compared as integers, the order of the leaves of the Merkle tree of core nodes of the Proof of Quota</td><td>2026-12-01</td></tr>
+<tr><td>1.9.7</td><td>The <a href="#epoch-randomness">epoch randomness</a> <span class="math-inline" data-tex="R_{e+1}"></span> is the epoch nonce of epoch <span class="math-inline" data-tex="e+1"></span>, fixed during epoch <span class="math-inline" data-tex="e"></span> and hashed in its 32-byte little-endian encoding</td><td>2026-12-01</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -1141,7 +1143,8 @@
 <h2 id="rewarding-2"><a class="header" href="#rewarding-2">Rewarding</a></h2>
 <p>To better understand the context of the constructions defined in this section refer to the overview of the <a href="#mechanics">Mechanics</a>, and for the motivation of the processing of messages in <a href="#motivations">Motivations</a>.</p>
 <h3 id="epoch-randomness"><a class="header" href="#epoch-randomness">Epoch Randomness</a></h3>
-<p>The rewarding protocol requires a common and unbiased randomness. We assume that it is provided by the consensus once per epoch.</p>
+<p>The rewarding protocol requires a common and unbiased randomness. It is provided by the consensus once per epoch: the epoch randomness <span class="math-inline" data-tex="R_{e}"></span> of an epoch <span class="math-inline" data-tex="e"></span> is the <a href="cryptarchia-protocol.html#epoch-nonce">epoch nonce</a> <span class="math-inline" data-tex="\eta^{e}"></span> of that epoch, an <span class="math-inline" data-tex="\mathbb{F}_p"></span> element. Every node derives it from its chain, and the leadership lottery requires it to be unpredictable, so the rewarding protocol needs no randomness of its own.</p>
+<p>The <a href="#activity-proof">activity proofs</a> of epoch <span class="math-inline" data-tex="e"></span> are tested against <span class="math-inline" data-tex="R_{e+1}"></span>, the epoch nonce of epoch <span class="math-inline" data-tex="e+1"></span>. It is fixed during epoch <span class="math-inline" data-tex="e"></span>, by the last block before the Lottery Constants Finalization phase of that epoch, and final by the end of epoch <span class="math-inline" data-tex="e"></span> (see <a href="cryptarchia-protocol.html#epoch-schedule">Epoch Schedule</a>). Wherever it is hashed, <span class="math-inline" data-tex="R_{e+1}"></span> is encoded as 32 bytes using the little-endian <a href="common-cryptographic-components.html#poseidon2-zk-friendly-hash-function">field-element encoding</a>.</p>
 <h3 id="activity-proof"><a class="header" href="#activity-proof">Activity Proof</a></h3>
 <p>The node activity proof (<span class="math-inline" data-tex="\pi_{A}^{l,t,e}"></span>) is a construction that attests in a probabilistic manner that a node <span class="math-inline" data-tex="l"></span> was active during the epoch <span class="math-inline" data-tex="e"></span>, by presenting a blending token <span class="math-inline" data-tex="t"></span>. The node <span class="math-inline" data-tex="l"></span> is the node whose declaration the <code>declaration_id</code> of the <a href="#active-message">Active Message</a> carrying the proof names.</p>
 <p>In other words, the activity proof is <span class="math-inline" data-tex="\text{true}"></span> when:</p>
@@ -1161,6 +1164,7 @@
 <div class="math-block" data-tex="\Delta_{\mathcal H}(H(t)_{\epsilon},H(R_{e+1})_{\epsilon}) \leq {\mathcal A}_{\epsilon}"></div>
 <p>Where:</p>
 <ul>
+<li><span class="math-inline" data-tex="R_{e+1}"></span> is the <a href="#epoch-randomness">epoch randomness</a> of epoch <span class="math-inline" data-tex="e+1"></span>, hashed in its 32-byte encoding.</li>
 <li><span class="math-inline" data-tex="H()"></span> is a hash function (the implementation of the hash function is <code>blake2b</code> returning <span class="math-inline" data-tex="\epsilon"></span> bits).</li>
 <li><span class="math-inline" data-tex="\epsilon"></span> is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the <code>blake2b</code> hash algorithm:</li>
 </ul>
@@ -1212,7 +1216,7 @@
 <p>For Blend activity metadata, <code>metadata_type</code> MUST be <code>0x01</code>. Unknown activity-metadata discriminants MUST be rejected.</p>
 <p>The active message is stored on the ledger.</p>
 <p>The active message is used for calculating the node reward.</p>
-<p>The active message is constructed after the current epoch, when the next epoch randomness is known.</p>
+<p>The active message is constructed after the current epoch, once its blending tokens are collected and the next epoch randomness, fixed during the epoch, is final (see <a href="#epoch-randomness">Epoch Randomness</a>).</p>
 <p>The node <span class="math-inline" data-tex="l"></span> selects the activity proof to include in the active message such that the Hamming distance between the proof and the new randomness is minimal.</p>
 <div class="math-block" data-tex="\pi_{A}^{l,t,e} = \min_{\Delta_{\mathcal H}}(\mathrm{true}(\pi_{A}^{i,t,e}))"></div>
 <p>The ledger accepts an active message included in a block of epoch <span class="math-inline" data-tex="e+1"></span> only when all of the following checks hold. A message failing any of them is rejected, which makes its <code>SDP_ACTIVE</code> Operation invalid (<a href="bedrock-service-declaration-protocol.html#sdp_active">SDP_ACTIVE</a>).</p>
