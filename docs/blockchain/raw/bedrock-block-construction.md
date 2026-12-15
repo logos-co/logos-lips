@@ -395,7 +395,7 @@ ledger.sets[LEDGER_SET].execute_adding([block.header.proof_of_leadership.reward_
 
 The block reveals the value of the reward and its commitment, and neither its public key nor its nonce. Spending the note reveals neither its commitment nor its value, so the leader cannot be linked to the block through its reward, as long as the leader does not publish its value. An `SDP_DECLARE` publishes the amount it stakes, the sum of the notes it consumes, and every reward value is public: staking reward notes, alone or with notes of known value, can link the blocks they were won in to the declaration.
 
-The leader chooses `reward_public_key` and `reward_randomness`. The nonce derives from the private randomness, so the commitment hides the key and a leader can reuse a key for any number of blocks without linking them. The nonce also derives from the slot, and a chain holds one block per slot, so it never holds two reward notes with one commitment ([Note Commitment and Nullifier](bedrock-mantle.md#note-commitment-and-nullifier)). The [Wallet Technical Standard](wallet-technical-standard.md#leader-reward-notes) recommends a key and a randomness from which a wallet recovered from its seed finds its reward notes.
+The leader chooses `reward_public_key` and `reward_randomness`, and the nonce derives from the randomness and the slot ([Leader Reward Note](cryptarchia-proof-of-leadership.md#leader-reward-note)).
 
 The five steps stand or fall together, on a block that has validated in full: a block that fails validation at any point is not executed at all.
 

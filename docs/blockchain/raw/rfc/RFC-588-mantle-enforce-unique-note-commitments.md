@@ -9,10 +9,11 @@
 | v1 | Initial RFC | 2026-12-04 |
 | v2 | The Discussion proves uniqueness by induction over every way a note enters a note set, across all note sets, delayed `CHANNEL_WITHDRAW` and `SDP_WITHDRAW` outputs included, and states the assumptions of seed recovery for reward notes and the key a leader staking a note held by `PK0` pays its reward to. The `seed` DST is `NONCE_SEED_V1`. The Wallet Technical Standard words its recommendations more plainly | 2026-12-04 |
 | v3 | The Wallet Technical Standard finds reward notes from the seed alone when the seed derives `staking_sk`, and keeps their openings otherwise | 2026-12-09 |
+| v4 | Uniqueness covers service reward notes, whose `op_id` names their distribution, and uncles, which grant no reward. Test vectors for `seed`, the output nonces and `reward_nonce`. Block Construction links the Leader Reward Note in one sentence. Implementation covers the ZkTransfers of ZK channel steps | 2026-12-15 |
 
 ## Reviewer Orientation
 
-Read the PR's Motivation first. The PR sits on [PR #553](https://github.com/logos-co/logos-lips/pull/553), whose notes carry a staking key.
+Read the PR's Motivation first.
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
@@ -32,8 +33,8 @@ Every commitment on the ledger, in any note set, is unique. This holds by induct
 - **Base.** The initial notes take `derive_note_nonce(op_id, i, ...)` over the `op_id` of the distribution inscription and distinct indices `i`, so their commitments are distinct.
 - **Step.** Every way a note enters a note set gives it a nonce no earlier note has:
   - A ZkTransfer output takes `zkhash(seed, i)`. The ledger accepts a ZkTransfer only if it consumes at least one note, `assert_spendable` rejecting empty inputs. Since every earlier commitment is unique, so is every earlier nullifier `zkhash(NOTE_NF_V1, commitment, nf_sk)`, across all note sets, although each set checks only its own. A nullifier therefore appears in one accepted ZkTransfer at most, so no two ZkTransfers share a `seed`, and the index `i` separates the outputs of one ZkTransfer.
-  - A note the ledger creates takes `derive_note_nonce` over an `(op_id, output_number)` no other note shares.
-  - A leader reward note takes a nonce from the slot of its block.
+  - A note the ledger creates takes `derive_note_nonce` over an `(op_id, output_number)` no other note shares. A service reward note, which no Operation creates, takes as `op_id` the hash of its `ServiceType` and of the rewarded epoch, which names a single distribution ([Service Reward Distribution](../bedrock-service-reward-distribution.md#service-reward-distribution)).
+  - A leader reward note takes a nonce from the slot of its block. An uncle grants no reward ([Uncle References](../cryptarchia-protocol.md#uncle-references)), so only the blocks of the chain create reward notes.
 - **Separation.** The three sources use distinct DSTs or modes (`NOTE_NONCE_V1` and `REWARD_NONCE_V1` in hash mode, `zkhash(seed, i)` in compression mode over a `seed` under `NONCE_SEED_V1`), so a nonce of one source equals a nonce of another only through a Poseidon2 collision.
 
 Delayed outputs follow the same rule. A delayed [`CHANNEL_WITHDRAW`](../bedrock-mantle-channels.md#channel_withdraw) is accepted while its inputs are unspent, and several pending withdrawals can name the same inputs. At its due slot, `release_withdrawals` applies a withdrawal only if its inputs are still unspent, consuming them and creating its outputs together, and drops it otherwise. Of the withdrawals sharing an input, one at most creates outputs. An `SDP_WITHDRAW` consumes its service note when it is included and releases its outputs later, so its nullifier is spent before its outputs exist.
@@ -48,7 +49,7 @@ The nullifiers are public, so a `seed` over them alone would let anyone compute 
 
 ## Uniqueness and privacy of the reward nonce
 
-The leader reward note is created by no ZkTransfer, so its nonce derives from the one value a chain never repeats in its blocks, the slot: `reward_nonce = zkhash(REWARD_NONCE_V1, slot, reward_randomness)`. Two blocks of one chain have different slots, so their reward notes have different nonces whatever randomness the leaders pick. Two blocks of one slot on competing forks can share a reward commitment, but no chain holds both.
+The leader reward note is created by no ZkTransfer, so its nonce derives from the one value a chain never repeats in its blocks, the slot: `reward_nonce = zkhash(REWARD_NONCE_V1, slot, reward_randomness)`. Two blocks of one chain have different slots, so their reward notes have different nonces whatever randomness the leaders pick. Two blocks of one slot on competing forks can share a reward commitment, but no chain holds both: a chain can reference the other block as an uncle, and an uncle grants no reward.
 
 The nonce stays private through `reward_randomness`. A nonce computable from public data alone would let anyone holding a candidate key, such as the `note_pk` of a declaration or an address its holder published, test it against the `reward_commitment` of every block and link the blocks paying that key.
 
@@ -93,7 +94,7 @@ assert reward_commitment == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little
 
 ## Mantle
 
-[Note Commitment and Nullifier](../bedrock-mantle.md#note-commitment-and-nullifier) states that every note commitment is unique and gives the nonce of each kind of note: derived in the ZkTransfer, `derive_note_nonce` over an `op_id` and an output number for the notes the ledger creates, derived from the slot for the leader reward.
+[Note Commitment and Nullifier](../bedrock-mantle.md#note-commitment-and-nullifier) states that every note commitment is unique and gives the nonce of each kind of note: derived in the ZkTransfer, `derive_note_nonce` over an `op_id` and an output number for the notes the ledger creates, service reward notes included, derived from the slot for the leader reward. The [Test Vectors](../bedrock-mantle.md#zktransfer-output-nonces) give `seed` and the output nonces of a ZkTransfer, and the [Proof of Leadership](../cryptarchia-proof-of-leadership.md#test-vector) gives a `reward_nonce`.
 
 ## Wallet recommendations
 
@@ -115,7 +116,8 @@ The [Wallet Technical Standard](../wallet-technical-standard.md#leader-reward-no
 - [ ] Proof of Leadership circuit: replace the `reward_nonce` witness with `reward_randomness` and derive `reward_nonce` from `slot`; new proving and verification keys
 - [ ] Node prover inputs: pass `nonce_randomness` to the ZkTransfer prover and `reward_randomness` to the Proof of Leadership prover, and compute output and reward nonces with the same derivations
 - [ ] Wallet: draw `nonce_randomness` per ZkTransfer and send each receiver its own nonce; derive `reward_randomness` from `staking_sk` and the slot; pay the reward to the leading note's `pk`; scan blocks for reward notes on recovery, or keep their openings when `staking_sk` is not derived from the seed
-- [ ] Add or extend tests / test vectors that exercise the change
+- [ ] ZK channel steps: whoever builds the ZkTransfers of a step, the sequencer or a holder who signs it, draws `nonce_randomness` per ZkTransfer and gives each receiver only its own nonce
+- [ ] Add or extend tests / test vectors that exercise the change, matching the test vectors of `seed`, the output nonces and `reward_nonce`
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications

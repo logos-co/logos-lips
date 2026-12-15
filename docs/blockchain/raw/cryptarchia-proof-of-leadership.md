@@ -30,7 +30,7 @@
 | 1.2.0 | Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by `msg`, its block ID, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40 | 2026-11-06 |
 | 1.2.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key. The threshold of the Taylor expansion of order 2 is written once, $`t := v(t_0 + t_1 \cdot v)`$ | 2026-11-25 |
-| 1.4.0 | The nonce of the leader reward note derives from the slot and the private witness `reward_randomness`, under the DST `REWARD_NONCE_V1`, so a chain never holds two reward notes with one commitment | 2026-12-04 |
+| 1.4.0 | The nonce of the leader reward note derives from the slot and the private witness `reward_randomness`, under the DST `REWARD_NONCE_V1`, so a chain never holds two reward notes with one commitment, with a test vector | 2026-12-04 |
 
 # Introduction
 
@@ -240,10 +240,20 @@ The leader reward of a block is paid as a note the proof derives the commitment 
 
 - `reward_value` and `reward_commitment` are public, in the header. The value says nothing of the leader, since every node computes the reward of a block.
 - `reward_public_key` and `reward_randomness` are not revealed. The nonce derives from the private randomness, so the commitment hides the key: the chain shows neither the key a reward is paid to nor whether two blocks pay the same key, and a key can be reused for any number of blocks without linking them.
-- `reward_nonce` also derives from the slot of the block. A chain holds one block per slot, so it never holds two reward notes with one commitment, whatever randomness the leaders choose.
+- `reward_nonce` also derives from the slot of the block. A chain holds one block per slot, and an uncle it references grants no reward ([Uncle References](cryptarchia-protocol.md#uncle-references)), so it never holds two reward notes with one commitment, whatever randomness the leaders choose.
 - `reward_value` is in the header so that the proof verifies from the header alone, before the block is reconstructed and in a batch with other proofs of leadership. It is compared with the computed reward once the transactions have run ([Block Proposal Validation](bedrock-block-construction.md#block-proposal-validation)), and a block whose value differs from its reward is invalid whatever its proof says.
 - `reward_value` needs no range check in the circuit. It is read from 8 bytes of the header, so it is below $`2^{64}`$, and a note enters the ledger only with the value of the computed reward.
 - The circuit leaves `reward_public_key` and `reward_randomness` free, for the leader to choose. `reward_public_key` is both the public key and the staking key of the reward note. The [Wallet Technical Standard](wallet-technical-standard.md#leader-reward-notes) recommends a key and a randomness from which a wallet recovered from its seed finds its reward notes.
+
+## Test Vector
+
+The `reward_nonce` of a block, with `zkhash` of [Common Cryptographic Components](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function). Each field element is written as its 32-byte little-endian encoding.
+
+| Field | Value |
+| - | - |
+| `slot` | `5` |
+| `reward_randomness` | `7` |
+| `reward_nonce` | 0xbc95ad721eaa22703880d9a7d394cf5c568dcccb44fadc9510ec300359c79f03 |
 
 # Appendix
 
