@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34eaf96e96f0833204b8ad95521249c1726cd624/docs/blockchain/raw/cryptarchia-protocol.md"><code>34eaf96</code></a> — [RFC] Cryptarchia: Measure the bootstrap fork choice density over s_gen (#574)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a0031f06fa43187a0af247a993d39b94f1778a5f/docs/blockchain/raw/cryptarchia-protocol.md"><code>a0031f0</code></a> — [RFC] Cryptarchia: Define the nonce of the Genesis block (#562)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6749626db6d88a51323afc7083199da3d5c347aa/docs/blockchain/raw/cryptarchia-protocol.md"><code>6749626</code></a> — [RFC] Cryptarchia: Define the bytes the block size limit measures (#569)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/cryptarchia-protocol.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
@@ -230,6 +231,7 @@
 <tr><td>1.5.3</td><td>The epoch nonce is the Poseidon2 hash of the four field elements <code>EPOCH_NONCE_V1</code>, the parent nonce, the entropy contribution and the slot. <code>merkle_root</code> hashes each node as BLAKE2b-256 of its two children with no tag, pads the leaves with all-zero leaves, and gives an empty list the root of 32 zero bytes</td><td>2026-12-03</td></tr>
 <tr><td>1.5.4</td><td>Rule 1 of <a href="#block-header-validation">Block Header Validation</a> measures the transactions of a block as the sum of the lengths of their <code>SignedMantleTx</code> encodings, and <code>MAX_BLOCK_SIZE</code> bounds the transactions of the block body</td><td>2026-12-01</td></tr>
 <tr><td>1.5.5</td><td>The nonce of the Genesis block is <span class="math-inline" data-tex="\eta_\text{GENESIS}"></span>, the <code>epoch_nonce</code> of the Genesis Parameters, from which the first block after Genesis derives its nonce, and <code>epoch_nonce_at_slot</code> is the nonce of the last block before a slot, the Genesis block included</td><td>2026-12-01</td></tr>
+<tr><td>1.5.6</td><td><a href="#chain-maintenance">Chain Maintenance</a> passes to the fork choice rule the density check slot window <span class="math-inline" data-tex="s_\text{gen}"></span> of <a href="#notation">Notation</a>, the window over which the <a href="fork-choice.html#bootstrap-fork-choice-rule">Bootstrap Fork Choice Rule</a> measures density</td><td>2026-12-01</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -280,6 +282,7 @@
 <h2 id="notation"><a class="header" href="#notation">Notation</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Symbol</th><th>Name</th><th>Description</th><th>Value</th></tr></thead><tbody>
 <tr><td><span class="math-inline" data-tex="s"></span></td><td>slot security parameter</td><td>Sufficient slots such that <span class="math-inline" data-tex="k"></span> blocks have been produced with high probability.</td><td><span class="math-inline" data-tex="3\lfloor \frac{k}{f}\rfloor"></span></td></tr>
+<tr><td><span class="math-inline" data-tex="s_\text{gen}"></span></td><td>density check slot window</td><td>The density check slot window of the <a href="fork-choice.html#bootstrap-fork-choice-rule">Bootstrap Fork Choice Rule</a>, defined in <a href="fork-choice.html#definitions">Definitions</a>.</td><td><a href="fork-choice.html#definitions">Definitions</a></td></tr>
 <tr><td><span class="math-inline" data-tex="T"></span></td><td>the block tree</td><td>This is the block tree observed by a node.</td><td></td></tr>
 <tr><td><span class="math-inline" data-tex="F_T"></span></td><td>tips of block tree <span class="math-inline" data-tex="T"></span></td><td>The set of concurrent forks of some block tree <span class="math-inline" data-tex="T"></span>.</td><td><span class="math-inline" data-tex="F_T=\{b\in T:\forall c \in T\space \textbf{parent}(c) \neq b \}"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="c_{loc}"></span></td><td>tip of local chain</td><td>The chain that a node considers to be the honest chain.</td><td><span class="math-inline" data-tex="c_{loc} \in F_{T}"></span></td></tr>
@@ -570,9 +573,12 @@ Ensure every carried uncle is valid, as defined by the rules of <a href="#uncle-
 <p>    <span class="math-inline" data-tex="\textbf{return} \space state"></span></p>
 <p><span class="math-inline" data-tex="T&#x27; \coloneqq T \cup \{B\}"></span></p>
 <blockquote>
-<p>Each fork is compared with <span class="math-inline" data-tex="c_{loc}"></span> under the <span class="math-inline" data-tex="k"></span> and <span class="math-inline" data-tex="s"></span> of the era of the slot of their common ancestor (<a href="bedrock-eras.html#era-of-chain-data">Era of Chain Data</a>).</p>
+<p>Each fork is compared with <span class="math-inline" data-tex="c_{loc}"></span> under the <span class="math-inline" data-tex="k"></span> and <span class="math-inline" data-tex="s_\text{gen}"></span> of the era of the slot of their common ancestor (<a href="bedrock-eras.html#era-of-chain-data">Era of Chain Data</a>).</p>
 </blockquote>
-<p><span class="math-inline" data-tex="c_{loc}&#x27; \coloneqq \begin{cases} B &amp;\text{if } \textbf{parent}(B) = c_{loc}\\ \textbf{fork\_choice}(c_{loc}, F_{T&#x27;}, k, s) &amp;\text{if } \textbf{parent}(B) \neq c_{loc} \end{cases}"></span></p>
+<p><span class="math-inline" data-tex="c_{loc}&#x27; \coloneqq \begin{cases} B &amp;\text{if } \textbf{parent}(B) = c_{loc}\\ \textbf{fork\_choice}(c_{loc}, F_{T&#x27;}, k, s_\text{gen}) &amp;\text{if } \textbf{parent}(B) \neq c_{loc} \end{cases}"></span></p>
+<blockquote>
+<p><span class="math-inline" data-tex="\textbf{fork\_choice}"></span> is the fork choice rule in use. The <a href="fork-choice.html#bootstrap-fork-choice-rule">Bootstrap Fork Choice Rule</a> takes <span class="math-inline" data-tex="k"></span> and <span class="math-inline" data-tex="s_\text{gen}"></span>, and the <a href="fork-choice.html#online-fork-choice-rule">Online Fork Choice Rule</a> takes <span class="math-inline" data-tex="k"></span> alone.</p>
+</blockquote>
 <p><span class="math-inline" data-tex="\text{if } \text{fork\_choice\_rule} = \text{ONLINE}:"></span></p>
 <blockquote>
 <p>Explicitly commit to the blocks that lie deep enough if the <a href="fork-choice.html">Online Fork Choice Rule</a> is being used.</p>

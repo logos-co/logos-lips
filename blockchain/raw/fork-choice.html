@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34eaf96e96f0833204b8ad95521249c1726cd624/docs/blockchain/raw/fork-choice.md"><code>34eaf96</code></a> — [RFC] Cryptarchia: Measure the bootstrap fork choice density over s_gen (#574)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/fork-choice.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-08-19</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a2a85cbe444e9727ae7f42b2f6d6f4c6bf8d63e9/docs/blockchain/raw/fork-choice.md"><code>a2a85cb</code></a> — RFC Bedrock: Cryptarchia with uncle references (#385)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/fork-choice.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
@@ -208,6 +209,7 @@
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-02-17</td></tr>
 <tr><td>1.1.0</td><td>Clarified that <code>density</code> counts only the blocks of the chain being measured and excludes the <a href="cryptarchia-v1-protocol.html#uncle-references">uncle references</a> those blocks carry, since uncles carry no fork-choice weight.</td><td>2026-07-09</td></tr>
 <tr><td>1.1.1</td><td>Links to the Cryptarchia Protocol point to <code>cryptarchia-protocol.md</code></td><td>2026-11-25</td></tr>
+<tr><td>1.1.2</td><td><code>density</code> counts the blocks of the <span class="math-inline" data-tex="s_{gen}"></span> slots following the divergence block, the window <code>bootstrap_fork_choice</code> passes it.</td><td>2026-12-01</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -260,13 +262,13 @@ i.e. <span class="math-inline" data-tex="4^{th}\text{-grandparent}(b_2)=b_1"></s
 </li>
 <li>
 <p><span class="math-inline" data-tex="\textbf{density}(b_i, d, s_{gen})"></span>
-<em>Returns the number of blocks produced in the</em> <span class="math-inline" data-tex="s"></span> slots following block <span class="math-inline" data-tex="b_{i-d}"></span>. Only the blocks of the chain being measured are counted; the <a href="cryptarchia-protocol.html#uncle-references">uncle references</a> carried by those blocks give no weight to the chain and are excluded from this count.</p>
+<em>Returns the number of blocks produced in the</em> <span class="math-inline" data-tex="s_{gen}"></span> slots following block <span class="math-inline" data-tex="b_{i-d}"></span>. Only the blocks of the chain being measured are counted; the <a href="cryptarchia-protocol.html#uncle-references">uncle references</a> carried by those blocks give no weight to the chain and are excluded from this count.</p>
 <p>For example, in the following diagram, count the number of blocks produced in the <span class="math-inline" data-tex="s_{gen}"></span> slots of the highlighted area.</p>
 </li>
 </ul>
 <p><img src="fork-choice/assets/21b261aa-09df-81b3-a43c-d884eae8fce7.png" alt="Diagram" /></p>
 <blockquote>
-<p><sub>We look backwards starting from <span class="math-inline" data-tex="b_i"></span>, looking at the <span class="math-inline" data-tex="d^{th}"></span> grandparent of <span class="math-inline" data-tex="b_i"></span>. We denote this block <span class="math-inline" data-tex="b_{i-d}^{sl_t}"></span> and note that it was created in slot <span class="math-inline" data-tex="sl_t"></span>. The density calculation considers the number of blocks created in the next <span class="math-inline" data-tex="s_{gen}"></span> slots. The last block in this interval is <span class="math-inline" data-tex="b_{i-d+j}^{sl\le t+s_{gen}}"></span>, that is, its the last block who’s slot number is less than or equal to <span class="math-inline" data-tex="s"></span> slots after <span class="math-inline" data-tex="sl_t"></span>.</sub></p>
+<p><sub>We look backwards starting from <span class="math-inline" data-tex="b_i"></span>, looking at the <span class="math-inline" data-tex="d^{th}"></span> grandparent of <span class="math-inline" data-tex="b_i"></span>. We denote this block <span class="math-inline" data-tex="b_{i-d}^{sl_t}"></span> and note that it was created in slot <span class="math-inline" data-tex="sl_t"></span>. The density calculation considers the number of blocks created in the next <span class="math-inline" data-tex="s_{gen}"></span> slots. The last block in this interval is <span class="math-inline" data-tex="b_{i-d+j}^{sl\le t+s_{gen}}"></span>, that is, its the last block who’s slot number is less than or equal to <span class="math-inline" data-tex="s_{gen}"></span> slots after <span class="math-inline" data-tex="sl_t"></span>.</sub></p>
 </blockquote>
 <h2 id="bootstrap-fork-choice-rule"><a class="header" href="#bootstrap-fork-choice-rule">Bootstrap Fork Choice Rule</a></h2>
 <p>During bootstrapping, we use the Ouroboros Genesis fork choice rule (<code>maxvalid-bg</code>)</p>
