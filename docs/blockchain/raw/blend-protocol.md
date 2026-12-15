@@ -49,6 +49,7 @@
 | 1.9.5 | The activity proof verifies its proof of selection against the index, in the set of core nodes of the epoch, of the node whose declaration its active message names | 2026-12-01 |
 | 1.9.6 | The list of core nodes the Proof of Selection indexes is ordered by `zk_id` compared as integers, the order of the leaves of the Merkle tree of core nodes of the Proof of Quota | 2026-12-01 |
 | 1.9.7 | The [epoch randomness](#epoch-randomness) $`R_{e+1}`$ is the epoch nonce of epoch $`e+1`$, fixed during epoch $`e`$ and hashed in its 32-byte little-endian encoding | 2026-12-01 |
+| 1.10.0 | [RFC] The activity-proof lottery hashes the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` before the blending token and before the epoch randomness, hashes the token in its 224-byte encoding, and gives an example | 2026-12-15 |
 
 # Introduction
 
@@ -1029,13 +1030,16 @@ $$
 
   Where:
 
+  - $`t`$ is hashed in its 224-byte encoding: `signing_key`, `proof_of_quota` and `proof_of_selection`, concatenated in that order and encoded as the [Active Message](#active-message) encodes them.
   - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
-  - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
+  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$. Both inputs take the same tag: the lottery compares their digests only with each other, and the inputs differ in length, 224 and 32 bytes.
   - $`\epsilon`$ is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the `blake2b` hash algorithm:
 
 $$
 \epsilon = \left\lceil \log_2(Q_C^{Total}+1) \over 8\right\rceil\cdot8
 $$
+
+  For example, at $`\epsilon = 16`$, the token of the `signing_key` 0x3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29, the Ed25519 public key of the all-zero secret key, with a `proof_of_quota` and a `proof_of_selection` of zero bytes, hashes to 0x0d1e, and $`R_{e+1} = 0`$ hashes to 0xfe7f: their Hamming distance is 9.
 
   The comparison is inclusive: a token whose distance equals $`{\mathcal A}_{\epsilon}`$ satisfies the proof. The difficulty of the lottery is tuned through the sensitivity parameter $`\theta`$ of the [Activity Threshold](#activity-threshold), not through the choice of comparison operator.
 
