@@ -74,6 +74,7 @@ The wait that holds that chance, in hours, with an unbiased nonce unless the row
 | Random delay | 3.1 | 5.1 |
 
 - The ranges span two bounds on the grinding factor. The proof holds at the upper one. Neither end is an attack.
+- A share that a window holds is rounded down to a tenth of a percent.
 - The `K` row of the specification names three disturbances, and requires a coalition of 30 % of the total active stake to be held while at most two of them hold together. It takes the epoch nonce as unbiased, which is a nonce that cannot be ground. The disturbances are a delay of `T_M`, 17 s, in place of 10 s, a tenth of the honest stake offline, and a deflated inference, where the inferred stake is only the honest stake that is online.
 - Against 30 %, each disturbance alone needs 11.5, 8.4 and 6.4 hours. Two together need more. A delay of 17 s needs 17.6 hours with a tenth of the honest stake offline, and 20.7 after a deflated inference. A tenth of the honest stake offline after a deflated inference needs 9.8 hours at 10 s. So the row asks for 20.7 hours, and 21 hours leaves 0.3.
 - All three together need 40.2 hours against 30 %, and after 21 hours the chance of displacement is then `2.1·10^-5` per block. Through all three, 21 hours holds 27.8 % of the stake.
@@ -106,7 +107,7 @@ This RFC does not change the epoch nonce, and the nonce stays as it is. It is a 
 - The table evaluates the factor on a coarser grid than the study's notes. For its first row the notes give 16.1–18.7 hours.
 - With an unbiased nonce, 21 hours holds 30 % in every row, as the `K` row requires. With today's nonce the bound proves 30 % only in the row with no disturbance. Through any two disturbances it proves 25.0 %.
 - If a disturbance does not raise the factor at all, and the factor of an undisturbed lottery at 10 s is taken at both cut-offs, the deflated inference at 10 s needs 20.2 hours at the upper bound. Every other row that has a disturbance needs more than 21 hours: 26.6 hours at the least.
-- The bound takes `2^64` nonces. With at most `2^8`, `2^16` and `2^24` nonces at each cut-off, 30 % needs at most 17.7, 23.9 and 30.1 hours at 17 s, and 9.2, 12.4 and 15.6 at 10 s.
+- The bound takes `2^64` nonces. With at most `2^8`, `2^16` and `2^24` nonces at each cut-off, the factor is at most the number of pairs of nonces, and 30 % then needs at most 17.7, 23.9 and 30.1 hours at 17 s, and 9.2, 12.4 and 15.6 at 10 s.
 - The choice can sustain itself. A ground nonce gives the coalition more slots before the next cut-off. From 30 % of the stake and about `2^16` nonces, it holds `2^8` nonces or more at 4 to 7 % of cut-offs at first, and at 90 % or more after 40 epochs. Such a coalition is visible: at every cut-off its published fork replaces 11 to 68 honest blocks at 10 s, for months.
 - In the rows with a deflated inference the factor is taken for the faster lottery of that state, as the wait bound takes it. The study's own runs derive the factor at `f` only.
 
@@ -138,7 +139,7 @@ It is not proposed. The attacks known to the study stay far below 21 hours witho
 ### Alternatives
 
 - **A window sized on today's nonce.** With today's nonce the bound needs up to 44.1 hours against 30 % for each disturbance alone, and up to 90.3 hours for two together. A window of 45 hours would hold the first. No window within the epoch's 54-hour phase holds the second. Every block would wait at least twice as long, for a proof against a coalition that evaluates `2^64` nonces.
-- **A third as the target.** 21 hours does not hold a third at 17 s, where it needs 22.2 hours. Two disturbances together need up to 60.3 hours, with a delay of 17 s and a deflated inference. Every block then waits about three times as long, and the floor is 4,414 occupied slots.
+- **A third as the target.** 21 hours does not hold a third at 17 s, where it needs 22.2 hours. Two disturbances together need up to 60.3 hours, with a delay of 17 s and a deflated inference. A window of 61 hours makes every block wait about three times as long, with a floor of 4,414 occupied slots.
 - **Each disturbance alone.** The row then asks for 11.5 hours against 30 %, and 12 hours meets it. 12 hours holds 27.5 % of the stake through any two together.
 - **18 hours, `⌊k/f⌋`.** It misses the row: a delay of 17 s after a deflated inference needs 20.7 hours, and after 18 hours its chance of displacement is `1.4·10^-8` per block.
 
