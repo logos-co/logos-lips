@@ -33,7 +33,7 @@
 | 1.1.2 | The checkpoint provider serves its API over HTTPS, and the node rejects a checkpoint response whose certificate does not validate | 2026-12-03 |
 | 1.2.0 | A restarting node starts with the Online rule only if it establishes that it has been offline for at most $`T_\text{offline}`$ since it last used the Online rule, and with the Bootstrap rule in every other case, including when it cannot measure how long it has been offline. | 2026-12-03 |
 | 1.3.0 | Added [Downloading Uncles](#downloading-uncles), served blocks of forks, and bounded how recent a checkpoint may be, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-11 |
-| 1.4.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` by the finality window `K`. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule switches to the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-14 |
+| 1.4.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` by the finality window `K`. After a start under the Online rule, Commit waits until Initial Block Download completes. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule switches to the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-15 |
 
 # Introduction
 
@@ -158,6 +158,8 @@ IBD runs in rounds. In each round, the node:
 4. Waits for a short delay $`T_\text{round}`$ before starting the next round. The delay keeps the node from flooding the IBD peers with tip requests when downloads fail immediately, and gives the node time to discover more peers.
 
 IBD completes when every tip fetched in a round is already in the local block tree. Because tips are fetched again in every round, the node also catches up with the blocks that the IBD peers added while the node was downloading.
+
+A node that set the Online rule at startup and performs IBD runs no [Commit](cryptarchia-protocol.md#commit) until IBD completes. When IBD completes, a node still under the Online rule runs Commit on $`c_{loc}`$ before it processes any further block.
 
 ```python
 def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
@@ -505,7 +507,7 @@ The following example explains why $`T_\text{offline}`$ should not be set too lo
 - A local node stopped under the Online rule in the following situation. A malicious peer is building a fork that diverged a little less than the finality window $`K`$ before the tip of the local chain. The fork is a little shorter than the local chain.
 - The local node just restarted, and the tip of its local chain lies at most $`T_\text{offline}`$ behind its clock. As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), the node keeps the Online fork choice rule.
 - During the offline duration, the malicious peer extended its fork. Now the fork is longer than the local chain, its first block lies at least $`K`$ slots behind the tip of the fork, and at least the finality floor $`\phi`$ of occupied slots follows that block.
-- If the malicious peer sends the fork to the restarted node faster than the honest peer, the restarted node will switch to the fork and [Commit](cryptarchia-protocol.md#commit) will move $`B_\text{imm}`$ past the common ancestor. Even if the node later receives the honest chain from the honest peer, it cannot revert blocks that are already immutable.
+- If the restarted node has no IBD peer, or no honest IBD peer returns its tip in the round in which [Initial Block Download](#initial-block-download) completes, the node can switch to the fork, and [Commit](cryptarchia-protocol.md#commit) will move $`B_\text{imm}`$ past the common ancestor. Even if the node later receives the honest chain from an honest peer, it cannot revert blocks that are already immutable.
 - Even if the malicious peer made its fork long enough after $`T_\text{offline}`$, a node offline for longer than $`T_\text{offline}`$ uses the Bootstrap rule, and rejects the fork unless the fork is denser than the honest chain over the $`s_\text{gen}`$ slots after the common ancestor.
 
 ```mermaid
