@@ -476,7 +476,7 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
 ### Commit
 
-We define the procedure that moves the latest immutable block $`B_\text{imm}`$ along $`c_{loc}`$. After startup, $`B_\text{imm}`$ moves only through this procedure, which runs in [Chain Maintenance](#chain-maintenance), unless [Initial Block Download](cryptarchia-bootstr-sync.md#initial-block-download) defers it to its completion, and in [Switching to the Online Rule](cryptarchia-bootstr-sync.md#switching-to-the-online-rule). The count of occupied slots is $`\textbf{floor\_count}(c, s, p)`$. It is $`\textbf{density\_over\_slots}(c, s, p)`$, defined in [Functions](cryptarchia-total-stake-inference.md#functions) of the Total Stake Inference, with only the entries $`u`$ of each block $`A`$ for which $`\textbf{valid\_uncle}(u, A)`$ holds ([Uncle References](#uncle-references)).
+We define the procedure that moves the latest immutable block $`B_\text{imm}`$ along $`c_{loc}`$. After startup, $`B_\text{imm}`$ moves only through this procedure, which runs in [Chain Maintenance](#chain-maintenance) and in [Switching to the Online Rule](cryptarchia-bootstr-sync.md#switching-to-the-online-rule). After a start under the Online rule, [Initial Block Download](cryptarchia-bootstr-sync.md#initial-block-download) states when it first runs. The count of occupied slots is $`\textbf{floor\_count}(c, s, p)`$. It is $`\textbf{density\_over\_slots}(c, s, p)`$, defined in [Functions](cryptarchia-total-stake-inference.md#functions) of the Total Stake Inference, with only the entries $`u`$ of each block $`A`$ for which $`\textbf{valid\_uncle}(u, A)`$ holds ([Uncle References](#uncle-references)).
 
 $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):`$
 
