@@ -590,7 +590,7 @@ The phases stay their entries of `epoch_config` times `⌊k/f⌋` slots. `s` is 
 ## 5. Two periods stay within the finality window
 
 - `2·s_gen ≤ K`, in [Definitions](../fork-choice.md#definitions) of the Fork Choice Rule.
-- `T_offline < K`, in [Constants](../cryptarchia-bootstr-sync.md#constants) of Bootstrapping & Synchronization. The same row bounds `T_offline` from below by `T_M + ⌈ln ε / ln(1 − f)⌉` slots, 629 at `f = 1/30`, `T_M = 17` and `ε = 10^-9`, or a running node can switch to the Bootstrap rule in an ordinary gap between blocks. A node does not start if either bound fails in any era.
+- `T_offline < K`, in [Constants](../cryptarchia-bootstr-sync.md#constants) of Bootstrapping & Synchronization. The same row bounds `T_offline` from below by `2·T_M + n` slots, where `n` is the least whole number with `(1 − f)^n ≤ ε`. That is 646 slots at `f = 1/30`, `T_M = 17` and `ε = 10^-9`. Below it, a running node can switch to the Bootstrap rule in an ordinary gap between blocks. A node does not start if either bound fails in any era.
 
 ## 6. The count of occupied slots takes a chain
 
@@ -646,7 +646,7 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 - [ ] As a responder, ignore a known block that is not held
 - [ ] In the last round, end the handling of an IBD peer when `T_offline` passes without a valid block it has not delivered before, and the handling of any other peer `T_offline` after the round started
 - [ ] At the switch, run `commit` before any further block
-- [ ] Refuse to start when `T_offline` is not shorter than `K`, or is below `T_M + ⌈ln ε / ln(1 − f)⌉` slots, at the slot length and `f` of any era
+- [ ] Refuse to start when `T_offline` is not shorter than `K`, or is below `2·T_M + n` slots, at the slot length and `f` of any era, with `n` computed exactly as the least whole number for which `(1 − f)^n ≤ ε`
 - [ ] After a start under the Online rule with IBD peers, run no `commit` until Initial Block Download completes, then, if still under the Online rule, run it on the local chain before any further block
 - [ ] Store the tip, `B_imm` and the fork choice rule as one record: after the rule is set at startup, after each block, and after the switch's `commit`. Restart with the Bootstrap rule when the record holds it
 - [ ] In the orphan check of listening, compare the block's slot with the slot of `B_imm`
