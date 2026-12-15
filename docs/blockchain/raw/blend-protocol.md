@@ -49,7 +49,7 @@
 | 1.9.5 | The activity proof verifies its proof of selection against the index, in the set of core nodes of the epoch, of the node whose declaration its active message names | 2026-12-01 |
 | 1.9.6 | The list of core nodes the Proof of Selection indexes is ordered by `zk_id` compared as integers, the order of the leaves of the Merkle tree of core nodes of the Proof of Quota | 2026-12-01 |
 | 1.9.7 | The [epoch randomness](#epoch-randomness) $`R_{e+1}`$ is the epoch nonce of epoch $`e+1`$, fixed during epoch $`e`$ and hashed in its 32-byte little-endian encoding | 2026-12-01 |
-| 1.10.0 | The activity lottery hashes the selection randomness of the blending token with BLAKE2b of $`\epsilon / 8`$ bytes, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-01 |
+| 1.10.0 | The activity lottery hashes the selection randomness of the blending token with BLAKE2b of $`\epsilon / 8`$ bytes under the tag `BLENDING_TOKEN_EVALUATION_V1`, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-01 |
 
 # Introduction
 
@@ -1031,7 +1031,7 @@ $$
   Where:
 
   - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
-  - $`H()`$ is BLAKE2b with an $`\epsilon / 8`$-byte digest and no key, salt or personalization, so $`H(\cdot)_{\epsilon}`$ is the whole digest. $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it, and $`H(R_{e+1})`$ hashes the [Epoch Randomness](#epoch-randomness). $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
+  - $`H()`$ is BLAKE2b with an $`\epsilon / 8`$-byte digest and no key, salt or personalization, over the ASCII bytes `BLENDING_TOKEN_EVALUATION_V1` followed by its input, so $`H(\cdot)_{\epsilon}`$ is the whole digest. $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it. $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
   - $`\epsilon`$ is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the `blake2b` hash algorithm:
 
 $$

@@ -11,6 +11,7 @@
 | v3 | The Discussion names both other hashes of $`\rho`$, the PoQ nullifier and the selection hash, each with its own tag | 2026-12-01 |
 | v4 | Removed the author question on the proof of work cost; the Discussion states that cost | 2026-12-01 |
 | v5 | The definition of $`H()`$ in the Activity Proof is shortened to the hash, its inputs, the distance and one sentence of reasons; the Discussion keeps the full reasoning | 2026-12-14 |
+| v6 | $`H()`$ hashes the tag `BLENDING_TOKEN_EVALUATION_V1` followed by its input, as the node does; the definition of $`H()`$ leaves the encoding of $`R_{e+1}`$ to the bullet before it, and the Discussion and Implementation name the node's current functions | 2026-12-15 |
 
 ## Reviewer Orientation
 
@@ -35,11 +36,11 @@ The choice costs nothing on the ledger: $`\rho`$ is the `proof_of_selection` fie
 
 The hash and the comparison are the ones the node implements in `blend/message/src/reward/token.rs` and `blend/message/src/reward/epoch.rs`:
 
-- `H` is BLAKE2b with the digest length set to $`\epsilon / 8`$ bytes (`Blake2bVar::new(token_count_byte_len)`). BLAKE2b puts the digest length in its parameter block, so this is a different function from BLAKE2b-512 truncated to $`\epsilon / 8`$ bytes, and the spec names the digest length for that reason.
+- `H` is BLAKE2b with the digest length set to $`\epsilon / 8`$ bytes and no key, salt or personalization (`Blake2bVarCore::new_with_params(&[], &[], 0, output_size)` in `hash`), over the ASCII bytes `BLENDING_TOKEN_EVALUATION_V1` followed by its input. BLAKE2b puts the digest length in its parameter block, so this is a different function from BLAKE2b-512 truncated to $`\epsilon / 8`$ bytes, and the spec names the digest length for that reason.
 - $`\Delta_{\mathcal H}`$ is `HammingDistance::new`: the number of bits set in the bytewise XOR of the two digests. The count needs no bit order, since bit $`i`$ of a byte is compared only with bit $`i`$ of the byte at the same position.
-- `H(R_{e+1})` hashes the bytes `EpochRandomness::as_bytes` gives. The spec takes the value and encoding of $`R_{e+1}`$ from the [Epoch Randomness](../blend-protocol.md#epoch-randomness), where PR #560 defines it as the epoch nonce of epoch $`e+1`$, an $`\mathbb{F}_p`$ element; the two PRs should merge so that encoding has one home.
+- `H(R_{e+1})` hashes the canonical encoding of `EpochRandomness` (`encode()`), the 32-byte encoding of the epoch nonce of epoch $`e+1`$ that the [Epoch Randomness](../blend-protocol.md#epoch-randomness) defines.
 
-`H` carries no domain-separation tag, as in the node. The lottery needs no separation of its own: its digests serve only as uniform samples of $`\epsilon`$ bits, compared with each other under the same function. The other hashes of $`\rho`$, the PoQ nullifier under `KEY_NULLIFIER_V1` and the selection hash $`H_{\mathbf N}`$ of the [Proof of Selection](../blend-protocol.md#proof-of-selection), each carry their own tag, so the lottery digest of a token is independent of its nullifier and of the index it selects. A node cannot choose the input of the digest of a given token: $`\rho`$ is fixed by the quota and checked by the ledger through the proof of selection, and $`R_{e+1}`$ is set by consensus.
+The tag `BLENDING_TOKEN_EVALUATION_V1` separates the lottery digests from any other BLAKE2b digest of the same bytes. The other hashes of $`\rho`$, the PoQ nullifier under `KEY_NULLIFIER_V1` and the selection hash $`H_{\mathbf N}`$ of the [Proof of Selection](../blend-protocol.md#proof-of-selection), each carry their own tag, so the lottery digest of a token is independent of its nullifier and of the index it selects. A node cannot choose the input of the digest of a given token: $`\rho`$ is fixed by the quota and checked by the ledger through the proof of selection, and $`R_{e+1}`$ is set by consensus.
 
 ## What bounds the tokens a node presents
 
@@ -59,7 +60,7 @@ In the [Activity Proof](../blend-protocol.md#activity-proof), the definition of 
 
 ```diff
 -  - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
-+  - $`H()`$ is BLAKE2b with an $`\epsilon / 8`$-byte digest and no key, salt or personalization, so $`H(\cdot)_{\epsilon}`$ is the whole digest. $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it, and $`H(R_{e+1})`$ hashes the [Epoch Randomness](#epoch-randomness). $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
++  - $`H()`$ is BLAKE2b with an $`\epsilon / 8`$-byte digest and no key, salt or personalization, over the ASCII bytes `BLENDING_TOKEN_EVALUATION_V1` followed by its input, so $`H(\cdot)_{\epsilon}`$ is the whole digest. $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it. $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
 ```
 
 The `SDP_ACTIVE` metadata keeps its 229-byte layout.
@@ -82,7 +83,7 @@ The premium bullet of the [Motivations](../blend-protocol.md#motivations) reads:
 
 # Implementation
 
-- [ ] In `blend/message/src/reward/token.rs`, make `BlendingToken::hamming_distance` hash the 32 bytes of the selection randomness, `<[u8; PROOF_OF_SELECTION_SIZE]>::from(self.proof_of_selection.as_ref())` (`fr_to_bytes(selection_randomness)`), in place of `self.to_bytes()`.
+- [ ] In `blend/message/src/reward/token.rs`, make `BlendingToken::hamming_distance` hash the 32 bytes of the selection randomness, `<[u8; PROOF_OF_SELECTION_SIZE]>::from(self.proof_of_selection.as_ref())` (`fr_to_bytes(selection_randomness)`), in place of `self.encode()`, keeping the `BLENDING_TOKEN_EVALUATION_V1` prefix of `hash`.
 - [ ] Update the expected value of `test_blending_token_hamming_distance`, and add one test that two tokens with the same selection randomness and different proof of quota bytes and signing keys have the same distance.
 - [ ] Verify the implementation matches this specification.
 
