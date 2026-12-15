@@ -299,7 +299,7 @@ Every honest block before the stop is a fork point. For one more than `K − S` 
 | After a deflated inference, 10 s | 5 h 26 |
 | 17 s, a tenth of the honest stake offline | 2 h 30 |
 | 17 s, after a deflated inference | 2 h 55 |
-| A tenth of the honest stake offline after a deflated inference, 10 s | 4 h 07 |
+| A tenth of the honest stake offline after a deflated inference, 10 s | 3 h 55 |
 
 - Today a common stop silences the chain for at least 24 h 20 min, and the chance of a split is 1 in every state.
 - With the rule, a stop of 21 minutes and a last round of 20 minutes leave a silence of 41 minutes. The sum is then at most `3·10^-19` through any two disturbances.
