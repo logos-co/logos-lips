@@ -30,6 +30,7 @@
 | 1.1.0 | Removed the `version` byte from the public header ([Bedrock Eras](bedrock-eras.md)). | 2026-09-04 |
 | 1.1.1 | Updated `Max_Payload_Length` to 18190 bytes, following the removal of the `bedrock_version` header field ([Bedrock Eras](bedrock-eras.md)). | 2026-09-04 |
 | 1.1.2 | Updated the derived `Max_Payload_Length` to 17750 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers | 2026-10-14 |
+| 1.2.0 | Stated the byte order of the public header and blending header signature fields: the private header followed by the payload. | 2026-12-14 |
 
 # Introduction
 
@@ -71,7 +72,7 @@ Where:
 
 - `public_key` is $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$ as defined in the [Message Encapsulation](message-encapsulation.md) spec.
 - `proof_of_quota` is $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the $`\mathbf K^n_h`$ it also contains the key nullifier.
-- `signature` is $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature of the concatenation of the $`i`$-th encapsulation of the payload $`\mathbf P`$ and the private header $`\mathbf h`$, that can be verified by the public key $`K^{n}_{i}`$.
+- `signature` is $`\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)`$, a signature over the bytes of the private header $`\mathbf h`$ followed by the bytes of the $`i`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by the public key $`K^{n}_{i}`$.
 
 ### Private Header
 
@@ -100,7 +101,7 @@ Where:
 
 - `public_key` is $`K^{n}_{l}`$, a public key from the set $`\mathbf K^n_h`$.
 - `proof_of_quota` is $`\pi^{K^{n}_l}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_l`$ from the $`\mathbf K^n_h`$ it also contains the key nullifier.
-- `signature` is $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature of the concatenation of $`l`$-th encapsulation of the payload $`\mathbf P`$ and the private header $`\mathbf h`$, that can be verified by public key $`K^{n}_{l}`$.
+- `signature` is $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature over the bytes of the private header $`\mathbf h`$ followed by the bytes of the $`l`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by public key $`K^{n}_{l}`$.
 - `proof_of_selection` is $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming valid proof of quota $`\pi^{K^{n}_{l}}_{Q}`$.
 - `is_last` is $`\Omega`$, a flag that indicates that this is the last encapsulation.
 
