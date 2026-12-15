@@ -74,7 +74,7 @@ The [Epoch State Pseudocode](../cryptarchia-protocol.md#epoch-state-pseudocode) 
 +> of tip with a slot below sl, the Genesis block included (Epoch Nonce).
 ```
 
-The Cryptarchia Protocol revision is 1.5.4.
+The Cryptarchia Protocol revision is 1.5.5.
 
 ## 3. The Genesis Block points to the rule
 
@@ -89,5 +89,5 @@ The Cryptarchia Protocol revision is 1.5.4.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.5.4 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.5.5 |
 | [Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.5.2 |
