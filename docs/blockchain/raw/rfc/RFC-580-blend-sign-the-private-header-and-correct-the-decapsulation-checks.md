@@ -10,6 +10,7 @@
 | v2 | Master merged: the public header keeps no version field, the overhead calculation keeps master's 256-byte public header and 18,190-byte payload, and the rows become Blend 1.10.0, Message Encapsulation 1.5.0 and Message Formatting 1.2.0. | 2026-12-02 |
 | v3 | `PublicHeader.SIZE` drops the version byte the master merge removed, so it is 256 bytes, and the Blend Protocol no longer claims an overhead correction. Decapsulation step 3 drops its closing sentence, which said a failed message is discarded, against Processing's release of a message whose next layer is not for the node. | 2026-12-11 |
 | v4 | Master merged: the Message Encapsulation row becomes 1.6.0. | 2026-12-14 |
+| v5 | Notation no longer states its own signature verification rule: signatures are verified as the EdDSA section of Common Cryptographic Components states for every node, which accepts a key of mixed order. | 2026-12-15 |
 
 ## Reviewer Orientation
 
@@ -105,10 +106,6 @@ The reference code slices the message at `PublicHeader.SIZE`, which no class def
 ## Processing does not repeat decapsulation's checks
 
 [Processing](../blend-protocol.md#processing) and the Blend Protocol's overview each restated three checks that decapsulation performs and discards on — a signature, a proof of quota and a proof of selection. All three are removed from both, leaving the nullifier cache entry, which decapsulation does not make. The blending token is stated to take the proof of quota from the public header of the message as it was received, which is the header the node verified.
-
-## Signatures are verified strictly
-
-[Notation](../message-encapsulation.md#notation) states that every signature in the document is verified strictly: a public key that is not of prime order is refused, the signature scalar must be canonical, and the equation is checked without the cofactor. Without it, $`K`$, $`-K`$ and $`K`$ plus a point of small order are different keys that give a node the same shared key, and the signature is what has to refuse them. Whether a public key of small order is refused on the wire is a separate rule, raised in the second RFC stacked on this one.
 
 # Implementation
 
