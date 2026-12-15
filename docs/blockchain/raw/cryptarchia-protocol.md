@@ -418,7 +418,7 @@ Given block $`B=(header, uncle\_headers, transactions)`$ and the block tree $`T`
 We say $`\textbf{valid\_header}(B)`$ returns True if all of the following constraints hold, otherwise it returns False.
 
 1. $`\textbf{bytes}(transactions) \le \text{MAX\_BLOCK\_SIZE}`$
-  Ensure the transactions of the block body do not exceed the maximum allowed size. Their size is $`\textbf{bytes}(transactions) = \sum_{tx \in transactions} \textbf{bytes}(tx)`$, where $`\textbf{bytes}(tx)`$ is the length in bytes of the `SignedMantleTx` encoding of $`tx`$ ([Mantle Transaction Encoding](bedrock-mantle-encoding.md#signed-mantle-tx)). Each transaction counts for the bytes of its own encoding, so a leader can add up the sizes of the transactions as it selects them, and the measure is the same whatever framing carries the block over the network or in storage. The header and the uncle headers do not count towards this limit; the uncle headers are bounded by `MAX_UNCLES`.
+  Ensure the transactions of the block body do not exceed the maximum allowed size. Their size is $`\textbf{bytes}(transactions) = \sum_{tx \in transactions} \textbf{bytes}(tx)`$, where $`\textbf{bytes}(tx)`$ is the length in bytes of the `SignedMantleTx` encoding of $`tx`$ ([Mantle Transaction Encoding](bedrock-mantle-encoding.md#signed-mantle-tx)). The header and the uncle headers do not count towards this limit; the uncle headers are bounded by `MAX_UNCLES`.
 
 2. $`\textbf{length}(transactions) \le \text{MAX\_BLOCK\_TXS}`$
   Ensure the number of transactions in the block does not exceed the limit.
