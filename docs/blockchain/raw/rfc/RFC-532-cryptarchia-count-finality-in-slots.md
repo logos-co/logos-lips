@@ -107,7 +107,7 @@ This RFC does not change the epoch nonce, and the nonce stays as it is. It is a 
 - With an unbiased nonce, 21 hours holds 30 % in every row, as the `K` row requires. With today's nonce the bound proves 30 % only in the row with no disturbance. Through any two disturbances it proves 25.0 %.
 - If a disturbance does not raise the factor at all, and the factor of an undisturbed lottery at 10 s is taken at both cut-offs, the deflated inference at 10 s needs 20.2 hours at the upper bound. Every other row that has a disturbance needs more than 21 hours: 26.6 hours at the least.
 - The bound takes `2^64` nonces. With at most `2^8`, `2^16` and `2^24` nonces at each cut-off, 30 % needs at most 17.7, 23.9 and 30.1 hours at 17 s, and 9.2, 12.4 and 15.6 at 10 s.
-- The choice can sustain itself. A ground nonce gives the coalition more slots before the next cut-off. From 30 % of the stake and about `2^16` nonces, it holds `2^8` nonces or more at 4 to 7 % of cut-offs at first, and at 91 % or more after 40 epochs. Such a coalition is visible: at every cut-off its published fork replaces 11 to 68 honest blocks at 10 s, for months.
+- The choice can sustain itself. A ground nonce gives the coalition more slots before the next cut-off. From 30 % of the stake and about `2^16` nonces, it holds `2^8` nonces or more at 4 to 7 % of cut-offs at first, and at 90 % or more after 40 epochs. Such a coalition is visible: at every cut-off its published fork replaces 11 to 68 honest blocks at 10 s, for months.
 - In the rows with a deflated inference the factor is taken for the faster lottery of that state, as the wait bound takes it. The study's own runs derive the factor at `f` only.
 
 **What can be played.** The strongest attack on today's nonce that the study can run keeps, of the nonces the coalition holds at a cut-off, the one that gives it the most slots during the wait, and then builds in private. Against 30 %, its chance falls to `1e-9` after 4.75 hours at 10 s and 8.25 at 17 s. Without a choice of nonce it does so after 3.25 and 4.75 hours. No attack known to the study comes near 21 hours, so the table shows a loss of proof, not a known attack.
@@ -646,7 +646,7 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 - [ ] As a responder, ignore a known block that is not held
 - [ ] In the last round, end the handling of an IBD peer when `T_offline` passes without a valid block it has not delivered before, and the handling of any other peer `T_offline` after the round started
 - [ ] At the switch, run `commit` before any further block
-- [ ] After a start under the Online rule with IBD peers, run no `commit` until Initial Block Download completes, then run it on the local chain before any further block
+- [ ] After a start under the Online rule with IBD peers, run no `commit` until Initial Block Download completes, then, if still under the Online rule, run it on the local chain before any further block
 - [ ] Store the tip, `B_imm` and the fork choice rule as one record: after the rule is set at startup, after each block, and after the switch's `commit`. Restart with the Bootstrap rule when the record holds it
 - [ ] In the orphan check of listening, compare the block's slot with the slot of `B_imm`
 - [ ] Propose only after the switch to the Online rule, not when the Prolonged Bootstrap Period ends
