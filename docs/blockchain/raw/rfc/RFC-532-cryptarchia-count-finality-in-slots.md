@@ -34,7 +34,7 @@ Read the PR's Motivation first.
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Cryptarchia Protocol](#affected-specifications): [the rule](#1-the-latest-immutable-block-is-counted-in-slots) | the `commit` loop, its first slot and its last slot; `K`, what it must hold, and `φ` ([What the finality window holds](#what-the-finality-window-holds), [The finality floor](#the-finality-floor)) |
 | 2 | Critical | [Fork Choice Rule](#affected-specifications), [Cryptarchia Protocol](#affected-specifications): [both rules](#2-the-fork-choice-rules-read-the-age-of-a-fork-in-slots) | the Bootstrap test runs on every block; both rules visit forks by block ID; the Online rule loses its depth bound ([Comparing forks](#comparing-forks)) |
-| 3 | Critical | **Start here** — [Bootstrapping & Synchronization](#affected-specifications): [the switch](#3-the-switch-to-online-runs-a-last-round-and-commit) | the last round takes each tip from the peer that returned it, and waits at most `T_offline` for a peer that is not an IBD peer; a fork whose common ancestor `commit` passes must not win after the switch, even across a restart; the rule a restart takes, what it loads, and when it skips the Prolonged Bootstrap Period; the rule of a start from Genesis before slot `K` ([The switch to Online](#the-switch-to-online)) |
+| 3 | Critical | **Start here** — [Bootstrapping & Synchronization](#affected-specifications): [the switch](#3-the-switch-to-online-runs-a-last-round-and-commit) | the last round takes each tip from the peer that returned it, and waits at most `T_offline` for a peer that is not an IBD peer; a fork whose common ancestor `commit` passes must not win after the switch, even across a restart; the rule a restart takes, what it loads, and when it skips the Prolonged Bootstrap Period; the rule of a start from Genesis before slot `K` ([The switch to Online](#the-switch-to-online)); a node that starts under the Online rule with IBD peers runs `commit` only when Initial Block Download completes ([The restart path](#the-restart-path)) |
 | 4 | High | [Cryptarchia Protocol](#affected-specifications): [the epoch schedule](#4-each-waiting-phase-lasts-longer-than-the-finality-window) | every epoch value stays as it is |
 | 5 | Medium | [Cryptarchia Protocol, Fork Choice Rule, Bootstrapping & Synchronization](#affected-specifications): [two periods](#5-two-periods-stay-within-the-finality-window) | two density windows within `K`, and `T_offline` |
 | 6 | Medium | [Total Stake Inference](#affected-specifications): [the count](#6-the-count-of-occupied-slots-takes-a-chain) | the inference's own count does not change |
@@ -45,11 +45,11 @@ Read the PR's Motivation first.
 
 ## What the finality window holds
 
-`K` is 75,600 slots, 21 hours. This section gives the share of stake it holds at a chance of `1e-9` per block that a block made immutable is displaced. Where this document gives a coalition's share, such as 30 % or a third, it is a share of the total active stake, the stake that takes part in the lottery, counted while all of the honest stake is online. It is not a share of the supply.
+`K` is 75,600 slots, 21 hours. This section gives the share of stake it holds at a chance of `1e-9` per block that a block made immutable is displaced. Under the worst case, every chance and wait of this section is the finality study's evaluation of the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571): the function `wait_curve` of [`tools/simulators/finality`](https://github.com/logos-blockchain/research/tree/0df6f2bb239a8eee6f2ab9267bad3abb7d894b57/tools/simulators/finality) at commit `0df6f2bb` ([Reproducing the figures](#reproducing-the-figures)). Where this document gives a coalition's share, such as 30 % or a third, it is a share of the total active stake, the stake that takes part in the lottery, counted while all of the honest stake is online. It is not a share of the supply.
 
-The figures come from the finality study ([Reproducing the figures](#reproducing-the-figures)), under two delay models.
+The figures use two delay models.
 
-- **Worst case.** An adversary delivers every honest block as late as a bound `Δ` allows, taken at `Δ = 10` s, about the 99th percentile of delivery on the specification's Blend. The study reads the model of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571) for a wait on the 1 s slot lottery. `K` binds every node, so it must hold under this model.
+- **Worst case.** An adversary delivers every honest block as late as a bound `Δ` allows, taken at `Δ = 10` s, about the 99th percentile of delivery on the specification's Blend. The bound is read for a wait on the 1 s slot lottery. `K` binds every node, so it must hold under this model.
 - **Random delay.** Blocks take Blend's mixing delays, measured in a simulation of 1,000 nodes. Only the private attack is played, with honest relays.
 
 The figures take the epoch nonce as unbiased, a nonce that **cannot be ground**: it gives an adversary no choice among nonces. That is the premise of the `K` row. The nonce of the specification can be ground. The two rows on today's nonce, and [The epoch nonce](#the-epoch-nonce), give what that costs.
@@ -64,23 +64,23 @@ The wait that holds that chance, in hours, with an unbiased nonce unless the row
 | Worst case at 10 s, after a deflated inference | 6.4 | 12.4 |
 | Worst case at 10 s, 90 % of the honest stake online | 8.4 | 16.2 |
 | Worst case at 10 s, 90 % of the honest stake online, after a deflated inference | 9.8 | 23.5 |
-| Worst case at 15 s | 9.4 | 17.4 |
-| Worst case at 15 s, after a deflated inference | 14.2 | 35.6 |
-| Worst case at 15 s, 90 % of the honest stake online | 14.0 | 30.8 |
-| Worst case at 15 s, 90 % of the honest stake online, after a deflated inference | 25.3 | 95.7 |
+| Worst case at 17 s | 11.5 | 22.2 |
+| Worst case at 17 s, after a deflated inference | 20.7 | 60.3 |
+| Worst case at 17 s, 90 % of the honest stake online | 17.6 | 41.6 |
+| Worst case at 17 s, 90 % of the honest stake online, after a deflated inference | 40.2 | > 166 |
 | Worst case at 20 s | 16.1 | 33.5 |
 | Random delay | 3.1 | 5.1 |
 
 - The ranges span two bounds on the grinding factor. The proof holds at the upper one. Neither end is an attack.
 - The `K` row of the specification names three disturbances, and requires a coalition of 30 % of the total active stake to be held while at most two of them hold together. It takes the epoch nonce as unbiased, which is a nonce that cannot be ground. The disturbances are a delay of `T_M`, 17 s, in place of 10 s, a tenth of the honest stake offline, and a deflated inference, where the inferred stake is only the honest stake that is online.
 - Against 30 %, each disturbance alone needs 11.5, 8.4 and 6.4 hours. Two together need more. A delay of 17 s needs 17.6 hours with a tenth of the honest stake offline, and 20.7 after a deflated inference. A tenth of the honest stake offline after a deflated inference needs 9.8 hours at 10 s. So the row asks for 20.7 hours, and 21 hours leaves 0.3.
-- All three together need 25.3 hours against 30 %, and after 18 hours the chance of displacement is then `4.0·10^-7` per block. Through all three, 18 hours holds 28 % of the stake.
-- 18 hours holds a third through each of the three disturbances alone, where it needs 17.4, 16.2 and 12.4 hours, and not through two of them together. Against a third, a tenth of the honest stake offline after a deflated inference needs 23.5 hours at 10 s. A delay of 15 s needs 30.8 hours with a tenth of the honest stake offline, and 35.6 after a deflated inference. All three together need 95.7. After 18 hours the chance of displacement is then `1.2·10^-7`, `5.3·10^-6`, `2.8·10^-5` and `2.1·10^-2` per block. Through any two of the three, 18 hours holds 31 % of the stake.
-- The rows on honest stake offline read the lottery once the inference has corrected to the stake that is online. With a tenth of the honest stake offline, a coalition of 30 % of the total active stake holds 32.3 % of the stake that is still active. At 10 s, 18 hours holds 30 % down to 76 % of the honest stake online, and not at 75 %, where the wait is 18.8 hours.
+- All three together need 40.2 hours against 30 %, and after 21 hours the chance of displacement is then `2.1·10^-5` per block. Through all three, 21 hours holds 27.8 % of the stake.
+- 21 hours holds a third through a tenth of the honest stake offline alone and through a deflated inference alone, where it needs 16.2 and 12.4 hours. It does not hold a third at 17 s, where it needs 22.2 hours, nor through two disturbances together. Against a third, a tenth of the honest stake offline after a deflated inference needs 23.5 hours at 10 s. A delay of 17 s needs 41.6 hours with a tenth of the honest stake offline, and 60.3 after a deflated inference. All three together need more than 166. After 21 hours the chance of displacement is then `3.1·10^-9` at 17 s alone, and `8.8·10^-9`, `2.7·10^-5`, `7.7·10^-4` and `0.12` per block. Through any two of the three, 21 hours holds 30.0 % of the stake.
+- The rows on honest stake offline read the lottery once the inference has corrected to the stake that is online. With a tenth of the honest stake offline, a coalition of 30 % of the total active stake holds 32.3 % of the stake that is still active. At 10 s, 21 hours holds 30 % down to 74 % of the honest stake online, and not at 73 %.
 - A deflated inference is what an adversary gets by withholding every block for one observation period, 4.5 days. The inferred stake falls by its share `α` of the total active stake, and every lottery threshold rises by `1/(1 − α)` for the next epoch. With the honest stake alone filling slots at `f`, the fixed delay weighs more.
-- Stake that joins faster than the inference corrects has the same effect: blocks come faster than `f` until the next correction, and under the worst case faster blocks need a longer wait. Against 30 %, 18 hours holds while the true active stake stays within 2.628 times the inferred at 10 s, and within 1.593 times at 15 s. Against a third the limits are 1.925 and 1.037. A deflation, or a coalition of 30 % entering, makes 1.43. A rise of the active stake from 15 % to 30 % of the supply before the inference corrects makes 2, which is within the limit at 10 s and beyond it at 15 s.
-- After 18 hours against 30 %, the chance of displacement through any two disturbances is at most `3.9·10^-12` per block. Against a third at 10 s it is `1.2·10^-16`, and `8.4·10^-14` after a deflated inference.
-- Against 30 %, 18 hours holds a delay of up to 20 s with no other disturbance, and not 21 s, where the wait is 18.2 hours. It holds up to 17 s with a tenth of the honest stake offline, and up to 16 s after a deflated inference. Against a third it holds up to 15 s alone, and up to 11 s after a deflation. The study prints deflated waits only at 1, 10 and 20 s, so the other figures come from running its bound for this RFC.
+- Stake that joins faster than the inference corrects has the same effect: blocks come faster than `f` until the next correction, and under the worst case faster blocks need a longer wait. Against 30 %, 21 hours holds while the true active stake stays within 2.743 times the inferred at 10 s, and within 1.436 times at 17 s. Against a third the limit is 2.057 at 10 s, and at 17 s 21 hours does not hold a third. A deflation, or a coalition of 30 % entering, makes 1.43. A rise of the active stake from 15 % to 30 % of the supply before the inference corrects makes 2, which is within the limit at 10 s and beyond it at 17 s.
+- After 21 hours against 30 %, the chance of displacement through any two disturbances is at most `7.1·10^-10` per block. Against a third at 10 s it is below `1e-13`, with or without a deflated inference.
+- Against 30 %, 21 hours holds a delay of up to 22 s with no other disturbance, and not 23 s, where the wait is 23.4 hours. It holds up to 18 s with a tenth of the honest stake offline, and up to 17 s after a deflated inference. Against a third it holds up to 16 s alone, and up to 12 s after a deflation.
 - The bound is the chain of Gaži, Ren and Russell frozen at the phase in which the wait passes, with each phase's span charged at its longest. The paper's attack, played against a wait on the slot lottery at 1 s and 10 s and at waits up to 2 hours, succeeds 0.26 to 0.82 times as often as the bound allows against a third.
 - Delivery later than `Δ` lies outside the bound. Under honest mixing on the specification's Blend, that is about one block in a hundred.
 
@@ -131,7 +131,7 @@ This RFC does not change the epoch nonce, and the nonce stays as it is. It is a 
 - The delay function has no measured prototype at this length.
 - Two cases are unspecified: no block carries the output by the first slot of the epoch, and the block at the cut-off is not final by then.
 
-It is not proposed. The attacks known to the study stay far below 18 hours without it, and it adds to consensus a function that has not been measured.
+It is not proposed. The attacks known to the study stay far below 21 hours without it, and it adds to consensus a function that has not been measured.
 
 ### Alternatives
 
@@ -154,34 +154,34 @@ This is why the `K` row asks for its conditions to be checked again, and for `φ
 
 ## The finality floor
 
-Without a floor, a node fixes its chain once a block the rest of the network lacks is `K` slots behind its tip, whatever stake made it. An eclipsed node fixes the chain it is shown, or the chain it makes itself, 18 hours after that chain's first block, for every share from a tenth up. `φ` delays this: `B_imm` passes a block only once `φ` occupied slots follow it.
+Without a floor, a node fixes its chain once a block the rest of the network lacks is `K` slots behind its tip, whatever stake made it. An eclipsed node fixes the chain it is shown, or the chain it makes itself, 21 hours after that chain's first block, for every share from a tenth up. `φ` delays this: `B_imm` passes a block only once `φ` occupied slots follow it.
 
-`φ` is the lower tail of the blocks the chain makes in `K` slots while all of the stake builds, with every block delivered `T_M` late, 15 s. The tail's chance is `1e-9`. The gap between blocks is `T_M` plus a geometric wait at `f`, so the chance is a negative binomial tail:
+`φ` is the lower tail of the blocks the chain makes in `K` slots while all of the stake builds, with every block delivered `T_M` late, 17 s. The tail's chance is `1e-9`. The gap between blocks is `T_M` plus a geometric wait at `f`, so the chance is a negative binomial tail:
 
 | Stake that does not build | Delay | Mean blocks in `K` | Floor | `P(N < floor)` |
 | --- | --- | --- | --- | --- |
-| none | 15 s | 1,440.0 | **1,291** | 9.9e-10 |
-| none | 10 s | 1,620.0 | 1,443 | 9.4e-10 |
-| a third | 10 s | 1,183.6 | 1,019 | 9.3e-10 |
+| none | 17 s | 1,608.5 | **1,457** | 9.0e-10 |
+| none | 10 s | 1,890.0 | 1,699 | 9.9e-10 |
+| a third | 10 s | 1,380.9 | 1,203 | 9.5e-10 |
 
-The first row is the specification's. The second shows that its floor holds at 10 s too. The third is the floor of v2 ([Alternatives](#alternatives-1)).
+The first row is the specification's. The second shows that its floor holds at 10 s too. The third is the floor sized while a third withholds ([Alternatives](#alternatives-1)).
 
 Missing the floor costs time, not safety, because finality waits for the next blocks. The floor is what the whole stake makes, so stake that does not build makes a chain miss it, whether that stake withholds or is offline. The chance that a chain misses the floor at `K`, and the median time to finality, counting only blocks of the chain:
 
-| Stake that does not build | 10 s | 15 s | 20 s |
+| Stake that does not build | 10 s | 17 s | 20 s |
 | --- | --- | --- | --- |
-| none | 1.5e-29, 18.0 h | 9.9e-10, 18.0 h | 0.40, 18.0 h |
-| a tenth | 5.5e-13, 18.0 h | 0.019, 18.0 h | 1, 19.1 h |
-| a fifth | 3.6e-3, 18.0 h | 0.98, 18.8 h | 1, 20.6 h |
-| a third | 1, 19.6 h | 1, 21.4 h | 1, 23.2 h |
+| none | 4.6e-43, 21.0 h | 9.0e-10, 21.0 h | 8.2e-3, 21.0 h |
+| a tenth | 9.1e-21, 21.0 h | 0.032, 21.0 h | 0.95, 21.6 h |
+| a fifth | 3.3e-6, 21.0 h | 1, 22.0 h | 1, 23.2 h |
+| a third | 0.99, 22.2 h | 1, 25.0 h | 1, 26.2 h |
 
-- The floor counts occupied slots, and a block lost to delay can return as an uncle, so these rows are the worst case. With every lottery win counted, finality is late with chance `1e-9` only when more than 30.2 % of the stake does not build, and a third's withholding gives a median of 18.0 hours and 18.8 at the latest.
-- A coalition can therefore delay finality by withholding. While a third withholds, the latest finality is 22.4 hours at 10 s and 24.2 at 15 s, where 2,160 blocks take 32.8 and 35.8 hours at the median. On the specification's Blend it is 18.0 hours at the median and 20.8 at the latest. The delay costs the coalition its rewards.
-- The delay lasts until the inference corrects to the stake that builds. A coalition that starts to withhold at the end of an observation period keeps finality late for 10.5 days, and one that tunes how much it withholds for up to 18 days. Stake that leaves for good has the same effect: a fifth to a half of the stake delays finality for 5 to 13 days at 15 s.
-- At 15 s there is no margin. With 7.5 % of the stake absent, finality is late with chance `1e-3`, and with 15 % half of the time. At 10 s the margin is 12.6 % of the stake at `1e-9`.
-- The derivation takes slots as occupied at `f` while all of the stake builds. The stake inference stores `f` at three decimals, so it settles where slots are occupied at 0.033 a slot, 1 % below `f`. At that rate the whole stake misses the floor at 15 s with chance `1e-8`, and the same derivation gives 1,281. An estimate that is 2 % high for an epoch gives `7.6e-8`. At 10 s the chance stays below `1e-20` in each of these cases. An inference that computes with `f` exactly removes the first effect, and not the noise of its estimate, about 0.9 % an epoch.
+- The floor counts occupied slots, and a block lost to delay can return as an uncle, so these rows are the worst case. With every lottery win counted, finality is late with chance `1e-9` only when more than 33.1 % of the stake does not build, and a third's withholding gives a median of 21.0 hours and 21.1 at the latest.
+- A coalition can therefore delay finality by withholding. While a third withholds, the latest finality is 25.1 hours at 10 s and 28.0 at 17 s, where 2,160 blocks take 32.8 and 37.0 hours at the median. On the specification's Blend it is 21.0 hours at the median and 23.3 at the latest. The delay costs the coalition its rewards.
+- The delay lasts until the inference corrects to the stake that builds. A coalition that starts to withhold at the end of an observation period keeps finality late for 10.6 days, and one that tunes how much it withholds for up to 18 days. Stake that leaves for good has the same effect: a fifth to a half of the stake delays finality for 5 to 13 days at 17 s.
+- At 17 s there is no margin. With 7.1 % of the stake absent, finality is late with chance `1e-3`, and with 14.2 % half of the time. At 10 s the margin is 17.0 % of the stake at `1e-9`.
+- The derivation takes slots as occupied at `f` while all of the stake builds. The inference's estimate varies by about 0.9 % an epoch, and an estimate that is 2 % high for an epoch gives `8.9·10^-8` at 17 s.
 
-The floor reads the delay of the `K` row's first disturbance, `T_M`. It is also the deadline after which a proposer broadcasts its block directly when Blend has not delivered it ([Direct Broadcast](../blend-protocol.md#direct-broadcast)). The gossip that follows is not counted, and a delay above `T_M` raises the chance quickly: with all of the stake building, the floor is missed with chance `4.9e-7` at 16 s and `8.2e-5` at 17 s. The floor and `K` read the stake differently: `K` must hold against 30 %, and the floor is what the chain makes when all of the stake builds.
+The floor reads the delay of the `K` row's first disturbance, `T_M`. It is also the deadline after which a proposer broadcasts its block directly when Blend has not delivered it ([Direct Broadcast](../blend-protocol.md#direct-broadcast)). The gossip that follows is not counted, and a delay above `T_M` raises the chance quickly: with all of the stake building, the floor is missed with chance `6.7e-7` at 18 s and `1.4e-4` at 19 s. The floor and `K` read the stake differently: `K` must hold against 30 %, and the floor is what the chain makes when all of the stake builds.
 
 The count covers the slots after the block, up to and including the slot of the tip, as `density_over_slots` counts them. Every canonical block occupies its own slot, so the count of occupied slots is at least the count of blocks, and a floor sized on blocks is met whenever the blocks are there. Under the worst case no larger lower bound is derived, because an adversary that orphans a run of honest blocks leaves one countable uncle. An uncle counts only a genuine lottery win, and a slot counts once. So a side cut off from the rest counts the slots it won, and the slots of the honest blocks that hang from its chain, which its blocks can reference as uncles for `⌊W·f⁻¹⌋` = 7,200 slots. In practice that is the first honest block after the common ancestor.
 
@@ -189,27 +189,27 @@ The floor holds back a side cut off from the rest until it has made `φ + 1` blo
 
 | The side's share of the stake | Days to fix its fork, mean | Earliest at `1e-9` |
 | --- | --- | --- |
-| 0.1 | 4.42 | 3.72 |
-| 0.2 | 2.21 | 1.86 |
-| 0.25 | 1.77 | 1.49 |
-| 0.3 | 1.48 | 1.25 |
-| a third | 1.33 | 1.12 |
+| 0.1 | 4.99 | 4.24 |
+| 0.2 | 2.50 | 2.13 |
+| 0.25 | 2.00 | 1.70 |
+| 0.3 | 1.67 | 1.42 |
+| a third | 1.50 | 1.28 |
 
-- This is about three fifths of the 2.2 and 7.4 days that 2,160 blocks give a third and a tenth.
-- The floor holds back past `K`, with chance `1 − 1e-9`, a side of at most 0.500 of the stake. A side of 0.6 makes its `φ + 1` blocks after 0.74 days on average.
+- This is about two thirds of the 2.2 and 7.4 days that 2,160 blocks give a third and a tenth.
+- The floor holds back past `K`, with chance `1 − 1e-9`, a side of at most 0.489 of the stake. A side of 0.6 makes its `φ + 1` blocks after 0.84 days on average.
 - The protection ends when a sparse chain's inferred stake corrects. A side keeps its thresholds for at least 3 days, and has corrected in full 7.5 to 15 days after the split.
 
 ### What the floor leaves open
 
-- **Partitions.** The adversary signs on both sides of a partition, so no floor separates one at 30 %. At 18 hours a side the floor holds back has at most 0.200 of honest stake when 30 % signs on it. A split the adversary signs on waits for operators. A network split in halves fixes the chain of each half once `φ + 1` of its own blocks follow the split, on average after 21.4 hours with no delay and 23.3 on the specification's Blend, where 2,160 blocks take a half 35.7 hours. After that the split does not heal by itself.
-- **An eclipse.** A fork started at the eclipse takes a third 1.33 days. A fork prepared in advance needs the eclipse only for the last part of that. At mean rates with no delivery delay, against a node that received the honest chain until the eclipse began, a third's fork needs an eclipse of about 15.9 hours, where 2,160 blocks need about 27. With the delay of the specification's Blend, they need about 14 and 23. These are means for one attempt. A coalition can prepare many forks and start with a lucky one: in one attempt of 1,000 the eclipse is about 2.7 hours shorter. How long an adversary can hold an eclipse is open.
+- **Partitions.** The adversary signs on both sides of a partition, so no floor separates one at 30 %. At 21 hours a side the floor holds back has at most 0.189 of honest stake when 30 % signs on it. A split the adversary signs on waits for operators. A network split in halves fixes the chain of each half once `φ + 1` of its own blocks follow the split, on average after 24.1 hours with no delay and 26.3 on the specification's Blend, where 2,160 blocks take a half 35.7 hours. After that the split does not heal by itself.
+- **An eclipse.** A fork started at the eclipse takes a third 1.50 days. A fork prepared in advance needs the eclipse only for the last part of that. At mean rates with no delivery delay, against a node that received the honest chain until the eclipse began, a third's fork needs an eclipse of about 17.9 hours, where 2,160 blocks need about 27. With the delay of the specification's Blend, they need about 15.7 and 23. These are means for one attempt. A coalition can prepare many forks and start with a lucky one: in one attempt of 1,000 the eclipse is about 2.8 hours shorter. How long an adversary can hold an eclipse is open.
 
 ### Alternatives
 
-- **A floor that a third cannot miss on purpose.** v2 sized the floor while a third withholds at 10 s, which gives 1,019. A third then cannot delay finality by withholding at 10 s. That floor holds back a side of at most 0.385, a split in halves fixes each half after 18 hours, and a third's prepared fork needs an eclipse of about 12.5 hours. The floor used here gives up that timeliness for the larger side, the longer split and the longer eclipse.
-- **A floor sized at 10 s only.** With all of the stake building and every block 10 s late, the floor is 1,443. At 15 s, the delay of the `K` row's first disturbance, the whole stake then misses it about half of the time.
-- **A floor on the density of the `K` slots after the block.** It holds a sparse side back for 8.25 days at the earliest. But it stalls finality whenever the active stake falls below 0.698 under random delay, for up to 11.25 days. The floor used here never stalls: a block made as the active stake halves is fixed after 0.97 days on average under random delay.
-- **A cap on the inference's correction.** The inference reads a side cut off as stake that left, so a cap lengthens the protection and the stall after a genuine fall alike. A side of 0.15 or more makes its `φ + 1` blocks within 3 days on average, before any correction. A side of a tenth takes 4.4 days, and a correction that comes sooner reads at most a third of its observation period after the split. What a cap would add for such a side is not computed. The inference's correction stays uncapped.
+- **A floor that a third cannot miss on purpose.** A floor sized while a third withholds at 10 s is 1,203 at 21 hours. A third then cannot delay finality by withholding at 10 s. That floor holds back a side of at most 0.396, a split in halves fixes each half after 21 hours, and a third's prepared fork needs an eclipse of about 14.8 hours. The floor used here gives up that timeliness for the larger side, the longer split and the longer eclipse.
+- **A floor sized at 10 s only.** With all of the stake building and every block 10 s late, the floor is 1,699. At 17 s, the delay of the `K` row's first disturbance, the whole stake then misses it almost always.
+- **A floor on the density of the `K` slots after the block.** It stalls finality when the active stake falls. The floor used here does not: a block made as the active stake halves is fixed after 1.10 days on average on the specification's Blend.
+- **A cap on the inference's correction.** The inference reads a side cut off as stake that left, so a cap lengthens the protection and the stall after a genuine fall alike. A side of 0.17 or more makes its `φ + 1` blocks within 3 days on average, before any correction. A side of a tenth takes 5.0 days, and a correction that comes sooner reads at most 44 % of its observation period after the split. What a cap would add for such a side is not computed. The inference's correction stays uncapped.
 
 ## Counting from the tip's slot
 
@@ -219,18 +219,18 @@ The floor holds back a side cut off from the rest until it has made `φ + 1` blo
 | --- | --- | --- |
 | New machinery | A tick per slot, since `B_imm` moves with no block | None. `commit` stays in `on_block` |
 | `commit` reads the wall clock | Yes, for the first time | No. Only step 6 of Block Header Validation does, as today |
-| Forged clock step of +18 h, alone (simulated) | `B_imm` goes from 18 h old to about 10.8 h old at once, about 1,291 occupied slots deep | No move until the chain gains a block in the shifted range: still 18 h old, about 2,160 occupied slots deep |
-| The same step plus one block in the last 38,700 slots of the shifted range (simulated) | As above | About the same outcome: about 10.9 h old, about 1,300 occupied slots deep |
-| Node keeps running and receives nothing for `K` slots (simulated) | `B_imm` climbs to 1,291 occupied slots below its stale tip, which limits how far it can still heal | No move until the next block, about 2,160 occupied slots below the tip. That block moves `B_imm` to the floor, as the clock rule does |
+| Forged clock step of +21 h, alone | `B_imm` goes from 21 h old to about 12.1 h old at once, about 1,457 occupied slots deep | No move until the chain gains a block in the shifted range: still 21 h old, about 2,520 occupied slots deep |
+| The same step plus one block in the last 43,680 slots of the shifted range | As above | About the same outcome as the clock rule |
+| Node keeps running and receives nothing for `K` slots | `B_imm` climbs to 1,457 occupied slots below its stale tip, which limits how far it can still heal | No move until the next block, about 2,520 occupied slots below the tip. That block moves `B_imm` to the floor, as the clock rule does |
 | Lag behind the clock rule (simulated, delivery aside) | None | About 29 slots on average, about 44 while a third withholds |
 | The bounds of [What the finality window holds](#what-the-finality-window-holds) | Hold as computed | Hold on an honest clock: step 6 gives tip slot ≤ clock, so this rule fixes a subset of what the clock rule fixes |
 | Bootstrap test | Reads the clock, so nodes can differ at the boundary | Reads the later of the two tips: a function of the two chains alone |
 
 **Residual risk: clock faults.** Neither rule makes a shifted clock safe, and the study has no analysis of clock faults. A time service that applies any forward step at once lets one forged reply move a node's clock.
 
-- The floor bounds the damage under both rules: `B_imm` stays about 1,291 occupied slots deep, about 1,090 blocks on the specification's Blend. Against a third at 10 s the study's depth bound proves 1,510 blocks at the count of its code and 755 at the count of the paper's text ([The epoch nonce](#the-epoch-nonce)). So a shifted node loses that guarantee at the first count and keeps it at the second.
-- Under the tip rule the attacker needs a forged reply plus one block in the shifted range. That block may be the node's own: a staking node on a shifted clock proposes at the shifted slot. With 1 % of stake its first win takes 49 minutes on average, and that win reaches the floor. An attacker with 1 % of stake has about 13 wins in the part of the range that reaches the floor.
-- This revision adds no clock rule. The [Clocks](../cryptarchia-protocol.md#clocks) annex already assumes in-sync clocks.
+- The floor bounds the damage under both rules: `B_imm` stays about 1,457 occupied slots deep, about 1,231 blocks on the specification's Blend. Against a third at 10 s the study's depth bound proves 1,510 blocks at the count of its code and 755 at the count of the paper's text ([The epoch nonce](#the-epoch-nonce)). So a shifted node loses that guarantee at the first count and keeps it at the second.
+- Under the tip rule the attacker needs a forged reply plus one block in the shifted range. That block may be the node's own: a staking node on a shifted clock proposes at the shifted slot. With 1 % of stake its first win takes 49 minutes on average, and that win reaches the floor. An attacker with 1 % of stake has about 15 wins in the part of the range that reaches the floor.
+- This RFC adds no clock rule. The [Clocks](../cryptarchia-protocol.md#clocks) annex already assumes in-sync clocks.
 
 ## The switch to Online
 
@@ -238,19 +238,14 @@ A node under the Bootstrap rule keeps `B_imm` frozen, and the forks it rejected 
 
 ### Alternative: hold `B_imm` until the node has been online for `K`
 
-This revision has no hold. `B_imm` stays frozen under Bootstrap, moves at the switch, and moves at once after a restart within `T_offline`.
+This RFC has no hold. `B_imm` stays frozen under Bootstrap, moves at the switch, and moves when Initial Block Download completes after a restart within `T_offline`.
 
 - **At the switch, a hold is unsafe or pointless.** Without `commit`, nothing is pruned, and a rejected fork wins by length for the whole hold. `B_imm` then lands on it when the hold ends. With `commit`, `B_imm` has already moved, so the hold no longer delays the step it was meant to delay.
-- **After a restart, a hold is safe and costs 18 hours per restart.** A node that restarts more often than every 18 hours never finalizes. A network-wide upgrade stalls `B_imm` on every node for 18 hours, and everything that waits for finality on those nodes waits with it.
+- **After a restart, a hold is safe and costs 21 hours per restart.** A node that restarts more often than every 21 hours never finalizes. A network-wide upgrade stalls `B_imm` on every node for 21 hours, and everything that waits for finality on those nodes waits with it.
 
 ### The restart path
 
-After a restart within `T_offline`, the fork runs over `K` slots and the node's chain stopped up to 20 minutes earlier. The margin `K/T_offline` is 54, as it is today. In a private race at 10 s, the head start makes 18 hours behave like about 16.8 against 30 %, and 16.5 against a third. This is an estimate from a private race, not the study's bound.
-
-- With an unbiased nonce, this path still covers every pair of the `K` row against 30 %: the hardest needs 14.2 hours.
-- With today's nonce, the share on this path falls from 0.298 to about 0.295, from the study's bound at that wait.
-
-**Open question.** Deferring `commit` to the end of Initial Block Download would close the head start for a node with an honest IBD peer, a peer configured for Initial Block Download, with no stall. It would not cover a node with no IBD peers, and a malicious IBD peer could prolong IBD. Today's rule has the same exposure, so this RFC leaves it out.
+After a restart within `T_offline`, the fork runs over `K` slots and the node's chain stopped up to 20 minutes earlier. The margin `K/T_offline` is 63. The node runs `commit` only when Initial Block Download completes ([§3](#3-the-switch-to-online-runs-a-last-round-and-commit)). IBD completes in the first round in which every tip fetched from an IBD peer, a peer configured for Initial Block Download, is already in the local block tree. A peer that does not answer in that round is ignored. If an honest IBD peer returns its tip in that round, the node holds the honest chain before `B_imm` moves, and `K` holds as [What the finality window holds](#what-the-finality-window-holds) states. A node with no IBD peer, or with no honest IBD peer that answers in that round, can make the fork immutable.
 
 ### What a restart loads
 
@@ -269,7 +264,7 @@ The first case reads the rule the node stored. So the node stores `c_loc`, `B_im
 
 After Initial Block Download a node receives new blocks only from its connected peers. An adversary that fills those can withhold the honest chain even when the IBD peers are honest, and a fork the Bootstrap rule rejected then wins after the switch ([Comparing forks](#comparing-forks)). So the node fetches the tip of every IBD peer and of every other connected peer once more before the switch.
 
-- **Each tip comes from the peer that returned it.** Initial Block Download asks a tip's blocks from up to 16 connected and 16 discovered peers and uses the first usable answer, which spares the IBD peers. In this round that would defeat the purpose. The adversary that fills the connections answers first, one invalid block ends the download, and the node switches without the honest chain. v1 of this RFC had this flaw.
+- **Each tip comes from the peer that returned it.** Initial Block Download asks a tip's blocks from up to 16 connected and 16 discovered peers and uses the first usable answer, which spares the IBD peers. In this round that would defeat the purpose. The adversary that fills the connections answers first, one invalid block ends the download, and the node switches without the honest chain.
 - **Each peer is handled on its own, in parallel.** A peer that holds back its tip, returns a tip on a long fork, or streams slowly then delays only its own download.
 - **The steps repeat for each peer, as the rounds of Initial Block Download do.** The node asks the peer's tip, downloads up to it, waits `T_round` and asks again, until the tip it gets is in its block tree. So one failed tip request or one broken download does not cost the node the honest chain. The node also gets the blocks the peer added while it was downloading. As in Initial Block Download, the handling of an IBD peer does not end while each tip it returns is new to the node and each pass brings a block that counts. A node whose clock lags behind the newest block is such a case.
 - **Requests name blocks the peer is likely to hold.** A peer starts its stream at the latest block it shares with the blocks a request names: the local tip, `B_imm` and the last block downloaded. One private block on the node's tip makes that tip unknown to an honest peer, whose stream then starts at `B_imm`, which the Bootstrap rule never moves. So the round's requests also name the latest blocks of `c_loc` that lie at least `T_offline`, `s_gen` and `K` behind its tip. An adversary whose fork has been the node's chain for more than `K` slots made all three. So the requests also name a block the node recorded when its Prolonged Bootstrap Period started: the block that lay `K` behind its tip then. If the node was on the honest chain at that time, every honest peer holds that block, and a stream starts there at the latest. When the round starts, that is 42 hours of blocks, `K` and `T_boot`, or 18 hours after a restart that skips the period. That also keeps the load on the IBD peers small.
@@ -284,7 +279,7 @@ In the reference code of the rules, one IBD peer that returns the honest tip and
 
 ### A restart after a short absence
 
-A node that restarts more than `T_offline` after it stopped takes the Bootstrap rule, and it proposes nothing until it switches to the Online rule. Before this revision every such node first waited `T_boot`, 24 hours. If every honest node stops at once for more than 20 minutes, after a crash bug or a common upgrade, the honest chain then makes no block for the stop, the 24 hours and the last round. `K` counts those slots, and only the floor stands against a fork. A restart now skips the period when it loads the Online rule, the operator did not set the Bootstrap rule, and the tip it loads lies at most `K` slots behind its clock. It runs Initial Block Download and the last round under the Bootstrap rule, and then switches. A start from a checkpoint, or from Genesis at slot `K` or later, keeps the period ([A start from Genesis](#a-start-from-genesis)).
+A node that restarts more than `T_offline` after it stopped takes the Bootstrap rule, and it proposes nothing until it switches to the Online rule. Today every such node first waits `T_boot`, 24 hours. If every honest node stops at once for more than 20 minutes, after a crash bug or a common upgrade, the honest chain then makes no block for the stop, the 24 hours and the last round. `K` counts those slots, and only the floor stands against a fork. A restart now skips the period when it loads the Online rule, the operator did not set the Bootstrap rule, and the tip it loads lies at most `K` slots behind its clock. It runs Initial Block Download and the last round under the Bootstrap rule, and then switches. A start from a checkpoint, or from Genesis at slot `K` or later, keeps the period ([A start from Genesis](#a-start-from-genesis)).
 
 **The race after a silence.** Let `C` be an honest block of the chain made before the stop, and `D` its parent. The coalition keeps a fork from `D` in private. A node fixes `C` once its tip lies `K` slots past `C`. The figures take the floor as met by then, which helps the coalition most. If the fork then holds at least as many blocks as the honest chain after `D`, the coalition shows it first to some nodes, which keep it because a tie keeps the chain a node holds. The other nodes fix `C`. Each group then extends its own chain, and the split is permanent.
 
@@ -297,27 +292,27 @@ Every honest block before the stop is a fork point. For one more than `K − S` 
 
 | State | Longest silence |
 | --- | --- |
-| 10 s | 4 h 44 |
-| 15 s | 3 h 36 |
-| A tenth of the honest stake offline, 10 s | 3 h 29 |
-| After a deflated inference, 10 s | 4 h 24 |
-| 15 s, a tenth of the honest stake offline | 2 h 17 |
-| 15 s, after a deflated inference | 2 h 51 |
-| A tenth of the honest stake offline after a deflated inference, 10 s | 3 h 15 |
+| 10 s | 5 h 51 |
+| 17 s | 4 h 03 |
+| A tenth of the honest stake offline, 10 s | 4 h 26 |
+| After a deflated inference, 10 s | 5 h 26 |
+| 17 s, a tenth of the honest stake offline | 2 h 30 |
+| 17 s, after a deflated inference | 2 h 55 |
+| A tenth of the honest stake offline after a deflated inference, 10 s | 4 h 07 |
 
-- Before this revision a common stop silenced the chain for at least 24 h 20 min, and the chance of a split is 1 in every state.
-- With the rule, a stop of 21 minutes and a last round of 20 minutes leave a silence of 41 minutes. The sum is then at most `7.2·10^-19` through any two disturbances.
-- By the race, a common stop may last 1 h 57 through any two disturbances, since the last round can add 20 minutes, and 3 h 09 through any one.
+- Today a common stop silences the chain for at least 24 h 20 min, and the chance of a split is 1 in every state.
+- With the rule, a stop of 21 minutes and a last round of 20 minutes leave a silence of 41 minutes. The sum is then at most `3·10^-19` through any two disturbances.
+- By the race, a common stop may last 2 h 10 through any two disturbances, since the last round can add 20 minutes, and 3 h 43 through any one.
 
-**The bound.** The race is one attack. Theorem 2 of Gaži, Ren and Russell, evaluated slot by slot on the slot lottery, bounds every attack in the delay model of the `K` row. A silence costs most in the middle of the `K` slots after the block, because the coalition's wins in the silence give its second chain a lead that drains slowly afterwards. With the silence there, 18 hours holds a silence of 2 h 02 through any one disturbance and 59 minutes through any two. After a stop of 21 minutes and a last round of 20 minutes, the bound gives at most `6.3·10^-11` through any two. So it holds a common stop of 39 minutes through any two disturbances, and of 1 h 42 through any one.
+**The bound.** This paragraph uses Theorem 2 of Gaži, Ren and Russell under the theorem's own rules, evaluated slot by slot on the slot lottery, and not the study's evaluation that sizes `K`. It bounds every attack in the delay model of the `K` row, of which the race is one. A silence costs most in the middle of the `K` slots after the block. With the silence there, 21 hours holds a silence of 2 h 12 through any one disturbance and 47 minutes through any two. After a stop of 21 minutes and a last round of 20 minutes, the bound gives at most `4.4·10^-10` through any two. So it holds a common stop of 1 h 52 through any one disturbance, and of 27 minutes through any two.
 
-**Why `K`.** The rule reads the tip the node stored itself, which no peer can forge, and the node's clock. A node whose loaded tip is at most `K` old was on the chain at most `K` slots ago. A fork that diverges after that tip can be fixed at the switch only if the coalition alone fills the floor since then: `φ` blocks of its own, beside one honest uncle, within the `K` slots and the time until the switch, about 20 minutes. For 30 % after a deflated inference the chance is `4.7·10^-26`, and the coalition fills the floor with chance `1e-9` only after 21 hours. A fork that diverged before the loaded tip is compared as it was during the period: by length while it is younger than `K`, and by density once it is older.
+**Why `K`.** The rule reads the tip the node stored itself, which no peer can forge, and the node's clock. A node whose loaded tip is at most `K` old was on the chain at most `K` slots ago. A fork that diverges after that tip can be fixed at the switch only if the coalition alone fills the floor since then: `φ` blocks of its own, beside one honest uncle, within the `K` slots and the time until the switch, about 20 minutes. For 30 % after a deflated inference the chance is `3.6·10^-24`, and the coalition fills the floor with chance `1e-9` only after 23.9 hours. A fork that diverged before the loaded tip is compared as it was during the period: by length while it is younger than `K`, and by density once it is older.
 
 **What it costs.** A node that restarts with every peer the adversary's is now exposed as a running node is. A fork prepared in advance wins once the time since the last honest block the node received reaches the eclipse of [What the floor leaves open](#what-the-floor-leaves-open), and that time includes the time offline. During the period no block was fixed before the switch, so an honest peer found within 24 hours brought such a node back. The last round still closes the case when one IBD peer is honest ([The last round](#the-last-round)).
 
 **Alternatives.**
 
-- **A shorter `T_boot` for every start.** With one hour, a stop of 21 minutes leaves a silence of 1 h 41, and the sum is at most `6.1·10^-13` through any two disturbances. It also leaves a hole of 101 minutes in the chain, and a node that joins with every peer the adversary's has one hour to find an honest peer, where it has 24.
+- **A shorter `T_boot` for every start.** With one hour, a stop of 21 minutes leaves a silence of 1 h 41, and the sum is at most `1·10^-13` through any two disturbances. It also leaves a hole of 101 minutes in the chain, and a node that joins with every peer the adversary's has one hour to find an honest peer, where it has 24.
 - **Proposing under the Bootstrap rule.** The nodes that restarted would compare by density for 24 hours, and the density window after the last block before the stop would hold the silence. After a stop of 21 minutes, 30 % is at least as dense over that window with chance `3·10^-11` to `1.2·10^-7`, and after a stop of an hour with chance `2·10^-5` to `9·10^-4`. The restarted nodes then take the fork while the nodes that stayed online keep the honest chain, so the split is permanent.
 - **An operator's flag for an Online start after a declared common stop.** It protects only when every operator uses it.
 
@@ -330,7 +325,7 @@ Every honest block before the stop is a fork point. For one more than `K − S` 
 
 ### A start from Genesis
 
-At the launch every node starts with `B_imm` set to the Genesis block. Before this revision such a node took the Bootstrap rule, and proposed nothing for `T_boot` and the last round. No text asks the first nodes to start early, so the chain held no honest block for its first 24 h 20 min, while `K` counts from slot 0. A node that starts from Genesis before slot `K` now uses the Online rule.
+At the launch every node starts with `B_imm` set to the Genesis block. Today such a node takes the Bootstrap rule, and proposes nothing for `T_boot` and the last round. No text asks the first nodes to start early, so the chain holds no honest block for its first 24 h 20 min, while `K` counts from slot 0. A node that starts from Genesis before slot `K` now uses the Online rule.
 
 **Why it changes nothing else.** Before slot `K` the two rules hold the same chain and the same `B_imm`:
 
@@ -341,9 +336,9 @@ So the node differs only in that it proposes. From slot `K` on it is a running n
 
 **What the period did at the launch.**
 
-- The first honest block came after the silence, and nodes fixed it `K` slots later. The coalition's fork from Genesis holds its wins of the silence and of those `K` slots. If it is then at least as long as the honest chain, the coalition splits the network as in [A restart after a short absence](#a-restart-after-a-short-absence). For 30 % the chance is 1. The largest share held at `1e-9` is 21.1 % at 10 s and 19.4 % at 15 s.
+- The first honest block came after the silence, and nodes fixed it `K` slots later. The coalition's fork from Genesis holds its wins of the silence and of those `K` slots. If it is then at least as long as the honest chain, the coalition splits the network as in [A restart after a short absence](#a-restart-after-a-short-absence). For 30 % the chance is 1. The largest share held at `1e-9` is 22.9 % at 10 s and 20.5 % at 17 s.
 - The first `s_gen` slots held no honest block. A node that starts from Genesis later compares density over the `s_gen` slots after a common ancestor, so a fork with one block in them is denser than the honest chain for every such node.
-- The inference for epoch 1 reads the first 388,800 slots of epoch 0, of which 87,600 held no honest block. Its stake came out as low as 0.78 of the stake, so the lottery of epoch 1 ran up to 1.29 times `f`. 18 hours holds that at 15 s, where the limit is 1.593 ([What the finality window holds](#what-the-finality-window-holds)).
+- The inference for epoch 1 reads the first 388,800 slots of epoch 0, of which 87,600 held no honest block. Its stake came out as low as 0.78 of the stake, so the lottery of epoch 1 ran up to 1.29 times `f`. 21 hours holds that at 17 s, where the limit is 1.436 ([What the finality window holds](#what-the-finality-window-holds)).
 
 **What it costs.** A node that starts from Genesis before slot `K` with every peer the adversary's is exposed from its start as a running node is ([What the floor leaves open](#what-the-floor-leaves-open)). The period gave it until its switch to find an honest peer. It also proposes from its first slot, so its clock must be right from the start.
 
@@ -365,7 +360,7 @@ So the node differs only in that it proposes. From slot `K` on it is a running n
 - The floor holds `B_imm` back on a sparse chain.
 - The local tip lags the later tip, as after a restart, or while the rest of the chain has not arrived.
 
-Online then compares by length and Bootstrap by density, so a fork the Bootstrap rule rejected can survive the switch. If it is longer it wins, `B_imm` passes `D` at that block, and the honest chain is pruned. In the model, at mean rates, a third's fork of 1,292 blocks, `φ + 1`, that reaches the node before the rest of the honest chain does this with a lag of 15.9 hours with no delivery delay, and about 14 on the specification's Blend.
+Online then compares by length and Bootstrap by density, so a fork the Bootstrap rule rejected can survive the switch. If it is longer it wins, `B_imm` passes `D` at that block, and the honest chain is pruned. In the model, at mean rates, a third's fork of 1,458 blocks, `φ + 1`, that reaches the node before the rest of the honest chain does this with a lag of 17.9 hours with no delivery delay, and about 15.7 on the specification's Blend.
 
 The lag needs every peer that relays to the node to withhold the honest chain until the switch, which is the eclipse of [What the floor leaves open](#what-the-floor-leaves-open). With the honest chain up to the switch, the local tip is recent, and a fork must outgrow the honest chain over `K` slots to win. [The last round](#the-last-round) brings the honest chain up to the switch when one peer returns the honest tip and serves it.
 
@@ -380,34 +375,32 @@ The Online rule visits the forks in the same order. There the order decides only
 ## What else reads `K`
 
 - **The epoch.** Every epoch value stays as it is: phases of 194,400, 194,400 and 259,200 slots, an epoch of 648,000 and a `PERIOD` of 388,800.
-- **The epoch's waits.** A value is final when its phase ends only if `φ` occupied slots follow it by then, where it needed 2,160 blocks. At mean rates, the 54-hour phase that waits for the stake snapshot needs 19.7 % of the inferred stake to produce blocks, against 33.0 %. The 72-hour phase that waits for the nonce and the inferred stake needs 14.7 %, against 24.7 %. What a node does when a value is not final at the end of its phase is specified under neither rule.
-- **The density window.** `s_gen` stays at `⌊k/4f⌋`, 4.5 hours. Over one window at 10 s, a fork of 30 % is at least as dense as the honest chain with chance `6.0·10^-14`. A third's fork is with chance `3.9·10^-9`, and would need a window of 4.8 to 4.9 hours for `1e-9`. These are single-window estimates, not the study's bound. The chance of winning the window does not change. What a win buys does: a fork that wins the window is fixed at the switch after 1,292 blocks, where it needed 2,161.
+- **The epoch's waits.** A value is final when its phase ends only if `φ` occupied slots follow it by then, where it needed 2,160 blocks. At mean rates, the 54-hour phase that waits for the stake snapshot needs 22.2 % of the inferred stake to produce blocks, against 33.0 %. The 72-hour phase that waits for the nonce and the inferred stake needs 16.6 %, against 24.7 %. What a node does when a value is not final at the end of its phase is specified under neither rule.
+- **The density window.** `s_gen` stays at `⌊k/4f⌋`, 4.5 hours. Over one window at 10 s, a fork of 30 % is at least as dense as the honest chain with chance `6.0·10^-14`. A third's fork is with chance `3.9·10^-9`, and would need a window of 4.8 to 4.9 hours for `1e-9`. These are single-window estimates, not the study's bound. The chance of winning the window does not change. What a win buys does: a fork that wins the window is fixed at the switch after 1,458 blocks, where it needed 2,161.
 - **Two windows within `K`.** `s_gen` comes from Theorem 2 of Ouroboros Genesis. Its proof reads two windows of `s_gen` slots after the common ancestor: one for the growth of the honest chain, and one for an honest block that follows it. Both must lie within the age of the fork when densities are compared. Under the depth rule that follows from `k` blocks. Here the comparison starts at `K` slots, so the bound becomes `2·s_gen ≤ K`, 9 hours against 21.
-- **Blocks above `B_imm`.** Their number is no longer bounded by `k`, which changes how a node sizes the ledger states it keeps. On the specification's Blend, `K` slots hold about 1,825 blocks.
+- **Blocks above `B_imm`.** Their number is no longer bounded by `k`, which changes how a node sizes the ledger states it keeps. On the specification's Blend, `K` slots hold about 2,130 blocks.
 - **The last round.** Its requests name the block that lies `K` behind the local tip, and the block that lay `K` behind it when the Prolonged Bootstrap Period started.
 - **A restart.** A restart skips the Prolonged Bootstrap Period only if the tip it loads lies at most `K` behind its clock ([A restart after a short absence](#a-restart-after-a-short-absence)).
 - **A start from Genesis.** It takes the Online rule before slot `K`, and the Bootstrap rule from slot `K` on ([A start from Genesis](#a-start-from-genesis)).
 
 ## Compatibility
 
-This is a consensus change. Nodes on the old rule and on this one can fix different blocks in a deep reorganization, so a network runs one rule or the other. No header, wire format or epoch value changes. Bedrock has no deployed network, so the change needs no migration.
+This is a consensus change. Nodes on the old rule and on this one can fix different blocks in a deep reorganization, so a network runs one rule or the other. No header, wire format or epoch value changes. Bedrock has no mainnet. A testnet running the old rule restarts at the release that carries this change.
 
 Two properties of the depth rule do not carry over. `B_imm` is no longer the `k`-th block below the tip of `c_loc`: it depends on the order in which blocks arrived, so two nodes on the same chain can hold different `B_imm`, though never conflicting ones. And it no longer moves one block per block: after a silence longer than `K`, the next block moves it to the floor at once.
 
 ## Reproducing the figures
 
-The figures come from the finality study, [`tools/simulators/finality`](https://github.com/logos-blockchain/research/tree/0df6f2bb239a8eee6f2ab9267bad3abb7d894b57/tools/simulators/finality) of the research repository at commit `0df6f2bb`. Its notes carry each result with its check: `SLOTS.md` phase K, `SETTLEMENT.md` B6 and B7, `DESIGNS.md` H.2, `FURTHER.md` G7, `RATE.md` and `SIGNERS.md` M.7. `make k7`, `k2`, `k3`, `k5`, `k9`, `k8` and `m7` give the waits, the shares, the splits and eclipses, the targets within reach of grinding, the floor of v2 and its alternatives, the cap and the limit on joining stake. The study reads `B_imm` against the clock. Its figures carry over as [Counting from the tip's slot](#counting-from-the-tips-slot) states.
+The figures come from the finality study, [`tools/simulators/finality`](https://github.com/logos-blockchain/research/tree/0df6f2bb239a8eee6f2ab9267bad3abb7d894b57/tools/simulators/finality) of the research repository at commit `0df6f2bb`. Its notes carry each result with its check: `SLOTS.md` phase K, `SETTLEMENT.md` B6 and B7, `DESIGNS.md` H.2, `FURTHER.md` G7, `RATE.md` and `SIGNERS.md` M.7. `make k7`, `k2`, `k3`, `k5`, `k9`, `k8` and `m7` give the waits, the shares, the splits and eclipses, the targets within reach of grinding, the floor sized while a third withholds and its alternatives, the cap and the limit on joining stake. The study reads `B_imm` against the clock. Its figures carry over as [Counting from the tip's slot](#counting-from-the-tips-slot) states.
 
 Beyond the study's notes, the figures come from six sources:
 
-- The study's bound, run for this RFC: the waits after a deflated inference and with honest stake offline, the delays and the stake offline that 18 hours holds, the waits, chances and shares with two or three of the `K` row's disturbances together, the limits on joining stake, of which the study prints 2.628 as 2.627, and the share of 0.295 on the restart path.
+- The study's bound, the function `wait_curve` of `src/finality_sim/waitbound.py`, run for this RFC: the waits after a deflated inference and with honest stake offline, the delays and the stake offline that 21 hours holds, the waits, chances and shares with two or three of the `K` row's disturbances together, and the limits on joining stake.
 - The study's grinding bound and its attack on today's nonce, run for this RFC: the waits and shares of [The epoch nonce](#the-epoch-nonce) in every state of the `K` row, the waits with a capped number of nonces, the attack that can be played, the cut-offs with a choice, and the gain in blocks and in stake.
-- A model that runs the rules as the specifications print them: the counts of [Comparing forks](#comparing-forks), the two changes rejected there, and the uncle-window check of [What else reads `K`](#what-else-reads-k). The `φ` code is run as printed too.
-- Reference code of the rules with its tests: the switch, the last round, the order of visits, and the first and last slot of the floor's count. It has 49 tests, and each of 33 deliberately broken versions fails at least one of them. In it a peer starts its stream at the highest block it shares with the blocks a request names, a step delivers one block, and `T_offline` is a number of steps.
-- Small models at mean rates: the rows marked simulated, the eclipse and lag figures of [What the floor leaves open](#what-the-floor-leaves-open) and [Comparing forks](#comparing-forks), the private race of [The restart path](#the-restart-path), the days a side needs, the split in halves, the participation the epoch's waits need, and the blocks above `B_imm`.
-- The formula of Finality Floor, a delay per block and a geometric wait: the two tables of [The finality floor](#the-finality-floor) and the times to finality while stake does not build. For the specification's Blend, this formula and the small models take a delay of 5.5 slots per block, fitted so that `K` slots hold 1,825 blocks with all of the stake building. v2 scaled the block rate by 0.845 instead, which gave 22 hours for the depth rule's eclipse where this revision has 23.
-
-The scripts of these six sources and their stored outputs are in the study's folder [`slot-finality`](https://github.com/logos-blockchain/research/tree/0df6f2bb239a8eee6f2ab9267bad3abb7d894b57/tools/simulators/finality/slot-finality). Its README lists each script with its command, its output and its recheck.
+- A model that runs the rules as the specifications print them: the counts of [Comparing forks](#comparing-forks) and the two changes rejected there. The `φ` code is run as printed too.
+- Reference code of the rules with its tests: the switch, the last round, the order of visits, and the first and last slot of the floor's count. In it a peer starts its stream at the highest block it shares with the blocks a request names, a step delivers one block, and `T_offline` is a number of steps.
+- Small models at mean rates: the rows marked simulated, the eclipse and lag figures of [What the floor leaves open](#what-the-floor-leaves-open) and [Comparing forks](#comparing-forks), the days a side needs, the split in halves, the participation the epoch's waits need, and the blocks above `B_imm`.
+- The formula of Finality Floor, a delay per block and a geometric wait: the two tables of [The finality floor](#the-finality-floor) and the times to finality while stake does not build. For the specification's Blend, this formula and the small models take a delay of 5.5 slots per block, fitted so that 64,800 slots hold 1,825 blocks with all of the stake building.
 
 The figures of [A restart after a short absence](#a-restart-after-a-short-absence) follow from the formulas stated there, evaluated exactly: its table, its sums, the time the coalition needs to fill the floor, and the density over a window that holds a hole. Two programs written apart agree on the table to within three minutes. Its bound with a silence evaluates Theorem 2 slot by slot, by splitting, checked against generating functions at five points.
 
@@ -564,6 +557,8 @@ def last_round(ibd_peers, local_tree, recorded):
 
 The node then switches to the Online rule and runs `commit` on `c_loc` before it processes any further block.
 
+[Initial Block Download](../cryptarchia-bootstr-sync.md#initial-block-download) gains a rule ([The restart path](#the-restart-path)): a node that set the Online rule at startup and performs IBD runs no `commit` until IBD completes. When IBD completes, a node still under the Online rule runs `commit` on `c_loc` before it processes any further block. [Commit](../cryptarchia-protocol.md#commit) and [Chain Maintenance](../cryptarchia-protocol.md#chain-maintenance) point to it. The example of [Offline Grace Period](../cryptarchia-bootstr-sync.md#offline-grace-period) then needs a node with no IBD peer, or with no honest IBD peer that returns its tip in the round in which IBD completes.
+
 The sentence that the node does not wait `s_gen` slots after Initial Block Download is removed. [Proposing New Blocks](../cryptarchia-bootstr-sync.md#proposing-new-blocks) lets a node propose once it has switched to the Online rule, where it said after the Prolonged Bootstrap Period, before the last round. The orphan check of [Listening for New Blocks](../cryptarchia-bootstr-sync.md#listening-for-new-blocks) compares the block's slot with the slot of `B_imm`, since a header has no height.
 
 [Setting the Fork Choice Rule](../cryptarchia-bootstr-sync.md#setting-the-fork-choice-rule) changes in four places ([What a restart loads](#what-a-restart-loads), [A start from Genesis](#a-start-from-genesis)):
@@ -649,6 +644,7 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 - [ ] As a responder, ignore a known block that is not held
 - [ ] In the last round, end the handling of an IBD peer when `T_offline` passes without a valid block it has not delivered before, and the handling of any other peer `T_offline` after the round started
 - [ ] At the switch, run `commit` before any further block
+- [ ] After a start under the Online rule with IBD peers, run no `commit` until Initial Block Download completes, then run it on the local chain before any further block
 - [ ] Store the tip, `B_imm` and the fork choice rule as one record: after the rule is set at startup, after each block, and after the switch's `commit`. Restart with the Bootstrap rule when the record holds it
 - [ ] In the orphan check of listening, compare the block's slot with the slot of `B_imm`
 - [ ] Propose only after the switch to the Online rule, not when the Prolonged Bootstrap Period ends
@@ -660,7 +656,7 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 - [ ] Update the fork monitor of the test framework
 - [ ] Review the forward step of the time service against [the clock faults](#counting-from-the-tips-slot)
 - [ ] Prove the rule in the formal model, floor included, for one node and any `K` and `φ`. Such a proof says nothing on the chance of an attack or on whether two nodes agree
-- [ ] Add tests: a fork rejected by the Bootstrap rule against the switch, a restart within `T_offline` after a stop under the Bootstrap rule, a restart with no record of the time offline, a start from Genesis at slot `K − 1` that takes the Online rule and one at slot `K` that takes the Bootstrap rule, a restart after 21 minutes that skips the Prolonged Bootstrap Period, and restarts that do not skip it because the loaded tip lies `K + 1` slots behind the clock, the flag is set, or the record holds the Bootstrap rule, a last round in which the other peers return an invalid block, a tip on a long fork, or nothing, a last round that reaches its limit with a download running from an IBD peer and from another peer, an IBD peer that sends only blocks it sent before, an IBD peer that sends a new invalid block on every request, an IBD peer whose stream starts below what the node holds, a tip request that fails once, a tip that moves during the download, a download that breaks once while the local chain is a fork, a peer that no longer holds the block it delivered, a fork that has been the local chain for more than `K` slots, one private block on the local tip, the limit of 5 on `additional_blocks`, pruning of several forks at once, the floor's first and last slot, the Bootstrap test from either branch, in any delivery order, and for tips listed in any order, two equally dense forks of different lengths under the Bootstrap rule, two equally long forks under the Online rule listed in either order, a crash between the switch and its `commit`, and a direct broadcast of a payload not observed 15 rounds after its release
+- [ ] Add tests: a fork rejected by the Bootstrap rule against the switch, a restart within `T_offline` after a stop under the Bootstrap rule, a restart within `T_offline` that receives a longer fork before an honest IBD peer's tip, a restart with no record of the time offline, a start from Genesis at slot `K − 1` that takes the Online rule and one at slot `K` that takes the Bootstrap rule, a restart after 21 minutes that skips the Prolonged Bootstrap Period, and restarts that do not skip it because the loaded tip lies `K + 1` slots behind the clock, the flag is set, or the record holds the Bootstrap rule, a last round in which the other peers return an invalid block, a tip on a long fork, or nothing, a last round that reaches its limit with a download running from an IBD peer and from another peer, an IBD peer that sends only blocks it sent before, an IBD peer that sends a new invalid block on every request, an IBD peer whose stream starts below what the node holds, a tip request that fails once, a tip that moves during the download, a download that breaks once while the local chain is a fork, a peer that no longer holds the block it delivered, a fork that has been the local chain for more than `K` slots, one private block on the local tip, the limit of 5 on `additional_blocks`, pruning of several forks at once, the floor's first and last slot, the Bootstrap test from either branch, in any delivery order, and for tips listed in any order, two equally dense forks of different lengths under the Bootstrap rule, two equally long forks under the Online rule listed in either order, a crash between the switch and its `commit`, and a direct broadcast of a payload not observed 15 rounds after its release
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
