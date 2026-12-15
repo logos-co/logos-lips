@@ -48,6 +48,7 @@
 | 1.9.4 | Listed the checks under which the ledger accepts an active message, any failure making its `SDP_ACTIVE` Operation invalid, and the state that detects a second message for an attested epoch | 2026-12-01 |
 | 1.9.5 | The activity proof verifies its proof of selection against the index, in the set of core nodes of the epoch, of the node whose declaration its active message names | 2026-12-01 |
 | 1.9.6 | The list of core nodes the Proof of Selection indexes is ordered by `zk_id` compared as integers, the order of the leaves of the Merkle tree of core nodes of the Proof of Quota | 2026-12-01 |
+| 1.9.7 | The [epoch randomness](#epoch-randomness) $`R_{e+1}`$ is the epoch nonce of epoch $`e+1`$, fixed during epoch $`e`$ and hashed in its 32-byte little-endian encoding | 2026-12-01 |
 
 # Introduction
 
@@ -1006,7 +1007,9 @@ To better understand the context of the constructions defined in this section re
 
 ### Epoch Randomness
 
-The rewarding protocol requires a common and unbiased randomness. We assume that it is provided by the consensus once per epoch.
+The rewarding protocol requires a common and unbiased randomness. It is provided by the consensus once per epoch: the epoch randomness $`R_{e}`$ of an epoch $`e`$ is the [epoch nonce](cryptarchia-protocol.md#epoch-nonce) $`\eta^{e}`$ of that epoch, an $`\mathbb{F}_p`$ element. Every node derives it from its chain, and the leadership lottery requires it to be unpredictable, so the rewarding protocol needs no randomness of its own.
+
+The [activity proofs](#activity-proof) of epoch $`e`$ are tested against $`R_{e+1}`$, the epoch nonce of epoch $`e+1`$. It is fixed during epoch $`e`$, by the last block before the Lottery Constants Finalization phase of that epoch, and final by the end of epoch $`e`$ (see [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)). Wherever it is hashed, $`R_{e+1}`$ is encoded as 32 bytes using the little-endian [field-element encoding](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function).
 
 ### Activity Proof
 
@@ -1026,6 +1029,7 @@ $$
 
   Where:
 
+  - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
   - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
   - $`\epsilon`$ is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the `blake2b` hash algorithm:
 
@@ -1104,7 +1108,7 @@ The active message is stored on the ledger.
 
 The active message is used for calculating the node reward.
 
-The active message is constructed after the current epoch, when the next epoch randomness is known.
+The active message is constructed after the current epoch, once its blending tokens are collected and the next epoch randomness, fixed during the epoch, is final (see [Epoch Randomness](#epoch-randomness)).
 
 The node $`l`$ selects the activity proof to include in the active message such that the Hamming distance between the proof and the new randomness is minimal.
 
