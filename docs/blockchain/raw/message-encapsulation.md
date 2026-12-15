@@ -33,7 +33,7 @@
 | 1.4.0 | Fill the epoch's first and last slots in the Proof of Quota public values, and `pol_sl` with a slot of the epoch in the core and proof of work cases | 2026-11-10 |
 | 1.4.1 | The sender derives the X25519 public key of each selected node from its NSK public key with `derive_x25519` | 2026-12-03 |
 | 1.5.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-14 |
-| 1.6.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-14 |
+| 1.6.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-15 |
 
 # Introduction
 
@@ -60,9 +60,6 @@ This document outlines the cryptographic notation, data structures, and algorith
   ```python
   Ed25519PublicKey = bytes
   Ed25519PrivateKey = bytes
-  # Every signature in this document is verified strictly: a public key that is not
-  # of prime order is refused, the signature scalar must be canonical, and the
-  # equation is checked without the cofactor.
   KEY_SIZE = 32
   ProofOfQuota = bytes
   KEY_NULLIFIER_SIZE = 32
