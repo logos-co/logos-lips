@@ -7,7 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
-| v2 | The `s_gen` Notation row of Cryptarchia points to its definition in the Fork Choice Rule, with no formula or rationale of its own; the 1.5.4 row loses its final period; Discussion states that `s` bounds how many slots back the latest immutable block lies and that the note under Chain Maintenance says which rule takes `s_gen`; the test task points at the existing `test_fork_choice` | 2026-12-01 |
+| v2 | The `s_gen` Notation row of Cryptarchia points to its definition in the Fork Choice Rule, with no formula or rationale of its own; the 1.5.6 row loses its final period; Discussion states that `s` bounds how many slots back the latest immutable block lies and that the note under Chain Maintenance says which rule takes `s_gen`; the test task points at the existing `test_fork_choice` | 2026-12-01 |
 
 ## Reviewer Orientation
 
@@ -47,7 +47,7 @@ A note under it says that `fork_choice` is the fork choice rule in use: the [Boo
 | --- | --- | --- | --- |
 | `s_gen` | density check slot window | The density check slot window of the [Bootstrap Fork Choice Rule](../fork-choice.md#bootstrap-fork-choice-rule), defined in [Definitions](../fork-choice.md#definitions). | [Definitions](../fork-choice.md#definitions) |
 
-The name follows the Density Check Slot Window of [Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md#constants). The Cryptarchia revision is 1.5.4.
+The name follows the Density Check Slot Window of [Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md#constants). The Cryptarchia revision is 1.5.6.
 
 ## 2. `density` counts the blocks of the `s_gen` slots after the divergence
 
@@ -63,5 +63,5 @@ In [Definitions](../fork-choice.md#definitions) of the Fork Choice Rule, `densit
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia](../cryptarchia-protocol.md) | Modified | Revision 1.5.4 |
+| [Cryptarchia](../cryptarchia-protocol.md) | Modified | Revision 1.5.6 |
 | [Cryptarchia Fork Choice Rule](../fork-choice.md) | Modified | Revision 1.1.2 |
