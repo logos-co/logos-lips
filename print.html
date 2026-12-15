@@ -41257,6 +41257,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 </div><!-- timeline:start -->
 <h2 id="timeline-138"><a class="header" href="#timeline-138">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/ef978cb49d3cf089f1af7133765045b4a9b818b3/docs/blockchain/raw/blend-protocol.md"><code>ef978cb</code></a> — [RFC] Blend: List the checks of an active message (#565)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/blend-protocol.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/blend-protocol.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
 <li><strong>2026-11-05</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f28cf3e5215db78e41249f32e3f5cde5cc1e8193/docs/blockchain/raw/blend-protocol.md"><code>f28cf3e</code></a> — [RFC] Blend: Derive M_W from expected deliveries (#510)</li>
@@ -41303,6 +41304,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <tr><td>1.9.1</td><td>Updated <code>Max_Payload_Length</code> to 18190 bytes in the overhead calculation, and an encapsulated message to 19313 bytes, following the removal of the <code>bedrock_version</code> header field (<a href="blockchain/raw/bedrock-eras.html">Bedrock Eras</a>).</td><td>2026-11-02</td></tr>
 <tr><td>1.9.2</td><td>Updated <code>Max_Payload_Length</code> to 17750 bytes in the overhead calculation, and an encapsulated message to 18873 bytes, following both the removal of the <code>bedrock_version</code> header field and that of the leader key and of the signatures from block proposals. Links to Block Construction point to <code>bedrock-block-construction.md</code>, links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.9.3</td><td>A node generates one less cover message for every data message carrying a block proposal</td><td>2026-12-03</td></tr>
+<tr><td>1.9.4</td><td>Listed the checks under which the ledger accepts an active message, any failure making its <code>SDP_ACTIVE</code> Operation invalid, and the state that detects a second message for an attested epoch</td><td>2026-12-01</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-75"><a class="header" href="#introduction-75">Introduction</a></h1>
@@ -42271,10 +42273,19 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <p>The active message is stored on the ledger.</p>
 <p>The active message is used for calculating the node reward.</p>
 <p>The active message is constructed after the current epoch, when the next epoch randomness is known.</p>
-<p>The active message for epoch <span class="math-inline" data-tex="e"></span> must be included in a block of epoch <span class="math-inline" data-tex="e+1"></span>; otherwise, it must be rejected.</p>
 <p>The node <span class="math-inline" data-tex="l"></span> selects the activity proof to include in the active message such that the Hamming distance between the proof and the new randomness is minimal.</p>
 <div class="math-block" data-tex="\pi_{A}^{l,t,e} = \min_{\Delta_{\mathcal H}}(\mathrm{true}(\pi_{A}^{i,t,e}))"></div>
-<p>The ledger must only accept a single active message per node per attested epoch. Any duplicate must be rejected.</p>
+<p>The ledger accepts an active message included in a block of epoch <span class="math-inline" data-tex="e+1"></span> only when all of the following checks hold. A message failing any of them is rejected, which makes its <code>SDP_ACTIVE</code> Operation invalid (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#sdp_active">SDP_ACTIVE</a>).</p>
+<ol>
+<li>The chain holds a block of epoch <span class="math-inline" data-tex="e"></span>, and <span class="math-inline" data-tex="N = |\mathcal N|"></span>, with <span class="math-inline" data-tex="\mathcal N = \text{SDP}(e)"></span> (<a href="blockchain/raw/blend-protocol.html#notation">Notation</a>), is at least the <a href="blockchain/raw/blend-protocol.html#minimal-network-size">Minimal Network Size</a>.</li>
+<li><code>epoch_number</code> is <span class="math-inline" data-tex="e"></span>: the active message for epoch <span class="math-inline" data-tex="e"></span> is included in a block of epoch <span class="math-inline" data-tex="e+1"></span>.</li>
+<li>The <code>provider_id</code> of the declaration named by <code>declaration_id</code> identifies a node <span class="math-inline" data-tex="l \in \mathcal N"></span>.</li>
+<li><code>proof_of_quota</code> is a true <a href="blockchain/raw/blend-protocol.html#proof-of-quota">Proof of Quota</a> <span class="math-inline" data-tex="\pi^{K^{n}_l}_{Q}"></span> assuming epoch <span class="math-inline" data-tex="e"></span>, with <code>signing_key</code> as <span class="math-inline" data-tex="K^{n}_l"></span>.</li>
+<li><code>proof_of_selection</code> is a true <a href="blockchain/raw/blend-protocol.html#proof-of-selection">Proof of Selection</a> <span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S}"></span> assuming epoch <span class="math-inline" data-tex="e"></span>, for the PoQ nullifier of <code>proof_of_quota</code>.</li>
+<li>The Hamming distance between the blending token <span class="math-inline" data-tex="t"></span> these fields form and the next epoch randomness <span class="math-inline" data-tex="R_{e+1}"></span> is at most the <a href="blockchain/raw/blend-protocol.html#activity-threshold">Activity Threshold</a> <span class="math-inline" data-tex="{\mathcal A}_{\epsilon}"></span>, as defined in <a href="blockchain/raw/blend-protocol.html#activity-proof">Activity Proof</a>.</li>
+<li>The ledger has accepted no other active message for epoch <span class="math-inline" data-tex="e"></span> with the same <code>provider_id</code>.</li>
+</ol>
+<p>Checks 4 to 6 make the activity proof <span class="math-inline" data-tex="\pi_{A}^{l,t,e}"></span> of the message true, so a message that attests no service neither sets the <code>active</code> field of its declaration (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#active">Active</a>) nor enters the reward. For epoch <span class="math-inline" data-tex="e"></span>, the ledger keeps the <code>provider_id</code> of every accepted active message, which check 7 reads, and the Hamming distance of its blending token, which the <a href="blockchain/raw/blend-protocol.html#reward-calculation">Reward Calculation</a> reads.</p>
 <h3 id="reward-calculation"><a class="header" href="#reward-calculation">Reward Calculation</a></h3>
 <p>The node rewards for epoch <span class="math-inline" data-tex="s"></span> are calculated according to the following schema:</p>
 <ol>
