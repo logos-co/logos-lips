@@ -101,8 +101,8 @@ intent defined by a profile carries this envelope as its parameters, and declare
 
 Everything the host imposes applies: plain JSON data, integers within ±(2⁵³−1), the result
 `{ ok, data, error }` with `error` one of `not_declared`, `unavailable`, `bad_request`,
-`cancelled`, `timeout`, `failed` (a provider answering through `intents_module` can send only
-`cancelled`, `bad_request` and `failed`), a 10-minute backstop on an accepted dispatch, and a
+`cancelled`, `timeout`, `failed` (a provider can send `cancelled`, `timeout`, `failed` and
+`bad_request`), a 10-minute backstop on an accepted dispatch, and a
 request from a module opening only after the person's click
 ([Basecamp, app-to-app intents §3–5, §9][intents]). The envelope on `failed` carries no reason.
 
@@ -110,7 +110,7 @@ request from a module opening only after the person's click
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `purpose` | string | yes | One line, in the requester's words, saying what this is for. At most 280 characters. |
+| `purpose` | string | yes | One line, in the requester's words, saying what this is for. At most 256 characters. |
 | `effect` | object | yes | What to do: `{ "schema": <id>, … }`, fields as the profile's schema defines. |
 | `manifest` | object | no | What the requester says the action needs and touches (below). |
 | `expect` | object | no | What the provider's re-derivation must match (below). |
@@ -122,7 +122,11 @@ request from a module opening only after the person's click
 | `expiresAt` | number | no | Seconds since the Unix epoch. After it, the provider MUST NOT act and MUST answer `cancelled`. |
 
 Values the profiles share: amounts are strings of decimal digits in base units; bytes are
-lowercase hex with no prefix; chains are [CAIP-2][caip-2] and accounts [CAIP-10][caip-10].
+lowercase hex with no prefix; chains are [CAIP-2][caip-2] and accounts [CAIP-10][caip-10]. CAIP-10
+limits an address to 128 characters, so a profile whose addresses can be longer names them in a
+plain `address` field beside `chain`. A profile MAY fix another encoding for its chain's own values
+(`0x`-prefixed hex on EVM chains), and MUST fix exactly one, since the effect digest is taken over
+the strings.
 
 ## The effect and its digest
 
@@ -197,6 +201,7 @@ action.
 | `rpc-provider` | The endpoint or node the provider submits or reads through. |
 | `chain-observer` | Anyone reading the ledger. |
 | `target-module` | A further module the action calls. |
+| `p2p-peer` | The chain's peer-to-peer network, which learns of a transaction from the node that first gossips it. |
 | `storage-peer` | A storage node that serves or fetches the action's data. |
 | `storage-dht` | Anyone reading the storage network's routing table. |
 | `service` | A remote service the provider uses, named in the row. |
@@ -247,11 +252,14 @@ a claim someone can test.
 
 - `effect`: the provider MUST compute the effect digest of the effect it received and refuse with
   `bad_request` if it differs.
-- `materialization`: present only when the profile says the requester can compute the
-  materialization (every input to it is in the effect). The provider MUST re-derive the
-  materialization from the effect and refuse with `failed`, signing nothing, if it differs. This is
-  the check that makes a substituted action fail on the provider's side, not only on the
-  requester's.
+- `materialization`: present only when the profile says the requester can know the
+  materialization before it raises the request. Either every input to it is in the effect, so the
+  requester computes it, or the profile names a preparation step: a module call through which the
+  requester has the provider's module build the action first, and which reports the
+  materialization (a prepared send whose preview names its transaction ids). The provider MUST
+  re-derive the materialization, from the effect or from its own record of the preparation, and
+  refuse with `failed`, submitting nothing, if it differs. This is the check that makes a
+  substituted action fail on the provider's side, not only on the requester's.
 
 **`agreement`** says how the action was decided, as the requester claims it:
 
@@ -286,6 +294,12 @@ SHOULD show the class of each input beside it, and MUST show every `read` with i
 that records it, for example. Each leg is `{ "effect": {…}, "expect"?: {…} }` under the same
 profile. The provider MUST show every leg in the same prompt, MUST perform all of them or none, and
 returns one receipt entry per leg.
+
+Legs are decisions the provider can make all at once, such as signatures it holds until every leg
+is approved. An effect that a profile defines as several transactions sent in order (an EVM call
+bundle) is one effect, not legs: the chain does not make it atomic, and an early transaction can
+land while a later one fails. Its receipt lists each transaction with its state, and its `state` is
+`submitted` only when every transaction was submitted; otherwise it is `indeterminate`.
 
 ## The receipt
 
@@ -346,12 +360,13 @@ A provider of any intent defined on this envelope:
    infrastructure rows. It does not perform an action whose disclosure the profile does not
    state; it refuses with `failed`.
 4. **Is exact when asked.** With `exact: true`, it changes nothing in the effect, adds nothing to
-   it, and fills only what the profile lists as provider-filled (a nonce, a fee within a cap,
-   signatures, proofs). If it cannot, it answers `failed` and signs nothing. With `exact: false`
+   it, and fills only what the profile lists as provider-filled (a nonce, the inputs and change, a
+   fee within a cap, randomness, signatures, proofs). If it cannot, it answers `failed` and signs nothing. With `exact: false`
    it MAY let the person edit the effect, and the receipt describes what was actually done.
 5. **Keeps to the requester's bounds:** `expiresAt`, and any cap the effect sets.
 6. **Answers exactly once,** never `failed` for a value-moving action it may have submitted, and
-   signs or submits nothing after answering anything but `ok`.
+   submits nothing after answering anything but `ok`. (Some providers sign while preparing; what
+   they must not do is submit.)
 7. **Keeps the request to itself.** It sends nothing about a request to any party but those its
    rows name, and never `refs` at all.
 8. **Reveals nothing unasked.** An answer reveals no account, holding or other provider that the
@@ -385,7 +400,8 @@ A profile:
 3. defines each intent's effect schemas, in CDDL, and their `schema` ids, versioned in the id
    (`lez.transfer.v1`);
 4. defines each effect's materialization, which of its inputs the provider fills, and whether a
-   requester can compute it (so whether `expect.materialization` applies);
+   requester can know it beforehand, from the effect or through a preparation the profile names
+   (so whether `expect.materialization` applies);
 5. fixes the disclosure rows for each effect and each variant of it, and says how each can be
    checked against the world;
 6. says whether its providers meet the failure rule;
@@ -427,6 +443,10 @@ it; where that is impossible, the field belongs in a new intent name.
 - **`refs`** let a requester join the provider's record to its own. Meaningful strings in `refs`
   give that meaning to the provider.
 - **No oracle.** A provider never answers in a way that reveals what else is installed or held.
+- **A provider's own module API.** Many wallet backends answer reads (balances, history,
+  addresses, other requesters' pending sends) to any module that asks, with no prompt. That is
+  outside this document, but it undoes rule 8 for any module installed beside the wallet. A profile
+  notes it where its providers do it.
 
 ## Open questions
 
@@ -452,7 +472,7 @@ digest    = hex .size 64
 time      = uint
 
 envelope = {
-  purpose: tstr .size (1..280),
+  purpose: tstr .size (1..256),
   effect: effect,
   ? manifest: manifest,
   ? expect: expectation,
@@ -475,8 +495,8 @@ req-kind = "module" / "environment" / "authority" / "infra" / "capability" / "ad
 party    = "instance" / "requester" / "contributor" / "counterparty" / "payer"
 
 disclosure = { field: tstr, to: observer, ? name: tstr }
-observer   = "group" / "counterparty" / "relay" / "rpc-provider" / "chain-observer" /
-             "target-module" / "storage-peer" / "storage-dht" / "service"
+observer   = "group" / "counterparty" / "relay" / "rpc-provider" / "p2p-peer" /
+             "chain-observer" / "target-module" / "storage-peer" / "storage-dht" / "service"
 
 input = { field: tstr, class: "person" / "group" / "read" / "derived",
           ? source: tstr, ? grade: "verified" / "attested" }
@@ -524,7 +544,11 @@ Muster acts against each class below today. One profile per chain family or clas
 | Provider class | What a group asks of it | Profile |
 | --- | --- | --- |
 | LEZ wallets | share accounts and addresses; pay; vote or call a program; sign a message a program verifies | [LEZ-WALLET-INTENTS](lez-wallet-intents.md) |
-| EVM, Bitcoin, Monero, Zcash and Logos blockchain wallets | the same, per chain: typed data and transactions, PSBTs, subaddresses and sends | one profile per family, to be written with each wallet's maintainers |
+| EVM wallets and signers | share an account; pay; call a contract; sign typed data (a Safe approval) or a message | [EVM-WALLET-INTENTS](evm-wallet-intents.md) |
+| Bitcoin wallets | share an address; pay; contribute a multisig key; sign a multisig spend | [BITCOIN-WALLET-INTENTS](bitcoin-wallet-intents.md) |
+| Monero wallets | share a fresh subaddress; pay; review a prepared send | [MONERO-WALLET-INTENTS](monero-wallet-intents.md) |
+| Zcash wallets | share a fresh address; pay; shield | [ZCASH-WALLET-INTENTS](zcash-wallet-intents.md) |
+| Logos blockchain wallets | share an address; pay; deposit into a zone's channel | [LOGOS-BLOCKCHAIN-WALLET-INTENTS](logos-blockchain-wallet-intents.md) |
 | Threshold signers | a FROST ceremony and its rounds; a Monero multisig's rounds; a key a group shares | a threshold profile, to come |
 | Chain RPC and nodes | configure the endpoint a person reads and submits through | outside the envelope (`evm.rpc.configure` ships); reads are module calls |
 | Storage | share a file with a group, fetch it, keep seeding it | a storage profile, to come |
