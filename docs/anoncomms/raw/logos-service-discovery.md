@@ -1167,7 +1167,7 @@ w(ad) = E × (1/(1 - c/C)^P_occ) × (c(ad.service_id_hash)/C + score(getIP(adver
 - `getIP(advertiser.addrs)` is a function to get the IP addresses
 from the multiaddresses of the advertiser's connection information.
 - `score(getIP(advertiser.addrs))`: IP similarity score (0 to 1).
-It is 1 once the advertiser's own IP has `IP_free` cached advertisements,
+It is 1 once the advertiser's own IP has `IP_free` or more cached advertisements,
 and otherwise computed without them.
 Refer to the [IP Similarity Score section](#ip-similarity-score)
 and [Colocated Advertisements](#colocated-advertisements)
@@ -1184,6 +1184,13 @@ since a single advertiser can use any address in its /64.
 When the advertiser has more than one IP,
 the largest IP component is used
 (see [Lower Bound Enforcement](#lower-bound-enforcement)).
+
+In all waiting time calculations,
+`advertiser.addrs` refers to the addresses the registrar reads
+from its connection to the advertiser.
+Registrars SHOULD NOT use IP addresses the advertiser encodes itself,
+such as those in its advertisements,
+since these can be forged.
 
 The waiting time is applied together with the
 [Lower Bound Enforcement](#lower-bound-enforcement) rules.
