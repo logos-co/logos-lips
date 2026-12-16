@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/message-encapsulation.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b163c2b28d5c7f20bb483b1ac39403b4ee67266/docs/blockchain/raw/message-encapsulation.md"><code>5b163c2</code></a> — [RFC] Blend: Order the list of core nodes by zk_id (#563)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/message-encapsulation.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/message-encapsulation.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
@@ -213,6 +214,7 @@
 <tr><td>1.4.0</td><td>Fill the epoch's first and last slots in the Proof of Quota public values, and <code>pol_sl</code> with a slot of the epoch in the core and proof of work cases</td><td>2026-11-10</td></tr>
 <tr><td>1.4.1</td><td>The sender derives the X25519 public key of each selected node from its NSK public key with <code>derive_x25519</code></td><td>2026-12-03</td></tr>
 <tr><td>1.4.2</td><td>The nodes a node index selects are in the order of the list of core nodes of the Blend Protocol</td><td>2026-12-01</td></tr>
+<tr><td>1.4.3</td><td><code>PAYLOAD_BODY_SIZE</code> is 17757 bytes at the reference limits, following the addition of the <code>schedule_fingerprint</code> header field (<a href="bedrock-block-construction.html">Block Construction, Validation and Execution</a>).</td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -392,7 +394,7 @@ class BlendingHeader:
 <p><span class="math-inline" data-tex="\mathbf P"></span> is a payload.</p>
 <pre><code class="language-python">EncryptedPayload = bytes
 
-PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 17747 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
+PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 17757 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
 
 class Payload:
     header: PayloadHeader

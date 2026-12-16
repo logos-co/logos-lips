@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/bedrock-genesis-block.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/87a75c7564de2345ff958d3ff09abdf893f91b03/docs/blockchain/raw/bedrock-genesis-block.md"><code>87a75c7</code></a> — [RFC] Storage-Markets: Define the storage price state and when it updates (#573)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a0031f06fa43187a0af247a993d39b94f1778a5f/docs/blockchain/raw/bedrock-genesis-block.md"><code>a0031f0</code></a> — [RFC] Cryptarchia: Define the nonce of the Genesis block (#562)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-genesis-block.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
@@ -229,6 +230,7 @@
 <tr><td>1.5.1</td><td>Renamed the token LGO to LOGOS</td><td>2026-12-02</td></tr>
 <tr><td>1.5.2</td><td>The <code>epoch_nonce</code> of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce</td><td>2026-12-01</td></tr>
 <tr><td>1.5.3</td><td>Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of <code>0</code> and a usage of <code>0</code> for epoch 0</td><td>2026-12-01</td></tr>
+<tr><td>1.6.0</td><td>The Genesis block header carries a <code>schedule_fingerprint</code> of two zero bytes (<a href="bedrock-eras.html#schedule-fingerprint">Bedrock Eras</a>).</td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -392,6 +394,7 @@ Once all above entropy contributions, i.e., <span class="math-inline" data-tex="
 <p>The Genesis Block header fields are set to the following values:</p>
 <ul>
 <li><code>slot</code>: 0 (the Genesis slot).</li>
+<li><code>schedule_fingerprint</code>: two zero bytes (see <a href="bedrock-eras.html#schedule-fingerprint">Schedule Fingerprint</a>).</li>
 <li><code>parent_block</code>: 0 (as this is the first block).</li>
 <li><code>body_root</code>: the body commitment over an empty <code>uncle_headers</code> list (as the Genesis Block references no uncle, it encodes as a zero element count) and the Merkle root over the (single) initial transaction.</li>
 <li><code>proof_of_leadership</code>: Stubbed leadership proof.
@@ -405,6 +408,7 @@ Once all above entropy contributions, i.e., <span class="math-inline" data-tex="
 <p><strong>Example</strong></p>
 <pre><code class="language-python">GENESIS_HEADER = Header(
     slot=0,
+    schedule_fingerprint=bytes(2),
     parent_block=0,
     body_root=body_root([], [GENESIS_MANTLE_TX]),
     proof_of_leadership=ProofOfLeadership(
@@ -487,6 +491,7 @@ GENESIS_MANTLE_TX = MantleTx(
 
 GENESIS_HEADER = Header(
     slot=0,
+    schedule_fingerprint=bytes(2),
     parent_block=bytes(32),
     body_root=body_root([], [GENESIS_MANTLE_TX]),
     proof_of_leadership=ProofOfLeadership(

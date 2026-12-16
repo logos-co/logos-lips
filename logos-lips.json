@@ -905,7 +905,7 @@
     "title": "Bedrock Eras",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-16",
     "path": "blockchain/raw/bedrock-eras.html"
   },
   {
@@ -986,7 +986,7 @@
     "title": "Message Formatting",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-16",
     "path": "blockchain/raw/message-formatting.html"
   },
   {
@@ -995,7 +995,7 @@
     "title": "Bedrock Genesis Block",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-16",
     "path": "blockchain/raw/bedrock-genesis-block.html"
   },
   {
@@ -1004,7 +1004,7 @@
     "title": "Message Encapsulation Mechanism",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-16",
     "path": "blockchain/raw/message-encapsulation.html"
   },
   {
@@ -1013,7 +1013,7 @@
     "title": "Cryptarchia Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-16",
     "path": "blockchain/raw/cryptarchia-protocol.html"
   },
   {
@@ -1022,7 +1022,7 @@
     "title": "Block Construction, Validation and Execution",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-16",
     "path": "blockchain/raw/bedrock-block-construction.html"
   },
   {
@@ -1040,7 +1040,7 @@
     "title": "Blend Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-16",
     "path": "blockchain/raw/blend-protocol.html"
   },
   {
@@ -1058,7 +1058,7 @@
     "title": "Payload Formatting",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-16",
     "path": "blockchain/raw/payload-formatting.html"
   },
   {

@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/bedrock-eras.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/87a75c7564de2345ff958d3ff09abdf893f91b03/docs/blockchain/raw/bedrock-eras.md"><code>87a75c7</code></a> — [RFC] Storage-Markets: Define the storage price state and when it updates (#573)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-eras.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e9d7886b792d986bb775385953647d61c4ace9a8/docs/blockchain/raw/bedrock-eras.md"><code>e9d7886</code></a> — [RFC] Mempool: Make the transaction time to live an era parameter (#492)</li>
@@ -204,6 +205,7 @@
 <tr><td>1.1.0</td><td>Added the <code>mempool</code> section, the transaction time to live and the retirement grace of <a href="mempool.html">Mempool</a>.</td><td>2026-11-10</td></tr>
 <tr><td>1.2.0</td><td>Follows the private ledger of Mantle: <code>gas_profile</code> holds no <code>channel_transfer</code> or <code>leader_claim</code>, <code>block_rewards</code> holds the parameters of <a href="block-rewards.html#parameters">Block Rewards</a> and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to <code>bedrock-mantle.md</code>, <code>bedrock-block-construction.md</code>, <code>bedrock-mantle-encoding.md</code>, <code>proof-of-work.md</code>, <code>cryptarchia-protocol.md</code> and <code>cryptarchia-bootstr-sync.md</code></td><td>2026-12-11</td></tr>
 <tr><td>1.2.1</td><td>The number of slots of an epoch times <code>max_transactions_size</code> is below <span class="math-inline" data-tex="2^{64}"></span>, so that the usage of an epoch of <a href="storage-markets.html#state-variables">Storage Markets</a> fits a <code>uint64</code></td><td>2026-12-15</td></tr>
+<tr><td>1.3.0</td><td>Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts (<a href="#readiness">Readiness</a>, <a href="#schedule-fingerprint">Schedule Fingerprint</a>).</td><td>2026-12-15</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -270,7 +272,7 @@ sequenceDiagram
     Note right of N: validated under era 2
 </code></pre>
 <p>The node fetches every block over the sync protocol of era 2, the era of its clock. It validates each block under the rules of the era of the block's slot.</p>
-<p>Each era has a fork digest, a fingerprint of the chain and of the schedule up to that era. Protocol identifiers and transactions carry it. Two releases share their protocol identifiers for every era before the first era where their schedules differ, and for no era from it on.</p>
+<p>Each era has a fork digest, a hash of the chain and of the schedule up to that era. Protocol identifiers and transactions carry it. Two releases share their protocol identifiers for every era before the first era where their schedules differ, and for no era from it on.</p>
 <pre><code class="language-mermaid">---
 config:
   gitGraph:
@@ -321,6 +323,7 @@ gantt
         unknown fork digest : milestone, w1, after b1, 0s
 </code></pre>
 <p>In this example, release A knows eras 0 and 1. Release B adds era 2 from epoch 4. At slot 50, the nodes of release B enter era 2 and advertise its fork digest. A node of release A does not know that digest and warns its operator. It keeps applying the rules of era 1.</p>
+<p>Before slot 50, no protocol identifier carries the fork digest of era 2, so nothing on the network shows which nodes run release B. Block headers show it: each carries the <a href="#readiness">schedule fingerprint</a> of its proposer, taken from the fork digest of the next era of its schedule. During era 1, a node of release A, which schedules no later era, reports the fingerprint of era 1. A node updated to release B reports that of era 2 from the next epoch. The share of the blocks that carry the fingerprint of era 2 estimates the share of the stake that is ready for it, which a node of release B can measure, as it knows that fingerprint.</p>
 <p>A node whose release lacks the rules of an era it must apply halts when it starts or imports a checkpoint.</p>
 <h1 id="protocol"><a class="header" href="#protocol">Protocol</a></h1>
 <h2 id="schedule-and-parameter-records"><a class="header" href="#schedule-and-parameter-records">Schedule and Parameter Records</a></h2>
@@ -412,6 +415,15 @@ flowchart BT
 <h2 id="outdated-releases"><a class="header" href="#outdated-releases">Outdated Releases</a></h2>
 <p>A node learns of an era only from the schedule of its release. A node that misses an upgrade therefore keeps applying the rules it knows, while its fork digest separates it from the upgraded nodes.</p>
 <p>The node still meets upgraded peers, because peer discovery does not depend on the fork digest. It warns its operator when one of them advertises a fork digest the node does not know (<a href="#network-protocol-identity">Network Protocol Identity</a>).</p>
+<h2 id="readiness"><a class="header" href="#readiness">Readiness</a></h2>
+<p>Before an era begins, the chain must show how much of the stake runs a release that schedules it.</p>
+<p>A node's <strong>schedule fingerprint</strong> at a slot is the first two bytes of the fork digest of the next era in its schedule, the first that has not begun at that slot, or, when its schedule holds no later era, of the era of that slot (<a href="#schedule-fingerprint">Schedule Fingerprint</a>). A node reports its schedule fingerprint in the <code>schedule_fingerprint</code> field of every block header it proposes (<a href="bedrock-block-construction.html#header">Header</a>):</p>
+<ul>
+<li>leaders win slots in proportion to the stake they hold, so the share of the blocks of a period that carry a fingerprint estimates the share of the stake whose nodes run a schedule with that fingerprint; a node that proposes no block does not show;</li>
+<li>the fork digest of an era covers no era after it (<a href="#fork-digest">Fork Digest</a>), so nodes whose schedules agree up to their next era report the same fingerprint, whatever eras they schedule after it. A node of an older release, whose schedule ends with an era that has not begun, therefore counts the nodes of newer releases, which keep its eras and schedule more, among the stake that is ready for that era;</li>
+<li>an era begins at the first slot of an epoch (<a href="#era-boundaries">Era Boundaries</a>). At that slot, the nodes whose schedule holds an era after it all switch to that era's fingerprint, and the nodes whose schedule ends with it keep reporting its fingerprint, now that of the era in force;</li>
+<li>a node should change the schedule it reports from only at the first slot of an epoch, across restarts. It keeps that schedule, as the first epoch and the first two bytes of the fork digest of each of its eras, rather than the fingerprint it gives, which changes when an era begins. When it starts, as after installing a release that changes its schedule, it reports the fingerprint that the schedule it kept gives, or that of the era in force if it has kept none, until the next epoch begins. It reports from its own schedule, and keeps it, from the first slot of that epoch, or at once if both give the same fingerprint. A node that starts again with the schedule it kept, even in an era that began while it was stopped, thus reports what the other nodes of that schedule report. The nodes whose schedule changes within one epoch switch at the same slot, and the share steps once for all of them rather than at each restart. The share then trails the upgrades by up to an epoch.</li>
+</ul>
 <h2 id="an-era-boundary-step-by-step"><a class="header" href="#an-era-boundary-step-by-step">An Era Boundary Step by Step</a></h2>
 <p>At the boundary into an era <span class="math-inline" data-tex="n"></span>, these mechanisms act in a fixed order. The numbers in the diagram match the steps below.</p>
 <pre><code class="language-mermaid">---
@@ -470,6 +482,7 @@ sequenceDiagram
 <tr><td><span class="math-inline" data-tex="\textbf{slot}(t)"></span></td><td>slot of a time</td><td><code>slot_of_time(t)</code> of <a href="#era-boundaries">Era Boundaries</a>.</td></tr>
 <tr><td><em>none</em></td><td>era in force</td><td><code>era_in_force()</code> of <a href="#era-boundaries">Era Boundaries</a>.</td></tr>
 <tr><td><span class="math-inline" data-tex="F_n"></span></td><td>fork digest of era <span class="math-inline" data-tex="n"></span></td><td><code>fork_digest(n)</code> of <a href="#fork-digest">Fork Digest</a>.</td></tr>
+<tr><td><em>none</em></td><td>schedule fingerprint at a slot</td><td><code>schedule_fingerprint(sl)</code> of <a href="#schedule-fingerprint">Schedule Fingerprint</a>.</td></tr>
 </tbody></table>
 </div>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
@@ -664,6 +677,14 @@ def fork_digest(n: int) -&gt; hash:
                 *(era_digest(i) for i in range(n + 1)))
 </code></pre>
 <p><code>hash</code> is the hash function of <a href="cryptarchia-protocol.html#block-id">Block ID</a>, applied to the concatenation of its arguments. <code>encode</code> is the encoding of the <a href="#era-parameters">parameter record</a>. <code>GENESIS_BLOCK_ID</code> is the Block ID of the <a href="bedrock-genesis-block.html">Genesis Block</a>.</p>
+<h2 id="schedule-fingerprint"><a class="header" href="#schedule-fingerprint">Schedule Fingerprint</a></h2>
+<pre><code class="language-python">def schedule_fingerprint(sl: uint64) -&gt; bytes:
+    # The first two bytes of the fork digest of the next era of the schedule,
+    # the first that has not begun at slot sl, or of the era of slot sl when
+    # the schedule holds no later era.
+    return fork_digest(min(era_of_slot(sl) + 1, len(SCHEDULE) - 1))[:2]
+</code></pre>
+<p>Eras begin in increasing order, so the first era that has not begun at slot <code>sl</code> is the one after <code>era_of_slot(sl)</code>. The two bytes are the first two that <code>hash</code> outputs, in that order, so the fingerprint reads as the first four hexadecimal digits of the fork digest. A node reports it as <a href="#readiness">Readiness</a> describes. The Genesis block carries two zero bytes (<a href="bedrock-genesis-block.html#block-header-fields">Block Header Fields</a>), because every fork digest hashes the Genesis block ID.</p>
 <h2 id="era-of-chain-data"><a class="header" href="#era-of-chain-data">Era of Chain Data</a></h2>
 <p>A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, <span class="math-inline" data-tex="\textbf{era}(sl)"></span>. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message, which is verified as <a href="#era-migration">Era Migration</a> specifies, and the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references. <code>slot</code> is the first field of the header (<a href="cryptarchia-protocol.html#block-header">Block Header</a>) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its <a href="bedrock-block-construction.html#canonical-encoding">canonical encoding</a>. Otherwise a node cannot parse a block before it knows the block's era.</p>
 <p>Every transaction begins with its fork digest (<a href="bedrock-mantle.html#mantle-transaction">Mantle Transaction</a>), in the same encoding in every era. Otherwise a node cannot parse a transaction before it knows the transaction's era. The <code>MAX_OPERATION_DATA_SIZE</code> that parsing checks (<a href="bedrock-mantle-encoding.html#channel-operations">Channel Operations</a>) is that of the era that validates the transaction: the era of the slot of the block that carries it, or the era in force when the mempool admits it. A transaction that arrives on the <a href="mempool.html#dissemination">mempool topic</a> of an era, or in a Blend data message on a connection of an era, must also meet that era's <code>MAX_OPERATION_DATA_SIZE</code>. A transaction is valid under era <code>n</code> only if <code>accepts_fork_digest</code> holds for <code>n</code> and the transaction's <code>fork_digest</code>:</p>
