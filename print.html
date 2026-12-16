@@ -57040,6 +57040,7 @@ This section will collect the security considerations of the composed protocols 
 </div><!-- timeline:start -->
 <h2 id="timeline-175"><a class="header" href="#timeline-175">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/55d484eb5371049478f811b1614c148961b72d4c/docs/anoncomms/raw/logos-service-discovery.md"><code>55d484e</code></a> — docs(service-discovery): stop penalizing services colocated on one IP (#595)</li>
 <li><strong>2026-11-19</strong> — <a href="https://github.com/logos-co/logos-lips/blob/8ab76704fb704cdab7c351209e529fc6c3590b75/docs/anoncomms/raw/logos-service-discovery.md"><code>8ab7670</code></a> — docs(anoncomms): add ticket signature domain (security fix (#542)</li>
 <li><strong>2026-08-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/07f9412e82fd50bd07ba8eccd7510a545728818c/docs/anoncomms/raw/logos-service-discovery.md"><code>07f9412</code></a> — docs(service-discovery): define identical-ad and one-ad-per-service semantics (#377)</li>
 <li><strong>2026-07-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6d7d58e216d38f2122f913cd6a2672ff3103f72f/docs/anoncomms/raw/logos-service-discovery.md"><code>6d7d58e</code></a> — Clarify lower bound enforcement and update logic for waiting time (#322)</li>
@@ -57269,6 +57270,7 @@ Implementations SHOULD modify them as needed based on specific requirements.</p>
 <tr><td><code>C</code></td><td>1,000</td><td>Advertisement cache capacity</td></tr>
 <tr><td><code>P_occ</code></td><td>10</td><td>Occupancy exponent for waiting time calculation</td></tr>
 <tr><td><code>G</code></td><td>10⁻⁷</td><td>Safety parameter for waiting time calculation</td></tr>
+<tr><td><code>IP_free</code></td><td>5</td><td>Number of cached advertisements from one IP (one /64 for IPv6) before the IP score is set to 1 (see <a href="anoncomms/raw/logos-service-discovery.html#colocated-advertisements">Colocated Advertisements</a>)</td></tr>
 <tr><td><code>δ</code></td><td>1 second</td><td>Registration window time</td></tr>
 <tr><td><code>m</code></td><td>16</td><td>Number of buckets for service-specific tables</td></tr>
 </tbody></table>
@@ -57867,6 +57869,10 @@ Registrars MUST maintain a cache of advertisements, <code>ad_cache</code>,
 that associates each <code>advertisement</code>
 to only one advertiser's <code>peer_id</code>, <code>service_id</code>
 and expiry timestamp based on admission time plus configured expiry time, <code>E</code>.
+Each entry also records the IPs of the advertiser's connection at admission
+(in the form used by the <a href="anoncomms/raw/logos-service-discovery.html#waiting-time-calculation">waiting time calculation</a>),
+so that the registrar can update the <a href="anoncomms/raw/logos-service-discovery.html#ip-similarity-score">IP tree</a>
+when the entry expires or is replaced.
 Once an <code>ad</code> has expired, it SHOULD be removed from the <code>ad_cache</code>.</p>
 <h3 id="handling-register-requests"><a class="header" href="#handling-register-requests">Handling REGISTER requests</a></h3>
 <p>When a registrar node receives a <code>REGISTER</code> request from an advertiser node
@@ -58062,8 +58068,31 @@ and the current state of the registrar’s <code>ad_cache</code>.</p>
 <li><code>getIP(advertiser.addrs)</code> is a function to get the IP addresses
 from the multiaddresses of the advertiser's connection information.</li>
 <li><code>score(getIP(advertiser.addrs))</code>: IP similarity score (0 to 1).
-Refer to the <a href="anoncomms/raw/logos-service-discovery.html#ip-similarity-score">IP Similarity Score section</a></li>
+It is 1 once the advertiser's own IP has <code>IP_free</code> or more cached advertisements,
+and otherwise computed without them.
+Refer to the <a href="anoncomms/raw/logos-service-discovery.html#ip-similarity-score">IP Similarity Score section</a>
+and <a href="anoncomms/raw/logos-service-discovery.html#colocated-advertisements">Colocated Advertisements</a></li>
 </ul>
+<p>An IP in the waiting time calculation, including the
+<a href="anoncomms/raw/logos-service-discovery.html#lower-bound-enforcement">Lower Bound Enforcement</a>,
+refers to the following form of the address:</p>
+<ul>
+<li>An IPv4-mapped IPv6 address (<code>::ffff:0:0/96</code>) is the IPv4 address.</li>
+<li>An IPv6 address is its /64 prefix,
+since a single advertiser can use any address in its /64.</li>
+</ul>
+<p><code>getIP()</code> returns each IP at most once.
+When the advertiser has more than one IP,
+the largest IP component is used
+(see <a href="anoncomms/raw/logos-service-discovery.html#lower-bound-enforcement">Lower Bound Enforcement</a>).</p>
+<p>In all waiting time calculations,
+<code>advertiser.addrs</code> refers to the addresses the registrar reads
+from its connection to the advertiser.
+Registrars SHOULD NOT use IP addresses the advertiser encodes itself,
+such as those in its advertisements,
+since these can be forged.</p>
+<p>The waiting time is applied together with the
+<a href="anoncomms/raw/logos-service-discovery.html#lower-bound-enforcement">Lower Bound Enforcement</a> rules.</p>
 <p>Section <a href="anoncomms/raw/logos-service-discovery.html#system-parameters">System Parameters</a> can be referred
 for the definitions of the remaining parameters in the formula.</p>
 <p>Issuing waiting times promote diversity in the <code>ad_cache</code>.
@@ -58107,12 +58136,18 @@ by increasing their waiting time.
 The IP similarity mechanism MUST:</p>
 <ul>
 <li>Calculate a score (0-1): higher scores indicate similar IP prefixes (potential Sybil attacks)</li>
+<li>Exclude the cached advertisements from the advertiser's own IP
+when calculating the score for that advertiser.
+These entries are limited by <code>IP_free</code> instead
+(see <a href="anoncomms/raw/logos-service-discovery.html#colocated-advertisements">Colocated Advertisements</a>).</li>
 <li>Track IP addresses as a multiset: each IP is counted once per
 <code>ad_cache</code> entry that uses it
 (see <a href="anoncomms/raw/logos-service-discovery.html#advertisement-cache">Advertisement Cache</a> for what constitutes an entry)</li>
 <li>MUST update the count once per <code>ad_cache</code> entry, when:
 <ul>
 <li>A new entry is admitted to the <code>ad_cache</code>: MUST increment the count for that IP</li>
+<li>An entry is replaced: MUST decrement the count for the IP of the replaced entry
+and increment the count for the IP of the new entry</li>
 <li>An entry expires after time <code>E</code>: MUST decrement the count for that IP</li>
 </ul>
 </li>
@@ -58152,23 +58187,30 @@ it has been removed.</li>
 incrementing counters at each visited node.</p>
 <pre><code class="language-text">procedure ADD_IP_TO_TREE(tree, IP):
     v ← tree.root
+    v.IP_counter ← v.IP_counter + 1
     bits ← IP.toBinary()
     for i in 0, 1, ..., 31:
-        v.IP_counter ← v.IP_counter + 1
         if bits[i] = 0:
             v ← v.left
         else:
             v ← v.right
         end if
+        v.IP_counter ← v.IP_counter + 1
     end for
 end procedure
 </code></pre>
 <h4 id="calculate_ip_score-algorithm"><a class="header" href="#calculate_ip_score-algorithm"><code>CALCULATE_IP_SCORE()</code> algorithm</a></h4>
 <p>The algorithm traverses the tree following the IP's binary representation
 to detect how many IPs share common prefixes, providing a Sybil attack measure.
-At each node, if the <code>IP_counter</code> is larger than expected in a perfectly balanced tree,
+All of the IP's own entries, <code>own</code>, are subtracted from every counter on its path and from the total.
+At each node, if the remaining <code>IP_counter</code> is larger than expected in a perfectly balanced tree,
 it indicates too many IPs share that prefix, incrementing the similarity score.</p>
 <pre><code class="language-text">procedure CALCULATE_IP_SCORE(tree, IP):
+    own ← COUNT_IP_ENTRIES(tree, IP)
+    total ← tree.root.IP_counter - own
+    if total = 0:
+        return 0
+    end if
     v ← tree.root
     score ← 0
     bits ← IP.toBinary()
@@ -58178,11 +58220,32 @@ it indicates too many IPs share that prefix, incrementing the similarity score.<
         else:
             v ← v.right
         end if
-        if v.IP_counter &gt; tree.root.IP_counter / 2^i:
+        if v = None or v.IP_counter - own = 0:
+            break
+        end if
+        if v.IP_counter - own &gt; total / 2^(i+1):
             score ← score + 1
         end if
     end for
     return score / 32
+end procedure
+</code></pre>
+<h4 id="count_ip_entries-algorithm"><a class="header" href="#count_ip_entries-algorithm"><code>COUNT_IP_ENTRIES()</code> algorithm</a></h4>
+<p>The number of cached advertisements from an IP is the counter of the last node on its path.</p>
+<pre><code class="language-text">procedure COUNT_IP_ENTRIES(tree, IP):
+    v ← tree.root
+    bits ← IP.toBinary()
+    for i in 0, 1, ..., 31:
+        if bits[i] = 0:
+            v ← v.left
+        else:
+            v ← v.right
+        end if
+        if v = None:
+            return 0
+        end if
+    end for
+    return v.IP_counter
 end procedure
 </code></pre>
 <h4 id="remove_from_ip_tree-algorithm"><a class="header" href="#remove_from_ip_tree-algorithm"><code>REMOVE_FROM_IP_TREE()</code> algorithm</a></h4>
@@ -58190,20 +58253,56 @@ end procedure
 decrementing counters at each visited node.</p>
 <pre><code class="language-text">procedure REMOVE_FROM_IP_TREE(tree, IP):
     v ← tree.root
+    v.IP_counter ← v.IP_counter - 1
     bits ← IP.toBinary()
     for i in 0, 1, ..., 31:
-        v.IP_counter ← v.IP_counter - 1
         if bits[i] = 0:
             v ← v.left
         else:
             v ← v.right
         end if
+        v.IP_counter ← v.IP_counter - 1
     end for
 end procedure
 </code></pre>
-<p>Implementations can extend the IP tree algorithms to IPv6
-by using a 128-level binary tree,
-corresponding to the 128-bit length of IPv6 addresses.</p>
+<p>For IPv6, the same algorithms apply to a separate 64-level binary tree
+keyed by the /64 prefix of the address,
+with 64 in place of 32 in the loops and in the score divisor.</p>
+<h3 id="colocated-advertisements"><a class="header" href="#colocated-advertisements">Colocated Advertisements</a></h3>
+<p>The IP similarity score allows a few cached advertisements from the same IP
+without counting them,
+for example a node advertising several services.
+Beyond that, the IP scores 1:</p>
+<pre><code class="language-text">score(IP) = CALCULATE_IP_SCORE(tree, IP)  if n &lt; IP_free
+score(IP) = 1                             if n ≥ IP_free
+</code></pre>
+<ul>
+<li><code>n</code>: Number of cached advertisements from the IP
+(see <a href="anoncomms/raw/logos-service-discovery.html#count_ip_entries-algorithm"><code>COUNT_IP_ENTRIES()</code></a>),
+excluding the entry that the <code>ad</code> would replace
+(same <code>peer_id</code> and <code>service_id_hash</code>), if that entry is from the same IP</li>
+<li><code>IP_free</code>: Number of entries from the same IP admitted without raising the score.
+It MUST be at least 1, since with <code>IP_free = 0</code> every IP scores 1.</li>
+</ul>
+<p><code>n</code> is only used for this check.
+<code>CALCULATE_IP_SCORE()</code> always subtracts all of the IP's entries.</p>
+<p>With a score of 1, each further entry from the IP waits about <code>E</code>
+when the <code>ad_cache</code> is mostly empty.
+Without this exception, the score is already about 1 after the first entry from an IP.</p>
+<p>Requests with <code>n ≥ IP_free</code> also set <code>bound(IP)</code>
+(see <a href="anoncomms/raw/logos-service-discovery.html#lower-bound-enforcement">Lower Bound Enforcement</a>) to about <code>E</code>,
+and that bound applies to every request from the IP,
+including renewals of its other entries.
+So an IP with more than <code>IP_free</code> entries waits about as long as it would without this exception.</p>
+<p><code>IP_free</code> is a local policy of each registrar
+and SHOULD cover the number of services a node is expected to advertise.
+Nodes sharing an IP, for example behind a NAT, share its <code>IP_free</code> entries.
+In small networks, such as test networks, the same registrars are selected
+for every service of a node, so these entries are all at the same registrar.</p>
+<p>Each IP gets up to <code>IP_free</code> entries at its subnet's score,
+so an attacker with many scattered IPs gets up to <code>IP_free</code> cheap entries per IP instead of one.
+An advertiser with both an IPv4 address and an IPv6 /64 is counted in each tree separately,
+so it gets <code>IP_free</code> entries in each.</p>
 <h3 id="safety-parameter"><a class="header" href="#safety-parameter">Safety Parameter</a></h3>
 <p>The safety parameter <code>G</code> ensures waiting times never reach zero even when:</p>
 <ul>
@@ -58216,21 +58315,32 @@ send <code>ads</code> for random services or from diverse IPs.</p>
 <p>To prevent "ticket grinding" attacks where advertisers
 repeatedly request new tickets hoping for better waiting times,
 registrars MUST enforce lower bounds.</p>
-<p>Invariant: a newly issued waiting time at time <code>t_current</code>
-MUST NOT be smaller than a previously issued waiting time
-by more than the elapsed time since that waiting time was issued.</p>
-<p>Formally:</p>
-<pre><code class="language-text">w_new ≥ w_previous - (t_current - t_previous)
+<p>The waiting time is split into a service component and an IP component,
+and the lower bound is enforced on each component separately:</p>
+<pre><code class="language-text">occupancy = 1/(1 - c/C)^P_occ
+w_service_base = E × occupancy × (c(ad.service_id_hash)/C + G)
+w_ip_base(IP) = E × occupancy × score(IP)
 </code></pre>
+<p><code>w_service_base + max(w_ip_base(IP_1), w_ip_base(IP_2), ...)</code>
+equals the waiting time given by the <a href="anoncomms/raw/logos-service-discovery.html#formula">formula</a>.</p>
+<p>Invariant: a newly issued component at time <code>t_current</code>
+MUST NOT be smaller than the previously issued value of the same component
+by more than the elapsed time since that value was issued.</p>
+<p>Formally:</p>
+<pre><code class="language-text">w_component_new ≥ w_component_previous - (t_current - t_previous)
+</code></pre>
+<p>Bounding the total waiting time would carry the wait of one service
+to every other service from the same IP,
+and the IP component of one advertiser to every advertiser of the same service.</p>
 <p>For each <code>service_id_hash</code>, the registrar MUST maintain:</p>
 <ul>
-<li><code>bound(service_id_hash)</code>: the last issued waiting time</li>
-<li><code>timestamp(service_id_hash)</code>: the time at which the waiting time was issued</li>
+<li><code>bound(service_id_hash)</code>: the last issued service component</li>
+<li><code>timestamp(service_id_hash)</code>: the time at which the service component was issued</li>
 </ul>
 <p>For each <code>IP</code> in the IP tree, the registrar MUST maintain:</p>
 <ul>
-<li><code>bound(IP)</code>: the last issued waiting time</li>
-<li><code>timestamp(IP)</code>: the time at which the waiting time was issued</li>
+<li><code>bound(IP)</code>: the last issued IP component</li>
+<li><code>timestamp(IP)</code>: the time at which the IP component was issued</li>
 </ul>
 <p>The final waiting time respects the lower bound only if
 both service-level and IP-level bounds are enforced.</p>
@@ -58250,8 +58360,8 @@ the registrar sets:</p>
 timestamp(IP) = current_time
 </code></pre>
 <p>When a new ticket request arrives at time <code>t_current</code>,
-the registrar first calculates the base waiting time <code>w_base</code>
-using the <a href="anoncomms/raw/logos-service-discovery.html#formula">waiting time formula</a>.</p>
+the registrar first calculates the base components
+<code>w_service_base</code> and <code>w_ip_base(IP)</code> as defined above.</p>
 <p>For the corresponding <code>service_id_hash</code>,
 the registrar calculates the elapsed time since the bound
 was last updated:</p>
@@ -58265,19 +58375,19 @@ was last updated:</p>
 <p><code>remaining_service_bound</code> MAY be negative if the elapsed time
 exceeds the previous bound. This is expected and MUST NOT
 be clamped to zero.</p>
-<p>The service-level waiting time is then calculated as:</p>
+<p>The service component is then calculated as:</p>
 <pre><code class="language-text">w_service =
-  max(w_base, remaining_service_bound)
+  max(w_service_base, remaining_service_bound)
 </code></pre>
 <p>After the ticket is issued, the registrar updates the
-service-level lower-bound state only if the base waiting time
+service-level lower-bound state only if the base service component
 exceeds the remaining service-level bound:</p>
-<pre><code class="language-text">if w_base &gt; remaining_service_bound:
+<pre><code class="language-text">if w_service_base &gt; remaining_service_bound:
   bound(service_id_hash) = w_service
   timestamp(service_id_hash) = t_current
 </code></pre>
-<p>The same logic is applied for each IP associated with
-the advertisement:</p>
+<p>The same logic is applied to the IP component for each IP associated with
+the advertiser:</p>
 <pre><code class="language-text">elapsed_ip_time =
   t_current - timestamp(IP)
 
@@ -58285,15 +58395,15 @@ remaining_ip_bound =
   bound(IP) - elapsed_ip_time
 
 w_ip =
-  max(w_base, remaining_ip_bound)
+  max(w_ip_base(IP), remaining_ip_bound)
 
-if w_base &gt; remaining_ip_bound:
+if w_ip_base(IP) &gt; remaining_ip_bound:
   bound(IP) = w_ip
   timestamp(IP) = t_current
 </code></pre>
-<p>The final waiting time issued in the ticket is the maximum
-of the service-level and IP-level waiting times:</p>
-<pre><code class="language-text">w_final = max(w_service, w_ip_1, w_ip_2, ...)
+<p>The final waiting time issued in the ticket is the sum
+of the service component and the largest IP component:</p>
+<pre><code class="language-text">w_final = w_service + max(w_ip_1, w_ip_2, ...)
 </code></pre>
 <p>The lower-bound state is removed when the corresponding
 entry expires.</p>
@@ -58365,6 +58475,16 @@ especially for buckets closer to the center ID.</p>
 </ul>
 <p>Implementations MAY combine these strategies or use alternative approaches
 based on their specific requirements for performance, security, and resilience.</p>
+<h3 id="per-ip-entry-tracking"><a class="header" href="#per-ip-entry-tracking">Per-IP Entry Tracking</a></h3>
+<p>The number of cached advertisements from an IP is the <code>IP_counter</code>
+of the last node on its path in the IP tree
+(see <a href="anoncomms/raw/logos-service-discovery.html#count_ip_entries-algorithm"><code>COUNT_IP_ENTRIES()</code></a>),
+so no separate structure is needed.</p>
+<h3 id="waiting-time-overflow"><a class="header" href="#waiting-time-overflow">Waiting Time Overflow</a></h3>
+<p>With the default <code>E</code>, <code>C</code> and <code>P_occ</code>, <code>E</code> times the occupancy score
+overflows a signed 64-bit count of seconds once <code>c</code> reaches about <code>0.975 × C</code>.
+Implementations SHOULD saturate the waiting time
+at a value that does not overflow when added to the current time.</p>
 <h2 id="references-96"><a class="header" href="#references-96">References</a></h2>
 <p>[0] <a href="https://pdos.csail.mit.edu/~petar/papers/maymounkov-kademlia-lncs.pdf">Kademlia: A Peer-to-Peer Information System Based on the XOR Metric</a></p>
 <p>[1] <a href="https://ieeexplore.ieee.org/document/10629017">DISC-NG: Robust Service Discovery in the Ethereum Global Network</a></p>
