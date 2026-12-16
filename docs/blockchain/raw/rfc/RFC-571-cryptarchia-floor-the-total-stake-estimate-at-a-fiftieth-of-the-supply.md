@@ -10,6 +10,7 @@
 | v2 | Costs state that the low-participation cost lasts while participation is below the floor, its rates and times to depth `k`, and that below a third of the floor fewer than `k` blocks are expected in `s` slots; the Total Stake Inference says slots fill below `f` under the floor. Implementation sets the floor as a share of `max_supply` in the era ruleset and lists the node tests it breaks. Large notes fall below their stake from `α = 20` on, in the Proof of Leadership and in Costs. Scenario drops its sentence that repeated the first cause | 2026-12-01 |
 | v3 | `S_cap / 50` is the chosen level: the author question on it is removed, and Level of the floor states that a floor below `S_cap / 59` gives up the bound | 2026-12-01 |
 | v4 | Built on [PR #529](https://github.com/logos-co/logos-lips/pull/529): the floor applies to its integer estimate, in the algorithm, in the node's clamp and in its tests, the statements that depend on the learning rate hold for any `beta`, and the Total Stake Inference revision is 1.4.0 | 2026-12-16 |
+| v5 | The corner case of the Proof of Leadership is one paragraph stating the bound from the floor, the Discussion keeps the reasoning, and the Proof of Leadership revision is 1.4.0 | 2026-12-16 |
 
 ## Reviewer Orientation
 
@@ -18,13 +19,13 @@ Read the PR's Motivation first. The PR contains [PR #529](https://github.com/log
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here**: [Total Stake Inference](#affected-specifications), [the floor](#1-the-total-stake-estimate-has-a-floor) | the new parameter and the `max` it enters; its level against the crossing at `2/c ≈ 59` |
-| 2 | High | [Proof of Leadership](#affected-specifications), [the corner case](#2-the-corner-case-states-the-wrapped-regime-and-its-bound) | the arithmetic of the parabola, the wrap, and the bound that follows from the floor |
+| 2 | High | [Proof of Leadership](#affected-specifications), [the corner case](#2-the-corner-case-states-the-bound-from-the-floor) | the one paragraph that states the bound from the floor |
 
 # Discussion
 
 ## Why a floor on the estimate bounds the lottery
 
-The threshold of a note depends on its value `v` only through `α = v / D`, where `D` is the total stake estimate. In the reals, relative to `p`, it is `α(c - (c²/2)α)` with `c = -ln(1-f) ≈ 0.0339`. It peaks at `1/2` for `α = 1/c ≈ 29.5` and crosses zero at `α = 2/c ≈ 58.99`. A `TokenValue` never exceeds the `10^19` LEPTA supply `S_cap` ([Mantle Arithmetic](../bedrock-mantle.md#arithmetic)). So a lower bound of `S_cap / 50` on `D` gives `α ≤ 50` for every note, and the threshold never crosses zero.
+The threshold of a note depends on its value `v` only through `α = v / D`, where `D` is the total stake estimate. In the reals, relative to `p`, it is `α(c - (c²/2)α)` with `c = -ln(1-f) ≈ 0.0339`. It peaks at `1/2` for `α = 1/c ≈ 29.5` and crosses zero at `α = 2/c ≈ 58.99`. Past the crossing, the threshold is negative in the reals and `F_p` wraps it modulo `p`, so the win probability of a note becomes a pseudo-random function of its exact value, unrelated to its stake. Since `t0` and `t1` are public for the epoch, a holder could choose note values whose threshold is close to `p` and win nearly every slot with little stake. A `TokenValue` never exceeds the `10^19` LEPTA supply `S_cap` ([Mantle Arithmetic](../bedrock-mantle.md#arithmetic)). So a lower bound of `S_cap / 50` on `D` gives `α ≤ 50` for every note, and the threshold never crosses zero.
 
 The integer divisions that give `t0` and `t1` move the threshold by less than `3v²`, at most `3·10^38`. At `α = 50` the threshold is `0.258p`, about `5.6·10^75`, and for small `α` it is about `c·p·v/D`, at least `10^55` per LEPTON. So the computation in `F_p` returns the integer threshold itself and never wraps.
 
@@ -82,19 +83,15 @@ The paragraph after the algorithm states that a negative numerator makes the res
 
 The Total Stake Inference revision is 1.4.0, a minor bump, since the node changes.
 
-## 2. The corner case states the wrapped regime and its bound
+## 2. The corner case states the bound from the floor
 
-[Corner Case: Note Value Exceeding Inferred Total Stake](../cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) in the Proof of Leadership:
+[Corner Case: Note Value Exceeding Inferred Total Stake](../cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) in the Proof of Leadership keeps its heading, and one paragraph replaces its introduction and its Scenario, What happens and Severity subsections:
 
-- **What happens** gives the threshold as `p·α(c - (c²/2)α)`, its peak (`p/2` at `α = 1/c`) and its zero crossing (`α = 2/c`). Past the crossing, the win probability of a note is a pseudo-random function of its exact value, unrelated to its stake. A holder could choose values whose threshold is close to `p`.
-- **Bound** (in place of Severity) states that the floor of the Total Stake Inference keeps `α ≤ 50` for every note, that integer rounding cannot make the field computation wrap, and that the notes of a holder then win with a probability at most `c` times its relative stake. It also states how far large notes fall below their stake (9% at `α = 20`, less than a smaller note past the peak) and how fast the estimate recovers.
-- **Scenario** leads into the list of causes of a depressed estimate, which moves there from Severity. The halt case adds that an observation period with no occupied slot multiplies the estimate by `1 - beta`, down to its floor, which it reaches in one epoch when `beta` is at least 1.
+> The approximation holds for $`\alpha = v/\text{inferred\_total\_stake} \ll 1`$. Past $`\alpha = 2/c \approx 59`$, with $`c = -\ln(1-f)`$, the threshold would cross zero and wrap in $`\mathbb{F}_p`$, making the win probability of a note unrelated to its stake. The floor `MIN_TOTAL_STAKE_ESTIMATE` of the [Total Stake Inference](../cryptarchia-total-stake-inference.md#algorithm) keeps $`\alpha \le 50`$ for every note, so this never happens.
 
-The Proof of Leadership revision is 1.3.1, a patch bump, since its circuit does not change.
+The reasoning behind the bound is in the [Discussion](#why-a-floor-on-the-estimate-bounds-the-lottery).
 
-## Chores
-
-- The early-bootstrap cause is limited to the first epochs: at Genesis the initial estimate covers every note.
+The Proof of Leadership revision is 1.4.0, a minor bump, as for the Total Stake Inference.
 
 # Implementation
 
@@ -109,4 +106,4 @@ The Proof of Leadership revision is 1.3.1, a patch bump, since its circuit does 
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.4.0 |
-| [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | Revision 1.3.1 |
+| [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | Revision 1.4.0 |
