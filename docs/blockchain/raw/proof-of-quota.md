@@ -32,6 +32,7 @@
 | 1.3.1 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
 | 1.4.0 | Require `pol_sl` to be a slot of the epoch in every branch, with the public inputs `pol_window_first_slot` and `pol_window_last_slot` | 2026-11-10 |
 | 1.5.0 | The leader branch takes the nullifier key and the staking secret key of the PoL note, `pol_nullifier_key` and `pol_staking_secret_key`, follows the Proof of Leadership over the staking key of the note, and derives the selection randomness of a leader from the staking secret key. The proof is encoded as a `Groth16Proof` | 2026-11-25 |
+| 1.5.1 | The Merkle tree of core nodes holds up to $`2^{20}`$ `zk_id`s, the most Blend declarations the SDP holds ([Maximum Declarations](bedrock-service-declaration-protocol.md#maximum-declarations)) | 2026-12-16 |
 
 
 # Introduction
@@ -128,7 +129,7 @@ Whatever the branch, `pol_sl` must be a slot of the epoch: `pol_window_first_slo
 
 **Step 2:**  If the prover indicated that the node is a core node for the proof, the proof checks that:
 
-  1. The core node is registered in the set `N = SDP(epoch)`. This is proven by demonstrating knowledge of a `core_sk` that corresponds to a declared `zk_id`, which is a valid SDP registry for the current `epoch`. The `zk_id` values are stored in a Merkle tree with a fixed depth of 20, with the root provided as a public input. To build the Merkle tree, `zk_id` are ordered from the smallest to the biggest (when seen as natural numbers between 0 and $`p`$) and remaining empty leaves are represented by the `0` after the sorting (appended at the end of the vector). This structure supports up to 1M validators.
+  1. The core node is registered in the set `N = SDP(epoch)`. This is proven by demonstrating knowledge of a `core_sk` that corresponds to a declared `zk_id`, which is a valid SDP registry for the current `epoch`. The `zk_id` values are stored in a Merkle tree with a fixed depth of 20, with the root provided as a public input. To build the Merkle tree, `zk_id` are ordered from the smallest to the biggest (when seen as natural numbers between 0 and $`p`$) and remaining empty leaves are represented by the `0` after the sorting (appended at the end of the vector). This structure holds up to $`2^{20}`$ `zk_id`s, the most Blend declarations the SDP holds ([Maximum Declarations](bedrock-service-declaration-protocol.md#maximum-declarations)).
   2. The index is valid: `index < core_quota`.
 
 **Step 3:** If the prover indicated that the node is a potential leader node for the proof, the proof checks that:

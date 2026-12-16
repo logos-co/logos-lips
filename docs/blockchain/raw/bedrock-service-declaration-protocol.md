@@ -41,6 +41,7 @@
 | 1.10.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
 | 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
+| 1.13.0 | [RFC] A service holds at most `MAX_DECLARATIONS[service]` declarations, $`2^{20}`$ for the Blend Network, the number of leaves of the Merkle tree of core nodes of the Proof of Quota. Every stored declaration counts until it is removed, and `SDP_DECLARE` is invalid when its service already holds that many | 2026-12-16 |
 
 # Introduction
 
@@ -123,6 +124,20 @@ class ServiceParameters:
 ```
 
 The service parameters are an era parameter, the `service_params` of the era's parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). Those in force for a block are those of the era of the block's slot ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
+
+### Maximum Declarations
+
+A service holds at most `MAX_DECLARATIONS[service]` declarations:
+
+```python
+MAX_DECLARATIONS: dict[ServiceType, int] = {
+    ServiceType.BN: 2**20,
+}
+```
+
+- `BN`: $`2^{20}`$, the number of leaves of the Merkle tree of core nodes, of depth 20, in which the [Proof of Quota](proof-of-quota.md#constraints) proves a `zk_id`. The core nodes of an epoch are taken from the declarations of the service ([Active Set](#active-set)), so the tree holds them all.
+
+Every `DeclarationInfo` of the service counts ([Declaration Storage](#declaration-storage)) until it is removed ([SDP Epoch Finalization](#sdp-epoch-finalization)), whatever its `active` and `withdraw_at`. Inactive declarations count because an accepted active message makes one active again ([Active](#active)). A declaration into a service that already holds `MAX_DECLARATIONS[service]` declarations is rejected ([Declare](#declare)).
 
 ### Snapshots
 
@@ -384,6 +399,7 @@ The declaration message is considered valid when all of the following are met:
 
 - The `inputs` are spendable and owned by the sender, and the `amount` meets the minimum stake threshold.
 - The `zk_id` and the `provider_id` are each unbound in the `service_type` of the message ([Identifier Uniqueness](#identifier-uniqueness)).
+- The `service_type` of the message holds fewer than `MAX_DECLARATIONS[service_type]` declarations ([Maximum Declarations](#maximum-declarations)).
 - The sender holds the private key corresponding to the `provider_id`.
 - The `locators` list is non-empty and not longer than 8 entries.
 
@@ -467,6 +483,12 @@ def find_declaration(declarations, declaration_id):
 ```python
 class ServiceType(Enum):
     BN=0 # Blend Network; the one-byte discriminant is the canonical encoding
+
+# the most declarations a service holds, every stored declaration counting
+# (see SDP: Maximum Declarations)
+MAX_DECLARATIONS: dict[ServiceType, int] = {
+    ServiceType.BN: 2**20,
+}
 
 class Locator(bytes):
     # multiaddr binary form; the canonical encoding
@@ -561,19 +583,25 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
       assert declaration.provider_id not in providers[declaration.service_type]
       ```
 
-  2. Ensure the locators list is non-empty and has no more than 8 entries.
+  2. Ensure the service holds fewer than its maximum number of declarations
+     ([Maximum Declarations](#maximum-declarations)).
+      ```python
+      assert len(declarations[declaration.service_type]) < MAX_DECLARATIONS[declaration.service_type]
+      ```
+
+  3. Ensure the locators list is non-empty and has no more than 8 entries.
       ```python
       assert len(declaration.locators) >= 1
       assert len(declaration.locators) <= 8
       ```
 
-  3. Ensure the inputs are spendable and the value is sufficient for joining the service.
+  4. Ensure the inputs are spendable and the value is sufficient for joining the service.
       ```python
       ledger.sets[LEDGER_SET].assert_spendable(declaration.inputs)
       assert declaration.amount >= min_stake.threshold
       ```
 
-  4. Ensure ownership over the inputs and `provider_id`.
+  5. Ensure ownership over the inputs and `provider_id`.
       ```python
       assert ledger.sets[LEDGER_SET].verify_transfer(declaration.inputs,
                                                      [], # no outputs
