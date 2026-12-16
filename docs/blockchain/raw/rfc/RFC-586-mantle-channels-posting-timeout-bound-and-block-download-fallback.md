@@ -117,7 +117,7 @@ Revisions: Mantle Channels 1.2.0, Mantle ZK Channels 1.1.0.
 
 The paragraph on duplicate traffic states that the node keeps unread responses open until the request ends and that a fallback response may repeat blocks.
 
-Revision: Cryptarchia Bootstrapping and Synchronization 1.3.0.
+Revision: Cryptarchia Bootstrapping and Synchronization 1.4.0.
 
 # Implementation
 
@@ -148,4 +148,4 @@ Node repository `logos-blockchain`, paths from its root.
 | --- | --- | --- |
 | [Mantle Channels](../bedrock-mantle-channels.md) | Modified | Revision 1.2.0: Decentralized Sequencing, `CHANNEL_CONFIG` validation |
 | [Mantle ZK Channels](../bedrock-mantle-zk-channels.md) | Modified | Revision 1.1.0: `ZK_CHANNEL_CREATE` and `ZK_CHANNEL_PROVE` validation |
-| [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.3.0: Downloading Blocks, Selecting Peers for Downloading |
+| [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.4.0: Downloading Blocks, Selecting Peers for Downloading |
