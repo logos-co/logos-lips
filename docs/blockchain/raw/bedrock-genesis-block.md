@@ -40,6 +40,7 @@
 | 1.5.1 | Renamed the token LGO to LOGOS | 2026-12-02 |
 | 1.5.2 | The `epoch_nonce` of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce | 2026-12-01 |
 | 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
+| 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
 
 # Introduction
 
@@ -240,6 +241,7 @@ GENESIS_MANTLE_TX = MantleTx(
 The Genesis Block header fields are set to the following values:
 
 - `slot`: 0 (the Genesis slot).
+- `schedule_fingerprint`: two zero bytes (see [Schedule Fingerprint](bedrock-eras.md#schedule-fingerprint)).
 - `parent_block`: 0 (as this is the first block).
 - `body_root`: the body commitment over an empty `uncle_headers` list (as the Genesis Block references no uncle, it encodes as a zero element count) and the Merkle root over the (single) initial transaction.
 - `proof_of_leadership`: Stubbed leadership proof.
@@ -252,6 +254,7 @@ The Genesis Block header fields are set to the following values:
 ```python
 GENESIS_HEADER = Header(
     slot=0,
+    schedule_fingerprint=bytes(2),
     parent_block=0,
     body_root=body_root([], [GENESIS_MANTLE_TX]),
     proof_of_leadership=ProofOfLeadership(
@@ -336,6 +339,7 @@ GENESIS_MANTLE_TX = MantleTx(
 
 GENESIS_HEADER = Header(
     slot=0,
+    schedule_fingerprint=bytes(2),
     parent_block=bytes(32),
     body_root=body_root([], [GENESIS_MANTLE_TX]),
     proof_of_leadership=ProofOfLeadership(
