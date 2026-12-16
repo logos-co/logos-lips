@@ -41,6 +41,7 @@
 | 2.1.1 | The document is published as `bedrock-mantle-encoding.md`. Links to Mantle point to `bedrock-mantle.md` and links to `CHANNEL_INSCRIBE` to `bedrock-mantle-channels.md` | 2026-11-25 |
 | 2.2.0 | A ZK channel payload names its ZK channel by the terminal `ChannelId`, as a channel payload does. The ZK channel Operations `ZkChannelCreate`, which carries the `Parent` of the ZK channel, `ZkChannelInscribe`, `ZkChannelDeposit` and `ZkChannelProve`, which carries the `InscriptionId` of the inscription the step proves and the `StfSlot` of the step, with the `ZkChannelProveOpProof`. A `ZkChannelConfig` holds the accredited keys, the rotation parameters and the `Groth16VerificationKey` of the STF proofs, encoded by its points without its derived `alpha_beta`, with exactly 9 `IC` points for the eight public inputs of an STF proof, and the `OptionalConfig` of a step is `%x00` or a `ZkChannelConfig`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
 | 2.2.1 | Every decompressed point of a `Groth16Proof` lies on its curve and in its prime-order subgroup, or the proof is invalid | 2026-12-03 |
+| 2.2.2 | The `BlockHash` of `ClaimPowReward` is the Block ID of the recent block the solution is anchored to | 2026-12-01 |
 
 # Introduction
 
@@ -178,7 +179,7 @@ The current Blend variant occupies 229 bytes including its discriminant. Its enc
 
 ```schema
 ClaimPowReward = BlockHash ZkPublicKey PowNonce
-BlockHash      = Hash32       ; recent canonical block the solution is anchored to
+BlockHash      = Hash32       ; Block ID of the recent block the solution is anchored to
 PowNonce       = FieldElement ; value searched for a ticket satisfying the reward threshold
 ```
 
