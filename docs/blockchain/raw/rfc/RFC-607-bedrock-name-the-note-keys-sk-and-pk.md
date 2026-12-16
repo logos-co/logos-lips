@@ -1,6 +1,6 @@
 # [RFC] Bedrock: Name the note keys `_sk` and `_pk`
 
-**Motivation and proposal:** [PR #XXX](https://github.com/logos-co/logos-lips/pull/XXX)
+**Motivation and proposal:** [PR #607](https://github.com/logos-co/logos-lips/pull/607)
 
 ## Change log
 
