@@ -12,10 +12,11 @@
 | v4 | Removed the author question on the proof of work cost; the Discussion states that cost | 2026-12-01 |
 | v5 | The definition of $`H()`$ in the Activity Proof is shortened to the hash, its inputs, the distance and one sentence of reasons; the Discussion keeps the full reasoning | 2026-12-14 |
 | v6 | $`H()`$ hashes the tag `BLENDING_TOKEN_EVALUATION_V1` followed by its input, as the node does; the definition of $`H()`$ leaves the encoding of $`R_{e+1}`$ to the bullet before it, and the Discussion and Implementation name the node's current functions | 2026-12-15 |
+| v7 | The change is stated against the tagged hash of the Blend Protocol 1.10.0, which hashes the token in its 224-byte encoding: Details replace the bullet on that encoding and the example, the Discussion states why the two 32-byte inputs can share the tag, the Implementation updates `test_token_evaluation`, and the Blend Protocol revision is 1.11.0 | 2026-12-16 |
 
 ## Reviewer Orientation
 
-Single-document change: read the [Activity Proof](../blend-protocol.md#activity-proof) of the Blend Protocol, the definition of $`H()`$ under the Hamming distance condition, then the paragraph after it and the premium bullet of the [Motivations](../blend-protocol.md#motivations). Focus on [the digest input](#1-the-digest-of-a-token-is-the-digest-of-its-selection-randomness) (Critical: it decides which activity proofs are true, and so the reward notes the ledger creates).
+Single-document change: read the [Activity Proof](../blend-protocol.md#activity-proof) of the Blend Protocol, the definition of $`H(t)`$ under the Hamming distance condition and the example after the definition of $`\epsilon`$, then the paragraph after it and the premium bullet of the [Motivations](../blend-protocol.md#motivations). Focus on [the digest input](#1-the-digest-of-a-token-is-the-digest-of-its-selection-randomness) (Critical: it decides which activity proofs are true, and so the reward notes the ledger creates).
 
 # Discussion
 
@@ -40,7 +41,7 @@ The hash and the comparison are the ones the node implements in `blend/message/s
 - $`\Delta_{\mathcal H}`$ is `HammingDistance::new`: the number of bits set in the bytewise XOR of the two digests. The count needs no bit order, since bit $`i`$ of a byte is compared only with bit $`i`$ of the byte at the same position.
 - `H(R_{e+1})` hashes the canonical encoding of `EpochRandomness` (`encode()`), the 32-byte encoding of the epoch nonce of epoch $`e+1`$ that the [Epoch Randomness](../blend-protocol.md#epoch-randomness) defines.
 
-The tag `BLENDING_TOKEN_EVALUATION_V1` separates the lottery digests from any other BLAKE2b digest of the same bytes. The other hashes of $`\rho`$, the PoQ nullifier under `KEY_NULLIFIER_V1` and the selection hash $`H_{\mathbf N}`$ of the [Proof of Selection](../blend-protocol.md#proof-of-selection), each carry their own tag, so the lottery digest of a token is independent of its nullifier and of the index it selects. A node cannot choose the input of the digest of a given token: $`\rho`$ is fixed by the quota and checked by the ledger through the proof of selection, and $`R_{e+1}`$ is set by consensus.
+The tag `BLENDING_TOKEN_EVALUATION_V1` separates the lottery digests from any other BLAKE2b digest of the same bytes. The other hashes of $`\rho`$, the PoQ nullifier under `KEY_NULLIFIER_V1` and the selection hash $`H_{\mathbf N}`$ of the [Proof of Selection](../blend-protocol.md#proof-of-selection), each carry their own tag, so the lottery digest of a token is independent of its nullifier and of the index it selects. The token and the randomness share the tag and the 32-byte field-element encoding, so a token whose $`\rho`$ equals $`R_{e+1}`$ has a distance of 0; that token wins as any token with a close enough digest does, and no node can make $`\rho`$ equal a given field element. A node cannot choose the input of the digest of a given token: $`\rho`$ is fixed by the quota and checked by the ledger through the proof of selection, and $`R_{e+1}`$ is set by consensus.
 
 ## What bounds the tokens a node presents
 
@@ -56,11 +57,21 @@ The exposure is the base reward. About one token in $`N`$ selects a given node, 
 
 ## 1. The digest of a token is the digest of its selection randomness
 
-In the [Activity Proof](../blend-protocol.md#activity-proof), the definition of $`H()`$ reads:
+In the [Activity Proof](../blend-protocol.md#activity-proof), the definitions under the Hamming distance condition read:
 
 ```diff
--  - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
-+  - $`H()`$ is BLAKE2b with an $`\epsilon / 8`$-byte digest and no key, salt or personalization, over the ASCII bytes `BLENDING_TOKEN_EVALUATION_V1` followed by its input, so $`H(\cdot)_{\epsilon}`$ is the whole digest. $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it. $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
+-  - $`t`$ is hashed in its 224-byte encoding: `signing_key`, `proof_of_quota` and `proof_of_selection`, concatenated in that order and encoded as the [Active Message](#active-message) encodes them.
++  - $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
+   - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
+-  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$.
++  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$. $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests.
+```
+
+The example after the definition of $`\epsilon`$ reads:
+
+```diff
+-  For example, at $`\epsilon = 16`$, the token of the `signing_key` 0x3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29, the Ed25519 public key of the all-zero secret key, with a `proof_of_quota` of 160 zero bytes and a `proof_of_selection` of 32 zero bytes, hashes to 0x0d1e, and $`R_{e+1} = 0`$ hashes to 0xfe7f: their Hamming distance is 9.
++  For example, at $`\epsilon = 16`$, a token with a `proof_of_selection` of 32 zero bytes hashes to 0xfe7f, whatever its `signing_key` and `proof_of_quota`, and $`R_{e+1} = 1`$ hashes to 0x7fa0: their Hamming distance is 9.
 ```
 
 The `SDP_ACTIVE` metadata keeps its 229-byte layout.
@@ -84,11 +95,11 @@ The premium bullet of the [Motivations](../blend-protocol.md#motivations) reads:
 # Implementation
 
 - [ ] In `blend/message/src/reward/token.rs`, make `BlendingToken::hamming_distance` hash the 32 bytes of the selection randomness, `<[u8; PROOF_OF_SELECTION_SIZE]>::from(self.proof_of_selection.as_ref())` (`fr_to_bytes(selection_randomness)`), in place of `self.encode()`, keeping the `BLENDING_TOKEN_EVALUATION_V1` prefix of `hash`.
-- [ ] Update the expected value of `test_blending_token_hamming_distance`, and add one test that two tokens with the same selection randomness and different proof of quota bytes and signing keys have the same distance.
+- [ ] Update the expected value of `test_blending_token_hamming_distance`, and those of `test_token_evaluation` (`blend/message/src/reward/epoch.rs`): its token of 32 zero bytes of selection randomness has a distance of 0 to the randomness `0` and of 9 to the randomness `1`, so both evaluations give an activity proof. Add one test that two tokens with the same selection randomness and different proof of quota bytes and signing keys have the same distance.
 - [ ] Verify the implementation matches this specification.
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.10.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.11.0 |

@@ -53,6 +53,7 @@
 | 2.0.0 | Changed the UTXO ledger to private notes with transaction unlinkability, kept in a ledger, an SDP and one note set per channel but the null channel. Channel notes are moved by the steps their holders sign, each with its own inscription, grouped in the mini-blocks of an inscription, each proven against a recent root and the transaction buffer before its mini-block, and are withdrawn by their holders. Removed `LEADER_CLAIM`, `CHANNEL_TRANSFER` and the Example sections of the Operations, signed `SDP_ACTIVE` with the `provider_id`, made the `CLAIM_POW_REWARD` ticket publicly verifiable and independent of the epoch nonce, and moved `CLAIM_POW_REWARD` to the opcode `0x30`. A declaration names in `note_pk` the key of its service note, and `SDP_WITHDRAW` carries no nonce, consumes the service note, and releases its outputs with the channel withdrawals when its declaration is removed. A channel deposit carries an `inscription`. The commitment MMR and the nullifier IMT of a note set have depth `NOTE_SET_DEPTH` = 40, and a commitment root stays recent for `ROOT_WINDOW` = 1024 blocks | 2026-11-06 |
 | 2.0.1 | The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as `bedrock-mantle.md`, links to Block Construction point to `bedrock-block-construction.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 2.1.0 | A note carries a staking key, `stake_public_key`, hashed in its commitment, and a note whose staking key is `0` cannot lead. The Keys section derives the nullifier key `nf_sk` from the spending secret key and the public key from `nf_sk`, the nullifier hashes `nf_sk`, and the ZkTransfer proves the spending secret key; `PK0` and `NF_SK0` are the keys of the spending secret key `0`. The Opcodes table lists `ZK_CHANNEL_CREATE`, which creates a ZK channel with its parent and its configuration, `ZK_CHANNEL_INSCRIBE`, `ZK_CHANNEL_DEPOSIT` and `ZK_CHANNEL_PROVE` at `0x40` to `0x43`, specified in Mantle ZK Channels: the excess value of `ZK_CHANNEL_DEPOSIT` pays fees, the ZkTransfers of `ZK_CHANNEL_PROVE` are bound to the `op_id` of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the `mantle_txhash`. `EXECUTION_ZK_CHANNEL_KEY_GAS` and `EXECUTION_ZK_CHANNEL_PROOF_GAS` are not part of `gas_profile`. Validation reads the channels of both kinds, `CHANNEL` and `ZK_CHANNEL`, from one map, `channels: dict[ChannelId, ChannelState]`. The Ledger table gives every channel, the genesis channel included, a note set from index `2` on, in creation order. The test vectors cover the ZK channel Operations, a `ZK_CHANNEL_CREATE` with its parent and a `ZK_CHANNEL_PROVE` with the id of its inscription, its STF slot and a next configuration, each verification key with nine `ic` points, and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
+| 2.1.1 | The [Declaration Id](#declaration-id) test vector hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)) | 2026-12-15 |
 
 # Introduction
 
@@ -862,11 +863,12 @@ To see what the payloads represent, refer to [Mantle Transaction Encoding](bedro
 
 ### Declaration Id
 
-The `declaration_id` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)) is `Hash(service||zk_id)`. This vector reuses the fields of the `SDP_DECLARE` payload from [Operation Id](#operation-id).
+The `declaration_id` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)) is `Hash(b"DECLARATION_ID_V1"||service||zk_id)`. This vector reuses the fields of the `SDP_DECLARE` payload from [Operation Id](#operation-id).
 
 | Field | Value |
 | - | - |
+| Tag | `DECLARATION_ID_V1`, 0x4445434c41524154494f4e5f49445f5631 |
 | `service` | 0x00 |
 | `zk_id` | 0x1900000000000000000000000000000000000000000000000000000000000000 |
-| Preimage | 0x001900000000000000000000000000000000000000000000000000000000000000 |
-| `declaration_id` | 0x67fa7d1fe7f1391195fdd479bba30dd97c9e6d2e1525436ac2427f2bf8567a0d |
+| Preimage | 0x4445434c41524154494f4e5f49445f5631001900000000000000000000000000000000000000000000000000000000000000 |
+| `declaration_id` | 0x964b84f6893ded3941937e62dae0c901a751ac86aa924cd62c94ac6bf5b594ce |
