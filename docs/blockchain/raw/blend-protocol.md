@@ -1034,7 +1034,7 @@ $$
 
   - $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
   - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
-  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$. $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests.
+  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$.
   - $`\epsilon`$ is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the `blake2b` hash algorithm:
 
 $$

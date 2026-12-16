@@ -13,6 +13,7 @@
 | v5 | The definition of $`H()`$ in the Activity Proof is shortened to the hash, its inputs, the distance and one sentence of reasons; the Discussion keeps the full reasoning | 2026-12-14 |
 | v6 | $`H()`$ hashes the tag `BLENDING_TOKEN_EVALUATION_V1` followed by its input, as the node does; the definition of $`H()`$ leaves the encoding of $`R_{e+1}`$ to the bullet before it, and the Discussion and Implementation name the node's current functions | 2026-12-15 |
 | v7 | The change is stated against the tagged hash of the Blend Protocol 1.10.0, which hashes the token in its 224-byte encoding: Details replace the bullet on that encoding and the example, the Discussion states why the two 32-byte inputs can share the tag, the Implementation updates `test_token_evaluation`, and the Blend Protocol revision is 1.11.0 | 2026-12-16 |
+| v8 | The definitions under the Hamming distance condition leave the distance to its definition in the condition | 2026-12-16 |
 
 ## Reviewer Orientation
 
@@ -63,8 +64,7 @@ In the [Activity Proof](../blend-protocol.md#activity-proof), the definitions un
 -  - $`t`$ is hashed in its 224-byte encoding: `signing_key`, `proof_of_quota` and `proof_of_selection`, concatenated in that order and encoded as the [Active Message](#active-message) encodes them.
 +  - $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
    - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
--  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$.
-+  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$. $`\Delta_{\mathcal H}`$ counts the bits set in the XOR of the two digests.
+   - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$.
 ```
 
 The example after the definition of $`\epsilon`$ reads:
