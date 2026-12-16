@@ -1391,10 +1391,10 @@ with 64 in place of 32 in the loops and in the score divisor.
 
 ### Colocated Advertisements
 
-A few cached advertisements from the same IP are allowed
-without raising the IP similarity score,
+The IP similarity score allows a few cached advertisements from the same IP
+without counting them,
 for example a node advertising several services.
-Beyond that, the IP is scored as fully similar:
+Beyond that, the IP scores 1:
 
 ```text
 score(IP) = CALCULATE_IP_SCORE(tree, IP)  if n < IP_free
@@ -1406,7 +1406,7 @@ score(IP) = 1                             if n ≥ IP_free
 excluding the entry that the `ad` would replace
 (same `peer_id` and `service_id_hash`), if that entry is from the same IP
 - `IP_free`: Number of entries from the same IP admitted without raising the score.
-It MUST be at least 1; with `IP_free = 0` every IP would score 1.
+It MUST be at least 1, since with `IP_free = 0` every IP scores 1.
 
 `n` is only used for this check.
 `CALCULATE_IP_SCORE()` always subtracts all of the IP's entries.
@@ -1419,7 +1419,7 @@ Requests with `n ≥ IP_free` also set `bound(IP)`
 (see [Lower Bound Enforcement](#lower-bound-enforcement)) to about `E`,
 and that bound applies to every request from the IP,
 including renewals of its other entries.
-An IP with more than `IP_free` entries therefore waits about as long as it would without this exception.
+So an IP with more than `IP_free` entries waits about as long as it would without this exception.
 
 `IP_free` is a local policy of each registrar
 and SHOULD cover the number of services a node is expected to advertise.
@@ -1428,9 +1428,9 @@ In small networks, such as test networks, the same registrars are selected
 for every service of a node, so these entries are all at the same registrar.
 
 Each IP gets up to `IP_free` entries at its subnet's score,
-so an attacker with many scattered IPs gets up to `IP_free` times as many cheap entries
-as with a single entry per IP.
-An advertiser with both an IPv4 address and an IPv6 /64 is counted in each tree separately.
+so an attacker with many scattered IPs gets up to `IP_free` cheap entries per IP instead of one.
+An advertiser with both an IPv4 address and an IPv6 /64 is counted in each tree separately,
+so it gets `IP_free` entries in each.
 
 ### Safety Parameter
 
@@ -1662,8 +1662,8 @@ so no separate structure is needed.
 
 ### Waiting Time Overflow
 
-With the default `E`, `C` and `P_occ`, `E` times the occupancy score alone
-exceeds the range of a 64-bit integer number of seconds once `c` reaches about `0.975 × C`.
+With the default `E`, `C` and `P_occ`, `E` times the occupancy score
+overflows a signed 64-bit count of seconds once `c` reaches about `0.975 × C`.
 Implementations SHOULD saturate the waiting time
 at a value that does not overflow when added to the current time.
 
