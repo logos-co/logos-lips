@@ -223,16 +223,6 @@ For advertisements, the namespace is determined by the [advertisement encoding](
 For tickets, we define a constant `TICKET_DOMAIN` as described in the [base message structure](#base-message-structure).
 `TICKET_DOMAIN` is the ASCII string `"logos-service-discovery-ticket-v1"` with no length prefix and no NUL terminator.
 
-The ticket signature also covers the IP of the advertiser's connection,
-so that waiting time accumulated behind a high [per-IP penalty](#per-ip-penalty)
-cannot be used from another IP.
-The IP is not sent in the ticket.
-It is 4 bytes for IPv4, including IPv4-mapped IPv6 addresses,
-and the 8-byte /64 prefix for IPv6
-(see [Waiting Time Calculation](#waiting-time-calculation)).
-When verifying a ticket, the registrar MUST use the IP of the connection
-the request is received on.
-
 ### Expiry Time `E`
 
 `E` is advertisement expiry time in seconds.
@@ -272,13 +262,11 @@ A ticket logically represents:
 - **Advertisement reference**: The advertisement this ticket is associated with
 - **Time tracking**: When the ticket was created (`t_init`) and last modified (`t_mod`)
 - **Waiting time**: How long the advertiser must wait before retrying (`t_wait_for`)
-- **Advertiser IP**: The IP of the advertiser's connection the ticket was issued to.
-It is not carried in the ticket, but included in the signature.
 - **Authentication**: Cryptographic proof that the registrar issued this ticket
 
 Tickets enable stateless admission control at registrars.
 Advertisers accumulate waiting time across registration attempts
-by presenting tickets from previous attempts from the same IP.
+by presenting tickets from previous attempts.
 
 See the [RPC Messages](#rpc-messages) section for the wire format specification of tickets.
 
@@ -300,7 +288,7 @@ Implementations SHOULD modify them as needed based on specific requirements.
 | `C` | 1,000 | Advertisement cache capacity |
 | `P_occ` | 10 | Occupancy exponent for waiting time calculation |
 | `G` | 10⁻⁷ | Safety parameter for waiting time calculation |
-| `IP_free` | 5 | Number of cached advertisements from one IP (one /64 for IPv6) admitted without the [per-IP penalty](#per-ip-penalty) |
+| `IP_free` | 5 | Number of cached advertisements from one IP (one /64 for IPv6) before the IP score is set to 1 (see [Colocated Advertisements](#colocated-advertisements)) |
 | `δ` | 1 second | Registration window time |
 | `m`  | 16 | Number of buckets for service-specific tables |
 
@@ -383,8 +371,8 @@ message Register {
         // Remaining wait time in seconds
         uint32 t_wait_for = 4;
 
-        // Ed25519 signature over (TICKET_DOMAIN || SHA256(ad) || IP || t_init || t_mod || t_wait_for)
-        // See Signature for TICKET_DOMAIN and IP
+        // Ed25519 signature over (TICKET_DOMAIN || SHA256(ad) || t_init || t_mod || t_wait_for)
+        // TICKET_DOMAIN = "logos-service-discovery-ticket-v1" (ASCII, no NUL)
         bytes signature = 5;
     }
 
@@ -971,6 +959,10 @@ Registrars MUST maintain a cache of advertisements, `ad_cache`,
 that associates each `advertisement`
 to only one advertiser's `peer_id`, `service_id`
 and expiry timestamp based on admission time plus configured expiry time, `E`.
+Each entry also records the IPs of the advertiser's connection at admission
+(in the form used by the [waiting time calculation](#waiting-time-calculation)),
+so that the registrar can update the [IP tree](#ip-similarity-score)
+when the entry expires or is replaced.
 Once an `ad` has expired, it SHOULD be removed from the `ad_cache`.
 
 ### Handling REGISTER requests
@@ -1167,22 +1159,21 @@ and the current state of the registrar’s `ad_cache`.
 The waiting time for an advertisement MUST be calculated using:
 
 ```text
-w(ad) = E × (1/(1 - c/C)^P_occ) × (c(ad.service_id_hash)/C + score(getIP(advertiser.addrs)) + penalty(getIP(advertiser.addrs)) + G)
+w(ad) = E × (1/(1 - c/C)^P_occ) × (c(ad.service_id_hash)/C + score(getIP(advertiser.addrs)) + G)
 ```
 
 - `c`: Current cache occupancy
 - `c(ad.service_id_hash)`: Number of advertisements for `service_id_hash` in cache
 - `getIP(advertiser.addrs)` is a function to get the IP addresses
 from the multiaddresses of the advertiser's connection information.
-- `score(getIP(advertiser.addrs))`: IP similarity score (0 to 1),
-computed without the cached advertisements from the advertiser's own IP.
+- `score(getIP(advertiser.addrs))`: IP similarity score (0 to 1).
+It is 1 once the advertiser's own IP has `IP_free` cached advertisements,
+and otherwise computed without them.
 Refer to the [IP Similarity Score section](#ip-similarity-score)
-- `penalty(getIP(advertiser.addrs))`: Per-IP penalty,
-based on the number of cached advertisements from the advertiser's own IP.
-Refer to the [Per-IP Penalty section](#per-ip-penalty)
+and [Colocated Advertisements](#colocated-advertisements)
 
 An IP in the waiting time calculation, including the
-[Lower Bound Enforcement](#lower-bound-enforcement) and tickets,
+[Lower Bound Enforcement](#lower-bound-enforcement),
 refers to the following form of the address:
 
 - An IPv4-mapped IPv6 address (`::ffff:0:0/96`) is the IPv4 address.
@@ -1253,7 +1244,8 @@ The IP similarity mechanism MUST:
 - Calculate a score (0-1): higher scores indicate similar IP prefixes (potential Sybil attacks)
 - Exclude the cached advertisements from the advertiser's own IP
 when calculating the score for that advertiser.
-These entries are limited by the [Per-IP Penalty](#per-ip-penalty) instead.
+These entries are limited by `IP_free` instead
+(see [Colocated Advertisements](#colocated-advertisements)).
 - Track IP addresses as a multiset: each IP is counted once per
 `ad_cache` entry that uses it
 (see [Advertisement Cache](#advertisement-cache) for what constitutes an entry)
@@ -1319,14 +1311,14 @@ end procedure
 
 The algorithm traverses the tree following the IP's binary representation
 to detect how many IPs share common prefixes, providing a Sybil attack measure.
-The IP's own entries, `n`, are subtracted from every counter on its path and from the total.
+All of the IP's own entries, `own`, are subtracted from every counter on its path and from the total.
 At each node, if the remaining `IP_counter` is larger than expected in a perfectly balanced tree,
 it indicates too many IPs share that prefix, incrementing the similarity score.
 
 ```text
 procedure CALCULATE_IP_SCORE(tree, IP):
-    n ← COUNT_IP_ENTRIES(tree, IP)
-    total ← tree.root.IP_counter - n
+    own ← COUNT_IP_ENTRIES(tree, IP)
+    total ← tree.root.IP_counter - own
     if total = 0:
         return 0
     end if
@@ -1339,10 +1331,10 @@ procedure CALCULATE_IP_SCORE(tree, IP):
         else:
             v ← v.right
         end if
-        if v = None or v.IP_counter - n = 0:
+        if v = None or v.IP_counter - own = 0:
             break
         end if
-        if v.IP_counter - n > total / 2^(i+1):
+        if v.IP_counter - own > total / 2^(i+1):
             score ← score + 1
         end if
     end for
@@ -1397,46 +1389,48 @@ For IPv6, the same algorithms apply to a separate 64-level binary tree
 keyed by the /64 prefix of the address,
 with 64 in place of 32 in the loops and in the score divisor.
 
-### Per-IP Penalty
+### Colocated Advertisements
 
-The per-IP penalty allows a few cached advertisements from the same IP without penalty,
-for example a node advertising several services,
-and grows exponentially for each additional entry.
+A few cached advertisements from the same IP are allowed
+without raising the IP similarity score,
+for example a node advertising several services.
+Beyond that, the IP is scored as fully similar:
 
 ```text
-penalty(IP) = 0                            if n < IP_free
-penalty(IP) = 2^((n - IP_free + 1)/2) - 1  if n ≥ IP_free
+score(IP) = CALCULATE_IP_SCORE(tree, IP)  if n < IP_free
+score(IP) = 1                             if n ≥ IP_free
 ```
 
-- `n`: Number of cached advertisements from the IP,
+- `n`: Number of cached advertisements from the IP
+(see [`COUNT_IP_ENTRIES()`](#count_ip_entries-algorithm)),
 excluding the entry that the `ad` would replace
 (same `peer_id` and `service_id_hash`), if that entry is from the same IP
-- `IP_free`: Number of entries from the same IP admitted without penalty
+- `IP_free`: Number of entries from the same IP admitted without raising the score.
+It MUST be at least 1; with `IP_free = 0` every IP would score 1.
 
-The penalty doubles with every two additional entries.
-With the default `IP_free` and `E`, and a mostly empty `ad_cache`,
-the entries from one IP wait about:
+`n` is only used for this check.
+`CALCULATE_IP_SCORE()` always subtracts all of the IP's entries.
 
-| Entry from the IP | `penalty` | Waiting time |
-| --- | --- | --- |
-| 1st to 5th | 0 | none |
-| 6th | 0.41 | `0.4 × E` (6 min) |
-| 7th | 1 | `E` (15 min) |
-| 8th | 1.83 | `1.8 × E` (27 min) |
-| 9th | 3 | `3 × E` (45 min) |
-| 11th | 7 | `7 × E` (1.75 h) |
-| 14th | 21.6 | `21.6 × E` (5.4 h) |
-| 18th | 89.5 | `89.5 × E` (22.4 h) |
+With a score of 1, each further entry from the IP waits about `E`
+when the `ad_cache` is mostly empty.
+Without this exception, the score is already about 1 after the first entry from an IP.
 
-Since tickets for many `ads` can accumulate waiting time in parallel,
-the number of entries from an IP grows logarithmically with the waiting time,
-about 18 entries per registrar in a day.
+Requests with `n ≥ IP_free` also set `bound(IP)`
+(see [Lower Bound Enforcement](#lower-bound-enforcement)) to about `E`,
+and that bound applies to every request from the IP,
+including renewals of its other entries.
+An IP with more than `IP_free` entries therefore waits about as long as it would without this exception.
 
 `IP_free` is a local policy of each registrar
 and SHOULD cover the number of services a node is expected to advertise.
 Nodes sharing an IP, for example behind a NAT, share its `IP_free` entries.
 In small networks, such as test networks, the same registrars are selected
 for every service of a node, so these entries are all at the same registrar.
+
+Each IP gets up to `IP_free` entries at its subnet's score,
+so an attacker with many scattered IPs gets up to `IP_free` times as many cheap entries
+as with a single entry per IP.
+An advertiser with both an IPv4 address and an IPv6 /64 is counted in each tree separately.
 
 ### Safety Parameter
 
@@ -1460,7 +1454,7 @@ and the lower bound is enforced on each component separately:
 ```text
 occupancy = 1/(1 - c/C)^P_occ
 w_service_base = E × occupancy × (c(ad.service_id_hash)/C + G)
-w_ip_base(IP) = E × occupancy × (score(IP) + penalty(IP))
+w_ip_base(IP) = E × occupancy × score(IP)
 ```
 
 `w_service_base + max(w_ip_base(IP_1), w_ip_base(IP_2), ...)`
@@ -1586,11 +1580,6 @@ w_final = w_service + max(w_ip_1, w_ip_2, ...)
 The lower-bound state is removed when the corresponding
 entry expires.
 
-Registrars MAY limit the stored `bound(service_id_hash)` and `bound(IP)`,
-for example to `24 × E`, so that a short spike in occupancy
-does not keep waiting times high long after it.
-The limit does not apply to the base components.
-
 This ensures that the final issued waiting time respects
 both the service-level and IP-level lower-bound rules.
 
@@ -1666,13 +1655,15 @@ based on their specific requirements for performance, security, and resilience.
 
 ### Per-IP Entry Tracking
 
-The number of cached advertisements from an IP, `n`, is the `IP_counter`
+The number of cached advertisements from an IP is the `IP_counter`
 of the last node on its path in the IP tree
 (see [`COUNT_IP_ENTRIES()`](#count_ip_entries-algorithm)),
 so no separate structure is needed.
 
-The penalty multiplied by the occupancy score can exceed the range
-of the type used for waiting times.
+### Waiting Time Overflow
+
+With the default `E`, `C` and `P_occ`, `E` times the occupancy score alone
+exceeds the range of a 64-bit integer number of seconds once `c` reaches about `0.975 × C`.
 Implementations SHOULD saturate the waiting time
 at a value that does not overflow when added to the current time.
 
@@ -1863,11 +1854,6 @@ before trying to register again with the same registrar.
 Tickets can only be used within registration window `δ`,
 preventing attackers from accumulating and batch-submitting tickets.
 Clock synchronization is not required as advertisers only use `t_wait_for` values.
-
-Tickets are bound to the IP of the advertiser's connection,
-so that waiting time accumulated behind a high [per-IP penalty](#per-ip-penalty)
-cannot be used from another IP.
-An advertiser whose IP changes loses its accumulated waiting time.
 
 Waiting times are recalculated on each retry based on current cache state,
 ensuring advertisers accumulate waiting time and are eventually admitted.
