@@ -9,10 +9,11 @@
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | The notes of the services are appended in ascending order of their `ServiceType` discriminant, with its node task; the open question on the order across services removed; revision 1.6.0 in place of 1.5.1; the test uses `zk_id`s whose integer and byte orders differ, and the task saying no implementation is required removed | 2026-12-01 |
 | v3 | Retitled "Order the reward notes by service and by the integer value of zk_id", the document renamed to match; the PR Motivation gives the reason for the order of the services | 2026-12-01 |
+| v4 | The order of the notes is explained in the bullet on identical execution; the paragraph on the nonce keeps the definition of the output number | 2026-12-16 |
 
 ## Reviewer Orientation
 
-Single-document change: read the [Service Reward Distribution](#affected-specifications) section of the Service Reward Distribution Protocol; focus on the [comparison of `zk_id`s](#1-the-output-number-follows-the-integer-order-of-zk_id) (integer value of the field element, smallest first), then on the [order of the services](#2-the-services-are-taken-in-servicetype-order) and the consistency requirement pointing to both.
+Single-document change: read the [Service Reward Distribution](#affected-specifications) section of the Service Reward Distribution Protocol; focus on the [comparison of `zk_id`s](#1-the-output-number-follows-the-integer-order-of-zk_id) (integer value of the field element, smallest first), then on the [order of the services](#2-the-services-are-taken-in-servicetype-order), which the consistency requirement states with the order within a service.
 
 # Discussion
 
@@ -40,29 +41,21 @@ The node collects the reward notes in the iteration order of its map of services
 
 ## 1. The output number follows the integer order of zk_id
 
-In [Service Reward Distribution](../bedrock-service-reward-distribution.md#service-reward-distribution), the sentence defining the output number names the comparison and says why it is fixed:
+In [Service Reward Distribution](../bedrock-service-reward-distribution.md#service-reward-distribution), the sentence defining the output number names the comparison:
 
 ```diff
 -The output number is the position of the `zk_id` among the rewarded `zk_id`s, sorted in ascending order.
 +The output number is the position of the `zk_id` among the rewarded `zk_id`s, ordered by `zk_id`,
-+smallest first, compared by the integer value of its field element. This order depends on the keys
-+alone, so every node numbers the notes alike whatever encoding it stores them in.
++smallest first, compared by the integer value of its field element.
 ```
 
 ## 2. The services are taken in ServiceType order
 
-The same paragraph orders the services, after the output-number sentence:
-
-```diff
-+The notes of the services are appended in ascending order of their `ServiceType` discriminant,
-+so the order does not depend on how a node stores its services.
-```
-
-The requirement that every node executes the distribution identically points to both orders:
+The requirement that every node executes the distribution identically orders the services, then the notes of a service by their output numbers, and says why both orders are the same on every node:
 
 ```diff
 -  - Be executed identically by every node processing the first block of epoch N+2. This happens by inserting notes in the ledger in ascending order of `zk_id`.
-+  - Be executed identically by every node processing the first block of epoch N+2. This happens by inserting notes in the ledger in the order of their services and, within a service, of their output numbers.
++  - Be executed identically by every node processing the first block of epoch N+2. This happens by appending the notes by service, in ascending order of the `ServiceType` discriminant, and within a service in the order of their output numbers. Both orders depend on the keys alone, so every node appends the notes alike, however it stores its services or encodes the `zk_id`s.
 ```
 
 The Service Reward Distribution Protocol revision is 1.6.0.
