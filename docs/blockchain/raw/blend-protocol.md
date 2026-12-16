@@ -468,7 +468,7 @@ Every active core node receives a reward. The activity of a node is verified in 
 - $`\mathcal{N} = \text{SDP}(e)`$ denote a set of core nodes providing the Blend service for the epoch $`e`$ returned by the SDP protocol ([Service Declaration Protocol](bedrock-service-declaration-protocol.md));
 - $`N = |\mathcal N|`$ denote a number of core nodes providing the Blend service;
 - $`\text {CSPRNG}()`$ is a cryptographically secure pseudo-random number generator, implemented as a [ChaCha20-Based PRNG Construction](common-cryptographic-components.md#chacha20-based-prng-construction);
-- $`\eta`$ denotes the network absorption, the maximum time a message spends crossing the network on one hop;
+- $`\eta`$ denotes the network absorption, the maximum time a message sent by a node takes to reach every node;
 - $`T_M`$ denotes the message traversal time, the time a message takes to cross the network;
 - $`T_C`$ denotes the largest clock difference between two honest nodes, in rounds;
 
