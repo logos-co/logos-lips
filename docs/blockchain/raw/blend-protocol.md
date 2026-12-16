@@ -49,6 +49,8 @@
 | 1.9.5 | The activity proof verifies its proof of selection against the index, in the set of core nodes of the epoch, of the node whose declaration its active message names | 2026-12-01 |
 | 1.9.6 | The list of core nodes the Proof of Selection indexes is ordered by `zk_id` compared as integers, the order of the leaves of the Merkle tree of core nodes of the Proof of Quota | 2026-12-01 |
 | 1.9.7 | The [epoch randomness](#epoch-randomness) $`R_{e+1}`$ is the epoch nonce of epoch $`e+1`$, fixed during epoch $`e`$ and hashed in its 32-byte little-endian encoding | 2026-12-01 |
+| 1.10.0 | [RFC] The activity-proof lottery hashes the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` before the blending token and before the epoch randomness, hashes the token in its 224-byte encoding, and gives an example | 2026-12-15 |
+| 1.10.1 | Updated `Max_Payload_Length` to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
 
 # Introduction
 
@@ -542,7 +544,7 @@ $$
 
 Flooding delivers each message once per neighbor, so $`F_1`$ must be below $`r_1`$; at $`r_1`$ a backlog on a connection never drains. $`F_T`$ is sized so that a backlog of one round's share drains, at $`r_1 - F_1`$ per round, within the time a message may spend at one hop, $`\Delta_{max} + \eta`$ ([Transition Period](#transition-period)): $`F_1 = r_1 \cdot (1 - 1 / (\Delta_{max} + \eta)) = 16`$. Messages backed by a proof of work count within $`F_T`$, which is the reference load of [Blend Difficulty](proof-of-work.md#blend-difficulty).
 
-A node reads at most $`(\Phi_{CC} + 1) \cdot r_1 + r_E = 124`$ messages in a round, which must not exceed $`V`$, and verifies the public header of novel messages only ([Relaying](#relaying)). At $`18873`$ bytes per message, the `Max_Payload_Length` of [Message Formatting](message-formatting.md) plus the encapsulation overhead, that is $`2.34`$ MB/s.
+A node reads at most $`(\Phi_{CC} + 1) \cdot r_1 + r_E = 124`$ messages in a round, which must not exceed $`V`$, and verifies the public header of novel messages only ([Relaying](#relaying)). At $`18883`$ bytes per message, the `Max_Payload_Length` of [Message Formatting](message-formatting.md) plus the encapsulation overhead, that is $`2.34`$ MB/s.
 
 ### Connectivity Maintenance
 
@@ -578,7 +580,7 @@ A failure of the authenticated stream is a violation of the framing of the strea
 **Edge Nodes**
 
 1. A core node holds at most $`\Phi_{CE}^{Max}`$ connections with edge nodes at once, and accepts at most $`r_E`$ of them in a round. A connection offered above either is closed.
-2. A connection with an edge node is closed once the edge node has sent its message, or once $`T_E`$ has elapsed from accepting it. $`T_E`$ covers one encapsulated message of $`18873`$ bytes ([Message Formatting](message-formatting.md)), which takes $`0.15`$ s over a $`1`$ Mbit/s link; a further $`20\%`$ for framing and $`0.5`$ s of latency keep the total under one round.
+2. A connection with an edge node is closed once the edge node has sent its message, or once $`T_E`$ has elapsed from accepting it. $`T_E`$ covers one encapsulated message of $`18883`$ bytes ([Message Formatting](message-formatting.md)), which takes $`0.15`$ s over a $`1`$ Mbit/s link; a further $`20\%`$ for framing and $`0.5`$ s of latency keep the total under one round.
 3. An edge node whose message fails header verification has its connection closed. It is not blacklisted.
 
 **Logging**
@@ -869,7 +871,7 @@ A node $`n`$ constructs a message $`\mathbf M = (\mathbf H, \mathbf h, \mathbf P
 
 3. $`\mathbf P`$ is a payload.
 
->**Encapsulation Overhead Calculation:** Assuming that we use Groth16 SNARKs as a proving system, we need $`160`$ bytes per PoQ ($`128`$ for proof and $`32`$ for nullifier) quota. Which gives us $`289`$ bytes per hop (proof of quota $`160`$ bytes + proof of selection $`32`$ bytes + public key $`32`$ bytes + signature $`64`$ bytes + last flag $`1`$ byte) plus $`256`$ bytes for the public header. Which for $`3`$ hops gives us $`1123`$ bytes in total. That is added to the payload being encapsulated, which is `Max_Payload_Length` = $`17750`$ bytes ([Message Formatting](message-formatting.md)): the padded `Max_Body_Length` of [Payload Formatting](payload-formatting.md), set from the maximum size of the block proposal defined in [Block Construction, Validation and Execution](bedrock-block-construction.md), plus the 3-byte payload header. The encapsulation therefore adds $`\approx 6.3\%`$.
+>**Encapsulation Overhead Calculation:** Assuming that we use Groth16 SNARKs as a proving system, we need $`160`$ bytes per PoQ ($`128`$ for proof and $`32`$ for nullifier) quota. Which gives us $`289`$ bytes per hop (proof of quota $`160`$ bytes + proof of selection $`32`$ bytes + public key $`32`$ bytes + signature $`64`$ bytes + last flag $`1`$ byte) plus $`256`$ bytes for the public header. Which for $`3`$ hops gives us $`1123`$ bytes in total. That is added to the payload being encapsulated, which is `Max_Payload_Length` = $`17760`$ bytes ([Message Formatting](message-formatting.md)): the padded `Max_Body_Length` of [Payload Formatting](payload-formatting.md), set from the maximum size of the block proposal defined in [Block Construction, Validation and Execution](bedrock-block-construction.md), plus the 3-byte payload header. The encapsulation therefore adds $`\approx 6.3\%`$.
 
 ### Formatting
 
@@ -1029,13 +1031,16 @@ $$
 
   Where:
 
+  - $`t`$ is hashed in its 224-byte encoding: `signing_key`, `proof_of_quota` and `proof_of_selection`, concatenated in that order and encoded as the [Active Message](#active-message) encodes them.
   - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
-  - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
+  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$.
   - $`\epsilon`$ is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the `blake2b` hash algorithm:
 
 $$
 \epsilon = \left\lceil \log_2(Q_C^{Total}+1) \over 8\right\rceil\cdot8
 $$
+
+  For example, at $`\epsilon = 16`$, the token of the `signing_key` 0x3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29, the Ed25519 public key of the all-zero secret key, with a `proof_of_quota` of 160 zero bytes and a `proof_of_selection` of 32 zero bytes, hashes to 0x0d1e, and $`R_{e+1} = 0`$ hashes to 0xfe7f: their Hamming distance is 9.
 
   The comparison is inclusive: a token whose distance equals $`{\mathcal A}_{\epsilon}`$ satisfies the proof. The difficulty of the lottery is tuned through the sensitivity parameter $`\theta`$ of the [Activity Threshold](#activity-threshold), not through the choice of comparison operator.
 

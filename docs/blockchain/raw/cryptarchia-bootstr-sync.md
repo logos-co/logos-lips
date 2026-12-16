@@ -33,6 +33,7 @@
 | 1.1.2 | The checkpoint provider serves its API over HTTPS, and the node rejects a checkpoint response whose certificate does not validate | 2026-12-03 |
 | 1.2.0 | A restarting node starts with the Online rule only if it establishes that it has been offline for at most $`T_\text{offline}`$ since it last used the Online rule, and with the Bootstrap rule in every other case, including when it cannot measure how long it has been offline. | 2026-12-03 |
 | 1.2.1 | The operator of a node that starts the chain, at the launch of the network from Genesis or when the network restarts together after an outage in which no running node extended the chain, should set its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) to zero, so it proposes as soon as its Initial Block Download is completed or skipped; the nodes that start the chain should together hold most of the stake; a node proposes once it uses the Online rule, from startup when it chose that rule. | 2026-12-01 |
+| 1.3.0 | [Initial Block Download](#initial-block-download) gives up on a fetched tip that stays out of the local block tree for more than $`N_\text{tip}`$ rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on. | 2026-12-15 |
 
 # Introduction
 
@@ -78,7 +79,7 @@ flowchart TD
     SetOnline --> IBD
     subgraph IBD[Initial Block Download]
       IBDPeersConfigured{{IBD peers configured?}} --> |Yes|DownloadUpToTips
-        DownloadUpToTips[Download all blocks up to IBD peers' tips] --> |"Failed (e.g. No peers available)"| Terminate@{shape: circle, label: "Terminate"}
+        DownloadUpToTips[Download all blocks up to IBD peers' tips] --> |"Failed (e.g. No peers available, no tip downloadable)"| Terminate@{shape: circle, label: "Terminate"}
     end
     IBDPeersConfigured --> |No|IsBootstrapRule
     DownloadUpToTips -->|Completed|IsBootstrapRule
@@ -115,6 +116,7 @@ The node can **propose blocks** once it uses the Online fork choice rule. The op
 | $`T_\text{boot}`$ | Prolonged Bootstrap Period | A period during which Bootstrap fork choice rule must be continuously used after Initial Block Download is completed, except by a node that starts the chain (see [Prolonged Bootstrap Period](#prolonged-bootstrap-period)). This gives nodes additional time to compare their synced chain with a broader set of peers. | 24 hours |
 | $`s_\text{gen}`$ | Density Check Slot Window | A number of slots used by density check of Bootstrap rule. This constant is defined in [Definitions](fork-choice.md#definitions). | $`\lfloor\frac{k}{4f}\rfloor`$ (=4h30m) |
 | $`T_\text{round}`$ | IBD Round Delay | A delay between rounds of [Initial Block Download](#initial-block-download). Implementers can choose a different value. | 1 second (recommended) |
+| $`N_\text{tip}`$ | IBD Tip Download Attempts | The number of rounds of [Initial Block Download](#initial-block-download) in a row in which a fetched tip may stay out of the local block tree before the node gives up on it. Implementers can choose a different value. | 10 (recommended) |
 | $`N_\text{conn}`$ | Connected Peers per Download | The maximum number of connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 | $`N_\text{disc}`$ | Discovered Peers per Download | The maximum number of discovered but not connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 
@@ -146,10 +148,12 @@ The configured IBD peers are used only to learn which chain tips the node must c
 IBD runs in rounds. In each round, the node:
 
 1. Requests the chain tip from every IBD peer in parallel, using `GetTipRequest` defined in [Downloading Blocks](#downloading-blocks).
-2. Downloads the blocks up to each fetched tip that is not yet in the local block tree, from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading).
+2. Downloads the blocks up to each fetched tip that is not yet in the local block tree and not given up on, from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading).
 3. Waits for a short delay $`T_\text{round}`$ before starting the next round. The delay keeps the node from flooding the IBD peers with tip requests when downloads fail immediately, and gives the node time to discover more peers.
 
-IBD completes when every tip fetched in a round is already in the local block tree. Because tips are fetched again in every round, the node also catches up with the blocks that the IBD peers added while the node was downloading.
+A tip that is fetched and still not in the local block tree for more than $`N_\text{tip}`$ rounds in a row is given up on: the node no longer downloads it, for as long as the IBD peers keep returning it. This keeps an IBD peer whose tip no peer can serve, such as one on a dead fork, from holding IBD forever.
+
+IBD completes when every tip fetched in a round is already in the local block tree or given up on, and at least one of them is in the local block tree. If every tip fetched in a round is given up on, IBD fails. Because tips are fetched again in every round, the node also catches up with the blocks that the IBD peers added while the node was downloading.
 
 ```python
 def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
@@ -157,6 +161,9 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
     # For example, genesis nodes should be able to skip IBD.
     if len(ibd_peers) == 0:
         return
+
+    # For each tip, the number of rounds in a row it was fetched and not in the local tree.
+    attempts: dict[BlockId, int] = {}
 
     while True:
         # Fetch tips from all IBD peers in parallel.
@@ -169,13 +176,19 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
             raise IBDFailure
 
         unsynced_tips = {tip for tip in tips if not local_tree.has(tip)}
-        if len(unsynced_tips) == 0:
+        attempts = {tip: attempts.get(tip, 0) + 1 for tip in unsynced_tips}
+        # Tips that stayed unsynced for more than N_tip rounds are given up on.
+        retryable_tips = {tip for tip in unsynced_tips if attempts[tip] <= N_tip}
+        if len(retryable_tips) == 0:
+            # If every fetched tip was given up on, IBD is considered failed.
+            if len(unsynced_tips) == len(tips):
+                raise IBDFailure
             return
 
         # Blocks are downloaded from peers selected from the connected and discovered peers,
         # not from the IBD peers.
         # In real implementation, these downloads can be run in parallel.
-        for tip in unsynced_tips:
+        for tip in retryable_tips:
             download_blocks(local_tree, target_block=tip)
 
         sleep(T_round)
@@ -185,7 +198,7 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
 
 The downloaded blocks are validated and added to the local block tree using the fork choice rule determined above. Both block headers and block bodies must be validated. Each block is parsed and validated under the era of its slot ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)). The header validation rules are defined in [Block Header Validation](cryptarchia-protocol.md#block-header-validation).
 
-If none of the IBD peers returns its tip (e.g., network errors), the node is terminated with an error, allowing the operator to restart the node with other IBD peers. A request dropped at the end of an [Era Transition Period](bedrock-eras.md#era-transition-period) is not a failure.
+If none of the IBD peers returns its tip (e.g., network errors), or every fetched tip is given up on, the node is terminated with an error, allowing the operator to restart the node with other IBD peers. A request dropped at the end of an [Era Transition Period](bedrock-eras.md#era-transition-period) is not a failure.
 
 If downloading is done successfully, the node starts listening for new blocks as described in [Listening for New Blocks](#listening-for-new-blocks).
 
