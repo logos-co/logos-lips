@@ -18,7 +18,7 @@
 | | [Reproducing the figures](#reproducing-the-figures) links the published study and the folder that holds every script behind the figures | |
 | v4 | Merged the restart that skips the Prolonged Bootstrap Period. [The restart path](#the-restart-path) gives the silence 10 hours holds after a common stop of every honest node | 2026-11-27 |
 | | Merged the start from Genesis with the Online rule before slot `K`. [The restart path](#the-restart-path) gives what the launch held at 10 hours before it | |
-| v5 | `K` is sized through each state alone under the bound of Finality Window, `φ` counts every win in `K − T_M` slots, and a proposer references the uncles `select_uncles` gives. Every figure follows, and compares with 21 hours. [The restart path](#the-restart-path) reads the rule that a restart under the Online rule runs `commit` only when Initial Block Download completes | 2026-12-15 |
+| v5 | `K` is sized through each state alone under the bound of Finality Window, `φ` counts every win in `K − T_M` slots, and a proposer references the uncles `select_uncles` gives. Every figure follows, and compares with 21 hours. [The restart path](#the-restart-path) reads the rule that a restart under the Online rule runs `commit` only when Initial Block Download completes | 2026-12-17 |
 
 ## Reviewer Orientation
 
@@ -250,4 +250,4 @@ In [Uncle Selection](../cryptarchia-protocol.md#uncle-selection), a proposer mus
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.8.0 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.9.0 |

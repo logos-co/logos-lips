@@ -30,9 +30,10 @@
 | 1.2.0 | `beta` and `f` are double-precision values, their products with `PRECISION` are double-precision products, and `PERIOD` is that of the epoch schedule ([Bedrock Eras](bedrock-eras.md)). | 2026-11-05 |
 | 1.2.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.2.2 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-12-02 |
-| 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-11-10 |
-| 1.3.1 | Counted an uncle at the slot its entry holds, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-11 |
-| 1.4.0 | `density_over_slots` and the inference take the chain they count, so that [Commit](cryptarchia-protocol.md#commit) can read the count. | 2026-12-11 |
+| 1.2.3 | Stated the integer arithmetic of the [Algorithm](#algorithm): every division rounds toward zero on `i128`. | 2026-12-01 |
+| 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-12-17 |
+| 1.3.1 | Counted an uncle at the slot its entry holds, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-17 |
+| 1.4.0 | `density_over_slots` and the inference take the chain they count, so that [Commit](cryptarchia-protocol.md#commit) can read the count. | 2026-12-17 |
 
 # Introduction
 
