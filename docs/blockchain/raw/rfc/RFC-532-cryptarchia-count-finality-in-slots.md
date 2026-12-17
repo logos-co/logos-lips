@@ -678,7 +678,7 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 | [Bedrock Eras](../bedrock-eras.md) | Modified | 1.7.0 |
 | [Blend Protocol](../blend-protocol.md) | Modified | 1.11.2 |
 | [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.12.1 |
-| [\[Overview\] Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.2.2, wording only |
+| [\[Overview\] Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.2.2 |
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.2 |
-| [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.2, wording only |
+| [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.2 |
 | [Logos Oracle Network (LON) Oracle Zone](../../../anoncomms/raw/logos-oracle-zone.md) | Modified |  |
