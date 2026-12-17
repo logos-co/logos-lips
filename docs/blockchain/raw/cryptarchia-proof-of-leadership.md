@@ -31,6 +31,7 @@
 | 1.2.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key. The threshold of the Taylor expansion of order 2 is written once, $`t := v(t_0 + t_1 \cdot v)`$ | 2026-11-25 |
 | 1.4.0 | The corner case of a note value exceeding the inferred total stake states that the floor `MIN_TOTAL_STAKE_ESTIMATE` of the [Total Stake Inference](cryptarchia-total-stake-inference.md) keeps every note below the zero crossing of the lottery threshold | 2026-12-01 |
+| 1.4.1 | The floor of the total stake estimate keeps every note below the zero crossing of the lottery threshold for every `f` | 2026-12-17 |
 
 # Introduction
 
@@ -331,11 +332,11 @@ print(f"t_1_constant = {t_1_constant:#x}")
 | 95% | 1.62% | -0.0174% |
 | 100% | 1.70% | -0.0193% |
 
-Unlike $`\phi_f`$, the order 2 expansion slightly rewards splitting stake: with $`c = -\ln(1-f) \approx 0.034`$ and stakes relative to $`inferred\_total\_stake`$, two notes of stakes $`a`$ and $`b`$ win with a probability higher than one note of stake $`a + b`$ by $`c^3ab(a+b)/2 - c^4a^2b^2/4`$, a third order term that is negligible in practice.
+Unlike $`\phi_f`$, the order 2 expansion rewards splitting stake: with $`c = -\ln(1-f) \approx 0.034`$ and stakes relative to $`inferred\_total\_stake`$, two notes of stakes $`a`$ and $`b`$ win with a probability higher than one note of stake $`a + b`$ by $`c^3ab(a+b)/2 - c^4a^2b^2/4`$.
 
 ### Corner Case: Note Value Exceeding Inferred Total Stake
 
-The approximation holds for $`\alpha = v/\text{inferred\_total\_stake} \ll 1`$. Past $`\alpha = 2/c \approx 59`$, with $`c = -\ln(1-f)`$, the threshold would cross zero and wrap in $`\mathbb{F}_p`$, making the win probability of a note unrelated to its stake. The floor `MIN_TOTAL_STAKE_ESTIMATE` of the [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) keeps $`\alpha \le 50`$ for every note, so this never happens.
+The approximation holds for $`\alpha = v/\text{inferred\_total\_stake} \ll 1`$. Past $`\alpha = 2/c`$, the threshold would cross zero and wrap in $`\mathbb{F}_p`$, making the win probability of a note unrelated to its stake. The floor `MIN_TOTAL_STAKE_ESTIMATE` of the [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) keeps $`\alpha \lt 2/c`$ for every note.
 
 ## Benchmarks
 
