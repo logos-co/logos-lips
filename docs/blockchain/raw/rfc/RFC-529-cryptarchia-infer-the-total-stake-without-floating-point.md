@@ -7,7 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-10 |
-| v2 | Master merged: the Bedrock Eras row becomes 1.2.0. | 2026-12-11 |
+| v2 | Master merged: the Bedrock Eras row becomes 1.4.0, and Details 1 replaces the statement that the divisions round toward zero. | 2026-12-17 |
 | v3 | The record bounds the epoch length, which the lower bound on `f` bounded before this change. | 2026-12-11 |
 | v4 | The epoch-length rule bounds the product itself, and the tracker states that the node already computes `PERIOD` in integers. | 2026-12-11 |
 | v5 | The core-quota check refuses a long epoch only at the default Blend settings, and the tracker adds Blend's rounds per epoch, which overflows at the epoch lengths the record now admits. | 2026-12-11 |
@@ -43,7 +43,7 @@ Where `f · 1000` and `β · 1000` are integers, the two agree. At `f` = 1/20 an
 
 The estimate sets the lottery constants `t_0` and `t_1`, which are public inputs of [Proof of Leadership](../cryptarchia-proof-of-leadership.md#circuit-public-inputs). At an estimate of `3 · 10^18`, a difference of one changes `t_0` by about `8 · 10^37`. A leader proof made under one estimate then fails verification under the other. Every node must derive the same estimate exactly.
 
-The old pseudo-code is Rust-like and does not say how its three integer divisions round. The implementation truncates toward zero. The same code with floor division, which a Python port would use, gave a different estimate in 193 of 200,000 random cases with more occupied slots than expected, at the reference values. The new form has one division. Its numerator is negative only when the result is clamped to 1, so floor and truncating division give the same estimate.
+The old pseudo-code divides three times, and each division rounds toward zero, as in the implementation. The same code with floor division, which a Python port would use, gave a different estimate in 193 of 200,000 random cases with more occupied slots than expected, at the reference values. The new form has one division. Its numerator is negative only when the result is clamped to 1, so floor and truncating division give the same estimate.
 
 ## Why a ratio
 
@@ -91,7 +91,7 @@ def total_stake_inference(total_stake_estimate: int, epoch_slot: int) -> int:
     return min(max(numerator // denominator, 1), 2**64 - 1)
 ```
 
-The rules after the code replace the sentence on double-precision values:
+The rules after the code replace the paragraphs on double-precision values and on rounding toward zero:
 
 - A negative numerator makes the result 1 under either rounding, so truncating division gives the same result.
 - Every intermediate value lies strictly between `−2^193` and `2^193`, so a signed 256-bit integer holds each one.
@@ -161,4 +161,4 @@ A record with an `f` below 1/1000 becomes valid, unless its epoch length reaches
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.3.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.2.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.4.0 |

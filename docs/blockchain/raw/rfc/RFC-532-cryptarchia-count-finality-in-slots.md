@@ -25,8 +25,9 @@
 | v5 | Blend's message traversal time counts the last blend node's broadcast, 17 rounds, and a sender broadcasts directly at `T_M − η`, so a payload reaches every node within `T_M` on either path ([§7](#7-blend-counts-the-broadcast-of-the-payload)). `φ` is 1,238 | 2026-11-30 |
 | | The conditions on `K` move to a Finality Window subsection that names the event, the bound, the coalition's powers, the slot convention of lateness and `D` in each disturbance | |
 | | On equal density the Bootstrap rule takes the longer chain. Corrected how other rules read finality: SDP's snapshot, Blend's provider set at genesis, the oracle zone's waits, the record stored after the switch's `commit`, and the proposing rule | |
-| v6 | `K` is 21 hours and `φ` is 1,457, with `T_M` at 17 s. [What the finality window holds](#what-the-finality-window-holds) names the bound its figures read, and every figure follows. `T_offline` gains a lower bound, and a node does not start outside its two bounds | 2026-12-15 |
+| v6 | `K` is 21 hours and `φ` is 1,457, with `T_M` at 17 s. [What the finality window holds](#what-the-finality-window-holds) names the bound its figures read, and every figure follows. `T_offline` gains a lower bound, and a node does not start outside its two bounds | 2026-12-17 |
 | | A node that restarts under the Online rule runs `commit` only when Initial Block Download completes or is skipped ([The restart path](#the-restart-path)) | |
+| | Merged master: the text follows its zero Prolonged Bootstrap Period and its completion of Initial Block Download | |
 
 ## Reviewer Orientation
 
@@ -248,7 +249,7 @@ This RFC has no hold. `B_imm` stays frozen under Bootstrap, moves at the switch,
 
 ### The restart path
 
-After a restart within `T_offline`, the fork runs over `K` slots and the node's chain stopped up to 20 minutes earlier. The margin `K/T_offline` is 63. The node runs `commit` only when Initial Block Download completes, or at once if it has no IBD peer ([§3](#3-the-switch-to-online-runs-a-last-round-and-commit)). IBD completes in the first round in which every tip fetched from an IBD peer, a peer configured for Initial Block Download, is already in the local block tree. A peer that does not answer in that round is ignored. If an honest IBD peer returns its tip in that round, the node holds the honest chain before `B_imm` moves, and `K` holds as [What the finality window holds](#what-the-finality-window-holds) states. A node with no IBD peer, or with no honest IBD peer that answers in that round, can make the fork immutable.
+After a restart within `T_offline`, the fork runs over `K` slots and the node's chain stopped up to 20 minutes earlier. The margin `K/T_offline` is 63. The node runs `commit` only when Initial Block Download completes, or at once if it has no IBD peer ([§3](#3-the-switch-to-online-runs-a-last-round-and-commit)). IBD completes in the first round in which every tip fetched from an IBD peer, a peer configured for Initial Block Download, is in the local block tree or given up on, and at least one is in the tree. A peer that does not answer in that round is ignored. If the tip of an honest IBD peer is in the tree then, the node holds the honest chain before `B_imm` moves, and `K` holds as [What the finality window holds](#what-the-finality-window-holds) states. A node with no IBD peer, or with no honest IBD peer whose tip is in the tree then, can make the fork immutable. A tip that Initial Block Download gives up on after `N_tip` rounds is not in the tree. A node that gives up on the tip of every honest IBD peer that answers is therefore in this case.
 
 ### What a restart loads
 
@@ -280,7 +281,7 @@ In the reference code of the rules, one IBD peer that returns the honest tip and
 
 ### A restart after a short absence
 
-A node that restarts more than `T_offline` after it stopped takes the Bootstrap rule, and it proposes nothing until it switches to the Online rule. Today every such node first waits `T_boot`, 24 hours. If every honest node stops at once for more than 20 minutes, after a crash bug or a common upgrade, the honest chain then makes no block for the stop, the 24 hours and the last round. `K` counts those slots, and only the floor stands against a fork. A restart now skips the period when it loads the Online rule, the operator did not set the Bootstrap rule, and the tip it loads lies at most `K` slots behind its clock. It runs Initial Block Download and the last round under the Bootstrap rule, and then switches. A start from a checkpoint, or from Genesis at slot `K` or later, keeps the period ([A start from Genesis](#a-start-from-genesis)).
+A node that restarts more than `T_offline` after it stopped takes the Bootstrap rule, and it proposes nothing until it switches to the Online rule. Today every such node first waits `T_boot`, 24 hours, unless its operator sets the period to zero as a node that restarts the network after an outage. If every honest node stops at once for more than 20 minutes, after a crash bug or a common upgrade, the honest chain then makes no block for the stop, the 24 hours and the last round. `K` counts those slots, and only the floor stands against a fork. A restart now skips the period when it loads the Online rule, the operator did not set the Bootstrap rule, and the tip it loads lies at most `K` slots behind its clock. It runs Initial Block Download and the last round under the Bootstrap rule, and then switches. A start from a checkpoint, or from Genesis at slot `K` or later, keeps the period ([A start from Genesis](#a-start-from-genesis)).
 
 **The race after a silence.** Let `C` be an honest block of the chain made before the stop, and `D` its parent. The coalition keeps a fork from `D` in private. A node fixes `C` once its tip lies `K` slots past `C`. The figures take the floor as met by then, which helps the coalition most. If the fork then holds at least as many blocks as the honest chain after `D`, the coalition shows it first to some nodes, which keep it because a tie keeps the chain a node holds. The other nodes fix `C`. Each group then extends its own chain, and the split is permanent.
 
@@ -301,7 +302,7 @@ Every honest block before the stop is a fork point. For one more than `K − S` 
 | 17 s, after a deflated inference | 2 h 55 |
 | A tenth of the honest stake offline after a deflated inference, 10 s | 3 h 55 |
 
-- Today a common stop silences the chain for at least 24 h 20 min, and the chance of a split is 1 in every state.
+- Today, unless the operators of most of the stake set the period to zero, a common stop silences the chain for at least 24 h 20 min, and the chance of a split is 1 in every state.
 - With the rule, a stop of 21 minutes and a last round of 20 minutes leave a silence of 41 minutes. The sum is then at most `3·10^-19` through any two disturbances.
 - By the race, a common stop may last 2 h 10 through any two disturbances, since the last round can add 20 minutes, and 3 h 43 through any one.
 
@@ -326,7 +327,7 @@ Every honest block before the stop is a fork point. For one more than `K − S` 
 
 ### A start from Genesis
 
-At the launch every node starts with `B_imm` set to the Genesis block. Today such a node takes the Bootstrap rule, and proposes nothing for `T_boot` and the last round. No text asks the first nodes to start early, so the chain holds no honest block for its first 24 h 20 min, while `K` counts from slot 0. A node that starts from Genesis before slot `K` now uses the Online rule.
+At the launch every node starts with `B_imm` set to the Genesis block. Today such a node takes the Bootstrap rule. Unless its operator sets the period to zero, it proposes nothing for `T_boot` and the last round, and a launch at which no operator does so holds no honest block for its first 24 h 20 min, while `K` counts from slot 0. A node that starts from Genesis before slot `K` now uses the Online rule.
 
 **Why it changes nothing else.** Before slot `K` the two rules hold the same chain and the same `B_imm`:
 
@@ -346,6 +347,7 @@ So the node differs only in that it proposes. From slot `K` on it is a running n
 **Alternatives.**
 
 - **The first nodes start `T_boot` and `T_offline` before `genesis_time`.** Every operator must do so, and a node that starts later is silent for 24 hours.
+- **The nodes that start the chain set the period to zero.** Every genesis operator must do so, and the stake of those who do not is silent for 24 hours. A start before slot `K` needs no setting.
 - **A start from Genesis before slot `K` skips the period**, as a restart after a short absence does. Since the two rules agree before slot `K`, this adds only the last round, up to 20 minutes of silence at the launch.
 - **A checkpoint published after the launch.** It serves the nodes that start later, and leaves the split and the inference of epoch 1 as they were.
 
@@ -518,7 +520,7 @@ On equal density the Bootstrap rule takes the longer chain, and a tie of both ke
 [Chain Maintenance](../cryptarchia-protocol.md#chain-maintenance) runs the rule in use on every block, including one that extends `c_loc`. Both rules take the adoptable tips `C_T'`:
 
 ```diff
--c_loc' = fork_choice(c_loc, C_T', k, s)
+-c_loc' = fork_choice(c_loc, C_T', k, s_gen)
 +c = B if parent(B) == c_loc and B in C_T' else c_loc
 +if fork_choice_rule == BOOTSTRAP:
 +    c_loc' = bootstrap_fork_choice(c, C_T')
@@ -558,7 +560,7 @@ def last_round(ibd_peers, local_tree, recorded):
 
 The node then switches to the Online rule and runs `commit` on `c_loc` before it processes any further block.
 
-[Initial Block Download](../cryptarchia-bootstr-sync.md#initial-block-download) gains a rule ([The restart path](#the-restart-path)): a node that set the Online rule at startup runs no `commit` until it completes or skips IBD. A node still under the Online rule then runs `commit` on `c_loc` before it processes any further block. [Commit](../cryptarchia-protocol.md#commit) and [Chain Maintenance](../cryptarchia-protocol.md#chain-maintenance) point to it. The example of [Offline Grace Period](../cryptarchia-bootstr-sync.md#offline-grace-period) then needs a node with no IBD peer, or with no honest IBD peer that returns its tip in the round in which IBD completes.
+[Initial Block Download](../cryptarchia-bootstr-sync.md#initial-block-download) gains a rule ([The restart path](#the-restart-path)): a node that set the Online rule at startup runs no `commit` until it completes or skips IBD. A node still under the Online rule then runs `commit` on `c_loc` before it processes any further block. [Commit](../cryptarchia-protocol.md#commit) and [Chain Maintenance](../cryptarchia-protocol.md#chain-maintenance) point to it. The example of [Offline Grace Period](../cryptarchia-bootstr-sync.md#offline-grace-period) then needs a node with no IBD peer, or with no honest IBD peer whose tip is in the local block tree when IBD completes.
 
 The sentence that the node does not wait `s_gen` slots after Initial Block Download is removed. [Proposing New Blocks](../cryptarchia-bootstr-sync.md#proposing-new-blocks) lets a node propose once it has switched to the Online rule, where it said after the Prolonged Bootstrap Period, before the last round. The orphan check of [Listening for New Blocks](../cryptarchia-bootstr-sync.md#listening-for-new-blocks) compares the block's slot with the slot of `B_imm`, since a header has no height.
 
@@ -618,7 +620,7 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 ## Chores
 
 - Removed `s`, the name "slot security parameter", `block_at_depth`, "slot finality period" and the second name for `k`, "safety parameter".
-- Fixed `s` where `s_gen` was meant in `density`, made both fork choice functions valid Python, defined `grandparent`, and corrected their tie-break comments.
+- Made both fork choice functions valid Python, defined `grandparent`, and corrected their tie-break comments.
 - In the [Cryptarchia Fork Choice Rule](../fork-choice.md), named both headings of the long range attack after the rules, Bootstrap and Online, and reworded its Introduction, its Overview and the Online section around `B_imm`.
 - In the [Cryptarchia Protocol](../cryptarchia-protocol.md), named `commit` as what moves `B_imm`. Its Introduction said that longest-chain protocols tolerate half of the participants, and called that a large threshold. It now says that this holds when blocks are delivered at once, and points to the share the document sizes immutability against.
 - In [Setting the Fork Choice Rule](../cryptarchia-bootstr-sync.md#setting-the-fork-choice-rule) and [Offline Grace Period](../cryptarchia-bootstr-sync.md#offline-grace-period), reworded the lines that read `k`, restated the example's attack in slots, and replaced two images with one diagram.
@@ -665,14 +667,14 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.7.0 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.8.0 |
 | [Cryptarchia Fork Choice Rule](../fork-choice.md) | Modified | 1.2.0 |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.4.0 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.5.0 |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.4.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.6.0 |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.9.5 |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.11.1, wording only |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.7.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.11.2 |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.12.1, wording only |
 | [\[Overview\] Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.2.2, wording only |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.5.3, wording only |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.2, wording only |
 | [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.2, wording only |
 | [Logos Oracle Network (LON) Oracle Zone](../../../anoncomms/raw/logos-oracle-zone.md) | Modified | wording only |
