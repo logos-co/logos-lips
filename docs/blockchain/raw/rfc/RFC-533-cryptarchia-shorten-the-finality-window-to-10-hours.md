@@ -102,7 +102,7 @@ With today's nonce the bound proves less than 30 % at 10 hours in every state of
 - These are upper bounds in a count model, in which the coalition spreads the honest blocks evenly over its two chains. A second model, in which honest blocks cannot help the coalition, gives 2.4 times less. A coalition coded block by block reached 0.5 to 0.7 of the bound at small floors, and the count model is not proven to bound it.
 - With late blocks and stake offline together, which Finality Window does not require, 13 to 23 nonces reach `1e-9`.
 - In the row with the coalition not inferred the factor is taken for the faster lottery of that state, as the bound takes it. The study's own runs derive the factor at `f` only.
-- Two ground nonces reach only targets past the cut-off and within a race's length of the epoch's end. While 30 % withholds, the honest blocks alone meet the floor after 11.9 hours on average, so a race lasts that long: 6.6 % of targets.
+- Two ground nonces reach only targets past the cut-off and within a race's length of the epoch's end. While 30 % withholds, the honest blocks alone meet the floor after a median of 11.9 hours, so a race lasts that long: 6.6 % of targets.
 - What grinding gives besides does not depend on `K`: with at most `2^16` nonces, 30 % wins 0.70 % more blocks on average with no disturbance, and 0.88 % with late blocks.
 - A nonce with a sequential delay of 9 hours would restore the first column. An honest node would compute for 27 to 45 hours once an epoch, and the function has no measured prototype at this length. It is not proposed.
 
