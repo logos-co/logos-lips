@@ -41,7 +41,7 @@ Where `f · 1000` and `β · 1000` are integers, the two agree. At `f` = 1/20 an
 
 ## Why the estimate must be exact
 
-The estimate sets the lottery constants `t_0` and `t_1`, which are public inputs of [Proof of Leadership](../cryptarchia-proof-of-leadership.md#circuit-public-inputs). At an estimate of `3 · 10^18`, a difference of one changes `t_0` by about `8 · 10^37`. A leader proof made under one estimate then fails verification under the other. Every node must derive the same estimate exactly.
+The estimate sets the lottery constants `t_0` and `t_1`, which are public inputs of [Proof of Leadership](../cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement). At an estimate of `3 · 10^18`, a difference of one changes `t_0` by about `8 · 10^37`. A leader proof made under one estimate then fails verification under the other. Every node must derive the same estimate exactly.
 
 The old pseudo-code divides three times, and each division rounds toward zero, as in the implementation. The same code with floor division, which a Python port would use, gave a different estimate in 193 of 200,000 random cases with more occupied slots than expected, at the reference values. The new form has one division. Its numerator is negative only when the result is clamped to 1, so floor and truncating division give the same estimate.
 
