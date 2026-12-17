@@ -7,7 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-27 |
-| v2 | Splits the epoch into `3K` + `3K`; describes θ = 0, the Storage Markets rates and the Eras record; the figures follow `ℓ`, the stake limit `L`, the exact inference rule and the Epoch Schedule's bound at 17 s; the analysis of the gap between blocks is restated for 216,000 slots | 2026-12-15 |
+| v2 | Splits the epoch into `3K` + `3K`; describes θ = 0, the Storage Markets rates and the Eras record; the figures follow `ℓ`, the stake limit `L`, the exact inference rule and the Epoch Schedule's bound at 17 s; the analysis of the gap between blocks is restated for 216,000 slots; states how a node checks `ℓ` and `L` | 2026-12-17 |
 
 ## Reviewer Orientation
 
@@ -20,7 +20,7 @@ Read the PR's Motivation first. The finality window `K` stays at 36,000 slots, 1
 | 3 | High | [Proof of Work](#affected-specifications): [the reward per claim](#3-proof-of-work-keeps-its-reward-per-claim) | the distribution rate that keeps the reward of a claim |
 | 4 | Medium | [Blend Protocol](#affected-specifications): [the epoch's length](#4-blend-reads-the-epochs-length) | the values derived from the rounds per epoch, and the sensitivity `θ` |
 | 5 | Medium | [Storage Markets](#affected-specifications): [the price per epoch](#6-storage-markets-adjust-the-price-per-60-hour-epoch) | the adjustment and smoothing rates per 60-hour epoch |
-| 6 | Low | [Bedrock Eras](#affected-specifications): [the record](#5-eras-record-the-phases-in-multiples-of-k-and-the-retained-share) | the new field and the conditions on every record |
+| 6 | Low | [Bedrock Eras](#affected-specifications): [the record](#5-eras-record-the-phases-in-multiples-of-k-and-the-retained-share) | the new field and the conditions on every record, and how a node checks them ([Checking the snapshot length and the stake limit](#checking-the-snapshot-length-and-the-stake-limit)) |
 | 7 | Low | [Block Rewards](#affected-specifications) | skim: the Supply Projection reads the inferred total stake every 7,200 blocks ([Chores](#chores)) |
 
 # Discussion
@@ -178,6 +178,21 @@ Every other specification that reads the epoch keeps its rules per epoch:
 - **Keep 180 hours and take the snapshot later.** New stake would wait less, but nothing else shortens, and the rule on eligible notes changes.
 - **Give the lottery its own cycle, apart from the epoch other protocols read.** It adds a second clock that every reader must name.
 
+## Checking the snapshot length and the stake limit
+
+[Bedrock Eras](../bedrock-eras.md) sets two conditions on every record that rest on `ℓ` and on the stake limit `L`:
+
+- The Stake Distribution Snapshot and Buffer phases together last at least `ℓ` slots.
+- `max(1 − beta, gamma)` is at least `1/√L`.
+
+`ℓ` and `L` come from the bounds of [Finality Window](../cryptarchia-protocol.md#finality-window) and of the [Epoch Schedule](../cryptarchia-protocol.md#epoch-schedule), the same computation that sizes `K`. A node computes neither of them, and it does not size `K` either. When a node loads a record, it checks the other conditions that this RFC sets: the third entry of `epoch_config`, the epoch length within 64 bits, and the ranges of `beta` and `gamma`. It also derives `φ` and compares it with the record.
+
+The node checks the two conditions in tests instead. For each record that the node ships, a test first checks that the record keeps the values at which `ℓ` and `L` were derived for it: `K` = 28,800, `φ` = 783, `f` = 1/30 and `T_M` = 5. A change to any of them fails the test until `ℓ` and `L` are derived again. The test then checks the record against `ℓ` = 66,764 slots and `L` = 2.425. The record's Snapshot and Buffer phases last 86,400 slots, and its retained share of 3/4 is above `1/√2.425` = 0.642.
+
+A record that the node does not ship, such as one that an operator writes for another network or one that a test deployment builds, is not checked against `ℓ` and `L`. With phases shorter than `ℓ` or a smaller retained share, such a network still runs. A condition of the Epoch Schedule or of Total Stake Inference can then fail with a chance above `ε`. The node's test deployments do this on purpose, with `K` of a few dozen slots.
+
+Checking the two conditions at load would mean computing `ℓ` and `L` in the node, as it computes `φ`. That would bring the computation that sizes `K` into the node.
+
 ## Compatibility
 
 This is a consensus change. Nodes with a different epoch compute different epoch states, so a network runs one schedule. Every epoch boundary, the cut-off slot, `PERIOD`, the learning rate and the retained share change, and so do the per-epoch values of proof of work and Blend. No header or wire format changes. Bedrock has no mainnet. A testnet running the old schedule restarts at the release that carries this change.
@@ -296,7 +311,8 @@ In [Protocol Constants](../storage-markets.md#protocol-constants) and [Implement
 - [ ] Derive Blend's core quota and nullifier cache from 216,000 rounds
 - [ ] Set Blend's sensitivity `θ` to 0
 - [ ] Set the Storage Markets' `α` to 1/25 and `β` to 1/5, which makes the price floor 24 LEPTA
-- [ ] Add `retained_share` to the era record, and check in every record that the third entry of `epoch_config` is at least 2, that the first two phases together last at least `ℓ`, and that `learning_rate` and `retained_share` meet the bounds of Total Stake Inference
+- [ ] Add `retained_share` to the era record, and check in every record that the third entry of `epoch_config` is at least 2 and that `learning_rate` and `retained_share` lie in their ranges
+- [ ] Test that every shipped record keeps the values at which `ℓ` and `L` were derived, that its first two phases together last at least `ℓ`, and that its `learning_rate` and `retained_share` keep at least `1/√L` of the estimate ([Checking the snapshot length and the stake limit](#checking-the-snapshot-length-and-the-stake-limit))
 - [ ] Add tests: the epoch boundaries, the cut-off slot and the inference's window at `K = 36,000`; the inference's correction at `beta` = 1/2; a window with no occupied slot, which keeps 3/4 of the estimate; and the reward of a claim before and after the change
 - [ ] Verify the implementation matches this specification
 
