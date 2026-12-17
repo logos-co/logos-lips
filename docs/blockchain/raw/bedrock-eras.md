@@ -576,7 +576,7 @@ def era_in_force() -> int:
 
 `SCHEDULE` is the era schedule of the node's network ([Parameters](#parameters)). `cryptarchia` and `time` are sections of the [parameter record](#era-parameters). A slot is an unsigned 64-bit integer, as the `slot` of a [Block Header](cryptarchia-protocol.md#block-header) is. A time is the number of whole seconds elapsed since the Unix epoch, an unsigned 64-bit integer. `start_time` is that of the [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). `slot_of_time(t)` is defined for `t` from `start_time_of_era(0)` on. `wallclock_time().to_slot()` of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) is `slot_of_time(wallclock_time())`.
 
-In every schedule, every era starts before slot $`2^{64}`$: for every era $`n`$, the sum over the eras before it of their number of epochs times their epoch length is below $`2^{64}`$. Otherwise `first_slot_of_era(n)` does not fit the `uint64` it returns, and era $`n`$ starts at a slot that the `slot` of a [Block Header](cryptarchia-v1-protocol.md#block-header) cannot hold. An epoch whose first slot would be $`2^{64}`$ or more does not exist, so `first_slot_of_epoch` is defined only for epochs that start before it.
+In every schedule, every era starts before slot $`2^{64}`$: for every era $`n`$, the sum over the eras before it of their number of epochs times their epoch length is below $`2^{64}`$. Otherwise `first_slot_of_era(n)` does not fit the `uint64` it returns, and era $`n`$ starts at a slot that the `slot` of a [Block Header](cryptarchia-protocol.md#block-header) cannot hold. An epoch whose first slot would be $`2^{64}`$ or more does not exist, so `first_slot_of_epoch` is defined only for epochs that start before it.
 
 ## Fork Digest
 
