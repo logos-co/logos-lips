@@ -553,6 +553,8 @@ def last_round(ibd_peers, local_tree, recorded):
 - When the Prolonged Bootstrap Period starts, the node records the latest block of `c_loc` whose slot lies at least `K` behind the slot of its tip, or `B_imm` if there is none. Each request names that block in `KnownBlocks.additional_blocks`.
 - The requests of a download also name the last valid block that the peer delivered in an earlier download of the round. If it has delivered none, they name the latest blocks of `c_loc` whose slots lie at least `T_offline`, `s_gen` and `K` behind the slot of its tip, where each exists.
 - In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a responder ignores a known block that it does not hold. The round relies on this.
+- In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a `DownloadBlocksResponse` stream that stops before `"NoMoreBlock"` is a failed request.
+- In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a `GetTipRequest` dropped at the end of an [Era Transition Period](../bedrock-eras.md#era-transition-period) is sent again over the identifiers of the era in force.
 - The handling of an IBD peer ends when `T_offline` has passed since the round started, or since the peer last delivered a block that counts, whichever is later. A block counts if it is valid and no download from the peer delivered it earlier in the round. The handling of any other peer ends `T_offline` after the round started. What is running then is cancelled, and the blocks it delivered stay.
 - The requests name each block once, since a block can be both the recorded block and one of the three behind the tip.
 - `download_blocks` gains the arguments `peers` and `known`. Without them it behaves as before.
@@ -645,6 +647,8 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 - [ ] Before the switch to Online, run the last round: for every IBD peer and every other connected peer in parallel, ask its tip, download the blocks up to it from that peer, wait `T_round` and repeat until the tip is in the local block tree, without terminating if no peer answers
 - [ ] Record, when the Prolonged Bootstrap Period starts, the block `K` behind the local tip, and name it in every request of the last round. Name with it the last valid block the peer delivered in an earlier download, or the three blocks behind the local tip if it delivered none. Name each block once
 - [ ] As a responder, ignore a known block that is not held
+- [ ] As a requester, treat a `DownloadBlocksResponse` stream that stops before `"NoMoreBlock"` as a failed request
+- [ ] As a requester, send a `GetTipRequest` dropped at the end of an Era Transition Period again over the identifiers of the era in force
 - [ ] In the last round, end the handling of an IBD peer when `T_offline` passes without a valid block it has not delivered before, and the handling of any other peer `T_offline` after the round started
 - [ ] At the switch, run `commit` before any further block
 - [ ] Refuse to start when `T_offline` is not shorter than `K`, or is below `2·T_M + n` slots, at the slot length and `f` of any era, with `n` computed exactly as the least whole number for which `(1 − f)^n ≤ ε`
@@ -673,8 +677,8 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.4.0 |
 | [Bedrock Eras](../bedrock-eras.md) | Modified | 1.7.0 |
 | [Blend Protocol](../blend-protocol.md) | Modified | 1.11.2 |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.12.1, wording only |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.12.1 |
 | [\[Overview\] Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.2.2, wording only |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.2, wording only |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.2 |
 | [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.2, wording only |
-| [Logos Oracle Network (LON) Oracle Zone](../../../anoncomms/raw/logos-oracle-zone.md) | Modified | wording only |
+| [Logos Oracle Network (LON) Oracle Zone](../../../anoncomms/raw/logos-oracle-zone.md) | Modified |  |
