@@ -250,7 +250,6 @@ pow_nullifiers: set[zkhash]
 | $`F`$, $`P`$ | smoothing factor and precision | `EMA_SMOOTHING_FACTOR` and `EMA_SMOOTHING_PRECISION`; the reward update weighs the previous estimate $`F`$ out of $`P`$. |
 | $`\alpha = a / b`$ | damping exponent | `BLEND_DAMPING_NUM / BLEND_DAMPING_DEN`, the Blend update's response to the load ratio. |
 | $`f`$ | slot activation coefficient | The probability that a slot has a leader, $`1/30`$, from [Constants](cryptarchia-protocol.md#constants). |
-| $`K`$ | finality window | $`36000`$ slots, from [Constants](cryptarchia-protocol.md#constants). |
 
 ## Parameters
 
@@ -258,7 +257,7 @@ pow_nullifiers: set[zkhash]
 EPOCH_POW_DISTRIBUTION_RATE_NUM: uint64 = 1     # rho, as a fraction NUM / DEN
 EPOCH_POW_DISTRIBUTION_RATE_DEN: uint64 = 600
 TARGET_CLAIMS_PER_BLOCK: uint64 = 10            # T
-EXPECTED_BLOCKS_PER_EPOCH: uint64 = 7_200       # N_b = 6 K f
+EXPECTED_BLOCKS_PER_EPOCH: uint64 = 7_200       # N_b
 WINDOW: uint64 = 300                            # acceptance window, in slots
 POW_SHARE: uint64 = 10                          # beta, as the fraction POW_SHARE / SHARE_DEN
 SHARE_DEN: uint64 = 100

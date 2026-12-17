@@ -21,7 +21,7 @@ Read the PR's Motivation first. The finality window `K` stays at 36,000 slots, 1
 | 4 | Medium | [Blend Protocol](#affected-specifications): [the epoch's length](#4-blend-reads-the-epochs-length) | the values derived from the rounds per epoch, and the sensitivity `θ` |
 | 5 | Medium | [Storage Markets](#affected-specifications): [the price per epoch](#6-storage-markets-adjust-the-price-per-60-hour-epoch) | the adjustment and smoothing rates per 60-hour epoch |
 | 6 | Low | [Bedrock Eras](#affected-specifications): [the record](#5-eras-record-the-phases-in-multiples-of-k-and-the-retained-share) | the new field and the conditions on every record, and how a node checks them ([Checking the snapshot length and the stake limit](#checking-the-snapshot-length-and-the-stake-limit)) |
-| 7 | Low | [Block Rewards](#affected-specifications) | skim: the Supply Projection reads the inferred total stake every 7,200 blocks ([Chores](#chores)) |
+| 7 | Low | [Block Rewards](#affected-specifications) | skim: the Supply Projection reads the inferred total stake once per epoch ([Chores](#chores)) |
 
 # Discussion
 
@@ -264,17 +264,17 @@ In [Parameters](../proof-of-work.md#parameters):
 -EPOCH_POW_DISTRIBUTION_RATE_DEN: uint64 = 200
 +EPOCH_POW_DISTRIBUTION_RATE_DEN: uint64 = 600
  TARGET_CLAIMS_PER_BLOCK: uint64 = 10            # T
--EXPECTED_BLOCKS_PER_EPOCH: uint64 = 21_600      # N_b = 10 k
-+EXPECTED_BLOCKS_PER_EPOCH: uint64 = 7_200       # N_b = 6 K f
+-EXPECTED_BLOCKS_PER_EPOCH: uint64 = 21_600      # N_b, 10 k at the reference phases
++EXPECTED_BLOCKS_PER_EPOCH: uint64 = 7_200       # N_b
 ```
 
-- [Notation](../proof-of-work.md#notation) defines `K`, 36,000 slots, in place of `k`.
+- [Notation](../proof-of-work.md#notation) drops `k`.
 - The Parameters add: "$`\rho / N_b`$ is 1/4,320,000, so that at the target rate the pool pays out 1/4,320,000 of itself per expected block. When $`N_b`$ changes, $`\rho`$ must change in the same proportion, or the reward of a claim changes."
 
 ## 4. Blend reads the epoch's length
 
-- [Time](../blend-protocol.md#time): an epoch lasts the epoch length of the Epoch Schedule, 216,000 slots, or 7,200 blocks on average.
-- [Global Parameters](../blend-protocol.md#global-parameters): `E` is 216,000 rounds, the epoch length of the Epoch Schedule.
+- [Time](../blend-protocol.md#time): an epoch lasts the epoch length of the Epoch Schedule.
+- [Global Parameters](../blend-protocol.md#global-parameters): `E` is the epoch length of the Epoch Schedule.
 - [Leadership Quota](../blend-protocol.md#leadership-quota): `L_Avg = E · F_D = 216000/30 = 7200`.
 - [Relaying](../blend-protocol.md#relaying-2): the nullifier cache needs at least `(216000 + 30) · (1 + 130/30) · 3 · 32 = 110607360` bytes, about 111 MB.
 - [Activity Threshold](../blend-protocol.md#activity-threshold): `θ` is 0 in place of 1, and the sentence that assumed 1 is removed.
@@ -298,7 +298,7 @@ In [Protocol Constants](../storage-markets.md#protocol-constants) and [Implement
 
 ## Chores
 
-- [Block Rewards](../block-rewards.md): the [Supply Projection](../block-rewards.md#supply-projection) reads the inferred total stake every 7,200 blocks, once per epoch, and its figures and plot are rerun.
+- [Block Rewards](../block-rewards.md): the [Supply Projection](../block-rewards.md#supply-projection) reads the inferred total stake once per epoch, and its figures and plot are rerun.
 - [\[Overview\] Cryptoeconomics](../overview-cryptoeconomics.md): the price floors link to the markets that derive them, in place of 7 LEPTA per gas unit.
 - [\[Analysis\] Resilience and Anonymity](../analysis-resilience-and-anonymity.md): the number of slots between two consecutive blocks is computed for an epoch of 216,000 slots, and its two figures are redrawn.
 

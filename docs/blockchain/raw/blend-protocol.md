@@ -126,7 +126,7 @@ To have a **truly privacy-preserving system, we need to apply both techniques si
 
 ## Time
 
-- *Epoch* is a period that is defined by the consensus. It lasts for the epoch length of the [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule), $`216,000`$ slots, each slot lasting 1 second. A new block is proposed for each slot with a probability of $`1/30`$, which translates to $`7,200`$ blocks, as on average, every $`30`$ slots a single block is proposed.
+- *Epoch* is a period that is defined by the consensus. It lasts for the epoch length of the [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule).
 - *Round* is the primitive measure of time in the protocol. It defines a period during which a node can emit a new message. The definition of a round is also important for defining the message releasing logic, which handles the randomized emission delay for processed messages. A round lasts one slot, 1 second at the reference slot length.
 
 # Overview
@@ -488,7 +488,7 @@ Every active core node receives a reward. The activity of a node is verified in 
 ## Global Parameters
 
 - $`\Delta_{max}=3`$, as defined in the [Delaying](#delaying) section below.
-- $E=216000$, the number of rounds per epoch, the epoch length of the [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule).
+- $`E`$, the number of rounds per epoch, the epoch length of the [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule).
 - $`\beta_{max} = 3`$, the maximum number of blending operations of a single message.
 - $`\eta=2`$ rounds, the network absorption of one hop.
 - $`T_M = 17`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section. A change of $`T_M`$ requires the finality window to be checked again and the finality floor to be derived again ([Constants](cryptarchia-protocol.md#constants)).
