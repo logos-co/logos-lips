@@ -54,6 +54,7 @@
 | 2.0.1 | The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as `bedrock-mantle.md`, links to Block Construction point to `bedrock-block-construction.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 2.1.0 | A note carries a staking key, `stake_public_key`, hashed in its commitment, and a note whose staking key is `0` cannot lead. The Keys section derives the nullifier key `nf_sk` from the spending secret key and the public key from `nf_sk`, the nullifier hashes `nf_sk`, and the ZkTransfer proves the spending secret key; `PK0` and `NF_SK0` are the keys of the spending secret key `0`. The Opcodes table lists `ZK_CHANNEL_CREATE`, which creates a ZK channel with its parent and its configuration, `ZK_CHANNEL_INSCRIBE`, `ZK_CHANNEL_DEPOSIT` and `ZK_CHANNEL_PROVE` at `0x40` to `0x43`, specified in Mantle ZK Channels: the excess value of `ZK_CHANNEL_DEPOSIT` pays fees, the ZkTransfers of `ZK_CHANNEL_PROVE` are bound to the `op_id` of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the `mantle_txhash`. `EXECUTION_ZK_CHANNEL_KEY_GAS` and `EXECUTION_ZK_CHANNEL_PROOF_GAS` are not part of `gas_profile`. Validation reads the channels of both kinds, `CHANNEL` and `ZK_CHANNEL`, from one map, `channels: dict[ChannelId, ChannelState]`. The Ledger table gives every channel, the genesis channel included, a note set from index `2` on, in creation order. The test vectors cover the ZK channel Operations, a `ZK_CHANNEL_CREATE` with its parent and a `ZK_CHANNEL_PROVE` with the id of its inscription, its STF slot and a next configuration, each verification key with nine `ic` points, and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
 | 2.1.1 | The [Declaration Id](#declaration-id) test vector hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)) | 2026-12-15 |
+| 2.2.0 | Every note commitment is unique. The ZkTransfer derives its output nonces from its input nullifiers and the private witness `nonce_randomness`, under the DST `NONCE_SEED_V1`, with a test vector, and the nonce of the leader reward note derives from its slot | 2026-12-04 |
 
 # Introduction
 
@@ -408,7 +409,11 @@ No secret key is known whose public key is `0`, so a note whose staking key is `
 
 ### Note Commitment and Nullifier
 
-A note can be uniquely identified by its fields. Any two notes with the same fields share a commitment and a nullifier, so only one of them can be spent: value can be lost this way, never created. For notes the ledger creates itself, such as rewards and service notes, the nonce can be derived from the Operation that created it and its output number: `(op_id, output_number)` if each Operation are uniquely identifiable. For this reason, every Operation that output notes have a unique payload that is used to derive the Operation identifier. The deposit note of a [ZK channel step](bedrock-mantle-zk-channels.md#zk_channel_prove) derives its nonce from the `op_id` of the inscription the step proves.
+A note can be uniquely identified by its fields. Two notes with the same fields would share a commitment and a nullifier, so only one of them could be spent. Every note commitment is unique, and with it every nullifier, so a holder can rely on a note it receives being spendable. The nonce of a note makes its commitment unique:
+
+- The outputs of a [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) take nonces the circuit derives from the nullifiers the transfer consumes and a private randomness.
+- A note the ledger creates itself, such as a reward or a service note, takes a nonce derived from the Operation that created it and its output number, `(op_id, output_number)`, every Operation that outputs notes having a unique payload from which its `op_id` derives. A service reward note, which no Operation creates, takes as `op_id` the hash of its `ServiceType` and of the rewarded epoch, which names a single distribution ([Service Reward Distribution](bedrock-service-reward-distribution.md#service-reward-distribution)). The deposit note of a [ZK channel step](bedrock-mantle-zk-channels.md#zk_channel_prove) derives its nonce from the `op_id` of the inscription the step proves.
+- The nonce of the [leader reward note](cryptarchia-proof-of-leadership.md#leader-reward-note) derives from the slot of its block.
 
 ```python
 def derive_op_id(payload) -> Hash:
@@ -713,11 +718,11 @@ class ZkTransferWitness:
     inputs_path: list[list[zkhash]]        # (len = 4 x NOTE_SET_DEPTH) the Merkle path of each input
     outputs_pk: list[ZkPublicKey]          # (len = 8) the public key of each output note
     outputs_stake_pk: list[ZkPublicKey]    # the staking key of each output note
-    outputs_nonce: list[zkhash]            # the nonce of each output note
+    nonce_randomness: zkhash               # the private randomness of the output nonces
     outputs_value: list[TokenValue]        # the value of each output note
 ```
 
-Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and `inputs_commitment` are the nullifier keys, public keys and commitments the circuit derives for the inputs:
+Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and `inputs_commitment` are the nullifier keys, public keys and commitments the circuit derives for the inputs, and `outputs_nonce` the nonces it derives for the outputs:
 
 - Each nullifier key is derived from the corresponding spending secret key, and each public key from the nullifier key ([Keys](#keys)).
   ```python
@@ -768,6 +773,12 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
       or not inputs_active[i]
       for i in range(len(inputs_spending_sk))
   )
+  ```
+
+- The output nonces derive from `nonce_randomness` and the four entries of `inputs`, which hold the nullifier of each active input and `0` for each inactive one. A nullifier is consumed once, and every ZkTransfer the ledger accepts consumes a note ([Input Notes Spendability Validation](#input-notes-spendability-validation)), so no two ZkTransfers share a `seed` and no two outputs share a nonce. `nonce_randomness` keeps the nonces private and the [Wallet Technical Standard](wallet-technical-standard.md#transfer-output-nonces) recommends how a wallet chooses it.
+  ```python
+  seed = zkhash(FiniteField(b"NONCE_SEED_V1", byte_order="little", modulus= p), inputs[0], inputs[1], inputs[2], inputs[3], nonce_randomness)
+  outputs_nonce = [zkhash(seed, FiniteField(i, byte_order="little", modulus= p)) for i in range(len(outputs_pk))]  # compression mode
   ```
 
 - Each output flag is boolean, each active output commitment is derived from the value, the nonce, the public key and the staking key, and each inactive output has value 0.
@@ -872,3 +883,16 @@ The `declaration_id` ([Declaration Storage](bedrock-service-declaration-protocol
 | `zk_id` | 0x1900000000000000000000000000000000000000000000000000000000000000 |
 | Preimage | 0x4445434c41524154494f4e5f49445f5631001900000000000000000000000000000000000000000000000000000000000000 |
 | `declaration_id` | 0x964b84f6893ded3941937e62dae0c901a751ac86aa924cd62c94ac6bf5b594ce |
+
+### ZkTransfer Output Nonces
+
+The `seed` and the output nonces of a [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) with two active and two inactive inputs and three outputs, with `zkhash` of [Common Cryptographic Components](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function). Each field element is written as its 32-byte little-endian encoding.
+
+| Field | Value |
+| - | - |
+| `inputs` | `[1, 2, 0, 0]` |
+| `nonce_randomness` | `3` |
+| `seed` | 0xdc2b47fcf4573df1918856996a32d313ec4ea016fdfd3ba82ca496e9009a870e |
+| `outputs_nonce[0]` | 0x72c0a25ed4bb88ad01dc306e04360b5bfb1f7623271b5a1128d2c13f883d2e26 |
+| `outputs_nonce[1]` | 0x36656f6ca0bf9c5083155ca39e7b043f4ce5077ee842612e0cf2098b2bb6d916 |
+| `outputs_nonce[2]` | 0xac9a912dd8fdf771a0995abbd6826a712ff28b1f9112005da758ac25cb7d2700 |
