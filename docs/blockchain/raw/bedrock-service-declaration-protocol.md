@@ -40,6 +40,7 @@
 | 1.10.0 | Support the private ledger of Mantle: a declaration consumes notes and creates its own service note under the `note_pk` it names in the SDP note set, the withdrawal consumes it with a ZkTransfer, releases its outputs when the declaration is removed and carries no `nonce`, and the active and withdraw messages are signed by the `provider_id` | 2026-11-06 |
 | 1.10.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
+| 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
 
 # Introduction
 
@@ -259,17 +260,18 @@ An active message is valid only if its `nonce`:
 
 Two declarations with the same `declaration_id` never share a `created` epoch, because a declaration is removed no earlier than epoch `created + 3` ([**Withdraw**](#withdraw)). If they could, a message signed for the earlier declaration would be valid for the later one.
 
-The `declaration_id` (of a `DeclarationId` type) is the hash of the concatenation of `service` and `zk_id`:
+The `declaration_id` (of a `DeclarationId` type) is the hash of the concatenation of the tag `DECLARATION_ID_V1`, `service` and `zk_id`:
 
 ```python
-declaration_id = Hash(service||zk_id)
+declaration_id = Hash(b"DECLARATION_ID_V1"||service||zk_id)
 ```
 
 where:
 
+- `b"DECLARATION_ID_V1"` is the 17 ASCII bytes of the domain separation tag of the `declaration_id`;
 - `service` is the `ServiceType` production, one byte ([Service Types](#service-types));
 - `zk_id` is the `ZkId` production, 32 bytes ([Mantle Transaction Encoding](bedrock-mantle-encoding.md#sdp-operations));
-- `||` is byte concatenation, so the preimage is 33 bytes;
+- `||` is byte concatenation, so the preimage is 50 bytes;
 - `Hash` is BLAKE2b with a digest length of 32 bytes, unkeyed, without salt or personalization.
 
 The `declaration_id` is not stored as part of the `DeclarationInfo` but is used to index it. All `DeclarationInfo` entries are held in `declarations`, indexed by service and then by `declaration_id`.

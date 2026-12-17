@@ -32,7 +32,9 @@
 | 1.3.0 | Removed the `version` field from the public header ([Bedrock Eras](bedrock-eras.md)), and set `PAYLOAD_BODY_SIZE` to `Max_Body_Length`. | 2026-10-20 |
 | 1.4.0 | Fill the epoch's first and last slots in the Proof of Quota public values, and `pol_sl` with a slot of the epoch in the core and proof of work cases | 2026-11-10 |
 | 1.4.1 | The sender derives the X25519 public key of each selected node from its NSK public key with `derive_x25519` | 2026-12-03 |
-| 1.4.2 | Updated the value of `PAYLOAD_BODY_SIZE` to 16819 bytes, due to updated [Payload Formatting](payload-formatting.md) | 2026-12-14 |
+| 1.4.2 | The nodes a node index selects are in the order of the list of core nodes of the Blend Protocol | 2026-12-01 |
+| 1.4.3 | `PAYLOAD_BODY_SIZE` is 17757 bytes at the reference limits, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
+| 1.4.4 | Updated the value of `PAYLOAD_BODY_SIZE` to 16821 bytes, due to updated [Payload Formatting](payload-formatting.md) | 2026-12-17 |
 
 # Introduction
 
@@ -82,9 +84,9 @@ This document outlines the cryptographic notation, data structures, and algorith
 - $`P^n`$ is a public key of the node $`n`$, which is globally accessible using the Service Declaration Protocol (SDP). We are using this notation to distinguish the origin of the key, hence the following simplified notation.
   For more information about Service Declaration Protocol please refer to [Service Declaration Protocol](bedrock-service-declaration-protocol.md).
 
-- $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP.
+- $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP, indexed in the order of the [list of core nodes](blend-protocol.md#notation).
   ```python
-  Nodes = set[Ed25519PublicKey]  # set of signing public keys
+  Nodes = list[Ed25519PublicKey]  # signing public keys, in the order of the list of core nodes
   ```
 
 - $`N =|\mathcal{N}|`$ is the number of nodes globally accessible using the SDP.
@@ -218,7 +220,7 @@ class Message:
     ```python
     EncryptedPayload = bytes
 
-    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 16819 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
+    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 16821 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
 
     class Payload:
         header: PayloadHeader
