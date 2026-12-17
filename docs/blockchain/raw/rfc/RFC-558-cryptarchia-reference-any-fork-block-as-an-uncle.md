@@ -247,8 +247,8 @@ def download_missing_uncles(local_tree: Tree):
 ```python
 def uncle_candidates(B) -> Set[Block]:
     # Slots occupied on the chain B extends: its blocks and the uncles they reference.
-    occupied = {A.slot for A in ancestors(B)} | {u.slot for A in ancestors(B) for u in A.uncles}
-    referenced = {u.block_id for A in ancestors(B) for u in A.uncles}
+    occupied = {A.slot for A in ancestors(parent(B))} | {u.slot for A in ancestors(parent(B)) for u in A.uncles}
+    referenced = {u.block_id for A in ancestors(parent(B)) for u in A.uncles}
 
     return {X for X in T if
               valid_uncle(UncleReference(block_id(X), X.slot), B)
