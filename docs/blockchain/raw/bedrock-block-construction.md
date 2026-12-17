@@ -40,11 +40,14 @@
 | 1.7.0 | The leader reward note has `reward_public_key` as both its public key and its staking key. The ZkTransfers of a `ZK_CHANNEL_PROVE` are verified in the batch of the block, and each STF proof is verified alone under the current key of its ZK channel. The proof of leadership is a `Groth16Proof` | 2026-11-25 |
 | 1.8.0 | Removed the `bedrock_version` header field and moved `slot` to the first header field ([Bedrock Eras](bedrock-eras.md)): the header is 296 bytes, a signed header 360, and the maximum proposal 18,187 bytes, which follows the `MAX_UNCLES` and `MAX_BLOCK_TXS` of the era of the block's slot. A block's total Execution Gas is a validation rule. | 2026-12-02 |
 | 1.8.1 | The depth of the transaction Merkle tree is bound because its leaves are tagged `mantle_txhash` values, which holds only while every leaf is a tagged hash. Without the `bedrock_version` header field, the leader key and the signatures, the header and an uncle entry are 272 bytes and the maximum proposal 17,747 bytes | 2026-12-03 |
-| 1.9.0 | Replaced `uncle_headers` with `uncles`, the block IDs and slots of the referenced uncles, and removed Uncle Validation from [Block Proposal Validation](#block-proposal-validation). Due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-11 |
+| 1.8.2 | `MAX_BLOCK_SIZE` bounds the sum of the lengths of the `SignedMantleTx` encodings of the transactions of a [Block](#block), as rule 1 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) measures them | 2026-12-01 |
+| 1.8.3 | The first block of an epoch updates the storage price and the usage EMA before its transactions, and every block adds its storage gas to the usage of its timeframe once its transactions have run, as defined in [Storage Markets](storage-markets.md#state-variables) | 2026-12-01 |
+| 1.9.0 | Added the `schedule_fingerprint` header field after `slot`, the schedule fingerprint the proposer reports ([Readiness](bedrock-eras.md#readiness)): the header and an uncle entry are 274 bytes, and the maximum proposal 17,757 bytes. | 2026-12-15 |
+| 1.10.0 | Replaced `uncle_headers` with `uncles`, the block IDs and slots of the referenced uncles, and removed Uncle Validation from [Block Proposal Validation](#block-proposal-validation). Due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-17 |
 
 # Introduction
 
-In this document, we present the specification defining the construction of the block proposal, its validation, and execution. We define the block proposal construction that contains references to transactions (from the mempool) instead of a complete transaction to limit its length. The raw block body increases with the size of transactions it contains up to `MAX_BLOCK_SIZE`, which is 2 MiB and covers the transactions only, and the proposal compresses its size down to at most ≈16.8 kB (16,819 bytes), which saves the bandwidth necessary to broadcast new blocks.
+In this document, we present the specification defining the construction of the block proposal, its validation, and execution. We define the block proposal construction that contains references to transactions (from the mempool) instead of a complete transaction to limit its length. The raw block body increases with the size of transactions it contains up to `MAX_BLOCK_SIZE`, which is 2 MiB and covers the transactions only, and the proposal compresses its size down to at most ≈16.8 kB (16,821 bytes), which saves the bandwidth necessary to broadcast new blocks.
 
 # Overview
 
@@ -83,13 +86,13 @@ We are using two hashing algorithms that have the same output length of 256 bits
 
 ## Block Proposal
 
-A block proposal, instead of containing complete Mantle Transactions of an unlimited size, contains short fixed-size references to the transactions. It also contains an entry for each uncle it references. Its size therefore varies with both the number of referenced transactions and the number of referenced uncles: from 275 bytes, up to the maximum of 16,819 bytes at `MAX_BLOCK_TXS` references and `MAX_UNCLES` uncles. The indistinguishability of proposals required by the [Blend Protocol](blend-protocol.md) is provided at the message layer: every dispersed proposal is padded up to the maximum payload size `Max_Body_Length = 16819` bytes — set from the maximum proposal size — by [Payload Formatting](payload-formatting.md).
+A block proposal, instead of containing complete Mantle Transactions of an unlimited size, contains short fixed-size references to the transactions. It also contains an entry for each uncle it references. Its size therefore varies with both the number of referenced transactions and the number of referenced uncles: from 277 bytes, up to the maximum of 16,821 bytes at `MAX_BLOCK_TXS` references and `MAX_UNCLES` uncles. The indistinguishability of proposals required by the [Blend Protocol](blend-protocol.md) is provided at the message layer: every dispersed proposal is padded up to the maximum payload size `Max_Body_Length = 16821` bytes — set from the maximum proposal size — by [Payload Formatting](payload-formatting.md).
 
 We define the following message structure:
 
 ```python
-class Proposal:                              # 275..16819 bytes
-    header: Header                           # 272 bytes
+class Proposal:                              # 277..16821 bytes
+    header: Header                           # 274 bytes
     uncles: list[UncleReference]             # 1 + u * 40 bytes, u <= MAX_UNCLES
     references: References                   # 2..16386 bytes (2-byte count + entries)
 
@@ -111,16 +114,18 @@ Note that this makes the random-padding requirement of [Payload Formatting](payl
 ### Header
 
 ```python
-class Header:                                # 272 bytes
-    slot: SlotNumber                         # 8 bytes
-    parent_block: hash                       # 32 bytes
-    body_root: hash                          # 32 bytes
-    proof_of_leadership: ProofOfLeadership   # 200 bytes
+class Header:                                   # 274 bytes
+    slot: SlotNumber                            # 8 bytes
+    schedule_fingerprint: ScheduleFingerprint   # 2 bytes
+    parent_block: hash                          # 32 bytes
+    body_root: hash                             # 32 bytes
+    proof_of_leadership: ProofOfLeadership      # 200 bytes
 ```
 
 Where:
 
 - `slot` is the consensus slot number; the size of the `SlotNumber` type is 8 bytes.
+- `schedule_fingerprint` is the schedule fingerprint the proposer reports ([Readiness](bedrock-eras.md#readiness)); the size of the `ScheduleFingerprint` type is 2 bytes.
 - `parent_block` is the block ID ([Cryptarchia Protocol](cryptarchia-protocol.md)) of the parent block, validated and accepted by the block builder. It is used for the derivation of the eligible roots necessary for validating the PoL ([Eligible Sets](cryptarchia-proof-of-leadership.md#eligible-sets)); the size of the `hash` is 32 bytes.
 - `body_root` is the commitment to the block body: both the `uncles` and the transactions. It is computed as defined in step 3 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation), which combines the serialized `uncles` list with the root of the Merkle tree constructed from the **full** transaction hashes (defined in [Mantle Transaction](bedrock-mantle.md#mantle-transaction)), the same hashes used for constructing the `mempool_transactions` references list; the size of the `hash` is 32 bytes. Because that Merkle root is taken over the full hashes, `body_root` uniquely binds the proposal to a specific ordered transaction selection even when two transactions share the same `references` prefix, and it also binds the *number* of references; see [Binding of the reference list](#binding-of-the-reference-list). Since the block ID is taken over the header, committing the `uncles` here is what makes two blocks with the same ID carry the same content, differing at most in their proofs: the proof of leadership of their header and the Operation proofs of their transactions, which neither the block ID nor the transaction hashes cover ([Block ID](cryptarchia-protocol.md#block-id)).
 - `proof_of_leadership` is the proof confirming that the header is produced by the leader; defined below: [Proof of Leadership](#proof-of-leadership).
@@ -180,8 +185,9 @@ The encoding is canonical: every valid proposal has exactly one byte representat
 ```schema
 Proposal          = Header Uncles References
 
-Header            = Slot ParentBlock BodyRoot ProofOfLeadership
+Header            = Slot ScheduleFingerprint ParentBlock BodyRoot ProofOfLeadership
 Slot              = UINT64
+ScheduleFingerprint = 2BYTE         ; the proposer's schedule fingerprint, see Readiness in Bedrock Eras
 ParentBlock       = Hash32
 BodyRoot          = Hash32
 
@@ -206,14 +212,14 @@ This yields the following sizes, where `n` is the number of references:
 
 | Structure | Encoded size | Minimum | Maximum |
 | --- | --- | --- | --- |
-| `Header` | `8 + 32 + 32 + 200` | 272 | 272 |
+| `Header` | `8 + 2 + 32 + 32 + 200` | 274 | 274 |
 | `ProofOfLeadership` | `128 + 32 + 32 + 8` | 200 | 200 |
 | `UncleReference` | `32 + 8` | 40 | 40 |
 | `Uncles` | `1 + 40u` | 1 | 161 |
 | `References` | `2 + 16n` | 2 | 16,386 |
-| `Proposal` | `272 + (1 + 40u) + (2 + 16n)` | 275 | 16,819 |
+| `Proposal` | `274 + (1 + 40u) + (2 + 16n)` | 277 | 16,821 |
 
-The maximum, at `n = MAX_BLOCK_TXS` references and `u = MAX_UNCLES` uncles, is what [Payload Formatting](payload-formatting.md#body) uses as `Max_Body_Length`. `MAX_UNCLES` and `MAX_BLOCK_TXS` are era parameters ([Era Parameters](bedrock-eras.md#era-parameters)), so the maximum is that of the era of the block's slot: 16,819 bytes at `MAX_UNCLES = 4` and `MAX_BLOCK_TXS = 1024`.
+The maximum, at `n = MAX_BLOCK_TXS` references and `u = MAX_UNCLES` uncles, is what [Payload Formatting](payload-formatting.md#body) uses as `Max_Body_Length`. `MAX_UNCLES` and `MAX_BLOCK_TXS` are era parameters ([Era Parameters](bedrock-eras.md#era-parameters)), so the maximum is that of the era of the block's slot: 16,821 bytes at `MAX_UNCLES = 4` and `MAX_BLOCK_TXS = 1024`.
 
 ## Block
 
@@ -221,7 +227,7 @@ A **block** is what a proposal becomes once its references have been resolved ag
 
 ```python
 class Block:
-    header: Header                           # 272 bytes
+    header: Header                           # 274 bytes
     uncles: list[UncleReference]             # 1 + u × 40 bytes, u <= MAX_UNCLES
     transactions: list[SignedMantleTx]       # up to MAX_BLOCK_SIZE
 ```
@@ -232,7 +238,7 @@ Where:
 - `uncles` is the list carried over verbatim from the proposal, defined above: [Block Proposal](#block-proposal).
 - `transactions` is the sequence of Mantle Transactions resolved from `references` during [Block Proposal Reconstruction](#block-proposal-reconstruction).
 
-As with the header, `uncles` does not count towards `MAX_BLOCK_SIZE`, which bounds the block body — the serialized `transactions` — only.
+As with the header, `uncles` does not count towards `MAX_BLOCK_SIZE`, which bounds the `transactions` of the block body only: the sum of the lengths of their `SignedMantleTx` encodings, as rule 1 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) measures it.
 
 ## Proposal Construction
 
@@ -255,6 +261,7 @@ The PoL is bound to the header of the proposal, so it is generated in step 6 of 
 1. Initialize proposal metadata with the last known state of the blockchain. Set the:
   - `header`:
     - `slot`
+    - `schedule_fingerprint` — the schedule fingerprint the builder reports ([Readiness](bedrock-eras.md#readiness))
     - `parent_block`
     - `body_root` — left unset here; it is computed in step 4, once both parts of the body are known
     - `proof_of_leadership`:
@@ -328,7 +335,7 @@ Neither the reference entries nor their count are covered by the proof of leader
 
 Two operational consequences follow:
 
-- Tampered copies of a genuine proposal are cheap to produce, since `references` is unauthenticated. `block_id` is computable from the 272-byte header alone and is shared by every variant of one proposal, which cuts both ways: once a copy has been **accepted**, every later copy carrying that `block_id` can be dropped at a glance, collapsing all tampered variants into a single unit of reconstruction work — but a *rejected* copy must not suppress later ones, or the first tampered variant to arrive would censor the genuine proposal behind it. Duplicate suppression on `block_id` is therefore keyed on acceptance, never on receipt.
+- Tampered copies of a genuine proposal are cheap to produce, since `references` is unauthenticated. `block_id` is computable from the 274-byte header alone and is shared by every variant of one proposal, which cuts both ways: once a copy has been **accepted**, every later copy carrying that `block_id` can be dropped at a glance, collapsing all tampered variants into a single unit of reconstruction work — but a *rejected* copy must not suppress later ones, or the first tampered variant to arrive would censor the genuine proposal behind it. Duplicate suppression on `block_id` is therefore keyed on acceptance, never on receipt.
 - Reconstruction must not be the first expensive step. It is a mempool scan, so it should follow PoL verification, and an unauthenticated proposal must be discarded before any mempool scanning takes place.
 
 Reconstruction assembles the [Block](#block) from the proposal's `header`, its `uncles` copied over verbatim, and the transactions resolved from `references` in the order the references appear.
@@ -364,7 +371,7 @@ The order is constrained as well as economical. [Block Header Validation](crypta
 5. **Leader Reward Validation**
   `header.proof_of_leadership.reward_value` must equal `get_leader_reward(block)`, the leader reward step 4 of [Block Execution](#block-execution) computes once the transactions have run. `block_id` covers the value and, through `header.body_root`, the transactions, so a difference condemns the block.
 
-If any of the above checks fail, the block proposal must be rejected. What the rejection establishes depends on which bytes the failed check read. `block_id` is computed from the 272-byte header without its proof of leadership, so the proof and every byte outside the header — `uncles`, `references`, trailing bytes — can be altered in a copy without changing the `block_id` it names, and none of the bytes outside the header are authenticated until `header.body_root` is confirmed in step 3. A failure detected in them is a property of the received copy, not of the block: a frame that does not decode (step 1), an invalid proof of leadership (step 2) and a failure to reconstruct (step 3) each discard the copy **without** recording a verdict against `block_id`, on this path as on [every other](cryptarchia-protocol.md#block-header-validation). Only a failure implied by the bytes that `block_id` covers, directly or through `header.body_root` (a slot that does not follow the parent, resolved transactions over `MAX_BLOCK_SIZE`, a `reward_value` differing from the computed reward), condemns the block the header names, identically at every node. Treating any of the former as final would let an attacker censor a genuine block by circulating tampered copies of it: one altered proof, one substituted uncle entry, or one altered reference, leaves `block_id` unchanged. The mempool-dependence of step 3 adds one further distinction — a reference that fails to resolve locally may resolve at another node — described in [Reference Resolution](#reference-resolution). Independently of what a rejection establishes about the block, **nothing of the proposal is executed**. The state progression the pass builds is a working one, adopted as the new chain state only once the last transaction of the block has validated and the leader reward has been found equal to `reward_value`: a single failed check anywhere in the block, in any transaction, in any Operation of any transaction, invalidates the whole block, so a node rejecting it holds exactly the state it held before it started processing it.
+If any of the above checks fail, the block proposal must be rejected. What the rejection establishes depends on which bytes the failed check read. `block_id` is computed from the 274-byte header without its proof of leadership, so the proof and every byte outside the header — `uncles`, `references`, trailing bytes — can be altered in a copy without changing the `block_id` it names, and none of the bytes outside the header are authenticated until `header.body_root` is confirmed in step 3. A failure detected in them is a property of the received copy, not of the block: a frame that does not decode (step 1), an invalid proof of leadership (step 2) and a failure to reconstruct (step 3) each discard the copy **without** recording a verdict against `block_id`, on this path as on [every other](cryptarchia-protocol.md#block-header-validation). Only a failure implied by the bytes that `block_id` covers, directly or through `header.body_root` (a slot that does not follow the parent, resolved transactions over `MAX_BLOCK_SIZE`, a `reward_value` differing from the computed reward), condemns the block the header names, identically at every node. Treating any of the former as final would let an attacker censor a genuine block by circulating tampered copies of it: one altered proof, one substituted uncle entry, or one altered reference, leaves `block_id` unchanged. The mempool-dependence of step 3 adds one further distinction — a reference that fails to resolve locally may resolve at another node — described in [Reference Resolution](#reference-resolution). Independently of what a rejection establishes about the block, **nothing of the proposal is executed**. The state progression the pass builds is a working one, adopted as the new chain state only once the last transaction of the block has validated and the leader reward has been found equal to `reward_value`: a single failed check anywhere in the block, in any transaction, in any Operation of any transaction, invalidates the whole block, so a node rejecting it holds exactly the state it held before it started processing it.
 
 This ordering is specific to the proposal path. A block received in full through chain synchronisation carries its transactions from the start, so [Block Header Validation](cryptarchia-protocol.md#block-header-validation) applies to it as written, step 4 to its transactions and step 5 to its leader reward, with rule 3 checked before steps 4 and 5. A failure of rule 1 or rule 2 condemns the block only when found after rule 3: uncle entries and transactions that do not reproduce `header.body_root` are a bad copy whatever they contain, so a peer serving a genuine header with a transaction dropped, added or substituted, or with an uncle entry substituted, cannot get the genuine `block_id` condemned.
 
@@ -374,17 +381,17 @@ This section specifies how a Logos Blockchain node executes a valid block propos
 
 Given a `ValidBlock` that has successfully passed proposal validation, the node must, in this order:
 
-1. Execute the reward distribution protocol defined in [**Service Reward Distribution Protocol**](bedrock-service-reward-distribution.md) to generate reward notes locally and include them in the ledger, debiting the Blend reward notes from `blend_rewards_closed`, returning what they do not use to `rewards_reserve` and moving `blend_rewards_pending` into `blend_rewards_closed`, then remove the withdrawn declarations, as defined in [SDP Epoch Finalization](bedrock-service-declaration-protocol.md#sdp-epoch-finalization). At the first block of an epoch, also set the epoch PoW reward, as defined in [Reward Pool](proof-of-work.md#reward-pool).
+1. Execute the reward distribution protocol defined in [**Service Reward Distribution Protocol**](bedrock-service-reward-distribution.md) to generate reward notes locally and include them in the ledger, debiting the Blend reward notes from `blend_rewards_closed`, returning what they do not use to `rewards_reserve` and moving `blend_rewards_pending` into `blend_rewards_closed`, then remove the withdrawn declarations, as defined in [SDP Epoch Finalization](bedrock-service-declaration-protocol.md#sdp-epoch-finalization). At the first block of an epoch, also set the epoch PoW reward, as defined in [Reward Pool](proof-of-work.md#reward-pool), and update the price per Logos Blockchain Storage Gas and the usage EMA for each timeframe elapsed since the parent, as defined in [State Variables](storage-markets.md#state-variables).
 2. Apply, in the order they were posted, the channel and SDP withdrawals whose due slot is reached and whose inputs are still unspent, as defined in [CHANNEL_WITHDRAW](bedrock-mantle-channels.md#channel_withdraw).
 3. Execute the Mantle Transactions included in the block in the order they appear, using the execution rules defined in the [Mantle](bedrock-mantle.md).
-4. Update `pooled_fees_window`, `rewards_reserve`, `rewards_pool`, `blend_rewards_pending` and `pow_reward_pool` with the pooled fees, the release, the payout, the Blend share and the proof of work share of the block, as defined in [Block Rewards](block-rewards.md#deterministic-implementation), and insert the leader reward of the block in the ledger, its value computed from the release and the payout of that update and compared with `reward_value` by [Block Proposal Validation](#block-proposal-validation).
+4. Update `pooled_fees_window`, `rewards_reserve`, `rewards_pool`, `blend_rewards_pending` and `pow_reward_pool` with the pooled fees, the release, the payout, the Blend share and the proof of work share of the block, as defined in [Block Rewards](block-rewards.md#deterministic-implementation), and insert the leader reward of the block in the ledger, its value computed from the release and the payout of that update and compared with `reward_value` by [Block Proposal Validation](#block-proposal-validation). Add the Logos Blockchain Storage Gas of the transactions of the block to the usage of its timeframe, as defined in [State Variables](storage-markets.md#state-variables).
 5. Record the commitment MMR root of every note set a commitment was appended to in the block, as defined in [Ledger](bedrock-mantle.md#ledger), so that the transactions of the next `ROOT_WINDOW` blocks can reference it, `block_height` being the height of the block, and record the [eligible root](cryptarchia-proof-of-leadership.md#eligible-sets) after the block, which validating an uncle or a fork block reads:
     ```python
     for note_set in note_sets_appended_to(block):
         note_set.record_commitment_root(block_height)
     ```
 
-Steps 1 and 2 read the epoch, the slot and the state of the [Service Declaration Protocol](bedrock-service-declaration-protocol.md) and of the pending withdrawals, never the transactions of the block, which is what lets them run before those transactions are validated.
+Steps 1 and 2 read the epoch, the slot and the state of the [Service Declaration Protocol](bedrock-service-declaration-protocol.md), of the pending withdrawals and of the [Storage Markets](storage-markets.md#state-variables), never the transactions of the block, which is what lets them run before those transactions are validated.
 
 The leader reward of step 4 is the one defined in [Blend Service and Consensus Leaders](overview-cryptoeconomics.md#blend-service-and-consensus-leaders), computed from the [Block Rewards](block-rewards.md) of the block and the Execution market tips of its transactions, which is why it comes after them. It is paid as a single note, `Note(reward_value, reward_nonce, reward_public_key, reward_stake_public_key)` with `reward_stake_public_key = reward_public_key`, whose commitment is the `reward_commitment` of the block: the [Proof of Leadership](cryptarchia-proof-of-leadership.md#leader-reward-note) proves that the commitment opens to `reward_value` and to a key and a nonce the block does not reveal. The commitment is appended to the ledger note set, `LEDGER_SET`, of the [Mantle Ledger](bedrock-mantle.md#ledger):
 

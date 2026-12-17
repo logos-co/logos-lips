@@ -28,7 +28,8 @@
 | 1.0.0 | Initial revision. | 2026-02-17 |
 | 1.1.0 | Clarified that `density` counts only the blocks of the chain being measured and excludes the [uncle references](cryptarchia-v1-protocol.md#uncle-references) those blocks carry, since uncles carry no fork-choice weight. | 2026-07-09 |
 | 1.1.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
-| 1.2.0 | Read the age of a fork in slots: the Bootstrap rule compares by density a fork that diverged at least `K` slots before the later tip. Both rules visit the forks in order of block ID. On equal density the Bootstrap rule takes the longer chain. | 2026-12-11 |
+| 1.1.2 | `density` counts the blocks of the $`s_{gen}`$ slots following the divergence block, the window `bootstrap_fork_choice` passes it. | 2026-12-01 |
+| 1.2.0 | Read the age of a fork in slots: the Bootstrap rule compares by density a fork that diverged at least `K` slots before the later tip. Both rules visit the forks in order of block ID. On equal density the Bootstrap rule takes the longer chain. | 2026-12-17 |
 
 # Introduction
 

@@ -320,12 +320,12 @@ In [Protocol Constants](../storage-markets.md#protocol-constants) and [Implement
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.9.0 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.10.0 |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.5.0 |
 | [Proof of Work](../proof-of-work.md) | Modified | 1.5.0 |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.10.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.12.0 |
 | [Block Rewards](../block-rewards.md) | Modified | 1.4.3 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.7.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.8.0 |
 | [Storage Markets](../storage-markets.md) | Modified | 1.4.0 |
 | [\[Overview\] Cryptoeconomics](../overview-cryptoeconomics.md) | Modified | 1.5.2 |
 | [\[Analysis\] Resilience and Anonymity](../analysis-resilience-and-anonymity.md) | Modified | 1.1.0 |

@@ -32,8 +32,10 @@
 | 1.1.1 | The document is published as `cryptarchia-bootstr-sync.md`, with its images under `cryptarchia-bootstr-sync/`. Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` and links to Block Construction to `bedrock-block-construction.md` | 2026-11-25 |
 | 1.1.2 | The checkpoint provider serves its API over HTTPS, and the node rejects a checkpoint response whose certificate does not validate | 2026-12-03 |
 | 1.2.0 | A restarting node starts with the Online rule only if it establishes that it has been offline for at most $`T_\text{offline}`$ since it last used the Online rule, and with the Bootstrap rule in every other case, including when it cannot measure how long it has been offline. | 2026-12-03 |
-| 1.3.0 | Added [Downloading Uncles](#downloading-uncles), served blocks of forks, and bounded how recent a checkpoint may be, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-11 |
-| 1.4.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` above by the finality window `K` and below by the gaps between blocks, and a node does not start outside these bounds. After a start under the Online rule, Commit waits until Initial Block Download completes or is skipped. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule switches to the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-15 |
+| 1.2.1 | The operator of a node that starts the chain, at the launch of the network from Genesis or when the network restarts together after an outage in which no running node extended the chain, should set its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) to zero, so it proposes as soon as its Initial Block Download is completed or skipped; the nodes that start the chain should together hold most of the stake; a node proposes once it uses the Online rule, from startup when it chose that rule. | 2026-12-01 |
+| 1.3.0 | [Initial Block Download](#initial-block-download) gives up on a fetched tip that stays out of the local block tree for more than $`N_\text{tip}`$ rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on. | 2026-12-15 |
+| 1.4.0 | Added [Downloading Uncles](#downloading-uncles), served blocks of forks, and bounded how recent a checkpoint may be, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-17 |
+| 1.5.0 | Added [Switching to the Online Rule](#switching-to-the-online-rule): a last round that downloads each peer's tip from that peer, then [Commit](cryptarchia-protocol.md#commit). Bounded `T_offline` above by the finality window `K` and below by the gaps between blocks, and a node does not start outside these bounds. After a start under the Online rule, Commit waits until Initial Block Download completes or is skipped. A restart loads the stored record, and skips the Prolonged Bootstrap Period if it loads the Online rule and a tip at most `K` behind its clock. A node under the Online rule switches to the Bootstrap rule, when it starts or while it runs, once the later of its tip and its last switch to the Online rule lies more than `T_offline` behind its clock. This replaces the restart test on offline duration and Offline Duration Measurement. | 2026-12-17 |
 
 # Introduction
 
@@ -80,7 +82,7 @@ flowchart TD
     SetOnline --> IBD
     subgraph IBD[Initial Block Download]
       IBDPeersConfigured{{IBD peers configured?}} --> |Yes|DownloadUpToTips
-        DownloadUpToTips[Download all blocks up to IBD peers' tips] --> |"Failed (e.g. No peers available)"| Terminate@{shape: circle, label: "Terminate"}
+        DownloadUpToTips[Download all blocks up to IBD peers' tips] --> |"Failed (e.g. No peers available, no tip downloadable)"| Terminate@{shape: circle, label: "Terminate"}
     end
     IBDPeersConfigured --> |No|IsBootstrapRule
     DownloadUpToTips -->|Completed|IsBootstrapRule
@@ -88,7 +90,7 @@ flowchart TD
     IsBootstrapRule -->|Yes|StartBootstrapPeriod
     IsBootstrapRule -->|Anyway|NewBlocks
     subgraph Prolonged Bootstrap Period
-        StartBootstrapPeriod[Start ProlongedBootstrapPeriod timer: 24h, or none after a short absence] --> |Expired|LastRound[Last round, with IBD and connected peers] --> SetOnlineAfterBootstrap["ForkChoice=ONLINE, then Commit"]
+        StartBootstrapPeriod[Start ProlongedBootstrapPeriod timer: 24h, 0 for a node that starts the chain, or none after a short absence] --> |Expired|LastRound[Last round, with IBD and connected peers] --> SetOnlineAfterBootstrap["ForkChoice=ONLINE, then Commit"]
     end
     SetOnlineAfterBootstrap --> ProposeBlocks[Propose Blocks]
     subgraph ListenNewBlocks[Listen for New Blocks]
@@ -105,7 +107,7 @@ Using the fork choice rule chosen, the node **downloads blocks** to catch up wit
 
 After downloading is done, the node starts **listening for new blocks.** Upon receiving a new block, the node validates and adds it to its local block tree. If the ancestors of the block are missing from the local block tree, the node downloads missing ancestors using the same mechanism as above.
 
-The node can **propose blocks** after switching to the Online fork choice rule.
+The node can **propose blocks** once it uses the Online fork choice rule. The operator of a node that starts the chain, at the launch of the network or when the network restarts together after an outage in which no running node extended the chain, should set its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) to zero.
 
 # Protocol
 
@@ -114,9 +116,10 @@ The node can **propose blocks** after switching to the Online fork choice rule.
 | Constant | Name | Description | Value |
 | --- | --- | --- | --- |
 | $`T_\text{offline}`$ | Offline Grace Period | A period during which a node can be restarted without switching to the Bootstrap rule. It also limits what the last round of [Switching to the Online Rule](#switching-to-the-online-rule) waits for. It must be shorter than the finality window $`K`$ ([Constants](cryptarchia-protocol.md#constants)) at the slot length of every era ([Era Boundaries](bedrock-eras.md#era-boundaries)), or a fork built entirely while the node was offline can become immutable at the restart. It must be at least $`2 T_M + n`$ slots at the $`f`$ and slot length of every era, where $`n`$ is the least whole number with $`(1 - f)^n \le \varepsilon`$, $`T_M`$ is the message traversal time ([Global Parameters](blend-protocol.md#global-parameters)) and $`\varepsilon`$ the target of [Finality Window](cryptarchia-protocol.md#finality-window). Under the conditions of [Finality Floor](cryptarchia-protocol.md#finality-floor), the leader of the next block receives the tip $`T_M`$ slots after the tip's slot, and its block arrives $`T_M`$ slots after the block's own slot. The next block then arrives more than $`T_\text{offline}`$ after the slot of the tip with a chance of at most $`\varepsilon`$. Below this bound, a running node can switch to the Bootstrap rule in an ordinary gap between blocks, and stop proposing. A node does not start if either bound fails in any era. | 20 minutes |
-| $`T_\text{boot}`$ | Prolonged Bootstrap Period | A period during which Bootstrap fork choice rule must be continuously used after Initial Block Download is completed. This gives nodes additional time to compare their synced chain with a broader set of peers. A restart after a short absence skips it, as [Prolonged Bootstrap Period](#prolonged-bootstrap-period) states. | 24 hours |
+| $`T_\text{boot}`$ | Prolonged Bootstrap Period | A period during which Bootstrap fork choice rule must be continuously used after Initial Block Download is completed, except by a node that starts the chain or restarts after a short absence ([Prolonged Bootstrap Period](#prolonged-bootstrap-period)). This gives nodes additional time to compare their synced chain with a broader set of peers. | 24 hours |
 | $`s_\text{gen}`$ | Density Check Slot Window | A number of slots used by density check of Bootstrap rule. This constant is defined in [Definitions](fork-choice.md#definitions). | $`\lfloor\frac{k}{4f}\rfloor`$ (=4h30m) |
 | $`T_\text{round}`$ | IBD Round Delay | A delay between rounds of [Initial Block Download](#initial-block-download), between the repetitions of the steps of [Switching to the Online Rule](#switching-to-the-online-rule), and the first wait before a failed download of an uncle is repeated ([Downloading Uncles](#downloading-uncles)). Implementers can choose a different value. | 1 second (recommended) |
+| $`N_\text{tip}`$ | IBD Tip Download Attempts | The number of rounds of [Initial Block Download](#initial-block-download) in a row in which a fetched tip may stay out of the local block tree before the node gives up on it. Implementers can choose a different value. | 10 (recommended) |
 | $`N_\text{conn}`$ | Connected Peers per Download | The maximum number of connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 | $`N_\text{disc}`$ | Discovered Peers per Download | The maximum number of discovered but not connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 
@@ -153,11 +156,13 @@ During Initial Block Download, the configured IBD peers are used only to learn w
 IBD runs in rounds. In each round, the node:
 
 1. Requests the chain tip from every IBD peer in parallel, using `GetTipRequest` defined in [Downloading Blocks](#downloading-blocks).
-2. Downloads the blocks up to each fetched tip that is not yet in the local block tree, from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading).
+2. Downloads the blocks up to each fetched tip that is not yet in the local block tree and not given up on, from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading).
 3. Downloads the uncles that the node lacks, as defined in [Downloading Uncles](#downloading-uncles).
 4. Waits for a short delay $`T_\text{round}`$ before starting the next round. The delay keeps the node from flooding the IBD peers with tip requests when downloads fail immediately, and gives the node time to discover more peers.
 
-IBD completes when every tip fetched in a round is already in the local block tree. Because tips are fetched again in every round, the node also catches up with the blocks that the IBD peers added while the node was downloading.
+A tip that is fetched and still not in the local block tree for more than $`N_\text{tip}`$ rounds in a row is given up on: the node no longer downloads it, for as long as the IBD peers keep returning it. This keeps an IBD peer whose tip no peer can serve, such as one on a dead fork, from holding IBD forever.
+
+IBD completes when every tip fetched in a round is already in the local block tree or given up on, and at least one of them is in the local block tree. If every tip fetched in a round is given up on, IBD fails. Because tips are fetched again in every round, the node also catches up with the blocks that the IBD peers added while the node was downloading.
 
 A node that set the Online rule at startup runs no [Commit](cryptarchia-protocol.md#commit) until it completes or skips IBD. A node still under the Online rule then runs Commit on $`c_{loc}`$ before it processes any further block.
 
@@ -167,6 +172,9 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
     # For example, genesis nodes should be able to skip IBD.
     if len(ibd_peers) == 0:
         return
+
+    # For each tip, the number of rounds in a row it was fetched and not in the local tree.
+    attempts: dict[BlockId, int] = {}
 
     while True:
         # Fetch tips from all IBD peers in parallel.
@@ -179,13 +187,19 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
             raise IBDFailure
 
         unsynced_tips = {tip for tip in tips if not local_tree.has(tip)}
-        if len(unsynced_tips) == 0:
+        attempts = {tip: attempts.get(tip, 0) + 1 for tip in unsynced_tips}
+        # Tips that stayed unsynced for more than N_tip rounds are given up on.
+        retryable_tips = {tip for tip in unsynced_tips if attempts[tip] <= N_tip}
+        if len(retryable_tips) == 0:
+            # If every fetched tip was given up on, IBD is considered failed.
+            if len(unsynced_tips) == len(tips):
+                raise IBDFailure
             return
 
         # Blocks are downloaded from peers selected from the connected and discovered peers,
         # not from the IBD peers.
         # In real implementation, these downloads can be run in parallel.
-        for tip in unsynced_tips:
+        for tip in retryable_tips:
             download_blocks(local_tree, target_block=tip)
 
         download_missing_uncles(local_tree)
@@ -196,13 +210,13 @@ def initial_block_download(ibd_peers: List[Node], local_tree: Tree):
 
 The downloaded blocks are validated and added to the local block tree using the fork choice rule determined above. Both block headers and block bodies must be validated. Each block is parsed and validated under the era of its slot ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)). The header validation rules are defined in [Block Header Validation](cryptarchia-protocol.md#block-header-validation).
 
-If none of the IBD peers returns its tip (e.g., network errors), the node is terminated with an error, allowing the operator to restart the node with other IBD peers.
+If none of the IBD peers returns its tip (e.g., network errors), or every fetched tip is given up on, the node is terminated with an error, allowing the operator to restart the node with other IBD peers.
 
 If downloading is done successfully, the node starts listening for new blocks as described in [Listening for New Blocks](#listening-for-new-blocks).
 
 ## Prolonged Bootstrap Period
 
-After [Initial Block Download](#initial-block-download) is completed, a node must maintain the Bootstrap fork choice rule during the Bootstrap Period $`T_\text{boot}`$, if the node chose the Bootstrap rule at [Setting the Fork Choice Rule](#setting-the-fork-choice-rule).
+After [Initial Block Download](#initial-block-download) is completed, a node must maintain the Bootstrap fork choice rule during its Prolonged Bootstrap Period, $`T_\text{boot}`$ or zero as defined below, if the node chose the Bootstrap rule at [Setting the Fork Choice Rule](#setting-the-fork-choice-rule).
 
 A restarting node skips the period if all of the following hold:
 
@@ -213,9 +227,11 @@ A restarting node skips the period if all of the following hold:
 
 The purpose of the Prolonged Bootstrap Period is giving a syncing node additional time to compare its synced chain with a broader set of peers. In other words, it provides the node with an opportunity to connect to different peers and verify whether they are on the same chain. If the syncing node has downloaded blocks only from peers within an isolated network, the result of [Initial Block Download](#initial-block-download) may not reflect the honest chain followed by the majority of the entire network. To resolve such situations, the node should continue using the Bootstrap rule while discovering additional peers, allowing it to switch to a better chain if one is found.
 
-This protocol configures the Bootstrap Period to 24 hours.
+This protocol configures the Bootstrap Period to 24 hours, except for a node that starts the chain, as defined below.
 
-A timer must be started when [Listening for New Blocks](#listening-for-new-blocks) is started after [Initial Block Download](#initial-block-download) is completed. At that time the node also records the latest block of $`c_{loc}`$ whose slot lies at least $`K`$ behind the slot of its tip, or $`B_\text{imm}`$ if there is none. Once the time is completed, or at once if the node skips the period, the node switches to the Online rule as defined in [Switching to the Online Rule](#switching-to-the-online-rule).
+The operator of a node that starts the chain should set its Prolonged Bootstrap Period to zero for that start (e.g., by a configuration value). The nodes that start the chain are the genesis nodes at the launch of the network from the Genesis block, and the nodes that restart the network together after an outage in which no running node extended the chain. The other nodes keep the period of $`T_\text{boot}`$ and follow the chain these nodes build. The nodes that start the chain should together hold most of the stake.
+
+A timer must be started when [Listening for New Blocks](#listening-for-new-blocks) is started after [Initial Block Download](#initial-block-download) is completed. At that time the node also records the latest block of $`c_{loc}`$ whose slot lies at least $`K`$ behind the slot of its tip, or $`B_\text{imm}`$ if there is none. Once the time is completed, or at once if the node skips the period or its period is zero, the node switches to the Online rule as defined in [Switching to the Online Rule](#switching-to-the-online-rule).
 
 ### Switching to the Online Rule
 
@@ -469,7 +485,7 @@ def download_missing_uncles(local_tree: Tree):
 
 ## Proposing New Blocks
 
-Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start proposing blocks only once it has switched to the Online fork choice rule ([Switching to the Online Rule](#switching-to-the-online-rule)).
+Unlike [Listening for New Blocks](#listening-for-new-blocks), a node can start proposing blocks only once it uses the Online fork choice rule: from startup if it chose the Online rule at [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), or once it has switched to it ([Switching to the Online Rule](#switching-to-the-online-rule)) if it chose the Bootstrap rule.
 
 ## Bootstrapping from Checkpoint
 
@@ -507,7 +523,7 @@ The following example explains why $`T_\text{offline}`$ should not be set too lo
 - A local node stopped under the Online rule in the following situation. A malicious peer is building a fork that diverged a little less than the finality window $`K`$ before the tip of the local chain. The fork is a little shorter than the local chain.
 - The local node just restarted, and the tip of its local chain lies at most $`T_\text{offline}`$ behind its clock. As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), the node keeps the Online fork choice rule.
 - During the offline duration, the malicious peer extended its fork. Now the fork is longer than the local chain, its first block lies at least $`K`$ slots behind the tip of the fork, and at least the finality floor $`\phi`$ of occupied slots follows that block.
-- If the restarted node has no IBD peer, or no honest IBD peer returns its tip in the round in which [Initial Block Download](#initial-block-download) completes, the node can switch to the fork, and [Commit](cryptarchia-protocol.md#commit) will move $`B_\text{imm}`$ past the common ancestor. Even if the node later receives the honest chain from an honest peer, it cannot revert blocks that are already immutable.
+- If the restarted node has no IBD peer, or the tip of no honest IBD peer is in the local block tree when [Initial Block Download](#initial-block-download) completes, the node can switch to the fork, and [Commit](cryptarchia-protocol.md#commit) will move $`B_\text{imm}`$ past the common ancestor. Even if the node later receives the honest chain from an honest peer, it cannot revert blocks that are already immutable.
 - Even if the malicious peer made its fork long enough after $`T_\text{offline}`$, a node offline for longer than $`T_\text{offline}`$ uses the Bootstrap rule, and rejects the fork unless the fork is denser than the honest chain over the $`s_\text{gen}`$ slots after the common ancestor.
 
 ```mermaid
