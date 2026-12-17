@@ -7,7 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-27 |
-| v2 | Aligned the Details with the specifications: step 7, the widest uncle window `w` and the bounds of Bedrock Eras on the window, fork pruning that removes every fork, the proposal, sizes and test vectors against master, and the affected documents | 2026-12-14 |
+| v2 | Aligned the Details with the specifications: step 7, the widest uncle window `w` and the bounds of Bedrock Eras on the window, fork pruning that removes every fork, the proposal, sizes and test vectors against master, and the affected documents | 2026-12-17 |
 
 ## Reviewer Orientation
 
@@ -28,7 +28,7 @@ Read the PR's Motivation first. The [Cryptarchia Fork Choice Rule](../fork-choic
 
 ## What changes in the guarantees
 
-| | Before (Cryptarchia 1.5.3) | After (1.6.0) |
+| | Before (Cryptarchia 1.6.0) | After (1.7.0) |
 | --- | --- | --- |
 | What an entry check reads | the chain and the carried uncle header | the chain and the block tree |
 | When a node can decide | at once | once it holds the uncle |
@@ -119,9 +119,9 @@ The Total Stake Inference algorithm truncates `f` to thousandths. With that arit
 - Without the broadcast condition, nodes waited for an uncle in about half to all of the simulated epochs, depending on the Blend delay. With it, in none of 1,823.
 - On a testnet-like network (60 nodes, half of the producers reaching 9 % of the nodes), orphans rise from 50.5 to 51.3 % at `W = 240` when a node asks three peers every second, and from 54.5 to 63.4 % when it asks one peer every ten seconds.
 - A node that syncs downloads the fork blocks of its last `k` blocks once, about 490 to 700 at design load.
-- A Blend message carries a transaction of at most 16,819 bytes, down from 17,747.
+- A Blend message carries a transaction of at most 16,821 bytes, down from 17,757.
 - An entry is no longer free to its proposer: it can delay the block's adoption at nodes that lack the uncle.
-- In return, the largest proposal falls from 17,747 to 16,819 bytes, a Blend message from 18,873 to 17,945 bytes, and an entry needs no proof check.
+- In return, the largest proposal falls from 17,757 to 16,821 bytes, a Blend message from 18,883 to 17,947 bytes, and an entry needs no proof check.
 
 ## Compatibility
 
@@ -155,9 +155,9 @@ Bedrock has no mainnet. A testnet running the old rules restarts at the release 
 The chain of a block `b` is **adoptable** if and only if it contains `B_imm` and every entry is valid in each block of the chain after `common_ancestor(b, c_loc)`, except a block that has a descendant in `T` `k` or more blocks higher. The fork choice takes the adoptable tips `C_T` (new in Notation: the blocks whose chain is adoptable and that have no child whose chain is), and `c_loc ∈ C_T`:
 
 ```diff
--c_loc' := B                              if parent(B) = c_loc
--          fork_choice(c_loc, F_T', k, s)  otherwise
-+c_loc' := fork_choice(c_loc, C_T', k, s)
+-c_loc' := B                                  if parent(B) = c_loc
+-          fork_choice(c_loc, F_T', k, s_gen)  otherwise
++c_loc' := fork_choice(c_loc, C_T', k, s_gen)
 ```
 
 ## 2. Admission, pruning and retention
@@ -186,10 +186,10 @@ Step 7 of [Block Header Validation](../cryptarchia-protocol.md#block-header-vali
 [Block Construction, Validation and Execution](../bedrock-block-construction.md):
 
 ```diff
--class Proposal:                              # 275..17747 bytes
-+class Proposal:                              # 275..16819 bytes
-     header: Header                           # 272 bytes
--    uncle_headers: list[Header]              # 1 + u * 272 bytes, u <= MAX_UNCLES
+-class Proposal:                              # 277..17757 bytes
++class Proposal:                              # 277..16821 bytes
+     header: Header                           # 274 bytes
+-    uncle_headers: list[Header]              # 1 + u * 274 bytes, u <= MAX_UNCLES
 +    uncles: list[UncleReference]             # 1 + u * 40 bytes, u <= MAX_UNCLES
      references: References                   # 2..16386 bytes (2-byte count + entries)
 +
@@ -288,15 +288,15 @@ In Bedrock Eras:
 
 | Value | Before | After | Specification |
 | --- | --- | --- | --- |
-| Largest proposal | 17,747 bytes | 16,819 bytes | Block Construction, Validation and Execution |
-| `Max_Body_Length` | 17,747 | 16,819 | Payload Formatting |
-| `Max_Payload_Length` | 17,750 | 16,822 | Message Formatting |
-| Blend message | 18,873 bytes | 17,945 bytes | Blend Protocol |
+| Largest proposal | 17,757 bytes | 16,821 bytes | Block Construction, Validation and Execution |
+| `Max_Body_Length` | 17,757 | 16,821 | Payload Formatting |
+| `Max_Payload_Length` | 17,760 | 16,824 | Message Formatting |
+| Blend message | 18,883 bytes | 17,947 bytes | Blend Protocol |
 | Blend read rate at 124 messages a round | 2.34 MB/s | 2.23 MB/s | Blend Protocol |
 | One edge message over 1 Mbit/s | 0.15 s | 0.14 s | Blend Protocol |
 | Encapsulation overhead | 6.3 % | 6.7 % | Blend Protocol |
 
-[Test Vectors](../cryptarchia-protocol.md#test-vectors): the two-entry `body_root` is recomputed over two 40-byte entries, the block IDs and slots of the two uncle headers of the previous vector, and is now `0xad63af1969f78874e6a080e97d17c68285ec5879b46079d896ba1b57bdcd7ac2`. The empty-list `body_root` and the header `block_id` are unchanged.
+[Test Vectors](../cryptarchia-protocol.md#test-vectors): the two-entry `body_root` is recomputed over two 40-byte entries, each a block ID and a slot, and is now `0xad63af1969f78874e6a080e97d17c68285ec5879b46079d896ba1b57bdcd7ac2`. The empty-list `body_root` and the header `block_id` are unchanged.
 
 ## Chores
 
@@ -323,14 +323,14 @@ In Bedrock Eras:
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.6.0 |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.9.0 |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.3.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.5.0 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.7.0 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.10.0 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.4.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.6.0 |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.3.1 |
-| [Payload Formatting](../payload-formatting.md) | Modified | 1.2.4 |
-| [Message Formatting](../message-formatting.md) | Modified | 1.1.3 |
-| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | 1.4.2 |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.9.4 |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.5.2 |
+| [Payload Formatting](../payload-formatting.md) | Modified | 1.2.5 |
+| [Message Formatting](../message-formatting.md) | Modified | 1.1.4 |
+| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | 1.4.4 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.11.1 |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.1 |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | 1.3.1 |
