@@ -6,7 +6,7 @@
 
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
-| v1 | Initial RFC | 2026-12-11 |
+| v1 | Initial RFC | 2026-12-17 |
 
 ## Reviewer Orientation
 
@@ -59,4 +59,4 @@ A schedule with an era that starts at slot `2^64` or later becomes invalid.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.2.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.5.0 |
