@@ -45,7 +45,14 @@
 | 1.9.1 | Updated `Max_Payload_Length` to 18190 bytes in the overhead calculation, and an encapsulated message to 19313 bytes, following the removal of the `bedrock_version` header field ([Bedrock Eras](bedrock-eras.md)). | 2026-11-02 |
 | 1.9.2 | Updated `Max_Payload_Length` to 17750 bytes in the overhead calculation, and an encapsulated message to 18873 bytes, following both the removal of the `bedrock_version` header field and that of the leader key and of the signatures from block proposals. Links to Block Construction point to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.9.3 | A node generates one less cover message for every data message carrying a block proposal | 2026-12-03 |
-| 1.10.0 | A node sends its closest blending token every epoch, and an active message is accepted whatever the token's Hamming distance | 2026-12-11 |
+| 1.9.4 | Listed the checks under which the ledger accepts an active message, any failure making its `SDP_ACTIVE` Operation invalid, and the state that detects a second message for an attested epoch | 2026-12-01 |
+| 1.9.5 | The activity proof verifies its proof of selection against the index, in the set of core nodes of the epoch, of the node whose declaration its active message names | 2026-12-01 |
+| 1.9.6 | The list of core nodes the Proof of Selection indexes is ordered by `zk_id` compared as integers, the order of the leaves of the Merkle tree of core nodes of the Proof of Quota | 2026-12-01 |
+| 1.9.7 | The [epoch randomness](#epoch-randomness) $`R_{e+1}`$ is the epoch nonce of epoch $`e+1`$, fixed during epoch $`e`$ and hashed in its 32-byte little-endian encoding | 2026-12-01 |
+| 1.10.0 | [RFC] The activity-proof lottery hashes the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` before the blending token and before the epoch randomness, hashes the token in its 224-byte encoding, and gives an example | 2026-12-15 |
+| 1.10.1 | Updated `Max_Payload_Length` to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
+| 1.11.0 | The activity lottery hashes the selection randomness $`\rho`$ of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-16 |
+| 1.12.0 | A node sends its closest blending token for every epoch in which it has one, and an active message is accepted whatever the token's Hamming distance | 2026-12-17 |
 
 # Introduction
 
@@ -260,7 +267,7 @@ We address the above motivations in the following manner:
 3. Message **processing** is motivated by calculating a reward as a node’s activity function.
   - The node collects message-unique information (**blending tokens**); the number of tokens collected increases the chances for a reward. The node receives a base reward after showing that it performed a minimal amount of work, which is verified by [the step 3 of the Rewarding Mechanics.](blend-protocol.md#mechanics)
   - The node that collects **more tokens** increases its chances of winning a premium reward through a lottery mechanism. The node receives a premium reward after showing that it performed extra work, which is verified by [the step 4 of the Rewarding Mechanics](blend-protocol.md#mechanics).
-  - The distinction between the base and premium reward is necessary to reward nodes for the work they perform and to continue to motivate them. The base reward provides a level of fairness, meaning every node should receive it if they were active enough. However, a lazy node might stop providing service after collecting just enough tokens to get the reward, which might be less than what an honest node collects. Therefore, the premium reward continues to motivate the lazy node to work more and collect more tokens. The premium reward is paid on a randomized competition basis, which cannot be biased by the node.
+  - The distinction between the base and premium reward is necessary to reward nodes for the work they perform and to continue to motivate them. The base reward provides a level of fairness, meaning every node should receive it if they were active enough. However, a lazy node might stop providing service after collecting just enough tokens to get the reward, which might be less than what an honest node collects. Therefore, the premium reward continues to motivate the lazy node to work more and collect more tokens. The premium reward is paid on a randomized competition basis, in which each blending token has a single lottery value, so a node raises its chances only by presenting more tokens.
 
 4. Message **broadcasting** is motivated by increasing the base reward.
   - The node is motivated to broadcast the block proposal message as each block proposal that extends the chain directly increases the Blend Network Service income pool. That is, the block rewards and/or fees for each block are summed up and form the service income pool, which is then shared with active core nodes.
@@ -470,6 +477,7 @@ Every core node whose activity proof is true receives a reward. The activity of 
 - $`R_D`$ denote a redundancy parameter for block proposals, defining the number of “replications” of the same message;
 - $`\mathcal{N} = \text{SDP}(e)`$ denote a set of core nodes providing the Blend service for the epoch $`e`$ returned by the SDP protocol ([Service Declaration Protocol](bedrock-service-declaration-protocol.md));
 - $`N = |\mathcal N|`$ denote a number of core nodes providing the Blend service;
+- the list of core nodes denotes the nodes of $`\mathcal N`$ ordered by their `zk_id` ([Identifiers](bedrock-service-declaration-protocol.md#identifiers)) from the smallest to the biggest, each `zk_id` compared as the integer value of its field element, and indexed from $`0`$ to $`N-1`$. This is the order of the leaves of the Merkle tree of core nodes in the [Proof of Quota](proof-of-quota.md#constraints), so the index of a node on the list is the index of its `zk_id` leaf. Senders, recipients and the ledger read the same `zk_id`s from the SDP and derive the same index for each node, and the `zk_id`s of a service are unique ([Identifier Uniqueness](bedrock-service-declaration-protocol.md#identifier-uniqueness)), so no two nodes share an index;
 - $`\text {CSPRNG}()`$ is a cryptographically secure pseudo-random number generator, implemented as a [ChaCha20-Based PRNG Construction](common-cryptographic-components.md#chacha20-based-prng-construction);
 - $`\eta`$ denotes the network absorption, the maximum time a message spends crossing the network on one hop;
 - $`T_M`$ denotes the message traversal time, the time a message takes to cross the network;
@@ -538,7 +546,7 @@ $$
 
 Flooding delivers each message once per neighbor, so $`F_1`$ must be below $`r_1`$; at $`r_1`$ a backlog on a connection never drains. $`F_T`$ is sized so that a backlog of one round's share drains, at $`r_1 - F_1`$ per round, within the time a message may spend at one hop, $`\Delta_{max} + \eta`$ ([Transition Period](#transition-period)): $`F_1 = r_1 \cdot (1 - 1 / (\Delta_{max} + \eta)) = 16`$. Messages backed by a proof of work count within $`F_T`$, which is the reference load of [Blend Difficulty](proof-of-work.md#blend-difficulty).
 
-A node reads at most $`(\Phi_{CC} + 1) \cdot r_1 + r_E = 124`$ messages in a round, which must not exceed $`V`$, and verifies the public header of novel messages only ([Relaying](#relaying)). At $`18873`$ bytes per message, the `Max_Payload_Length` of [Message Formatting](message-formatting.md) plus the encapsulation overhead, that is $`2.34`$ MB/s.
+A node reads at most $`(\Phi_{CC} + 1) \cdot r_1 + r_E = 124`$ messages in a round, which must not exceed $`V`$, and verifies the public header of novel messages only ([Relaying](#relaying)). At $`18883`$ bytes per message, the `Max_Payload_Length` of [Message Formatting](message-formatting.md) plus the encapsulation overhead, that is $`2.34`$ MB/s.
 
 ### Connectivity Maintenance
 
@@ -574,7 +582,7 @@ A failure of the authenticated stream is a violation of the framing of the strea
 **Edge Nodes**
 
 1. A core node holds at most $`\Phi_{CE}^{Max}`$ connections with edge nodes at once, and accepts at most $`r_E`$ of them in a round. A connection offered above either is closed.
-2. A connection with an edge node is closed once the edge node has sent its message, or once $`T_E`$ has elapsed from accepting it. $`T_E`$ covers one encapsulated message of $`18873`$ bytes ([Message Formatting](message-formatting.md)), which takes $`0.15`$ s over a $`1`$ Mbit/s link; a further $`20\%`$ for framing and $`0.5`$ s of latency keep the total under one round.
+2. A connection with an edge node is closed once the edge node has sent its message, or once $`T_E`$ has elapsed from accepting it. $`T_E`$ covers one encapsulated message of $`18883`$ bytes ([Message Formatting](message-formatting.md)), which takes $`0.15`$ s over a $`1`$ Mbit/s link; a further $`20\%`$ for framing and $`0.5`$ s of latency keep the total under one round.
 3. An edge node whose message fails header verification has its connection closed. It is not blacklisted.
 
 **Logging**
@@ -812,13 +820,13 @@ The PoSel assumes:
 - Shared secret: $`\rho`$.
 - Public output: $`m_i`$.
 
-Where $`\rho`$ is the secret selection randomness generated by the $`\pi_{Q}^{K_{i}^{n}}`$ and shared only with the recipient (node $`i`$), and $`m_i`$ is an index of the node $`i`$ on the list of core nodes.
+Where $`\rho`$ is the secret selection randomness generated by the $`\pi_{Q}^{K_{i}^{n}}`$ and shared only with the recipient (node $`i`$), and $`m_i`$ is the index of the node $`i`$ on the [list of core nodes](#notation).
 
 The PoSel ($`\pi^{K^{n}_{i},m_{i}}_{S}`$) is true when all of the following conditions are met:
 
 - $`m_i = \text{CSPRNG(}H_{\mathbf N}(\rho))_{8} \mod N`$, where:
   - $`\rho`$ is secret selection randomness that is encoded using little-endian,
-  - $`m_i`$ is the index of the recipient node (from the SDP list of core nodes) encoded as little-endian,
+  - $`m_i`$ is the index of the recipient node on the [list of core nodes](#notation), encoded as little-endian,
   - $`\text {CSPRNG}()_{8}`$ is the cryptographically secure pseudo-random number generator defined in [Notation](#notation), whose output is restricted to $`8`$ bytes which is encoded using little-endian,
   - $`H_{\mathbf N}()`$ is a domain separated `blake2b` hash function,
   - and $`N`$ is the number of core nodes.
@@ -865,7 +873,7 @@ A node $`n`$ constructs a message $`\mathbf M = (\mathbf H, \mathbf h, \mathbf P
 
 3. $`\mathbf P`$ is a payload.
 
->**Encapsulation Overhead Calculation:** Assuming that we use Groth16 SNARKs as a proving system, we need $`160`$ bytes per PoQ ($`128`$ for proof and $`32`$ for nullifier) quota. Which gives us $`289`$ bytes per hop (proof of quota $`160`$ bytes + proof of selection $`32`$ bytes + public key $`32`$ bytes + signature $`64`$ bytes + last flag $`1`$ byte) plus $`256`$ bytes for the public header. Which for $`3`$ hops gives us $`1123`$ bytes in total. That is added to the payload being encapsulated, which is `Max_Payload_Length` = $`17750`$ bytes ([Message Formatting](message-formatting.md)): the padded `Max_Body_Length` of [Payload Formatting](payload-formatting.md), set from the maximum size of the block proposal defined in [Block Construction, Validation and Execution](bedrock-block-construction.md), plus the 3-byte payload header. The encapsulation therefore adds $`\approx 6.3\%`$.
+>**Encapsulation Overhead Calculation:** Assuming that we use Groth16 SNARKs as a proving system, we need $`160`$ bytes per PoQ ($`128`$ for proof and $`32`$ for nullifier) quota. Which gives us $`289`$ bytes per hop (proof of quota $`160`$ bytes + proof of selection $`32`$ bytes + public key $`32`$ bytes + signature $`64`$ bytes + last flag $`1`$ byte) plus $`256`$ bytes for the public header. Which for $`3`$ hops gives us $`1123`$ bytes in total. That is added to the payload being encapsulated, which is `Max_Payload_Length` = $`17760`$ bytes ([Message Formatting](message-formatting.md)): the padded `Max_Body_Length` of [Payload Formatting](payload-formatting.md), set from the maximum size of the block proposal defined in [Block Construction, Validation and Execution](bedrock-block-construction.md), plus the 3-byte payload header. The encapsulation therefore adds $`\approx 6.3\%`$.
 
 ### Formatting
 
@@ -931,7 +939,7 @@ When a message $`\mathbf M`$ has passed the [Relaying](#relaying) checks, it is 
 
 1. Decapsulate the message as defined in the decapsulation section of the [Message Encapsulation Mechanism](message-encapsulation.md).
 2. If the decapsulation is successful, then:
-    1. If the proof of selection ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1`$) is invalid, then the message is discarded. A valid proof of selection points to the index of the node $`l`$ in the list of nodes returned from the SDP.
+    1. If the proof of selection ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1`$) is invalid, then the message is discarded. A valid proof of selection points to the index of the node $`l`$ on the [list of core nodes](#notation) of the epoch the message was generated in.
     2. Store the blending token which is the collection of the proof of quota from the header ($`\pi^{K^{n}_l}_{Q} \in \mathbf H`$), and the proof of selection from the private header ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h`$):
        $$
        t = ( \pi^{K^{n}_l}_{Q} \in \mathbf H, \pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h).
@@ -1003,17 +1011,19 @@ To better understand the context of the constructions defined in this section re
 
 ### Epoch Randomness
 
-The rewarding protocol requires a common and unbiased randomness. We assume that it is provided by the consensus once per epoch.
+The rewarding protocol requires a common and unbiased randomness. It is provided by the consensus once per epoch: the epoch randomness $`R_{e}`$ of an epoch $`e`$ is the [epoch nonce](cryptarchia-protocol.md#epoch-nonce) $`\eta^{e}`$ of that epoch, an $`\mathbb{F}_p`$ element. Every node derives it from its chain, and the leadership lottery requires it to be unpredictable, so the rewarding protocol needs no randomness of its own.
+
+The [activity proofs](#activity-proof) of epoch $`e`$ are tested against $`R_{e+1}`$, the epoch nonce of epoch $`e+1`$. It is fixed during epoch $`e`$, by the last block before the Lottery Constants Finalization phase of that epoch, and final by the end of epoch $`e`$ (see [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)). Wherever it is hashed, $`R_{e+1}`$ is encoded as 32 bytes using the little-endian [field-element encoding](common-cryptographic-components.md#poseidon2-zk-friendly-hash-function).
 
 ### Activity Proof
 
-The node activity proof ($`\pi_{A}^{l,t,e}`$) is a construction that attests in a probabilistic manner that a node $`l`$ was active during the epoch $`e`$, by presenting a blending token $`t`$.
+The node activity proof ($`\pi_{A}^{l,t,e}`$) is a construction that attests in a probabilistic manner that a node $`l`$ was active during the epoch $`e`$, by presenting a blending token $`t`$. The node $`l`$ is the node whose declaration the `declaration_id` of the [Active Message](#active-message) carrying the proof names.
 
 In other words, the activity proof is $`\text{true}`$ when:
 
 - A node $`l`$ has a [blending token](blend-protocol.md#activity-proof) $`t \in \mathcal{T}^{l,s}`$ collected during epoch $`e`$, and that:
   - [Proof of Quota](#proof-of-quota) $`\pi^{K^{n}_l}_{Q} \in t`$ is true assuming epoch $`e`$.
-  - [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$ is true assuming epoch $`e`$.
+  - [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$ is true assuming epoch $`e`$, with $`m_l`$ the index of the node $`l`$ in $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)); a node absent from $`\mathcal N`$ has no index, and its activity proof is false.
   - $`K^{n}_l`$, a public key from the set $`\mathbf K^n_h`$, that is used to verify the above proofs.
 
 - The Hamming distance ($`\Delta_{\mathcal H}(a,b)`$ — returns the number of different bits between $`a`$ and $`b`$ binary strings) between the blending token $`t`$ and the next epoch randomness $`R_{e+1}`$ is not greater than the node activity threshold $`\mathcal A _{\epsilon}`$. That is:
@@ -1023,18 +1033,22 @@ $$
 
   Where:
 
-  - $`H()`$ is a hash function (the implementation of the hash function is `blake2b` returning $`\epsilon`$ bits).
+  - $`H(t)`$ hashes the selection randomness $`\rho`$ of the [proof of selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S} \in t`$, as the `proof_of_selection` field of the [Active Message](#active-message) encodes it. Only $`\rho`$ is hashed because the quota fixes it ([Constraints](proof-of-quota.md#constraints)), while the proof of quota and the signing key of a token can vary. $`\rho`$ travels encrypted, so a relay cannot tell which tokens would win.
+  - $`R_{e+1}`$ is the [epoch randomness](#epoch-randomness) of epoch $`e+1`$, hashed in its 32-byte encoding.
+  - $`H(x)`$ is BLAKE2b with a digest length of $`\epsilon/8`$ bytes, unkeyed, without salt or personalization, over the 28 ASCII bytes of the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` followed by $`x`$.
   - $`\epsilon`$ is a number of bits that can represent an expected number of blending tokens generated during an epoch. The number is rounded up to full bytes as required by the `blake2b` hash algorithm:
 
 $$
 \epsilon = \left\lceil \log_2(Q_C^{Total}+1) \over 8\right\rceil\cdot8
 $$
 
+  For example, at $`\epsilon = 16`$, a token with a `proof_of_selection` of 32 zero bytes hashes to 0xfe7f, whatever its `signing_key` and `proof_of_quota`, and $`R_{e+1} = 1`$ hashes to 0x7fa0: their Hamming distance is 9.
+
   The comparison is inclusive: a token whose distance equals $`{\mathcal A}_{\epsilon}`$ satisfies the proof. The difficulty of the lottery is tuned through the sensitivity parameter $`\theta`$ of the [Activity Threshold](#activity-threshold), not through the choice of comparison operator.
 
   The requirement $`C \cdot \beta_{max} \gt 0`$ (see [Core Quota](#core-quota)) guarantees $`Q_C \geq 1`$ and therefore $`Q^{Total}_C \geq N \geq 1`$. It follows that $`\log_2(Q^{Total}_C+1) \geq 1`$ and hence $`\epsilon \geq 8`$: the digest is always at least one byte wide, which the `blake2b` algorithm requires.
 
-The Hamming distance verification prevents nodes from the grinding or pre-computation attacks due to the unpredictability of the randomness of the next epoch. Even if a node knows the value of the randomness in advance, it will not increase its chance for getting a reward as the node does not control the process of generating blending tokens. However, a dishonest node could use that knowledge to refrain from sending a message with a token that has a potential (probabilistic, not deterministic) of granting a premium reward for the recipient blend node.
+The Hamming distance verification prevents nodes from the grinding or pre-computation attacks due to the unpredictability of the randomness of the next epoch. Even if a node knows the value of the randomness in advance, it cannot change the digest of a token it holds, which the quota of the token fixes; it can only present another token, and every token spends a quota. A node that mines proof of work tokens for the epoch once the randomness is fixed pays a puzzle solution below the Blend difficulty for every $`Q_W`$ of them. However, a dishonest node could use that knowledge to refrain from sending a message with a token that has a potential (probabilistic, not deterministic) of granting a premium reward for the recipient blend node.
 
 The node activity proof construction is:
 
@@ -1101,15 +1115,20 @@ The active message is stored on the ledger.
 
 The active message is used for calculating the node reward.
 
-The active message is constructed after the current epoch, when the next epoch randomness is known.
-
-The active message for epoch $`e`$ must be included in a block of epoch $`e+1`$; otherwise, it must be rejected.
+The active message is constructed after the current epoch, once its blending tokens are collected and the next epoch randomness, fixed during the epoch, is final (see [Epoch Randomness](#epoch-randomness)).
 
 The node $`l`$ includes in the active message its blending token of epoch $`e`$ with the smallest Hamming distance to the next epoch randomness, whether or not that distance is within $`{\mathcal A}_{\epsilon}`$.
 
-The ledger must reject an active message unless the [Proof of Quota](#proof-of-quota) and the [Proof of Selection](#proof-of-selection) of its token are true assuming epoch $`e`$, whatever the token's Hamming distance.
+The ledger accepts an active message included in a block of epoch $`e+1`$ only when all of the following checks hold. A message failing any of them is rejected, which makes its `SDP_ACTIVE` Operation invalid ([SDP_ACTIVE](bedrock-service-declaration-protocol.md#sdp_active)).
 
-The ledger must only accept a single active message per node per attested epoch. Any duplicate must be rejected.
+1. The chain holds a block of epoch $`e`$, and $`N = |\mathcal N|`$, with $`\mathcal N = \text{SDP}(e)`$ ([Notation](#notation)), is at least the [Minimal Network Size](#minimal-network-size).
+2. `epoch_number` is $`e`$: the active message for epoch $`e`$ is included in a block of epoch $`e+1`$.
+3. The `provider_id` of the declaration named by `declaration_id` identifies a node $`l \in \mathcal N`$.
+4. `proof_of_quota` is a true [Proof of Quota](#proof-of-quota) $`\pi^{K^{n}_l}_{Q}`$ assuming epoch $`e`$, with `signing_key` as $`K^{n}_l`$.
+5. `proof_of_selection` is a true [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S}`$ assuming epoch $`e`$, for the PoQ nullifier of `proof_of_quota`.
+6. The ledger has accepted no other active message for epoch $`e`$ with the same `provider_id`.
+
+An accepted message sets the `active` field of its declaration ([Active](bedrock-service-declaration-protocol.md#active)), whatever the Hamming distance of its blending token. For epoch $`e`$, the ledger keeps the `provider_id` of every accepted active message, which check 6 reads, and the Hamming distance of its blending token, which the [Reward Calculation](#reward-calculation) reads.
 
 ### Reward Calculation
 
