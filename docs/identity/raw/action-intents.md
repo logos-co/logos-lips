@@ -65,11 +65,14 @@ Out of scope:
   intent.
 - **Intents that act only on the provider's own state** and move nothing: unlocking a wallet,
   configuring a node, opening a management screen ([below](#intents-outside-the-envelope)).
-- **Standing approvals.** Signatures a person lets an app make without a prompt each time
-  (routine authorship signatures, for example) are a signer's policy, as the signer manager's
-  unlock terms are today (`request_unlock`, [logos-signer-manager-module][signer-manager]). Later
-  steps under such terms are module calls to a known module, not intents, and the host cannot
-  route them past its consent step. Nothing here specifies them.
+- **Standing approvals.** Actions a person lets an app take without a prompt each time (routine
+  authorship signatures, a connector paying per request) are later steps under terms the person
+  set once. They are module calls to a known module, not intents, and the host cannot route them
+  past its consent step. The platform has no common home for them yet: the signer manager has its
+  unlock terms (`request_unlock`, [logos-signer-manager-module][signer-manager]), and other
+  providers have their own. Host grants created by an intent choice are proposed in
+  [logos-basecamp#598][basecamp-598] and [logos-basecamp#667][basecamp-667]; that is where a common
+  form for them is being decided. Nothing here specifies them.
 - **Authorizing module-to-module calls.** A host that refuses a module call unless it matches an
   agreed effect could key on the effect digest; that policy is not specified here.
 
@@ -301,6 +304,21 @@ bundle) is one effect, not legs: the chain does not make it atomic, and an early
 land while a later one fails. Its receipt lists each transaction with its state, and its `state` is
 `submitted` only when every transaction was submitted; otherwise it is `indeterminate`.
 
+## Secret values
+
+Some values are bearer secrets: whoever holds one can spend it, such as an e-cash token, or a
+payment preimage before the payment settles. A profile marks every effect field and receipt field
+that can carry one as **secret**. For a secret value:
+
+- the host and the provider never log it, and never put it in `refs` or a disclosure row;
+- the provider shows it only to the person, and returns it only to the requester;
+- a requester acting for a group shares the effect's digest, never an effect that carries a secret
+  value: the digest names the action without handing the value on.
+
+The effect digest of a secret value is safe to share when the value has enough entropy that it
+cannot be guessed from its digest, as a token does. A profile with a low-entropy secret says how it
+keeps the digest from revealing it.
+
 ## The receipt
 
 On `ok`, `data` is:
@@ -405,7 +423,8 @@ A profile:
 5. fixes the disclosure rows for each effect and each variant of it, and says how each can be
    checked against the world;
 6. says whether its providers meet the failure rule;
-7. adds observers or fields only by extending this document's lists, never by redefining them.
+7. marks every effect and receipt field that can carry a [secret value](#secret-values);
+8. adds observers or fields only by extending this document's lists, never by redefining them.
 
 ## Conformance
 
@@ -575,5 +594,7 @@ Copyright and related rights waived via [CC0](https://creativecommons.org/public
 [invariants]: https://github.com/corpetty/muster/blob/main/CLAUDE.md
 [signer-manager]: https://github.com/logos-co/logos-signer-manager-module/blob/main/docs/specs.md
 [rfp-030]: https://github.com/logos-co/rfp/pull/310
+[basecamp-598]: https://github.com/logos-co/logos-basecamp/issues/598
+[basecamp-667]: https://github.com/logos-co/logos-basecamp/issues/667
 [caip-2]: https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-2.md
 [caip-10]: https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-10.md
