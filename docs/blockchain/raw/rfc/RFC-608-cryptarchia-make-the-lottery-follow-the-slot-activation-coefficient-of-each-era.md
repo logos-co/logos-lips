@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-17 |
+| v2 | Discussion states where a floor of `S_cap/50` lets a note wrap as `f` grows, adds the low-participation figures at `f = 1/20`, the region of falling thresholds under `S_cap/50`, and the floor after a halt | 2026-12-17 |
 
 ## Reviewer Orientation
 
@@ -20,6 +21,19 @@ Read the PR's Motivation first.
 | 4 | Low | [Proof of Leadership](#affected-specifications), [the corner case](#4-the-corner-case-states-the-bound-in-terms-of-c) | skim |
 
 # Discussion
+
+## A fixed floor and a changing `f`
+
+A floor of `S_cap/50` keeps every note at most 50 times the estimate. The zero crossing `2/c` falls as `f` grows, so the smallest note that wraps shrinks:
+
+| `f` | Zero crossing, times the floor | Smallest note that wraps under `S_cap/50` (LOGOS) |
+| --- | --- | --- |
+| 1/40 | 79.00 | none: 15.8 billion, above the supply |
+| 1/30 | 58.99 | none: 11.8 billion, above the supply |
+| 1/25 | 48.99 | 9.8 billion, 98% of the supply |
+| 1/20 | 38.99 | 7.8 billion, 78% of the supply |
+| 1/15 | 28.99 | 5.8 billion, 58% of the supply |
+| 1/10 | 18.98 | 3.8 billion, 38% of the supply |
 
 ## Level of the floor
 
@@ -38,19 +52,26 @@ Every floor that rules out the wrap is at least `S_cap · c / 2`, so every such 
 
 ## Low participation
 
-While the total active stake is below the floor, the estimate stays at the floor. Slots then fill below `f` in proportion to the total active stake over the floor. At `f = 1/30`, with 1-second slots, `k = 2160` and `s = 3⌊k/f⌋` slots, a network that starts with 100 to 200 million LOGOS of active stake gets:
+While the total active stake is below the floor, the estimate stays at the floor. Slots then fill below `f` in proportion to the total active stake over the floor. An observation period with no occupied slot, after a halt, still sets the estimate to the floor in one epoch at `beta = 1/1`.
 
-| Total active stake (LOGOS) | Floor `S_cap/50`: block interval, time to depth `k`, blocks expected in `s` slots | Derived floor `S_cap/58` |
-| --- | --- | --- |
-| 100 million | 59 s, 36 h, 3,267 | 51 s, 31 h, 3,785 |
-| 150 million | 40 s, 24 h, 4,881 | 34 s, 21 h, 5,650 |
-| 200 million | 30 s, 18 h, 6,480 | 30 s, 18 h, 6,480 |
+With 1-second slots, `k = 2160` and `s = 3⌊k/f⌋` slots, a network that starts with 100 to 200 million LOGOS of active stake gets the following block interval, time to depth `k` and blocks expected in `s` slots:
+
+| `f` | Total active stake (LOGOS) | Floor `S_cap/50` (200 million) | Derived floor |
+| --- | --- | --- | --- |
+| 1/30 | 100 million | 59 s, 36 h, 3,267 | 51 s, 31 h, 3,785 |
+| 1/30 | 150 million | 40 s, 24 h, 4,881 | 34 s, 21 h, 5,650 |
+| 1/30 | 200 million | 30 s, 18 h, 6,480 | 30 s, 18 h, 6,480 |
+| 1/20 | 100 million | 39 s, 24 h, 3,282 | 52 s, 31 h, 2,502 |
+| 1/20 | 150 million | 26 s, 16 h, 4,891 | 35 s, 21 h, 3,734 |
+| 1/20 | 200 million | 20 s, 12 h, 6,480 | 26 s, 16 h, 4,955 |
+
+The derived floor is 172 million LOGOS at `f = 1/30` and 263 million at `f = 1/20`. At `f = 1/20` it slows a low-stake network more than `S_cap/50`, which at that `f` lets a note above 7.8 billion LOGOS wrap. Below the derived floor, the block interval depends little on `f`: about 51 s at 100 million LOGOS, at both values. The floor and the target rate `f` grow almost in proportion, so their effects cancel. Every case keeps the expected blocks in `s` slots above `k`.
 
 The rates assume stake spread over many notes, and an estimate equal to the total active stake once that stake is above the floor.
 
 ## What the floor still allows
 
-Between `1/c` and `2/c` the threshold falls as the value of a note grows. With the estimate at the floor and `f = 1/30`, a note reaches the peak `1/c` at 5.09 billion LOGOS, 51% of the supply. One note at the peak wins with 0.79 of the probability of the same stake split over small notes. One note of `S_cap` wins with 0.04 of it. This lasts while the estimate sits at the floor and lags the active stake. At `beta = 1/1` the estimate grows by up to a factor `1/f = 30` per epoch, so one epoch can take it from the floor to more than 5 billion LOGOS.
+Between `1/c` and `2/c` the threshold falls as the value of a note grows. With the estimate at the floor and `f = 1/30`, a note reaches the peak `1/c` at 5.09 billion LOGOS, 51% of the supply. Under `S_cap/50` it reaches the peak at 5.9 billion LOGOS, 59% of the supply. One note at the peak wins with 0.79 of the probability of the same stake split over small notes. One note of `S_cap` wins with 0.04 of it. This lasts while the estimate sits at the floor and lags the active stake. At `beta = 1/1` the estimate grows by up to a factor `1/f = 30` per epoch, so one epoch can take it from the floor to more than 5 billion LOGOS.
 
 ## Alternatives
 
