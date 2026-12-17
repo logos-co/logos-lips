@@ -31,7 +31,7 @@
 | 1.2.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key. The threshold of the Taylor expansion of order 2 is written once, $`t := v(t_0 + t_1 \cdot v)`$ | 2026-11-25 |
 | 1.4.0 | The corner case of a note value exceeding the inferred total stake states that the floor `MIN_TOTAL_STAKE_ESTIMATE` of the [Total Stake Inference](cryptarchia-total-stake-inference.md) keeps every note below the zero crossing of the lottery threshold | 2026-12-01 |
-| 1.4.1 | The floor of the total stake estimate keeps every note below the zero crossing of the lottery threshold for every `f` | 2026-12-17 |
+| 1.5.0 | The lottery constants derive from the `f` of the era of the epoch, and the floor of the total stake estimate keeps every note below the zero crossing of the lottery threshold for every `f` | 2026-12-17 |
 
 # Introduction
 
@@ -264,14 +264,14 @@ Then the threshold is $`stake(t_0+t_1\cdot stake)`$ with $`t_0 := -\frac{\text{V
 $`t_1:=- \frac{\text{VRF}\_order\ln^2(1-f)}{2\cdot \text{inferred\_total\_stake}^2}`$. Since everything is known by every node except the value of the staked note, we pre-compute $`t_0`$ and $`t_1`$ outside of the circuit.
 
 - The Hash functions used to derive the lottery ticket is Poseidon2 so the $`\text{VRF}\_order`$ is $`p`$ the order of the scalar field of the BN254 elliptic curve.
-- To compute $`t_0`$ and $`t_1`$, we precomputed the constant parts using sagemath and real number of 512 bits precision. In the implementation, $`t_0`$ and $`t_1`$ should then be derived using 256-bit precision integers following:
+- The lottery of an epoch uses the $`f`$ of its era, the `slot_activation_coeff` of the era's [parameter record](bedrock-eras.md#era-parameters). The constant parts $`t_0\_constant`$ and $`t_1\_constant`$ are computed from that $`f`$ with real numbers of 512 bits of precision. $`t_0`$ and $`t_1`$ are then derived from them and the inferred total stake of the epoch using 256-bit integers:
 
 | Variable | Formula |
 | --- | --- |
 | $`p`$ | 0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001 |
-| $`t_0\_constant`$ | 0x1a3fb997fd5838f2a1585ee090a95c88129ab25cc4d2e2d28f1a95f81d85465 |
-| $`t_1\_constant`$ | 0x71e790b4199113a9a00298d823c5716ddac764a110a45fe3b770bbb3e8a57 |
-| $`t_0`$ | $`\frac{t_0\_constant}{inferred\_total\_stake}`$ |
+| $`t_0\_constant`$ | $`\lfloor -p\ln(1-f) \rfloor`$, 0x1a3fb997fd5838f2a1585ee090a95c88129ab25cc4d2e2d28f1a95f81d85465 at $`f = 1/30`$ |
+| $`t_1\_constant`$ | $`\lfloor p\ln^2(1-f)/2 \rfloor`$, 0x71e790b4199113a9a00298d823c5716ddac764a110a45fe3b770bbb3e8a57 at $`f = 1/30`$ |
+| $`t_0`$ | $`\left\lfloor\frac{t_0\_constant}{inferred\_total\_stake}\right\rfloor`$ |
 | $`t_1`$ | $`p-\left\lfloor\frac{t_1\_constant}{inferred\_total\_stake^2}\right\rfloor`$ |
 
 <details><summary>**Python code to derive constants**</summary>
@@ -282,18 +282,23 @@ from sage.all import RealField
 
 FIELD_ORDER = 0x30644E72E131A029B85045B68181585D2833E84879B9709143E1F593F0000001
 R = RealField(512)
-F = R(1) / R(30)
-
-t_0_constant = int(-R(FIELD_ORDER) * (R(1) - F).log())
-t_1_constant = int(R(FIELD_ORDER) * (R(1) - F).log() ** 2 / R(2))
 
 
-def lottery_constants(inferred_total_stake: int) -> tuple[int, int]:
+def constant_parts(f_num: int, f_den: int) -> tuple[int, int]:
+    F = R(f_num) / R(f_den)
+    t_0_constant = int(-R(FIELD_ORDER) * (R(1) - F).log())
+    t_1_constant = int(R(FIELD_ORDER) * (R(1) - F).log() ** 2 / R(2))
+    return t_0_constant, t_1_constant
+
+
+def lottery_constants(f_num: int, f_den: int, inferred_total_stake: int) -> tuple[int, int]:
+    t_0_constant, t_1_constant = constant_parts(f_num, f_den)
     t_0 = t_0_constant // inferred_total_stake
     t_1 = FIELD_ORDER - (t_1_constant // inferred_total_stake**2)
     return t_0, t_1
 
 
+t_0_constant, t_1_constant = constant_parts(1, 30)
 print(f"p = {FIELD_ORDER:#x}")
 print(f"t_0_constant = {t_0_constant:#x}")
 print(f"t_1_constant = {t_1_constant:#x}")
