@@ -52,7 +52,7 @@
 | 1.10.0 | [RFC] The activity-proof lottery hashes the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` before the blending token and before the epoch randomness, hashes the token in its 224-byte encoding, and gives an example | 2026-12-15 |
 | 1.10.1 | Updated `Max_Payload_Length` to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
 | 1.11.0 | The activity lottery hashes the selection randomness $`\rho`$ of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-16 |
-| 1.12.0 | A node sends its closest blending token for every epoch in which it has one, and an active message is accepted whatever the token's Hamming distance | 2026-12-17 |
+| 1.12.0 | A node sends its closest blending token for every epoch in which it has one, and an active message is accepted whatever the token's Hamming distance | 2026-12-18 |
 
 # Introduction
 
@@ -1128,7 +1128,7 @@ The ledger accepts an active message included in a block of epoch $`e+1`$ only w
 5. `proof_of_selection` is a true [Proof of Selection](#proof-of-selection) $`\pi^{K^{n}_l,l}_{S}`$ assuming epoch $`e`$, for the PoQ nullifier of `proof_of_quota`.
 6. The ledger has accepted no other active message for epoch $`e`$ with the same `provider_id`.
 
-An accepted message sets the `active` field of its declaration ([Active](bedrock-service-declaration-protocol.md#active)), whatever the Hamming distance of its blending token. For epoch $`e`$, the ledger keeps the `provider_id` of every accepted active message, which check 6 reads, and the Hamming distance of its blending token, which the [Reward Calculation](#reward-calculation) reads.
+An accepted message sets the `active` field of its declaration ([Active](bedrock-service-declaration-protocol.md#active)), whatever the Hamming distance of its blending token. For epoch $`e`$, the ledger keeps the `provider_id` of every accepted active message, which check 6 reads. It keeps the Hamming distance of the blending token only when that distance is within the [Activity Threshold](#activity-threshold) $`{\mathcal A}_{\epsilon}`$ of epoch $`e`$. The [Reward Calculation](#reward-calculation) counts each kept distance as a true activity proof.
 
 ### Reward Calculation
 
