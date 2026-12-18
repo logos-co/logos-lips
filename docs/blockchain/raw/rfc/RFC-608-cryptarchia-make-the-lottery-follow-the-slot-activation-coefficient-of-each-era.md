@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-17 |
 | v2 | Discussion states where a floor of `S_cap/50` lets a note wrap as `f` grows, adds the low-participation figures at `f = 1/20`, the region of falling thresholds under `S_cap/50`, and the floor after a halt | 2026-12-17 |
+| v3 | Discussion bounds the win probability of any split between the order 2 expansion and `φ_f` below the zero crossing, and shows that the estimate does not settle where the threshold falls | 2026-12-18 |
 
 ## Reviewer Orientation
 
@@ -69,9 +70,20 @@ The derived floor is 172 million LOGOS at `f = 1/30` and 263 million at `f = 1/2
 
 The rates assume stake spread over many notes, and an estimate equal to the total active stake once that stake is above the floor.
 
+## What the floor protects
+
+Write `φ_T(α) = cα - c²α²/2` for the order 2 expansion and `φ_f(α) = 1 - (1-f)^α` for the exact function. Take a stake of relative value `α`, split over notes that all lie below the zero crossing `2/c`. Its probability of at least one win lies between `φ_T(α)` and `φ_f(α)`:
+
+- Each note misses at least as often as under `φ_f`, because `e^(-y) ≤ 1 - y + y²/2` for every `y ≥ 0`. So no split wins more often than the exact lottery.
+- `-ln(1 - φ_T(α))` is concave on `[0, 2/c]` and zero at 0. So no split wins less often than one note holding the whole stake.
+
+The two bounds differ by at most `(cα)³/6`. A party, honest or not, never wins more often than under `φ_f`, however it splits its stake. One note is the worst case for its holder. One note of `α = 1/2` at `f = 1/30` wins 8.1·10⁻⁷ less often than under `φ_f`, 0.0048% of its win probability. The integer rounding of `t0` and `t1` keeps the upper bound: with the estimate at `2^64 - 1` and a note of 1 LEPTA, the gap between `φ_f` and `φ_T` is over 10¹³ times the rounding. Past `2/c` the upper bound fails, since a note just past the crossing wins almost every slot. The floor keeps every note below the crossing, and so keeps the bound.
+
 ## What the floor still allows
 
 Between `1/c` and `2/c` the threshold falls as the value of a note grows. With the estimate at the floor and `f = 1/30`, a note reaches the peak `1/c` at 5.09 billion LOGOS, 51% of the supply. Under `S_cap/50` it reaches the peak at 5.9 billion LOGOS, 59% of the supply. One note at the peak wins with 0.79 of the probability of the same stake split over small notes. One note of `S_cap` wins with 0.04 of it. This lasts while the estimate sits at the floor and lags the active stake. At `beta = 1/1` the estimate grows by up to a factor `1/f = 30` per epoch, so one epoch can take it from the floor to more than 5 billion LOGOS.
+
+The estimate does not settle where the threshold falls. A note of relative value between `1/c` and `x₂ = (1 + √(1-2f))/c`, 57.99 at `f = 1/30`, wins with probability at least `f` on its own. Slots then fill at least at `f`, so the correction of Total Stake Inference raises the estimate on average. That lowers the relative value of the note until slots fill at `f` below `1/c`. With the estimate at or above the floor, a note passes `x₂` only if it holds more than 99.99% of the supply. The estimate then falls to the floor, where slots still fill at no less than `0.994 f`.
 
 ## Alternatives
 
