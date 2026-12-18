@@ -27,6 +27,7 @@
 | 1.1.0 | Round the price update upwards and align the reference code with the zero target guard | 2026-07-28 |
 | 1.1.1 | Changing from burning/minting to pooling/distributing/releasing | 2026-08-25 |
 | 1.2.0 | The storage fee is routed to the rewards pool less the share diverted to the proof of work reward pool | 2026-08-31 |
+| 1.3.0 | The price update is capped at `U64_MAX` | 2026-12-18 |
 
 > **Disclaimer:**
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -212,6 +213,7 @@ EMA_DENOMINATOR = 2         # 1/beta
 CLAMP_DENOMINATOR = 8       # denominator of 1+ alpha and 1-alpha
 CLAMP_DOWN_NUMERATOR = 7    # numerator of 1-alpha
 CLAMP_UP_NUMERATOR = 9      # numerator of 1+alpha
+U64_MAX = 2**64 - 1
 
 def ceil_div(numerator: int, denominator: int) -> int:
     return (numerator + denominator - 1) // denominator
@@ -223,17 +225,20 @@ def update_storage_price(prev_price: int, total_gas_consumed: int, usage: int) -
     if usage == 0:
         return prev_price
     elif CLAMP_DENOMINATOR * total_gas_consumed <= CLAMP_DOWN_NUMERATOR * usage:
-        return ceil_div(prev_price * CLAMP_DOWN_NUMERATOR, CLAMP_DENOMINATOR)
+        price = ceil_div(prev_price * CLAMP_DOWN_NUMERATOR, CLAMP_DENOMINATOR)
     elif CLAMP_DENOMINATOR * total_gas_consumed >= CLAMP_UP_NUMERATOR * usage:
-        return ceil_div(prev_price * CLAMP_UP_NUMERATOR, CLAMP_DENOMINATOR)
+        price = ceil_div(prev_price * CLAMP_UP_NUMERATOR, CLAMP_DENOMINATOR)
     else:
-        return ceil_div(prev_price * total_gas_consumed, usage)
+        price = ceil_div(prev_price * total_gas_consumed, usage)
+    return min(price, U64_MAX)
 
 def update_storage_fee(total_gas_consumed: int, prev_price: int, prev_usage: int) -> tuple[int, int]:
     usage = update_usage(total_gas_consumed, prev_usage)
     price = update_storage_price(prev_price, total_gas_consumed, usage)
     return price, usage
 ```
+
+The price is a `u64`, so an update above `U64_MAX` is capped at `U64_MAX` rather than wrapped around.
 
 The two rounding directions are not interchangeable. The price is multiplied by a factor smaller than one whenever usage falls below the target, so rounding it downwards would make 0 an absorbing state: the initial price $`P_{\mathrm{storage}}(0)=1`$ would be mapped to 0 by the first downward adjustment, and every subsequent update would keep it at 0, making Permanent Storage permanently free. Rounding upwards makes 1 LGO per Permanent Storage Gas the effective floor of the price and leaves the mechanism unchanged at every other price level, as the rounding error is at most one unit against an adjustment of up to $\pm 12.5\%$. The usage EMA is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as usage resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle market.
 

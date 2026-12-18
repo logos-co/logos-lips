@@ -27,6 +27,7 @@
 | 1.1.1 | Precise that greedy inclusion selects a candidate only if it is valid in the state the already selected transactions leave | 2026-08-24 |
 | 1.1.2 | Changing from burning/minting to pooling/distributing | 2026-08-26 |
 | 1.2.0 | The base fee is routed to the rewards pool less the share diverted to the proof of work reward pool | 2026-08-31 |
+| 1.3.0 | The base fee update is capped at `U64_MAX` | 2026-12-18 |
 
 > Disclaimer:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -195,6 +196,7 @@ EMA_DENOMINATOR = 10  # from q = 9/10
 EMA_PREV_WEIGHT = 9  # from q = 9/10
 BASE_FEE_NUMERATOR = 11_177_110  # = 7 * G_target
 BASE_FEE_DENOMINATOR = 12_773_840  # = 8 * G_target
+U64_MAX = 2**64 - 1
 
 def ceil_div(numerator: int, denominator: int) -> int:
     return (numerator + denominator - 1) // denominator
@@ -205,8 +207,10 @@ def update_g_avg(prev_g_avg: int, block_gas_used: int) -> int:
 
 def update_base_fee(base_fee: int, g_avg: int) -> int:
     numerator = base_fee * (BASE_FEE_NUMERATOR + g_avg)
-    return ceil_div(numerator, BASE_FEE_DENOMINATOR)
+    return min(ceil_div(numerator, BASE_FEE_DENOMINATOR), U64_MAX)
 ```
+
+The base fee is a `u64`, so an update above `U64_MAX` is capped at `U64_MAX` rather than wrapped around.
 
 The two rounding directions are not interchangeable. The base fee is multiplied by a factor smaller than one whenever the smoothed average is below the target, so rounding it downwards would make 0 an absorbing state: a base fee of 1 would be mapped to 0 by the first downward update, and every subsequent update would keep it at 0, making execution permanently free. Rounding upwards makes 1 the effective floor of the base fee and leaves the mechanism unchanged at every other price level, as the rounding error is at most one unit against an adjustment of up to $\pm 12.5\%$. The smoothed average is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as demand resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle network.
 
