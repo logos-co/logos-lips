@@ -31,6 +31,8 @@
 | 1.2.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.2.2 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-12-02 |
 | 1.2.3 | Stated the integer arithmetic of the [Algorithm](#algorithm): every division rounds toward zero on `i128`. | 2026-12-01 |
+| 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-11-10 |
+| 1.4.0 | The total stake estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, $`S_{cap}/50`$, which keeps the value of every note below the zero crossing of the lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) | 2026-12-01 |
 
 # Introduction
 
@@ -54,9 +56,10 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 
 | Symbol | Value | Name | Description |
 | --- | --- | --- | --- |
-| `beta` | 1.0 | learning rate | Controls how quickly we adjust to new participation levels.  Lower values for `beta` give a more stable / gradual adjustment, while higher values give faster convergence but at the cost of less stability. |
+| `beta` | 1/1 | learning rate | Scales each correction of the estimate. |
 | `PERIOD` | *inherited from* [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) | observation period | The length of the observation period in slots. |
 | `f` | *inherited from* [Constants](cryptarchia-protocol.md#constants) | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty. |
+| `MIN_TOTAL_STAKE_ESTIMATE` | $`S_{cap}/50 = 2 \cdot 10^{17}`$ [LEPTA](overview-cryptoeconomics.md#token-units-and-precision) | minimum total stake estimate | The lowest value the total stake estimate takes, a fiftieth of the maximum token supply $`S_{cap}`$ of [Block Rewards](block-rewards.md#parameters). |
 
 ### Functions
 
@@ -67,32 +70,21 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 
 For a current epoch’s estimate `total_stake_estimate` and the epoch’s first slot `epoch_slot`, the next epoch’s estimate is calculated as shown below:
 
-```rust
-const PRECISION: u64 = 1000;
-fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -> u64 {
-    // beta: f64
-    // f: f64
-    // PERIOD: u64
-    // density_over_slots(u64, u64) -> u64
-
-    let beta_p: u64 = truncate(beta * PRECISION);
-    let f_p: u64 = truncate(f * PRECISION);
-    let tse_p: i128 = (total_stake_estimate as i128) * (PRECISION as i128);
-
-    let measured_density_p: u64 = density_over_slots(epoch_slot, PERIOD) * PRECISION;
-    let expected_density_p: u64 = PERIOD * f_p;
-    let density_diff_p: i128 = (expected_density_p as i128) - (measured_density_p as i128);
-    let slot_activation_error_p: i128 = (tse_p * density_diff_p) / (expected_density_p as i128);
-    let correction_p: i128 = ((beta_p as i128) * slot_activation_error_p) / (PRECISION as i128);
-    let new_total_stake_estimate: i128 = (tse_p - correction_p) / (PRECISION as i128);
-
-    max(new_total_stake_estimate, 1) as u64
-}
+```python
+def total_stake_inference(total_stake_estimate: int, epoch_slot: int) -> int:
+    measured_density = density_over_slots(epoch_slot, PERIOD)
+    # total_stake_estimate * (1 - beta + beta * measured_density / (f * PERIOD)),
+    # over a single denominator so that only the last division rounds.
+    numerator = total_stake_estimate * (
+        (beta.den - beta.num) * f.num * PERIOD + beta.num * f.den * measured_density
+    )
+    denominator = beta.den * f.num * PERIOD
+    return min(max(numerator // denominator, MIN_TOTAL_STAKE_ESTIMATE), 2**64 - 1)
 ```
 
-In `total_stake_inference`, `beta` and `f` are IEEE 754 double-precision values, `f` being the double-precision quotient of its numerator by its denominator. `beta * PRECISION` and `f * PRECISION` are double-precision products, and `truncate` rounds them toward zero.
+`beta.num` and `beta.den` are the numerator and denominator of `beta`, and `f.num` and `f.den` those of `f`. A negative numerator makes the result `MIN_TOTAL_STAKE_ESTIMATE` under either rounding, so truncating division gives the same result. With `total_stake_estimate` and `PERIOD` below $`2^{64}`$ and the parts of `beta` and `f` below $`2^{32}`$, every intermediate value lies strictly between $`-2^{193}`$ and $`2^{193}`$, so a signed 256-bit integer holds each one.
 
-For `beta = 1.0` and `f = 1/30`, `beta_p` and `f_p` are `1000` and `33`. The rest is integer arithmetic on the types shown, in the order shown, so that every node infers the same estimate, which sets the [lottery thresholds](cryptarchia-proof-of-leadership.md#lottery-approximation) of the next epoch. Every division is the integer division of Rust on `i128`, which rounds the quotient toward zero. `slot_activation_error_p` and `correction_p` are negative whenever the measured density exceeds the expected one, and the division rounds their magnitude down whatever their sign, so deviations of equal size above and below the expected density give corrections of equal size. In a language whose integer division rounds toward negative infinity, such as `//` in Python, a negative quotient is the negated quotient of the magnitudes. With the parameters above, every intermediate value fits in `i128`: the largest, `tse_p * density_diff_p`, is below `2^103`.
+The estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, so the value of a note, at most $`S_{cap}`$, is at most $`50`$ times the estimate. The lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) crosses zero near $`59`$ times the estimate, and past that crossing the win probability of a note is unrelated to its value. An observation period with no occupied slot, after a halt of the chain, multiplies the estimate by `1 - beta`, never below this floor. With `beta` at least 1, as for `beta = 1/1`, it sets the estimate to the floor in one epoch. While the stake taking part in the lottery is below `MIN_TOTAL_STAKE_ESTIMATE`, slots fill below `f` in proportion to it.
 
 # Annex
 
