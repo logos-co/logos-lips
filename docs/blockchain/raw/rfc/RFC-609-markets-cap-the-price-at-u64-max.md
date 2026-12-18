@@ -1,6 +1,6 @@
 # [RFC] Execution and Storage Markets: Cap the price at `U64_MAX`
 
-**Motivation and proposal:** [PR #XXX](https://github.com/logos-co/logos-lips/pull/XXX)
+**Motivation and proposal:** [PR #609](https://github.com/logos-co/logos-lips/pull/609)
 
 ## Change log
 
