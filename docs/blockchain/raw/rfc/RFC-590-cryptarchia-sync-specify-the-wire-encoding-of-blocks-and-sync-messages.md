@@ -8,23 +8,20 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-07 |
 | v2 | A stream that closes without its closing message is a failed request; the size table bounds `FrameLength`; reason `1` of `DownloadBlocksFailure` means no starting block was found; the fixture task asks for several transactions. | 2026-12-08 |
+| v4 | The block carries no signature, following Block Construction 1.5.0: it is the header, the uncle headers and the transactions, at most 2,098,525 bytes. The encodings are checked against node `f91398e`. | 2026-12-18 |
 
 ## Reviewer Orientation
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
-| 1 | Critical | **Start here** — [Block Construction](#block-encoding), [entry](#affected-specifications) | the block's field order, with the signature last, and the 2-byte transaction count |
+| 1 | Critical | **Start here** — [Block Construction](#block-encoding), [entry](#affected-specifications) | the block's fields and the 2-byte transaction count |
 | 2 | Critical | **Start here** — [Bootstrapping & Synchronization](#sync-message-encoding), [entry](#affected-specifications) | the message tags, the frame, the order of `additional_blocks`, the size limits and the failure reasons |
 
 # Discussion
 
 ## Source of the format
 
-Every byte this RFC specifies is what the node sends today, at logos-blockchain commit `069f99f`. The new schema was checked against the node's codec fixtures in `consensus/cryptarchia-sync/src/fixtures.rs`. All nine fixtures matched byte for byte, and so did the largest sizes the node accepts: 258 bytes for a request, 49 for a tip response, and 1 byte plus the largest block for a blocks response. The node therefore needs no change.
-
-## Signature position in a block
-
-A block could carry its signature right after the header or at the end. This RFC puts it at the end because the node does so, and a proposal also ends with its signature. The other order would mean changing the node's block codec and its fixtures. Bedrock has not launched, so neither order needs a migration.
+Every byte this RFC specifies is what the node sends today, at logos-blockchain commit `f91398e`. The new schema was checked against the node's codec fixtures in `consensus/cryptarchia-sync/src/fixtures.rs` and against its block fixture in `core/src/block/fixtures/mod.rs`. All fixtures matched byte for byte, and so did the largest sizes the node accepts: 258 bytes for a request, 49 for a tip response, and 1 byte plus the largest block for a blocks response. The node therefore needs no change.
 
 ## Size of the transactions
 
@@ -40,39 +37,34 @@ A block could carry its signature right after the header or at the end. This RFC
 
 ## Block encoding
 
-[Canonical Encoding](../bedrock-v1.1-block-construction.md#canonical-encoding) now covers the block as well as the proposal. The schema gains:
+[Canonical Encoding](../bedrock-block-construction.md#canonical-encoding) now covers the block as well as the proposal. The schema gains:
 
 ```diff
  Reference         = 16BYTE          ; REFERENCE_PREFIX_LENGTH bytes
 +
-+Block             = Header UncleHeaders Transactions Ed25519Signature
++Block             = Header UncleHeaders Transactions
 +Transactions      = TransactionCount *SignedMantleTx
 +TransactionCount  = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
 ```
 
-`SignedMantleTx` is that of [Mantle Transaction Encoding](../mantle-transaction-encoding.md#signed-mantle-tx). The list rule gives `Transactions` a `UINT16` count. The [Block](../bedrock-v1.1-block-construction.md#block) class lists its fields in wire order, since the rules concatenate fields in declared order:
+`SignedMantleTx` is that of [Mantle Transaction Encoding](../bedrock-mantle-encoding.md#signed-mantle-tx). The list rule gives `Transactions` a `UINT16` count. In the [Block](../bedrock-block-construction.md#block) class:
 
 ```diff
- class Block:
-     header: Header                           # 296 bytes
--    signature: Ed25519Signature              # 64 bytes
-     uncle_headers: list[SignedHeader]        # 1 + n × 360 bytes, n <= MAX_UNCLES
 -    transactions: list[SignedMantleTx]       # up to MAX_BLOCK_SIZE
 +    transactions: list[SignedMantleTx]       # 2-byte count + up to MAX_BLOCK_SIZE bytes
-+    signature: Ed25519Signature              # 64 bytes
 ```
 
 The size table gains a row, where `t` is the encoded size of the transactions without their count:
 
 | Structure | Encoded size | Minimum | Maximum |
 | --- | --- | --- | --- |
-| `Block` | `296 + (1 + 360u) + (2 + t) + 64` | 363 | 2,098,955 |
+| `Block` | `274 + (1 + 274u) + (2 + t)` | 277 | 2,098,525 |
 
 The maximum block is at `u = MAX_UNCLES` and `t = MAX_BLOCK_SIZE`, both values of the era of the block's slot.
 
 ## Sync message encoding
 
-[Message Encoding](../cryptarchia-v1-bootstr-sync.md#message-encoding) is a new subsection at the end of Downloading Blocks.
+[Message Encoding](../cryptarchia-bootstr-sync.md#message-encoding) is a new subsection at the end of Downloading Blocks.
 
 - A requester opens one stream per request and writes one request frame. The responder writes one `GetTipResponse`, or one `BlockResponse` per block followed by one `NoMoreBlock` or one `DownloadBlocksFailure`. Then it closes the stream.
 - A requester treats a stream that closes before `NoMoreBlock` or `DownloadBlocksFailure` as a failed request.
@@ -100,7 +92,7 @@ The maximum block is at `u = MAX_UNCLES` and `t = MAX_BLOCK_SIZE`, both values o
 
 # Implementation
 
-- [ ] No node change expected: the node's block codec (`core/src/block/mod.rs`) and sync codec (`consensus/cryptarchia-sync/src/messages.rs`, `src/lib.rs`, `src/libp2p/messages.rs`, `src/libp2p/packing.rs`) already match this specification at `069f99f`
+- [x] No node change expected: the node's block codec (`core/src/block/mod.rs`) and sync codec (`consensus/cryptarchia-sync/src/messages.rs`, `src/lib.rs`, `src/libp2p/messages.rs`, `src/libp2p/packing.rs`) already match this specification at `f91398e`
 - [ ] Add a codec fixture for a block that carries uncle headers and multiple signed transactions of different encoded lengths
 - [ ] Verify the implementation matches this specification
 
@@ -108,5 +100,5 @@ The maximum block is at `u = MAX_UNCLES` and `t = MAX_BLOCK_SIZE`, both values o
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md) | Modified | canonical encoding of a block |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md) | Modified | encoding and framing of the sync messages |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | canonical encoding of a block |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | encoding and framing of the sync messages |
