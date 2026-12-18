@@ -23,6 +23,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-04-09 |
 | 1.0.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.0.2 | Stated the effect of participation on finality through the finality floor. | 2026-12-11 |
 
 # Introduction
 
@@ -587,7 +588,7 @@ $$
 
 In other words, roughly a 40% suppression in occupied slots. This goes against Cryptarchia’s target of maintaining an average of $`f`$ occupied slots (i.e. roughly $`\frac{1}{f}`$ seconds between blocks).
 
-Additionally, since we do not adjust our block production rate to compensate for variable participation, we can expect to see fluctuations in block production rates as the percentage of participation changes. This can lead to uncertain finality times, making it difficult to maintain the epoch schedule.
+Additionally, since we do not adjust our block production rate to compensate for variable participation, we can expect to see fluctuations in block production rates as the percentage of participation changes. A chain sparse enough to miss the [finality floor](cryptarchia-protocol.md#finality-floor) delays finality.
 
 ## Prior Work
 

@@ -27,6 +27,7 @@
 | 1.4.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-17 |
 | 1.5.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-17 |
 | 1.6.0 | Bounded the uncle reference window of each record by its Lottery Constants Finalization phase and by `T_M`, and of each era by the Lottery Constants Finalization phase of the era before it, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-17 |
+| 1.7.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice and the latest immutable block read `K`. | 2026-12-17 |
 
 # Introduction
 
@@ -187,7 +188,7 @@ A schedule changes only under these rules ([Era Schedule](#era-schedule)):
 - a release may add or change an era only for an epoch that has not begun;
 - a release must not move a published era to an earlier first epoch;
 - a release must not change the rules of a published era, or the migration into it, without giving the era a new version;
-- an era must not change how the [Cryptarchia Fork Choice Rule](fork-choice.md) compares chains that diverge by at most $`k`$ blocks, where $`k`$ is the smaller of the security parameters ([Constants](cryptarchia-protocol.md#constants)) of the era and the era before it.
+- an era must not change how the [Cryptarchia Fork Choice Rule](fork-choice.md) compares chains whose common ancestor lies less than $`K`$ slots before the later of their tips, where $`K`$ is the smaller of the finality windows ([Constants](cryptarchia-protocol.md#constants)) of the era and the era before it.
 
 ## Fork and Era Digests
 
@@ -229,7 +230,7 @@ A node interprets each piece of chain data under one era:
 
 - A node learns the era before it parses the rest. The slot comes first in the encoding of every block and proposal, and the fork digest comes first in every transaction, each in an encoding no era changes.
 - A block may include a transaction that carries the fork digest of the block's era or of an earlier era, unless an era has refused those of the eras before it.
-- The fork choice rule of every era reads only the block tree and the slots of its blocks. The latest immutable block moves to its child only once it lies deeper than the $`k`$ of its own era ([Commit](cryptarchia-protocol.md#commit)).
+- The fork choice rule of every era reads only the block tree and the slots of its blocks. The latest immutable block moves to its child under the $`K`$ and $`\phi`$ of its own era ([Commit](cryptarchia-protocol.md#commit)).
 - At startup and on checkpoint import ([Bootstrapping from Checkpoint](cryptarchia-bootstr-sync.md#bootstrapping-from-checkpoint)), a node halts if its release lacks the rules of an era it must still apply, from the era of the latest immutable block to the era in force.
 
 ## Chain State
@@ -372,7 +373,7 @@ SCHEDULE: list[tuple[EpochNumber, EraParameters]] = [(0, P_0)]  # (E_n, P_n) of 
 
 The era schedule is embedded in each release and is not read from the chain. Each network has its own schedule. The schedule is a list of entries, each an epoch number and a [parameter record](#era-parameters). The epoch numbers strictly increase, and the first of them is 0. Every era lasts longer than the [Era Transition Period](#era-transition-period) into it. Otherwise the next era begins before that period ends, and a node holds the identifiers of three eras.
 
-An era must not change the comparison of chains that diverge by at most $`k`$ blocks ([Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule)), with $`k`$ the smaller of its own and the previous era's. Otherwise fork choice depends on the order in which forks were seen for the first $`k`$ blocks of the era.
+An era must not change the comparison of chains whose common ancestor lies less than $`K`$ slots before the later of their tips ([Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule)), with $`K`$ the smaller of its own and the previous era's. Otherwise fork choice depends on the order in which forks were seen for the first $`K`$ slots of the era.
 
 The rules of an era decide which blocks, transactions and messages are valid under it, how they execute, how chains compare, and how the state migrates into it. An era is published once a release that schedules it is distributed.
 
@@ -404,6 +405,8 @@ A field holds the value of its source constant under the rules of the era. The E
 | `cryptarchia` | `epoch_config` | `phases` | The lengths of the three phases of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule), in multiples of $`\lfloor k/f \rfloor`$ |
 | `cryptarchia` | `security_param` | `UINT32` | $`k`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `slot_activation_coeff` | `ratio` | $`f`$ of [Constants](cryptarchia-protocol.md#constants) |
+| `cryptarchia` | `finality_window_in_slots` | `UINT64` | $`K`$ of [Constants](cryptarchia-protocol.md#constants) |
+| `cryptarchia` | `finality_floor_in_slots` | `UINT64` | $`\phi`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `learning_rate` | `ratio` | `beta` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
 | `cryptarchia` | `uncle_reference_window_in_block` | `UINT32` | $`W`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `max_uncles` | `UINT8` | `MAX_UNCLES` of [Constants](cryptarchia-protocol.md#constants) |
@@ -499,6 +502,10 @@ In every record, `slot_activation_coeff` is below 1. Otherwise the lottery const
 In every record, `learning_rate` is above 0 and at most 2. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) never changes the estimate, or can fail the [Stability Condition](analysis-total-stake-inference.md#stability-condition) of its analysis, which holds for every learning rate up to 2.
 
 In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$ of [Fork Choice](fork-choice.md#definitions) is 0, and the density check of the bootstrap rule compares empty windows.
+
+In every record, `finality_window_in_slots` meets the conditions of [Finality Window](cryptarchia-protocol.md#finality-window) under the record's values. Otherwise a bound that Finality Window lists breaks, or a block is displaced with a chance above $`\varepsilon`$.
+
+In every record, `finality_floor_in_slots` is the value that [Finality Floor](cryptarchia-protocol.md#finality-floor) derives from `finality_window_in_slots`, `slot_activation_coeff` and $`T_M`$ ([Transition Period](blend-protocol.md#transition-period)) under the record's values. Otherwise the chain misses the floor with a chance above $`\varepsilon`$, or [Commit](cryptarchia-protocol.md#commit) makes blocks immutable on a sparser chain than the derivation allows.
 
 In every record, `max_transactions` is at least 1. Otherwise no block can carry a transaction.
 

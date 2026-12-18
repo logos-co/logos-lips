@@ -41,6 +41,7 @@
 | 1.10.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
 | 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
+| 1.12.1 | Tracked the protocol from a block that is final at every honest node, the snapshot of epoch `current_epoch - 2`, and not from a node's own latest immutable block. | 2026-12-17 |
 
 # Introduction
 
@@ -73,7 +74,7 @@ The logic of the protocol is straightforward.
 4. The node must confirm its activity with a service-specific minimum frequency; otherwise, its declaration is inactive.
 5. The node sends a [withdrawal message](#withdraw-message). It provides the service for one more [epoch](cryptarchia-protocol.md#epoch). Its declaration is [removed](#sdp-epoch-finalization) and the notes of its withdrawal released once that epoch has been [rewarded](bedrock-service-reward-distribution.md).
 
-> The protocol messages are subject to a [finality](cryptarchia-protocol.md#latest-immutable-block) that means messages become part of the immutable ledger after a delay. The delay at which it happens is defined by the consensus. Therefore, the protocol’s progress must be tracked from the perspective of the latest finalized block, not the tip of the chain. Otherwise, the protocol and services using it would need to handle chain reorganizations, which we must avoid due to their potential to break services. Hence, the services must use a [snapshot](#snapshots) from a fully finalized epoch: `finalized_epoch = current_epoch - 2`. For more details about finalization, refer to [Cryptarchia Protocol](cryptarchia-protocol.md).
+> The protocol messages are subject to a [finality](cryptarchia-protocol.md#latest-immutable-block) that means messages become part of the immutable ledger after a delay. The delay at which it happens is defined by the consensus. Therefore, the protocol’s progress must be tracked from a block that is final at every honest node, not from the tip of the chain. A node's own latest immutable block is not such a block, because it depends on the order in which the node received its blocks. Otherwise, the protocol and services using it would need to handle chain reorganizations, which we must avoid due to their potential to break services. Hence, the services must use a [snapshot](#snapshots) from a fully finalized epoch: `finalized_epoch = current_epoch - 2`. For more details about finalization, refer to [Cryptarchia Protocol](cryptarchia-protocol.md).
 
 # Construction
 
@@ -129,7 +130,7 @@ The service parameters are an era parameter, the `service_params` of the era's p
 At the start of epoch $`n`$, each node takes a snapshot of the SDP registry at the last block from the finalized epoch.
 Each snapshot updates the common view of the registry. Changes to the declaration registry take effect with up to a two-epoch delay: messages sent during epoch `n` are included in the next snapshot (for epoch `n+2`).
 
-Epochs 0 and 1 read the snapshot at the genesis block, because the chain has not yet progressed far enough to provide a later finalized block. While at epoch 2, the last block of epoch 0 is read, and so forth according to the above logic.
+Epochs 0 and 1 read the snapshot at the genesis block, because no epoch lies two epochs before them. While at epoch 2, the last block of epoch 0 is read, and so forth according to the above logic.
 
 ### Message Timing
 
@@ -431,12 +432,12 @@ The logic of the withdraw action is:
 
 ### Query
 
-A node must answer the following queries from the finalized state ([Snapshots](#snapshots)):
+A node must answer the following queries from the registry of its current snapshot ([Snapshots](#snapshots)):
 
 - `GetDeclarationInfo(declaration_id)`, returns the `DeclarationInfo` held under the `declaration_id`.
 - `GetAllDeclarationInfo(service_type)`, returns every `DeclarationInfo` of the `service_type`, keyed by `declaration_id`.
 
-A query for a `declaration_id` or a `service_type` the finalized state does not hold returns an error.
+A query for a `declaration_id` or a `service_type` that snapshot does not hold returns an error.
 
 ## Service Declaration Protocol (SDP) Operations
 

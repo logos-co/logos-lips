@@ -42,6 +42,7 @@
 | 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
 | 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
 | 1.6.1 | Renamed the `uncle_headers` list that `body_root` covers to `uncles`, due to updated [Block Construction, Validation and Execution](bedrock-block-construction.md). | 2026-12-17 |
+| 1.6.2 | Removed the reading of finality as a block depth, and stated the snapshot from which Blend takes its provider set. | 2026-12-17 |
 
 # Introduction
 
@@ -411,7 +412,7 @@ Two conditions are specific to Genesis. The inscription must be addressed to the
 
 The distribution inscription that follows is validated as an ordinary `CHANNEL_INSCRIBE` Operation minus its signature and the rejection of the genesis channel, its `parent` being the `op_id` of the inscription of the Genesis Parameters, the `tip_hash` that inscription leaves to the genesis channel. It must decode, as [Initial Token Distribution](#initial-token-distribution) specifies and with no trailing bytes, to one value and public key per initial note, and a node that cannot decode it must reject the Genesis block.
 
-The Cryptarchia slot clock is initialized to the `start_time` of the [Genesis Parameters](#genesis-parameters), `LIB` is set to the Genesis block and the epoch state is then initialized:
+The Cryptarchia slot clock is initialized to the `start_time` of the [Genesis Parameters](#genesis-parameters), the [latest immutable block](cryptarchia-protocol.md#latest-immutable-block) (`LIB`) is set to the Genesis block and the epoch state is then initialized:
 
 ### Initial Epoch State
 
@@ -431,7 +432,7 @@ Beyond their proofs and their inputs, the declarations carry no exemption: each 
 
 The number of declarations is a property of the Genesis block rather than of any single Operation, and is the one [Initial Service Declarations](#initial-service-declarations) requires.
 
-During normal operations, Blend services would wait until a block is deep enough to be finalized, but for the Genesis block, we consider it finalized by definition and so Blend will immediately use the provider set without the usual finalization delay.
+During normal operations, Blend services use the provider set of the snapshot taken two epochs earlier ([Snapshots](bedrock-service-declaration-protocol.md#snapshots)). Epochs 0 and 1 use the snapshot at the Genesis block, so Blend uses the provider set of the Genesis block at once.
 
 # References
 

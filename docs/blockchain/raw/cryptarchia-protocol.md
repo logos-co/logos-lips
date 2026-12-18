@@ -46,6 +46,7 @@
 | 1.5.6 | [Chain Maintenance](#chain-maintenance) passes to the fork choice rule the density check slot window $`s_\text{gen}`$ of [Notation](#notation), the window over which the [Bootstrap Fork Choice Rule](fork-choice.md#bootstrap-fork-choice-rule) measures density | 2026-12-01 |
 | 1.6.0 | Added the `schedule_fingerprint` header field after `slot` ([Readiness](bedrock-eras.md#readiness)), which no rule of [Block Header Validation](#block-header-validation) reads: the header and an uncle entry are 274 bytes, and the [Block ID](#block-id) absorbs the field after `slot`. Listed what the field reveals of a leader among the limitations, and recomputed the test vectors that hash a header. | 2026-12-15 |
 | 1.7.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-17 |
+| 1.8.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. Commit counts an uncle entry only if it is valid at the node. After a start under the Online rule, Commit waits until Initial Block Download completes or is skipped. | 2026-12-17 |
 
 # Introduction
 
@@ -55,7 +56,7 @@ The values that Cryptarchia optimizes for are **resilience and privacy**. These 
 
 ## Resilience
 
-In consensus, we are presented with a choice of prioritizing either safety or liveness in the presence of catastrophic failure (this is a re-formalization of the CAP theorem). Choosing safety means the chain never forks, instead the chain halts until the network heals. On the other hand, choosing liveness (a la Bitcoin/Ethereum) means that block production continues but finality will stall, leading to confusion around which blocks are on the honest chain.
+In consensus, we are presented with a choice of prioritizing either safety or liveness in the presence of catastrophic failure (this is a re-formalization of the CAP theorem). Choosing safety means the chain never forks, instead the chain halts until the network heals. On the other hand, choosing liveness (a la Bitcoin/Ethereum) means that block production continues, finality is delayed on a side of a partition that makes too few blocks, and each side that makes enough blocks makes its own chain final, leading to confusion around which blocks are on the honest chain.
 
 On the surface both options seem to provide similar guarantees. If finality is delayed indefinitely, is this not equivalent to a halted chain? The differences come down to how safety or liveness is implemented.
 
@@ -71,7 +72,7 @@ Chains that prioritize liveness generally do so by relying on fork choice rules 
 
 Additionally, due to a lack of quorums, these protocols can be quite message efficient. Thus, participation does not need to be artificially reduced to remain within bandwidth restrictions.
 
-These protocols tolerate up to 1/2 of participants becoming faulty. The large fault tolerance threshold and the large number of participants provides for much higher resilience to corruption.
+These protocols tolerate up to 1/2 of participants becoming faulty when blocks are delivered at once, and less under delay. This document sizes immutability against the share stated in [Constants](#constants). The large number of participants provides for much higher resilience to corruption.
 
 ## Privacy
 
@@ -110,7 +111,9 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | Symbol | Name | Description | Value |
 | --- | --- | --- | --- |
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
-| $`k`$ | security parameter | Block depth finality. Blocks deeper than $`k`$ on any given chain are considered immutable. | 2160 blocks |
+| $`k`$ | security parameter | A number of blocks from which other constants are derived, each at its definition. | 2160 blocks |
+| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). It must meet the conditions of [Finality Window](#finality-window). | 75,600 slots (21 hours) |
+| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). A floor above what the chain holds in $`K`$ slots delays finality. | 1,457 occupied slots |
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the transactions of the block body, measured as in rule 1 of [Block Header Validation](#block-header-validation) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
@@ -121,13 +124,12 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 
 | Symbol | Name | Description | Value |
 | --- | --- | --- | --- |
-| $`s`$ | slot security parameter | Sufficient slots such that $`k`$ blocks have been produced with high probability. | $`3\lfloor \frac{k}{f}\rfloor`$ |
 | $`s_\text{gen}`$ | density check slot window | The density check slot window of the [Bootstrap Fork Choice Rule](fork-choice.md#bootstrap-fork-choice-rule), defined in [Definitions](fork-choice.md#definitions). | [Definitions](fork-choice.md#definitions) |
 | $`T`$ | the block tree | This is the block tree observed by a node. |  |
 | $`F_T`$ | tips of block tree $`T`$ | The set of concurrent forks of some block tree $`T`$. | $`F_T=\{b\in T:\forall c \in T\space \textbf{parent}(c) \neq b \}`$ |
 | $`C_T`$ | adoptable tips of block tree $`T`$ | The blocks of $`T`$ whose chain is [adoptable](#adoptable-chains) and that have no child whose chain is. | $`C_T=\{b\in T:\textbf{adoptable}(b) \land \forall c \in T\space (\textbf{parent}(c) = b \Rightarrow \lnot \textbf{adoptable}(c)) \}`$ |
 | $`c_{loc}`$ | tip of local chain | The chain that a node considers to be the honest chain. | $`c_{loc} \in C_{T}`$ |
-| $`B_\text{imm}`$ | the latest immutable block | The latest block which was committed (finalized) by the chain maintenance. | $`B_\text{imm} \in \textbf{ancestors}(c_{loc})`$ |
+| $`B_\text{imm}`$ | the latest immutable block | The latest block considered immutable, moved by [Commit](#commit). | $`B_\text{imm} \in \textbf{ancestors}(c_{loc})`$ |
 | $`\textbf{ancestors}(b)`$ | ancestors of $`b`$ | The block $`b`$ and every block of $`T`$ that $`b`$ descends from, down to the first block of $`T`$: the genesis block, or the checkpoint block of a node that started [from a checkpoint](cryptarchia-bootstr-sync.md#bootstrapping-from-checkpoint). |  |
 | $`\textbf{common\_ancestor}(a, b)`$ | common ancestor | The block with the highest slot in both $`\textbf{ancestors}(a)`$ and $`\textbf{ancestors}(b)`$. |  |
 | $`\textbf{w}(B)`$ | widest uncle window | The largest $`\lfloor W\cdot f^{-1} \rfloor`$ among the era of $`sl_B`$ and the eras after it in the [Era Schedule](bedrock-eras.md#era-schedule), each with its own $`W`$ and $`f`$. |  |
@@ -136,9 +138,9 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 
 ## Latest Immutable Block
 
-The latest immutable block $`B_\text{imm}`$ is the most recent block considered permanently finalized. The blocks deeper than $`B_\text{imm}`$ in the local chain $`c_{loc}`$ are never to be reorganized.
+The latest immutable block $`B_\text{imm}`$ is the most recent block considered permanently finalized. The blocks deeper than $`B_\text{imm}`$ in the local chain $`c_{loc}`$ are never to be reorganized. A block is final at a node once it is $`B_\text{imm}`$ or an ancestor of it. $`B_\text{imm}`$ depends on the order in which a node received its blocks, so two nodes on the same chain can hold different $`B_\text{imm}`$.
 
-This is maintained locally by the [Chain Maintenance](#chain-maintenance) procedure. When the [Online fork choice rule](fork-choice.md) is in use, $`B_\text{imm}`$ advances as [Commit](#commit) defines, and within one era it is the $`k`$-deep block. However, it may be deeper than the $`k`$-deep block if the fork choice rule has been switched from Online to [Bootstrap](fork-choice.md). Unlike the $`k`$-deep block, $`B_\text{imm}`$ does not advance as new blocks are added unless the Online fork choice rule is used.
+[Commit](#commit) moves it along $`c_{loc}`$ while the [Online fork choice rule](fork-choice.md) is in use. It does not move while the [Bootstrap](fork-choice.md) rule is in use, so it may lie further behind the tip of $`c_{loc}`$ if the fork choice rule has been switched from Online to Bootstrap.
 
 The details of fork choice rule transitions are defined in the bootstrap spec: [Cryptarchia Bootstrapping & Synchronization](cryptarchia-bootstr-sync.md)
 
@@ -164,13 +166,15 @@ An epoch is divided into 3 phases. A phase lasts its entry of `epoch_config` ([E
 
 | Epoch Phase | Phase Length | Description |
 | --- | --- | --- |
-| Stake Distribution Snapshot | $`s`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
-| Buffer phase | $`s`$ slots | After the stake distribution is finalized, we wait another slot finality period before entering the next phase. This is to further ensure that there is at least one honest leader contributing to the epoch nonce randomness. If an adversary can predict the nonce, they can grind their coin secret keys to gain an advantage. |
-| Lottery Constants Finalization | $`s+\lfloor\frac{k}{f}\rfloor=4\lfloor\frac{k}{f}\rfloor`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
+| Stake Distribution Snapshot | $`3\lfloor \frac{k}{f}\rfloor`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
+| Buffer phase | $`3\lfloor \frac{k}{f}\rfloor`$ slots | After the stake distribution is finalized, we wait another $`3\lfloor \frac{k}{f}\rfloor`$ slots before entering the next phase. This is to further ensure that there is at least one honest leader contributing to the epoch nonce randomness. If an adversary can predict the nonce, they can grind their coin secret keys to gain an advantage. |
+| Lottery Constants Finalization | $`4\lfloor \frac{k}{f}\rfloor`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
 
-The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f} \rfloor + 3\lfloor \frac{k}{f} \rfloor + 4\lfloor \frac{k}{f} \rfloor =10 \lfloor \frac{k}{f} \rfloor`$ slots.
+Each phase that waits for a value to finalize must last longer than the finality window $`K`$, or [Commit](#commit) cannot make the value final within the phase.
 
-The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f} \rfloor + 3\lfloor \frac{k}{f} \rfloor = 6\lfloor \frac{k}{f} \rfloor`$ slots.
+The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f}\rfloor + 3\lfloor \frac{k}{f}\rfloor + 4\lfloor \frac{k}{f}\rfloor = 10\lfloor \frac{k}{f}\rfloor`$ slots.
+
+The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f}\rfloor + 3\lfloor \frac{k}{f}\rfloor = 6\lfloor \frac{k}{f}\rfloor`$ slots.
 
 ### Epoch State
 
@@ -289,7 +293,7 @@ We use two fork choice rules, one during bootstrapping and a second once a node 
 
 During bootstrapping, we must be resilient to malicious peers feeding us false chains, this calls for a more expensive fork choice rule that can differentiate between malicious long-range attacks and honest chains.
 
-After bootstrapping we commit to the most honest looking chain we found and switch to a fork choice rule that rejects chains that diverge by more than $`k`$ blocks
+After bootstrapping we switch to a fork choice rule that takes the longest chain among those that descend from $`B_\text{imm}`$, and commit to the most honest looking chain we found.
 
 [Cryptarchia Fork Choice Rule](fork-choice.md)
 
@@ -472,15 +476,15 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
   $`T' \coloneqq T \cup \{B\}`$
 
-> Each fork is compared with $`c_{loc}`$ under the $`k`$ and $`s_\text{gen}`$ of the era of the slot of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)). $`C_{T'}`$ reads $`c_{loc}`$ from $`state`$.
+> The two fork choice rules are defined in [Cryptarchia Fork Choice Rule](fork-choice.md). Each rule runs on every block, including one that extends $`c_{loc}`$. $`C_{T'}`$ reads $`c_{loc}`$ from $`state`$.
 
-  $`c_{loc}' \coloneqq \textbf{fork\_choice}(c_{loc}, C_{T'}, k, s_\text{gen})`$
+  $`c \coloneqq \begin{cases} B &\text{if } \textbf{parent}(B) = c_{loc} \land B \in C_{T'}\\ c_{loc} &\text{otherwise} \end{cases}`$
 
-> $`\textbf{fork\_choice}`$ is the fork choice rule in use. The [Bootstrap Fork Choice Rule](fork-choice.md#bootstrap-fork-choice-rule) takes $`k`$ and $`s_\text{gen}`$, and the [Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule) takes $`k`$ alone.
+  $`c_{loc}' \coloneqq \begin{cases} \textbf{bootstrap\_fork\_choice}(c, C_{T'}) &\text{if } \text{fork\_choice\_rule} = \text{BOOTSTRAP}\\ \textbf{online\_fork\_choice}(c, C_{T'}) &\text{if } \text{fork\_choice\_rule} = \text{ONLINE} \end{cases}`$
 
   $`\text{if } \text{fork\_choice\_rule} = \text{ONLINE}:`$
 
-> Explicitly commit to the blocks that lie deep enough if the [Online Fork Choice Rule](fork-choice.md) is being used.
+> Explicitly move $`B_\text{imm}`$ if the [Online Fork Choice Rule](fork-choice.md) is being used, unless [Initial Block Download](cryptarchia-bootstr-sync.md#initial-block-download) defers it.
 
 &nbsp;&nbsp;&nbsp;&nbsp;$`(T', B_\text{imm}) \coloneqq \textbf{commit}(T', c_{loc}', B_\text{imm})`$
 
@@ -488,25 +492,88 @@ $`\text{define } \textbf{on\_block}(state, B)\to state'`$:
 
 ### Commit
 
-We define the procedure that commits to the blocks of $`c_{loc}`$ that lie deep enough. This procedure computes the new latest immutable block $`B_\text{imm}'`$ from the current one, $`B_\text{imm}`$.
+We define the procedure that moves the latest immutable block $`B_\text{imm}`$ along $`c_{loc}`$. After startup, $`B_\text{imm}`$ moves only through this procedure, which runs in [Chain Maintenance](#chain-maintenance) and in [Switching to the Online Rule](cryptarchia-bootstr-sync.md#switching-to-the-online-rule). After a start under the Online rule, [Initial Block Download](cryptarchia-bootstr-sync.md#initial-block-download) states when it first runs. The count of occupied slots is $`\textbf{floor\_count}(c, s, p)`$. It is $`\textbf{density\_over\_slots}(c, s, p)`$, defined in [Functions](cryptarchia-total-stake-inference.md#functions) of the Total Stake Inference, with only the entries $`u`$ of each block $`A`$ for which $`\textbf{valid\_uncle}(u, A)`$ holds ([Uncle References](#uncle-references)).
 
 $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):`$
 
   $`\textbf{assert } \text{fork\_choice\_rule} = \text{ONLINE}`$
 
-> Advance the latest immutable block along the chain of $`c_{loc}`$, one block at a time, while it lies more than $`k_n`$ blocks below $`c_{loc}`$, $`k_n`$ being the $`k`$ of the era $`n`$ of its slot ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise a smaller $`k`$ in a later era makes blocks of an earlier era immutable while the fork choice rule, which compares two chains under the era of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), can still replace them.
+> Advance $`B`$ along the chain of $`c_{loc}`$, one block at a time. The condition below reads the $`K`$ and $`\phi`$ of the era of the slot of $`B`$ ([Era Boundaries](bedrock-eras.md#era-boundaries)). Otherwise a smaller $`K`$ in a later era makes blocks of an earlier era immutable while the fork choice rule, which compares two chains under the era of the slot of their common ancestor ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), can still replace them.
 
-  $`B_\text{imm}' \coloneqq B_\text{imm}`$
+  $`B \coloneqq B_\text{imm}`$
 
-  $`\textbf{while } \textbf{height}(c_{loc}) - \textbf{height}(B_\text{imm}') \gt k_{\textbf{era}(sl_{B_\text{imm}'})}:`$
+  $`\text{while } B \ne c_{loc}:`$
 
-&nbsp;&nbsp;&nbsp;&nbsp;$`B_\text{imm}' \coloneqq C`$, the block $`C \in \textbf{ancestors}(c_{loc})`$ with $`\textbf{parent}(C) = B_\text{imm}'`$
+> $`C`$ is the child of $`B`$ on the chain of $`c_{loc}`$. The count covers the slots after $`C`$, up to and including the slot of $`c_{loc}`$.
+
+&nbsp;&nbsp;&nbsp;&nbsp;$`C \coloneqq \textbf{child\_on\_chain}(B, c_{loc})`$
+
+&nbsp;&nbsp;&nbsp;&nbsp;$`\text{if } sl_C + K_{\textbf{era}(sl_B)} \gt sl_{c_{loc}} \lor \textbf{floor\_count}(c_{loc}, sl_C + 1, sl_{c_{loc}} - sl_C) \lt \phi_{\textbf{era}(sl_B)}:`$
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$`\textbf{break}`$
+
+&nbsp;&nbsp;&nbsp;&nbsp;$`B \coloneqq C`$
 
 > Prune all forks that step 7 of [Block Header Validation](#block-header-validation) admits no further block on.
 
-  $`T' \coloneqq \textbf{prune\_forks}(T, B_\text{imm}')`$
+  $`T' \coloneqq \textbf{prune\_forks}(T, B)`$
 
-  $`\textbf{return} \space (T', B_\text{imm}')`$
+  $`\textbf{return} \space (T', B)`$
+
+#### Finality Window
+
+$`K`$ must meet two conditions.
+
+- It meets the bounds stated for $`T_\text{offline}`$ in [Constants](cryptarchia-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
+- A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below and in each pair of its three disturbances.
+
+A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery).
+
+The bound is taken against a coalition that holds a share $`\alpha_\text{max}`$ of the total active stake, counted while all of the honest stake is online. The coalition leads the slots its stake wins, delays each honest block up to the delay of the state, and wins every tie. A block of slot $`s`$ that is $`d`$ slots late may be missing at the leaders of slots $`s + 1`$ to $`s + d`$.
+
+| State | Honest blocks are at most this late | Honest stake online | The inferred total stake $`D`$ ([Epoch State](#epoch-state)) equals |
+| --- | --- | --- | --- |
+| No disturbance | $`\Delta`$ | all | the total active stake |
+| Late blocks | $`T_M`$ ([Global Parameters](blend-protocol.md#global-parameters)) | all | the total active stake |
+| Stake offline | $`\Delta`$ | nine tenths | the stake that is online |
+| Coalition not inferred | $`\Delta`$ | all | the honest stake that is online |
+
+A pair of disturbances takes the larger delay, the smaller honest stake online and the smaller $`D`$ of its two rows.
+
+The targets are $`\alpha_\text{max} = 3/10`$, $`\Delta = 10`$ slots and $`\varepsilon = 10^{-9}`$. The conditions take the [epoch nonce](#epoch-nonce) as unbiased. A coalition can bias it, and the conditions are not shown for a biased nonce.
+
+A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of these targets requires the conditions to be checked again and $`\phi`$ to be derived again. [What the finality window holds](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-532-cryptarchia-count-finality-in-slots.md#what-the-finality-window-holds) gives the analysis behind the value.
+
+#### Finality Floor
+
+$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ blocks in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)) and every block is delivered $`T_M`$ rounds late ([Global Parameters](blend-protocol.md#global-parameters)), each round one slot long ([Time](blend-protocol.md#time)). A block of the chain occupies its own slot, so the chain holds at least as many occupied slots as blocks.
+
+```python
+from math import exp, lgamma, log
+
+EPSILON = 1e-9      # ε of Finality Window, here the chance allowed that the chain misses the floor
+
+def blocks_short(n: int) -> float:
+    # The chance that fewer than n blocks fit in K slots. A gap between blocks is T_M
+    # slots plus the wait for the next win, whose chance per slot is f. So n blocks fit
+    # only if the slots left after n delays hold at least n wins.
+    slots = K - n * T_M
+    if slots < n:
+        return 1.0
+    return sum(
+        exp(lgamma(slots + 1) - lgamma(i + 1) - lgamma(slots - i + 1)
+            + i * log(f) + (slots - i) * log(1 - f))
+        for i in range(n)
+    )
+
+def finality_floor() -> int:
+    n = 0
+    while blocks_short(n + 1) <= EPSILON:
+        n += 1
+    return n
+```
+
+With $`K = 75600`$, $`f = 1/30`$ and $`T_M = 17`$, `finality_floor()` returns $`1457`$.
 
 ### Fork Pruning
 
@@ -541,8 +608,6 @@ $`\text{define } \textbf{prune\_blocks}(B_\text{new}, B_\text{old}, T)\to T':`$
 &nbsp;&nbsp;&nbsp;&nbsp;$`B \coloneqq \textbf{parent}(B)`$
 
   $`\textbf{return } T'`$
-
-A node keeps $`T`$ across a restart, and for each of its blocks whether `broadcast` holds ([Uncle Selection](#uncle-selection)). It keeps the ledger state after each block that a block admitted by step 7 of [Block Header Validation](#block-header-validation) can extend.
 
 ### Versioning and Protocol Upgrades
 

@@ -33,6 +33,7 @@
 | 1.2.3 | Stated the integer arithmetic of the [Algorithm](#algorithm): every division rounds toward zero on `i128`. | 2026-12-01 |
 | 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-12-17 |
 | 1.3.1 | Counted an uncle at the slot its entry holds, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-17 |
+| 1.4.0 | `density_over_slots` and the inference take the chain they count, so that [Commit](cryptarchia-protocol.md#commit) can read the count. | 2026-12-17 |
 
 # Introduction
 
@@ -62,16 +63,16 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 
 ### Functions
 
-- $`\textbf{density\_over\_slots}(s, p)`$
-  *Returns the number of distinct occupied slots among the* $`p`$ *slots following slot* $`s`$*: a slot in* $`[s, s+p)`$ *counts if it holds a block of the honest chain and/or is the slot of one or more entries* ([Uncle References](cryptarchia-protocol.md#uncle-references)) *of the blocks of the honest chain that lie in* $`[s, s+p)`$ *themselves, and each slot is counted at most once. A block outside the range contributes neither its own slot nor the slots of its entries, so the value for a past range is closed once that range ends.*
+- $`\textbf{density\_over\_slots}(c, s, p)`$
+  *Returns the number of distinct occupied slots of the chain ending in block* $`c`$ *among the* $`p`$ *slots starting at slot* $`s`$*: a slot in* $`[s, s+p)`$ *counts if it holds a block of the chain and/or is the slot of one or more entries* ([Uncle References](cryptarchia-protocol.md#uncle-references)) *of the blocks of the chain that lie in* $`[s, s+p)`$ *themselves, and each slot is counted at most once. A block outside the range contributes neither its own slot nor the slots of its entries, so the value for a past range is closed once that range ends.*
 
 ## Algorithm
 
-For a current epoch’s estimate `total_stake_estimate` and the epoch’s first slot `epoch_slot`, the next epoch’s estimate is calculated as shown below:
+For the tip `tip` of the chain the estimate is derived on, a current epoch’s estimate `total_stake_estimate` and the epoch’s first slot `epoch_slot`, the next epoch’s estimate is calculated as shown below:
 
 ```python
-def total_stake_inference(total_stake_estimate: int, epoch_slot: int) -> int:
-    measured_density = density_over_slots(epoch_slot, PERIOD)
+def total_stake_inference(tip: Block, total_stake_estimate: int, epoch_slot: int) -> int:
+    measured_density = density_over_slots(tip, epoch_slot, PERIOD)
     # total_stake_estimate * (1 - beta + beta * measured_density / (f * PERIOD)),
     # over a single denominator so that only the last division rounds.
     numerator = total_stake_estimate * (
