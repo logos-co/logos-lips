@@ -24,6 +24,7 @@
 | 1.2.0 | Follows the private ledger of Mantle: `gas_profile` holds no `channel_transfer` or `leader_claim`, `block_rewards` holds the parameters of [Block Rewards](block-rewards.md#parameters) and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md`, `cryptarchia-protocol.md` and `cryptarchia-bootstr-sync.md` | 2026-12-11 |
 | 1.2.1 | The number of slots of an epoch times `max_transactions_size` is below $`2^{64}`$, so that the usage of an epoch of [Storage Markets](storage-markets.md#state-variables) fits a `uint64` | 2026-12-15 |
 | 1.3.0 | Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts ([Readiness](#readiness), [Schedule Fingerprint](#schedule-fingerprint)). | 2026-12-15 |
+| 1.4.0 | The reward of an active message is calculated under the era of the epoch it is for. | 2026-12-17 |
 
 # Introduction
 
@@ -218,7 +219,7 @@ A node interprets each piece of chain data under one era:
 
 - a block or proposal, and everything it carries: the era of its slot;
 - a transaction, when parsing it: the era whose fork digest it carries;
-- an active message, when verifying it: the era of the epoch it is for;
+- an active message, when verifying it and when calculating its reward: the era of the epoch it is for;
 - the acceptance window of a reward claim: the era of the slot of the block it references;
 - a comparison of two chains: the era of the slot of their common ancestor.
 
@@ -605,7 +606,7 @@ Eras begin in increasing order, so the first era that has not begun at slot `sl`
 
 ## Era of Chain Data
 
-A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message, which is verified as [Era Migration](#era-migration) specifies, and the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references. `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
+A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message, which is verified and whose reward is calculated as [Era Migration](#era-migration) specifies, and the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references. `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
 
 Every transaction begins with its fork digest ([Mantle Transaction](bedrock-mantle.md#mantle-transaction)), in the same encoding in every era. Otherwise a node cannot parse a transaction before it knows the transaction's era. The `MAX_OPERATION_DATA_SIZE` that parsing checks ([Channel Operations](bedrock-mantle-encoding.md#channel-operations)) is that of the era that validates the transaction: the era of the slot of the block that carries it, or the era in force when the mempool admits it. A transaction that arrives on the [mempool topic](mempool.md#dissemination) of an era, or in a Blend data message on a connection of an era, must also meet that era's `MAX_OPERATION_DATA_SIZE`. A transaction is valid under era `n` only if `accepts_fork_digest` holds for `n` and the transaction's `fork_digest`:
 
@@ -660,7 +661,7 @@ The storage price is derived once per epoch under its own rule ([Price Update Al
 
 For example, the Epoch State of epoch $`E_n`$ uses the learning rate of era $`n`$. Its observation period is the first `PERIOD` slots of epoch $`E_n - 1`$ ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)), with the parameters of era $`n-1`$. Its eligible notes come from the state as of the first slot of epoch $`E_n - 1`$, migrated to era $`n`$. Its stake inference starts from the $`D`$ that era $`n-1`$ derived for epoch $`E_n - 1`$.
 
-A node verifies an active message ([Active Message](blend-protocol.md#active-message)) under the rules of the era of the epoch it is for, whatever the era of the block that carries it. Otherwise the rewards of the last epoch of an era, which are claimed in the next era, are lost. The Execution Gas of the Operation that carries it is excepted: it is that of the era of the block's slot. An active message is for the epoch in its `epoch_number`.
+A node verifies an active message ([Active Message](blend-protocol.md#active-message)), and calculates its reward ([Reward Calculation](blend-protocol.md#reward-calculation)), under the rules of the era of the epoch it is for, whatever the era of the block that carries it or distributes its reward. Otherwise the rewards of the last epoch of an era, which are claimed in the next era, are lost. The Execution Gas of the Operation that carries it is excepted: it is that of the era of the block's slot. An active message is for the epoch in its `epoch_number`.
 
 A node verifies a [CLAIM_POW_REWARD](proof-of-work.md#claim_pow_reward) under the rules of the era of the slot of the block that carries it, against the `difficulty_reward` and `epoch_pow_reward` in force at that block. Its acceptance window is excepted: it is the `WINDOW` of the era of the slot of the block it references ([Acceptance Window](proof-of-work.md#acceptance-window)).
 
