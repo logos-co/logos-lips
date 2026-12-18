@@ -34,7 +34,7 @@
 | 1.4.1 | The sender derives the X25519 public key of each selected node from its NSK public key with `derive_x25519` | 2026-12-03 |
 | 1.5.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-14 |
 | 1.6.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-15 |
-| 1.6.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-14 |
+| 1.6.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-18 |
 
 # Introduction
 
@@ -100,21 +100,15 @@ This document outlines the cryptographic notation, data structures, and algorith
 
   For more information about the proof of selection, please refer to [Proof of Selection](blend-protocol.md#proof-of-selection).
 
-- $`\text{hashds}()`$ is a domain-separated hash function, implemented as `blake2b`. Each domain below gives one independent function.
-  ```python
-  def hashds(domain: bytes, data: bytes) -> bytes:
-      return Blake2b.hash256(domain + data)
-  ```
+- $`H_{\mathbf N}()`$ is [Hash](common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with the domain separation tag `b"BlendNode"`, dedicated to the node index selection.
 
-- $`H_{\mathbf N}()`$ is $`\text{hashds}`$ under the domain `b"BlendNode"`, dedicated to the node index selection.
+- $`H_\mathbf{I}()`$ is [Hash](common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with the domain separation tag `b"BlendInitialization"`, dedicated to the initialization of the blend header.
 
-- $`H_\mathbf{I}()`$ is $`\text{hashds}`$ under the domain `b"BlendInitialization"`, dedicated to the initialization of the blend header.
+- $`H_\mathbf{b}()`$ is [Hash](common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with the domain separation tag `b"BlendHeader"`, dedicated to the blend header encryption operations.
 
-- $`H_\mathbf{b}()`$ is $`\text{hashds}`$ under the domain `b"BlendHeader"`, dedicated to the blend header encryption operations.
+- $`H_\mathbf{P}()`$ is [Hash](common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with the domain separation tag `b"BlendPayload"`, dedicated to the payload encryption operations.
 
-- $`H_\mathbf{P}()`$ is $`\text{hashds}`$ under the domain `b"BlendPayload"`, dedicated to the payload encryption operations.
-
-- $`H_\mathbf{R}()`$ is $`\text{hashds}`$ under the domain `b"BlendRandom"`, dedicated to the randomization of a private header.
+- $`H_\mathbf{R}()`$ is [Hash](common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with the domain separation tag `b"BlendRandom"`, dedicated to the randomization of a private header.
 
 - $`\beta_{max}`$ is the maximal number of blending headers in the private header ([Global Parameters](blend-protocol.md#global-parameters)).
   ```python
@@ -125,7 +119,7 @@ This document outlines the cryptographic notation, data structures, and algorith
 - $`\text {CSPRBG}()_{x}`$ is a cryptographically secure pseudo-random bytes generator whose output is restricted to $`x`$ bytes, it is implemented as [ChaCha20-Based PRNG Construction](common-cryptographic-components.md#chacha20-based-prng-construction).
   ```python
   def pseudo_random(domain: bytes, key: bytes, size: int) -> bytes:
-      rand = ChaCha20Rng.from_seed(hashds(domain, key)).generate(size)
+      rand = ChaCha20Rng.from_seed(Blake2b.hash256(domain + key)).generate(size)
       assert len(rand) == size
       return rand
   ```

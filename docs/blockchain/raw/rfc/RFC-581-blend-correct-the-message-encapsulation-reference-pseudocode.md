@@ -10,7 +10,7 @@
 | v2 | Master merged: the rows become Blend 1.10.1 and Message Encapsulation 1.5.1. | 2026-12-02 |
 | v3 | The public header has no version field since the master merge: the encoding chore no longer names one, and the finding that the specifications carry a version byte the implementation lacks is removed. The wrong-length finding quotes the merged sizes and drops the payload literal the merge closed, and the finding on that literal keeps only the payload type enumeration. | 2026-12-11 |
 | v4 | Master merged: the Message Encapsulation row becomes 1.6.1, the wrong-length finding quotes the merged payload size, and the chores no longer list the `derive_shared_keys` correction, which master now carries. | 2026-12-14 |
-| v5 | The finding that a public key of small order is not refused is removed, because the EdDSA verification of Common Cryptographic Components refuses such a key in every signature check. | 2026-12-15 |
+| v5 | The finding that a public key of small order is not refused is removed, because the EdDSA verification of Common Cryptographic Components refuses such a key in every signature check. `hashds` is removed: each domain hash is Hash of Common Cryptographic Components with its domain separation tag. | 2026-12-18 |
 
 ## Reviewer Orientation
 
@@ -18,7 +18,7 @@ No normative rule changes here. The two RFCs below this one in the stack carry t
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
-| 1 | Medium | **Start here** — [Message Encapsulation](../message-encapsulation.md#notation) | that `hashds` taking its domain as an argument still gives each of the four hashes the domain it had |
+| 1 | Medium | **Start here** — [Message Encapsulation](../message-encapsulation.md#notation) | that each of the four hashes still prefixes the domain it had |
 | 2 | Low | [Message Encapsulation](../message-encapsulation.md#message-initialization) | that the renamed symbols mean the same quantities, and that each reference function binds the names it uses |
 | 3 | Low | [Blend Protocol](../blend-protocol.md) | the generator's name in three places |
 
@@ -34,7 +34,7 @@ No rule, value or derivation moves. The pseudocode is brought to what the formul
 
 # Chores
 
-- The four domain-separated hash functions each redefined one function `hashds` with a different default domain, and the signature `def hashds(domain=b"...", data: bytes)` does not parse. `hashds` is now defined once, taking the domain as its argument, and each of $`H_{\mathbf N}`$, $`H_\mathbf{I}`$, $`H_\mathbf{b}`$ and $`H_\mathbf{P}`$ names its domain. Every reference code block in the document now parses.
+- The four domain-separated hash functions each redefined one function `hashds` with a different default domain, and the signature `def hashds(domain=b"...", data: bytes)` does not parse. `hashds` is removed: each of $`H_{\mathbf N}`$, $`H_\mathbf{I}`$, $`H_\mathbf{b}`$ and $`H_\mathbf{P}`$ is [Hash](../common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with its domain separation tag, and `pseudo_random` calls `Blake2b.hash256` directly. Every reference code block in the document now parses.
 - $`H_\mathbf{R}()`$ is named for the `b"BlendRandom"` domain that [Message Initialization](../message-encapsulation.md#message-initialization) step 2's own code already used, so the step's formula states the hash the code applies, and the Appendix states it the same way.
 - $`E`$ and $`D`$ are one entry in [Notation](../message-encapsulation.md#notation). They were two, with the same body, because the exclusive-or is its own inverse.
 - [Message Structure](../message-encapsulation.md#message-structure) states the encoding rule once: a structure is its fields in the declared order, each at its stated size. `EncryptedBlendingHeader` is declared before the list that holds it.
