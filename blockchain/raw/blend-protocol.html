@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b7681065aef62cb56298a43e20fa1fe074d9d0a/docs/blockchain/raw/blend-protocol.md"><code>5b76810</code></a> — [RFC] Blend: Count the payload's broadcast in the message traversal time (#528)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/806ef00560485c474d704540495f23d834d19395/docs/blockchain/raw/blend-protocol.md"><code>806ef00</code></a> — [RFC] Blend: Hash only the selection randomness in the activity lottery (#564)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/blend-protocol.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/blend-protocol.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
@@ -252,6 +253,7 @@
 <tr><td>1.10.0</td><td>[RFC] The activity-proof lottery hashes the domain separation tag <code>BLENDING_TOKEN_EVALUATION_V1</code> before the blending token and before the epoch randomness, hashes the token in its 224-byte encoding, and gives an example</td><td>2026-12-15</td></tr>
 <tr><td>1.10.1</td><td>Updated <code>Max_Payload_Length</code> to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the <code>schedule_fingerprint</code> header field (<a href="bedrock-block-construction.html">Block Construction, Validation and Execution</a>).</td><td>2026-12-15</td></tr>
 <tr><td>1.11.0</td><td>The activity lottery hashes the selection randomness <span class="math-inline" data-tex="\rho"></span> of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it</td><td>2026-12-16</td></tr>
+<tr><td>1.12.0</td><td>The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases.</td><td>2026-12-18</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -717,7 +719,7 @@
 <li><span class="math-inline" data-tex="N = |\mathcal N|"></span> denote a number of core nodes providing the Blend service;</li>
 <li>the list of core nodes denotes the nodes of <span class="math-inline" data-tex="\mathcal N"></span> ordered by their <code>zk_id</code> (<a href="bedrock-service-declaration-protocol.html#identifiers">Identifiers</a>) from the smallest to the biggest, each <code>zk_id</code> compared as the integer value of its field element, and indexed from <span class="math-inline" data-tex="0"></span> to <span class="math-inline" data-tex="N-1"></span>. This is the order of the leaves of the Merkle tree of core nodes in the <a href="proof-of-quota.html#constraints">Proof of Quota</a>, so the index of a node on the list is the index of its <code>zk_id</code> leaf. Senders, recipients and the ledger read the same <code>zk_id</code>s from the SDP and derive the same index for each node, and the <code>zk_id</code>s of a service are unique (<a href="bedrock-service-declaration-protocol.html#identifier-uniqueness">Identifier Uniqueness</a>), so no two nodes share an index;</li>
 <li><span class="math-inline" data-tex="\text {CSPRNG}()"></span> is a cryptographically secure pseudo-random number generator, implemented as a <a href="common-cryptographic-components.html#chacha20-based-prng-construction">ChaCha20-Based PRNG Construction</a>;</li>
-<li><span class="math-inline" data-tex="\eta"></span> denotes the network absorption, the maximum time a message spends crossing the network on one hop;</li>
+<li><span class="math-inline" data-tex="\eta"></span> denotes the network absorption, the maximum time a message sent by a node takes to reach every node;</li>
 <li><span class="math-inline" data-tex="T_M"></span> denotes the message traversal time, the time a message takes to cross the network;</li>
 <li><span class="math-inline" data-tex="T_C"></span> denotes the largest clock difference between two honest nodes, in rounds;</li>
 </ul>
@@ -726,8 +728,8 @@
 <li><span class="math-inline" data-tex="\Delta_{max}=3"></span>, as defined in the <a href="#delaying">Delaying</a> section below.</li>
 <li><span class="math-inline" data-tex="E=648000"></span>, the number of rounds per epoch.</li>
 <li><span class="math-inline" data-tex="\beta_{max} = 3"></span>, the maximum number of blending operations of a single message.</li>
-<li><span class="math-inline" data-tex="\eta=2"></span> rounds, the network absorption of one hop.</li>
-<li><span class="math-inline" data-tex="T_M = 15"></span> rounds, the message traversal time, as derived in the <a href="#transition-period">Transition Period</a> section.</li>
+<li><span class="math-inline" data-tex="\eta=2"></span> rounds, the network absorption.</li>
+<li><span class="math-inline" data-tex="T_M = 17"></span> rounds, the message traversal time, as derived in the <a href="#transition-period">Transition Period</a> section.</li>
 <li><span class="math-inline" data-tex="W = \lceil M_W / (F_C \cdot (1 + R_C) \cdot \beta_{max}) \rceil = 30"></span> rounds, the observation window: the rounds in which a core connection carries <span class="math-inline" data-tex="M_W"></span> messages from cover traffic alone (<a href="#expected-traffic">Expected Traffic</a>).</li>
 <li><span class="math-inline" data-tex="M_W = \lambda \cdot (\Phi_{CC} - 1) / (\Phi_{CC} - 2) = 90"></span> messages. A neighbor sends a node every message except the ones it first received from that node (<a href="#releasing">Releasing</a>). A neighbor holds at least <span class="math-inline" data-tex="\Phi_{CC} - 1"></span> connections, so on average at most one message in <span class="math-inline" data-tex="\Phi_{CC} - 1"></span> reaches it first from that node (<a href="#connectivity-maintenance">Connectivity Maintenance</a>).</li>
 <li><span class="math-inline" data-tex="\lambda = 60"></span> messages. For deliveries arriving at random, an honest neighbor delivers nothing within <span class="math-inline" data-tex="W"></span> rounds with probability at most <span class="math-inline" data-tex="e^{-\lambda}"></span>, and is closed as not live (<a href="#connectivity-maintenance">Connectivity Maintenance</a>). A larger <span class="math-inline" data-tex="\lambda"></span> lengthens <span class="math-inline" data-tex="W"></span>: a neighbor that delivers nothing holds a connection slot for longer, a neighbor closed as not live is refused for longer, and a blacklist entry lasts longer.</li>
@@ -814,8 +816,8 @@
 <p>Each entry carries the identity of the neighbor and the reason.</p>
 <h3 id="transition-period"><a class="header" href="#transition-period">Transition Period</a></h3>
 <p>When a new epoch begins, the set of public information checked against proofs embedded in messages changes, which renders some messages invalid. However, these messages may still contain valid payloads that must reach their destination. Therefore, we implement a Transition Period (TP, <span class="math-inline" data-tex="T"></span>) during which the network can gracefully react to the change and allow these messages to safely exit the network.</p>
-<p>A message crosses <span class="math-inline" data-tex="\beta_{max}"></span> blend nodes, each holding it for at most <span class="math-inline" data-tex="\Delta_{max}"></span> and the network carrying it for <span class="math-inline" data-tex="\eta"></span>:</p>
-<div class="math-block" data-tex="T_M = \beta_{max} \cdot (\Delta_{max} + \eta) = 3 \cdot (3 + 2) = 15 \text{ rounds}"></div>
+<p>A message is sent by its sender and by each of the <span class="math-inline" data-tex="\beta_{max}"></span> blend nodes it crosses, the last of which sends its payload to every node (<a href="#broadcasting">Broadcasting</a>). Each sending reaches every node within <span class="math-inline" data-tex="\eta"></span>, and each blend node holds the message for at most <span class="math-inline" data-tex="\Delta_{max}"></span>:</p>
+<div class="math-block" data-tex="T_M = \beta_{max} \cdot (\eta + \Delta_{max}) + \eta = 3 \cdot (2 + 3) + 2 = 17 \text{ rounds}"></div>
 <p>where:</p>
 <ul>
 <li><span class="math-inline" data-tex="\Delta_{max} = 3"></span> defines the maximal blending delay;</li>
@@ -823,7 +825,7 @@
 <li><span class="math-inline" data-tex="\beta_{max}=3"></span> defines maximum number of blending operations of a single message.</li>
 </ul>
 <p>The transition period is the larger of <span class="math-inline" data-tex="\lfloor 1/f \rfloor"></span> rounds, with <span class="math-inline" data-tex="f"></span> the slot activation coefficient of <a href="cryptarchia-protocol.html#constants">Constants</a>, and the message traversal time plus one round:</p>
-<div class="math-block" data-tex="T = \max(\lfloor 1/f \rfloor, T_M + 1) = \max(30, 16) = 30 \text{ rounds}"></div>
+<div class="math-block" data-tex="T = \max(\lfloor 1/f \rfloor, T_M + 1) = \max(30, 18) = 30 \text{ rounds}"></div>
 <p>After this period, all old connections can be safely terminated, and messages for the past epoch must not be processed anymore.</p>
 <p>Nodes must keep their clocks synchronized so that <span class="math-inline" data-tex="T_C"></span> is below one round. <span class="math-inline" data-tex="T"></span> then exceeds <span class="math-inline" data-tex="T_M + T_C"></span>. With a larger <span class="math-inline" data-tex="T_C"></span>, a node whose clock runs ahead can stop processing past-epoch messages while some are still crossing the network, and their senders wait for a delivery that can no longer happen (<a href="#detection">Detection</a>). A node releases a message it generates in the new epoch no earlier than one round after its own epoch changes (<a href="#releasing">Releasing</a>). With a larger <span class="math-inline" data-tex="T_C"></span>, such a message can also reach a node whose clock runs behind before that node's epoch changes, and that node discards it.</p>
 <p>When a new <strong>epoch</strong> begins:</p>
@@ -1053,7 +1055,7 @@
 <li>If the neighbor is a core node, then the message counts towards the liveness of the connection and towards its share (<a href="#connectivity-maintenance">Connectivity Maintenance</a>).</li>
 <li>If the neighbor is an edge node, then close the connection with the neighbor.</li>
 <li>If the header of the message is incorrect, then discard the message, close the connection and blacklist the neighbor (<a href="#connectivity-maintenance">Connectivity Maintenance</a>). We assume that an adversary cannot inject any spoofed message to the connection.</li>
-<li>If the PoQ nullifier <span class="math-inline" data-tex="\nu_i \in \mathbf H"></span> from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the <a href="#transition-period">Transition Period</a>.</li>
+<li>If the PoQ nullifier <span class="math-inline" data-tex="\nu_i \in \mathbf H"></span> from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the <a href="#transition-period">Transition Period</a>. The node also adds to the cache, when it releases them, the PoQ nullifier of every message it generates or processes, so that a copy coming back from a neighbor is a duplicate.</li>
 <li>If the signature <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H"></span> from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted (<a href="#connectivity-maintenance">Connectivity Maintenance</a>).</li>
 <li>If the proof of quota <span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q} \in \mathbf H"></span> from the public header is invalid, then the message must be discarded and must not be relayed. The node reacts to the neighbor as defined in <a href="#connectivity-maintenance">Connectivity Maintenance</a>.</li>
 </ol>
