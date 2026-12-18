@@ -12,6 +12,7 @@
 | v4 | Block Rewards' reference code states the width of every value; a PoW claim's reward bounds the storage start | 2026-10-29 |
 | v5 | Implementation names where the node holds the block-reward values and the initial storage price | 2026-11-30 |
 | v6 | Implementation drops parsing and rendering LOGOS amounts and rejecting `GLEPTON`, and names the node changes for the storage start and the unit names; the Block Rewards change scales master's exact-integer code; the price floor follows the adjustment rates, and its symbol is $`P_{min}`$ | 2026-12-02 |
+| v7 | The price floors link to the markets that derive them | 2026-12-14 |
 ## Reviewer Orientation
 
 Read the PR's Motivation first, then the Discussion, which derives the precision of nine and the initial storage price. [Mantle](../bedrock-v1.1-mantle-specification.md) is unchanged but assumed: its amounts count LEPTA, as do the prices of [Execution Market](../execution-market.md).
@@ -35,7 +36,7 @@ Three facts about the surrounding specifications constrain $`d`$:
 
 - `Note.value` is a `TokenValue`, which is a `uint64`, and all token arithmetic is checked.
 - The hard cap is $`S_{cap} = 10^{10}`$ LOGOS.
-- The Execution base fee and the Permanent Storage price are integers with a reachable floor of 7 LEPTA per gas unit at their adjustment rates of 1/8. An update never lowers a price at or below the floor, and never takes a higher price below it.
+- The Execution base fee and the Permanent Storage price are integers with reachable floors, derived in [Execution Market](../execution-market.md#base-fee-update-rule) and [Storage Markets](../storage-markets.md#implementation). An update never lowers a price at or below its floor, and never takes a higher price below it.
 
 The requirements are:
 

@@ -26,6 +26,7 @@
 | 1.3.1 | The claim of proof of work rewards, `CLAIM_POW_REWARD`, is specified in this document. Links to Mantle point to `bedrock-mantle.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.0 | The note a reward claim creates has the public key of the claim as both its public key and its staking key | 2026-11-25 |
 | 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
+| 1.5.0 | Set `EXPECTED_BLOCKS_PER_EPOCH` to 7,200 and the distribution rate `ρ` to 1/600, for an epoch of 216,000 slots. | 2026-12-17 |
 
 # Introduction
 
@@ -249,15 +250,14 @@ pow_nullifiers: set[zkhash]
 | $`F`$, $`P`$ | smoothing factor and precision | `EMA_SMOOTHING_FACTOR` and `EMA_SMOOTHING_PRECISION`; the reward update weighs the previous estimate $`F`$ out of $`P`$. |
 | $`\alpha = a / b`$ | damping exponent | `BLEND_DAMPING_NUM / BLEND_DAMPING_DEN`, the Blend update's response to the load ratio. |
 | $`f`$ | slot activation coefficient | The probability that a slot has a leader, $`1/30`$, from [Constants](cryptarchia-protocol.md#constants). |
-| $`k`$ | security parameter | $`2160`$, from [Constants](cryptarchia-protocol.md#constants). |
 
 ## Parameters
 
 ```python
 EPOCH_POW_DISTRIBUTION_RATE_NUM: uint64 = 1     # rho, as a fraction NUM / DEN
-EPOCH_POW_DISTRIBUTION_RATE_DEN: uint64 = 200
+EPOCH_POW_DISTRIBUTION_RATE_DEN: uint64 = 600
 TARGET_CLAIMS_PER_BLOCK: uint64 = 10            # T
-EXPECTED_BLOCKS_PER_EPOCH: uint64 = 21_600      # N_b, 10 k at the reference phases
+EXPECTED_BLOCKS_PER_EPOCH: uint64 = 7_200       # N_b
 WINDOW: uint64 = 300                            # acceptance window, in slots
 POW_SHARE: uint64 = 10                          # beta, as the fraction POW_SHARE / SHARE_DEN
 SHARE_DEN: uint64 = 100
@@ -273,6 +273,8 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 ```
 
 The parameters must give an `epoch_pow_reward` above the fee of a claim transaction, which pays for the claim and the `TRANSFER` that spends its note, or a claim cannot pay its own fee.
+
+$`\rho / N_b`$ is 1/4,320,000, so that at the target rate the pool pays out 1/4,320,000 of itself per expected block. When $`N_b`$ changes, $`\rho`$ must change in the same proportion, or the reward of a claim changes.
 
 `REWARD_TARGET_CAP` must be above `REWARD_TARGET_FLOOR` and at most $`p - 1`$, as [Puzzle Target](#puzzle-target) requires. At or below the floor, every retarget would return `REWARD_TARGET_CAP`, so the target could not move.
 

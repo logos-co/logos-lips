@@ -48,6 +48,7 @@
 | 1.7.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-17 |
 | 1.8.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. Commit counts an uncle entry only if it is valid at the node. After a start under the Online rule, Commit waits until Initial Block Download completes or is skipped. | 2026-12-17 |
 | 1.9.0 | Set the finality window `K` to 36,000 slots, sized for one disturbance at a time under the bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins, and made [uncle selection](#uncle-selection) a rule for proposers. | 2026-12-17 |
+| 1.10.0 | The phases of the [Epoch Schedule](#epoch-schedule) are multiples of `K`, at the reference (3, 0, 3): an epoch of 216,000 slots with an empty Buffer phase. The phases before the lottery constants finalization must hold a block of an honest leader with the snapshot final before it, and the last phase must last at least `2K − 1` slots. | 2026-12-17 |
 
 # Introduction
 
@@ -113,7 +114,7 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | --- | --- | --- | --- |
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
 | $`k`$ | security parameter | A number of blocks from which other constants are derived, each at its definition. | 2160 blocks |
-| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). It must meet the conditions of [Finality Window](#finality-window). | 36,000 slots (10 hours) |
+| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). It also sets the [Epoch Schedule](#epoch-schedule). It must meet the conditions of [Finality Window](#finality-window). | 36,000 slots (10 hours) |
 | $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). A floor above what the chain holds in $`K`$ slots delays finality. | 1,001 occupied slots |
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the transactions of the block body, measured as in rule 1 of [Block Header Validation](#block-header-validation) | 2 MiB (2,097,152 bytes) |
@@ -163,19 +164,38 @@ Epochs are numbered consecutively from `0`, the epoch the Genesis block belongs 
 
 ### Epoch Schedule
 
-An epoch is divided into 3 phases. A phase lasts its entry of `epoch_config` ([Era Parameters](bedrock-eras.md#era-parameters)) times $`\lfloor \frac{k}{f} \rfloor`$ slots. The table gives the lengths at the reference `epoch_config` of $`(3, 3, 4)`$.
+An epoch is divided into 3 phases. A phase lasts its entry of `epoch_config` ([Era Parameters](bedrock-eras.md#era-parameters)) times $`K`$ slots. The table gives the lengths at the reference `epoch_config` of $`(3, 0, 3)`$.
 
 | Epoch Phase | Phase Length | Description |
 | --- | --- | --- |
-| Stake Distribution Snapshot | $`3\lfloor \frac{k}{f}\rfloor`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
-| Buffer phase | $`3\lfloor \frac{k}{f}\rfloor`$ slots | After the stake distribution is finalized, we wait another $`3\lfloor \frac{k}{f}\rfloor`$ slots before entering the next phase. This is to further ensure that there is at least one honest leader contributing to the epoch nonce randomness. If an adversary can predict the nonce, they can grind their coin secret keys to gain an advantage. |
-| Lottery Constants Finalization | $`4\lfloor \frac{k}{f}\rfloor`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
+| Stake Distribution Snapshot | $`3K`$ slots | A snapshot of note commitments are taken at the beginning of the epoch. We wait for this value to finalize before entering the next phase. |
+| Buffer phase | 0 slots | A further wait before the next phase. |
+| Lottery Constants Finalization | $`3K`$ slots | At the start of this phase, the epoch nonce $`\eta`$ and the inferred total stake $`D`$ can be computed. We wait for the rest of this phase for these values to finalize. |
 
-Each phase that waits for a value to finalize must last longer than the finality window $`K`$, or [Commit](#commit) cannot make the value final within the phase.
+The Stake Distribution Snapshot and Buffer phases together must meet two conditions. Each must hold except with the chance $`\varepsilon`$, under the coalition and the states of [Finality Window](#finality-window):
 
-The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f}\rfloor + 3\lfloor \frac{k}{f}\rfloor + 4\lfloor \frac{k}{f}\rfloor = 10\lfloor \frac{k}{f}\rfloor`$ slots.
+- The chain on which these phases become final holds a block of an honest leader in them. Otherwise a coalition that predicts the epoch nonce can grind its notes.
+- The snapshot is final at every honest node, by [Commit](#commit), before the slot of the last block of an honest leader in these phases. Otherwise a coalition can keep two branches with different snapshots and choose between their epoch nonces.
 
-The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`3\lfloor \frac{k}{f}\rfloor + 3\lfloor \frac{k}{f}\rfloor = 6\lfloor \frac{k}{f}\rfloor`$ slots.
+Both conditions hold once these phases last at least $`\ell`$ slots. $`\ell`$ is derived below over the states of [Finality Window](#finality-window). Each state gives the delay $`d`$ ($`\Delta`$ or $`T_M`$) and the shares $`s_h`$ and $`s_a`$ of $`D`$ held by the honest stake online and by the coalition. A slot has an honest leader with chance $`p_h = 1 - (1 - f)^{s_h}`$ and is won by the coalition with chance $`p_a = 1 - (1 - f)^{s_a}`$, independently of the other slots. The variables below are independent. Each use of $`\text{Geo}(r)`$ and of $`M`$ below is an independent copy. $`\text{Geo}(r)`$ takes the value $`j \ge 0`$ with chance $`(1 - r) r^j`$.
+
+- $`N(m)`$ counts the slots with an honest leader among $`m`$ consecutive slots as $`h`$ of [Finality Window](#finality-window) counts them, starting at the first such slot. $`P(N(m) \le n) = P(\text{Bin}(m - nd, p_h) \le n)`$, and 1 if $`m - nd \le n`$.
+- $`M`$ is the supremum over $`j \ge 0`$ of the sum of $`j`$ independent steps $`\text{Bin}(d + 1, p_a) + \text{Geo}(r) - 1`$, with $`r = p_a(1 - p_h) / (p_a(1 - p_h) + p_h)`$.
+- $`M_\text{pre} = \text{Bin}(d, p_a) + \text{Geo}(r) + M`$ bounds the coalition's lead at the first slot $`s_0`$ of the epoch.
+- $`M_\text{post} = \text{Bin}(2d + 1, p_a) + \text{Geo}(r) + M`$ bounds the coalition's lead at a later slot.
+
+The two chances are:
+
+- (i) that an honest node holds no immutable block of the epoch at slot $`s_0 + g`$. It is at most $`P(N(g - 2d) - M_\text{pre} \le \phi) + P(M_\text{pre} + M_\text{post} + 1 \ge N(y - d)) + P(M_\text{pre} \ge N(z - 2d))`$, for any whole numbers $`y`$ and $`z`$ with $`y + z = g - K + 1`$. The first term covers the floor $`\phi`$ of [Commit](#commit). The other two cover its window $`K`$: the node's chain holds no block in the first $`y`$ slots after $`s_0`$, or none in the last $`z`$ slots before $`s_0 + g`$.
+- (ii) that the chain on which these phases become final holds no block of an honest leader in their last $`w`$ slots. It is at most $`P(M_\text{pre} + M_\text{post} + 1 + \text{Bin}(w, p_a) \ge N(w - d))`$.
+
+$`\ell`$ is the least length for which, in each state, some $`g`$, $`y`$ and $`z`$ keep the bound on (i) at $`g`$ plus the bound on (ii) at $`w = \ell - g`$ at most $`\varepsilon`$. With $`K = 36000`$, $`\phi = 1001`$, $`f = 1/30`$ and $`T_M = 17`$, $`\ell`$ is at most 86,500 slots.
+
+The Lottery Constants Finalization phase must last at least $`2K - 1`$ slots, or the argument that the [Bootstrap](fork-choice.md) rule keeps a joining node on the honest chain no longer holds (see [What 60 hours hold](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-559-cryptarchia-shorten-the-epoch-to-60-hours.md#what-60-hours-hold) for the source of the argument).
+
+The **epoch length** is the sum of the individual phases, which at the reference `epoch_config` is $`3K + 0 + 3K = 6K`$ slots. With $`K = 36000`$, an epoch lasts $`216000`$ slots.
+
+The **observation period** `PERIOD` is the sum of the first two phases, which at the reference `epoch_config` is $`3K + 0 = 3K`$ slots.
 
 ### Epoch State
 
@@ -525,7 +545,7 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
 $`K`$ meets two conditions.
 
-- It meets the bounds stated for $`T_\text{offline}`$ in [Constants](cryptarchia-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
+- It meets the bounds stated for $`T_\text{offline}`$ in [Constants](cryptarchia-bootstr-sync.md#constants) and for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions).
 - A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below.
 
 The value of $`K`$ in [Constants](#constants) is the least whole number of hours that meets them.
@@ -557,7 +577,9 @@ The bound is taken against a coalition that holds a share $`\alpha_\text{max}`$ 
 
 The targets are $`\alpha_\text{max} = 3/10`$, $`\Delta = 10`$ slots and $`\varepsilon = 10^{-9}`$. The conditions take the [epoch nonce](#epoch-nonce) as unbiased. A coalition can bias it, and the conditions are not shown for a biased nonce.
 
-A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of these targets requires $`K`$ to be sized again and $`\phi`$ to be derived again. [What the finality window holds](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-533-cryptarchia-shorten-the-finality-window-to-10-hours.md#what-the-finality-window-holds) gives the analysis behind the value.
+The **stake limit** $`L`$ is the largest ratio of the total active stake to $`D`$, a multiple of $`1/1000`$, at which the bound above keeps the chance that a block is displaced at most $`\varepsilon`$, while honest blocks are at most $`\Delta`$ late and all of the honest stake is online. With $`K = 36000`$, $`L = 2.697`$. With honest blocks at most $`T_M`$ late in place of $`\Delta`$, the limit is 1.144.
+
+A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of these targets requires $`K`$ to be sized again, and $`\phi`$, $`L`$ and $`\ell`$ to be derived again. [What the finality window holds](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-533-cryptarchia-shorten-the-finality-window-to-10-hours.md#what-the-finality-window-holds) gives the analysis behind the value.
 
 #### Finality Floor
 
