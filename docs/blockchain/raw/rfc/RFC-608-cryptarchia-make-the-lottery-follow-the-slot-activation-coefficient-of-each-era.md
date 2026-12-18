@@ -9,6 +9,7 @@
 | v1 | Initial RFC | 2026-12-17 |
 | v2 | Discussion states where a floor of `S_cap/50` lets a note wrap as `f` grows, adds the low-participation figures at `f = 1/20`, the region of falling thresholds under `S_cap/50`, and the floor after a halt | 2026-12-17 |
 | v3 | Discussion bounds the win probability of any split between the order 2 expansion and `φ_f` below the zero crossing, and shows that the estimate does not settle where the threshold falls | 2026-12-18 |
+| v4 | Bedrock Eras bounds `slot_activation_coeff` below `1 - 1/e`, which replaces the 64-bit rule on the floor and implies it; Cryptarchia Protocol links `f` to the bound | 2026-12-18 |
 
 ## Reviewer Orientation
 
@@ -17,7 +18,7 @@ Read the PR's Motivation first.
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here**: [Total Stake Inference](#affected-specifications), [the derived floor](#1-the-floor-derives-from-f) | the bound `-ln(1-f) < f/(1-f)`; the ceiling; which era's `f` the floor reads |
-| 2 | High | [Bedrock Eras](#affected-specifications), [the 64-bit bound](#2-the-floor-of-every-era-record-fits-in-64-bits) | a new condition on era records, which the node checks when it loads a schedule |
+| 2 | High | [Bedrock Eras](#affected-specifications), [the bound on `f`](#2-a-bound-on-f-for-every-era-record) | a stricter condition on era records, which the node checks when it loads a schedule |
 | 3 | High | [Proof of Leadership](#affected-specifications), [the lottery constants](#3-the-lottery-constants-follow-the-f-of-the-era) | the era whose `f` an epoch's lottery uses; exact integer parts |
 | 4 | Low | [Proof of Leadership](#affected-specifications), [the corner case](#4-the-corner-case-states-the-bound-in-terms-of-c) | skim |
 
@@ -90,9 +91,11 @@ The estimate does not settle where the threshold falls. A note of relative value
 - `⌈S_cap · f / (1-f)⌉`, `S_cap / 29` at `f = 1/30` (345 million LOGOS), keeps every note at or below the peak `1/c`, so the threshold always grows with the value of a note. At 100 million LOGOS of active stake it fills slots at 0.29 `f`, and expects 1,902 blocks in `s` slots, fewer than `k = 2160`.
 - A floor carried as a field of the era record. A new era that raises `f` without raising the field loses the bound, and nothing checks it.
 
-## The 64-bit bound
+## The bound on `f`
 
-The estimate is capped at `2^64 - 1`. The floor stays within the cap while `S_cap · f / (2(1-f)) ≤ 2^64 - 1`, that is for `f` below about 0.787. Above that, the cap would win over the floor. The bound is a condition on era records, beside the existing one that keeps `f` below 1.
+`f < 1 - 1/e` is the same as `c < 1`. The threshold then peaks at `1/c` times the estimate, above the estimate, so while the estimate is accurate no note wins less as its value grows. The bound also keeps `t0` below `p` for any estimate of at least 1 LEPTA, the genesis estimate included, which no floor covers.
+
+The floor alone needs less. It stays under the 64-bit cap on the estimate for `f` up to about 0.787, and at `f = 1 - 1/e` it is 8.6·10¹⁸ LEPTA. No planned `f` lies between the two limits, and the node already refuses an `f` of `1 - 1/e` or more. So Bedrock Eras takes the stricter limit and states the 64-bit fit as its consequence.
 
 ## Compatibility
 
@@ -111,13 +114,16 @@ The change sets the estimate whenever the inference would return less than the d
 
 The paragraph after the algorithm states the bound the floor gives: the value of a note, at most `S_cap`, is at most `2(1-f)/f` times the estimate, and `-ln(1-f) < f/(1-f)` keeps it below the zero crossing at `2/(-ln(1-f))` times the estimate.
 
-## 2. The floor of every era record fits in 64 bits
+## 2. A bound on `f` for every era record
 
-[Bedrock Eras](../bedrock-eras.md), after the condition that keeps `slot_activation_coeff` below 1:
+[Bedrock Eras](../bedrock-eras.md), Era Parameters:
 
 ```diff
-+In every record, `MIN_TOTAL_STAKE_ESTIMATE` of Total Stake Inference is at most $`2^{64}-1`$. Otherwise the cap of $`2^{64}-1`$ on the estimate keeps it below the floor.
+-In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of Proof of Leadership take the logarithm of 0.
++In every record, `slot_activation_coeff` is below $`1 - 1/e`$, about 0.632. Otherwise the lottery threshold of Proof of Leadership peaks at or below the total stake estimate, so a note smaller than the estimate can win less as its value grows. The bound also keeps `MIN_TOTAL_STAKE_ESTIMATE` of Total Stake Inference below $`2^{64}-1`$, the cap on the estimate.
 ```
+
+[Cryptarchia Protocol](../cryptarchia-protocol.md), Constants: the row of `f` links to this bound.
 
 ## 3. The lottery constants follow the `f` of the era
 
@@ -157,7 +163,7 @@ The floor brackets on `t0` match the integer division the code already performs.
 - [ ] In `StakeInference::total_stake_inference` (`ledger/src/cryptarchia/stake.rs`), clamp the estimate from below at `⌈max_supply · f.num / (2(f.den - f.num))⌉`, with `f` the `slot_activation_coeff` of the era of the inferred epoch, the era whose learning rate `StakeInference::after_epoch` already reads, and `max_supply` from `GenesisParameters`.
 - [ ] Check that `LotteryConstants::new` (`zk/proofs/pol/src/lottery.rs`) is built from the `slot_activation_coeff` of the era of each epoch, as `config_for_epoch(eras, new_epoch)` does in `ledger/src/cryptarchia/mod.rs`, and that it gives the integer parts of the formulas for an `f` other than 1/30.
 - [ ] Carry no floor in the era ruleset: no record field, no change to the era encoding, its test vector or the fork digests.
-- [ ] When loading a schedule, reject an era record whose floor exceeds `u64::MAX`.
+- [ ] When loading a schedule, refuse an era record whose `slot_activation_coeff` is `1 - 1/e` or more.
 - [ ] Give the unit-test configurations a `max_supply` that fits their stakes, or update the tests that expect an estimate of 1 to expect the floor.
 - [ ] Add tests: the floor at `f = 1/30` is `172413793103448276` LEPTA, an observation period with no occupied slot sets the estimate to the floor, and at the floor a note of `max_supply` gets a threshold below `p/2`.
 - [ ] Verify the implementation matches this specification.
@@ -168,4 +174,5 @@ The floor brackets on `t0` match the integer division the code already performs.
 | --- | --- | --- |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.5.0 |
 | [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.5.0 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.6.1 |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | Revision 1.5.0 |
