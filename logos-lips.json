@@ -1022,7 +1022,7 @@
     "title": "Block Construction, Validation and Execution",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-16",
+    "updated": "2026-12-18",
     "path": "blockchain/raw/bedrock-block-construction.html"
   },
   {
@@ -1049,7 +1049,7 @@
     "title": "Cryptarchia Bootstrapping & Synchronization",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-16",
+    "updated": "2026-12-18",
     "path": "blockchain/raw/cryptarchia-bootstr-sync.html"
   },
   {

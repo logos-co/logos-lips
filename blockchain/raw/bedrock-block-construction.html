@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/65a9a414109be8c1fe590bffd2e77d0748eee1ea/docs/blockchain/raw/bedrock-block-construction.md"><code>65a9a41</code></a> — [RFC] Cryptarchia-Sync: Specify the wire encoding of blocks and sync messages (#590)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/bedrock-block-construction.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/87a75c7564de2345ff958d3ff09abdf893f91b03/docs/blockchain/raw/bedrock-block-construction.md"><code>87a75c7</code></a> — [RFC] Storage-Markets: Define the storage price state and when it updates (#573)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/6749626db6d88a51323afc7083199da3d5c347aa/docs/blockchain/raw/bedrock-block-construction.md"><code>6749626</code></a> — [RFC] Cryptarchia: Define the bytes the block size limit measures (#569)</li>
@@ -218,6 +219,7 @@
 <tr><td>1.8.2</td><td><code>MAX_BLOCK_SIZE</code> bounds the sum of the lengths of the <code>SignedMantleTx</code> encodings of the transactions of a <a href="#block">Block</a>, as rule 1 of <a href="cryptarchia-protocol.html#block-header-validation">Block Header Validation</a> measures them</td><td>2026-12-01</td></tr>
 <tr><td>1.8.3</td><td>The first block of an epoch updates the storage price and the usage EMA before its transactions, and every block adds its storage gas to the usage of its timeframe once its transactions have run, as defined in <a href="storage-markets.html#state-variables">Storage Markets</a></td><td>2026-12-01</td></tr>
 <tr><td>1.9.0</td><td>Added the <code>schedule_fingerprint</code> header field after <code>slot</code>, the schedule fingerprint the proposer reports (<a href="bedrock-eras.html#readiness">Readiness</a>): the header and an uncle entry are 274 bytes, and the maximum proposal 17,757 bytes.</td><td>2026-12-15</td></tr>
+<tr><td>1.10.0</td><td>Defined the canonical encoding of a block.</td><td>2026-12-18</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -330,12 +332,12 @@ def prefix(hash_input: bytes, length: int) -&gt; bytes:
 <p><strong>Field order.</strong> The order above is the <strong>wire</strong> order, i.e. the order in which these fields are concatenated by <a href="#canonical-encoding">Canonical Encoding</a>. The <code>block_id</code> preimage in <a href="cryptarchia-protocol.html#block-id">Cryptarchia Protocol</a> absorbs <code>reward_commitment</code> and <code>reward_value</code> before <code>entropy_contribution</code>, a <em>different</em> order, and leaves out <code>proof</code>, which is not unique. This is deliberate, not an inconsistency: <code>block_id</code> is a domain-separated enumeration of header fields rather than a re-serialization of the header, so the two orders are independent and both are normative. Changing either one changes a different thing — the wire format in the first case, block identity in the second.</p>
 </blockquote>
 <h2 id="canonical-encoding"><a class="header" href="#canonical-encoding">Canonical Encoding</a></h2>
-<p>This section defines the byte-level wire format of the block proposal. It follows the same conventions as the <a href="bedrock-mantle-encoding.html">Mantle Transaction Encoding</a>, in particular <em>"All multi-byte integers use little-endian encoding"</em> and <em>"Any lists are length-prefixed with fixed width uints"</em>, and reuses its primitive terminals rather than redefining them.</p>
-<p>The encoding is canonical: every valid proposal has exactly one byte representation, and every byte string decodes to at most one proposal. The following rules are normative.</p>
+<p>This section defines the byte-level wire format of the block proposal and of the <a href="#block">block</a>. It follows the same conventions as the <a href="bedrock-mantle-encoding.html">Mantle Transaction Encoding</a>, in particular <em>"All multi-byte integers use little-endian encoding"</em> and <em>"Any lists are length-prefixed with fixed width uints"</em>, and reuses its primitive terminals rather than redefining them.</p>
+<p>The encoding is canonical: every valid proposal and every valid block has exactly one byte representation, and every byte string decodes to at most one proposal or block. The following rules are normative.</p>
 <ol>
 <li>All multi-byte integers are little-endian.</li>
 <li>The fields of a structure are concatenated in the order in which they are declared, with no separators, no alignment padding, and no per-field framing.</li>
-<li>A list is encoded as a fixed-width little-endian element count followed by that many elements, each encoded individually. The width is given per list below — a <code>UINT16</code> for <code>References</code>, a single byte for <code>UncleHeaders</code>, whose <code>MAX_UNCLES</code> bound one byte covers — following the <a href="bedrock-mantle-encoding.html">Mantle Transaction Encoding</a> convention that lists are <em>"length-prefixed with fixed width uints"</em>. The count must not exceed the list's declared bound.</li>
+<li>A list is encoded as a fixed-width little-endian element count followed by that many elements, each encoded individually. The width is given per list below — a <code>UINT16</code> for <code>References</code> and for <code>Transactions</code>, a single byte for <code>UncleHeaders</code>, whose <code>MAX_UNCLES</code> bound one byte covers — following the <a href="bedrock-mantle-encoding.html">Mantle Transaction Encoding</a> convention that lists are <em>"length-prefixed with fixed width uints"</em>. The count must not exceed the list's declared bound.</li>
 <li>Decoding must consume the input exactly. A decoder must reject input that ends before the structure is complete, and must equally reject input with bytes remaining after it. Accepting trailing bytes would allow two distinct wire messages to decode to the same proposal, which is a parser differential and therefore a consensus-split risk.</li>
 </ol>
 <pre><code class="language-schema">Proposal          = Header UncleHeaders References
@@ -357,24 +359,29 @@ RewardValue       = UINT64
 References        = ReferenceCount *Reference
 ReferenceCount    = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
 Reference         = 16BYTE          ; REFERENCE_PREFIX_LENGTH bytes
+
+Block             = Header UncleHeaders Transactions
+Transactions      = TransactionCount *SignedMantleTx
+TransactionCount  = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
 </code></pre>
-<p>The terminals <code>Byte</code>, <code>UINT16</code>, <code>UINT64</code>, <code>Hash32</code>, <code>FieldElement</code> and <code>Groth16Proof</code> are those defined in <a href="bedrock-mantle-encoding.html#common-structures">Mantle Transaction Encoding</a>. Note in particular that <code>FieldElement</code> is a little-endian BN254 field element, which fixes the byte order of <code>entropy_contribution</code> and <code>reward_commitment</code>.</p>
-<p>This yields the following sizes, where <code>n</code> is the number of references:</p>
+<p>The terminals <code>Byte</code>, <code>UINT16</code>, <code>UINT64</code>, <code>Hash32</code>, <code>FieldElement</code> and <code>Groth16Proof</code> are those defined in <a href="bedrock-mantle-encoding.html#common-structures">Mantle Transaction Encoding</a>, and <code>SignedMantleTx</code> is that of <a href="bedrock-mantle-encoding.html#signed-mantle-tx">Signed Mantle Tx</a>. Note in particular that <code>FieldElement</code> is a little-endian BN254 field element, which fixes the byte order of <code>entropy_contribution</code> and <code>reward_commitment</code>.</p>
+<p>This yields the following sizes, where <code>n</code> is the number of references, <code>u</code> the number of uncles, and <code>t</code> the encoded size of a block's transactions without their count:</p>
 <div class="table-wrapper"><table><thead><tr><th>Structure</th><th>Encoded size</th><th>Minimum</th><th>Maximum</th></tr></thead><tbody>
 <tr><td><code>Header</code></td><td><code>8 + 2 + 32 + 32 + 200</code></td><td>274</td><td>274</td></tr>
 <tr><td><code>ProofOfLeadership</code></td><td><code>128 + 32 + 32 + 8</code></td><td>200</td><td>200</td></tr>
 <tr><td><code>UncleHeaders</code></td><td><code>1 + 274u</code></td><td>1</td><td>1,097</td></tr>
 <tr><td><code>References</code></td><td><code>2 + 16n</code></td><td>2</td><td>16,386</td></tr>
 <tr><td><code>Proposal</code></td><td><code>274 + (1 + 274u) + (2 + 16n)</code></td><td>277</td><td>17,757</td></tr>
+<tr><td><code>Block</code></td><td><code>274 + (1 + 274u) + (2 + t)</code></td><td>277</td><td>2,098,525</td></tr>
 </tbody></table>
 </div>
-<p>The maximum, at <code>n = MAX_BLOCK_TXS</code> references and <code>u = MAX_UNCLES</code> uncles, is what <a href="payload-formatting.html#body">Payload Formatting</a> uses as <code>Max_Body_Length</code>. <code>MAX_UNCLES</code> and <code>MAX_BLOCK_TXS</code> are era parameters (<a href="bedrock-eras.html#era-parameters">Era Parameters</a>), so the maximum is that of the era of the block's slot: 17,757 bytes at <code>MAX_UNCLES = 4</code> and <code>MAX_BLOCK_TXS = 1024</code>.</p>
+<p>The maximum proposal, at <code>n = MAX_BLOCK_TXS</code> references and <code>u = MAX_UNCLES</code> uncles, is what <a href="payload-formatting.html#body">Payload Formatting</a> uses as <code>Max_Body_Length</code>. The maximum block is at <code>u = MAX_UNCLES</code> and <code>t = MAX_BLOCK_SIZE</code>. <code>MAX_UNCLES</code>, <code>MAX_BLOCK_TXS</code> and <code>MAX_BLOCK_SIZE</code> are era parameters (<a href="bedrock-eras.html#era-parameters">Era Parameters</a>), so each maximum is that of the era of the block's slot: 17,757 bytes for a proposal and 2,098,525 bytes for a block at <code>MAX_UNCLES = 4</code>, <code>MAX_BLOCK_TXS = 1024</code> and <code>MAX_BLOCK_SIZE = 2,097,152</code>.</p>
 <h2 id="block"><a class="header" href="#block">Block</a></h2>
 <p>A <strong>block</strong> is what a proposal becomes once its references have been resolved against the mempool, and it is the unit that nodes store, execute and serve to their peers — in particular over <a href="cryptarchia-bootstr-sync.html#downloading-blocks">Downloading Blocks</a> during synchronization, where proposals are never transferred.</p>
 <pre><code class="language-python">class Block:
     header: Header                           # 274 bytes
     uncle_headers: list[Header]              # 1 + n × 274 bytes, n &lt;= MAX_UNCLES
-    transactions: list[SignedMantleTx]       # up to MAX_BLOCK_SIZE
+    transactions: list[SignedMantleTx]       # 2-byte count + up to MAX_BLOCK_SIZE bytes
 </code></pre>
 <p>Where:</p>
 <ul>
