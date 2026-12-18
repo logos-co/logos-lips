@@ -41,6 +41,7 @@
 | 1.5.2 | The `epoch_nonce` of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce | 2026-12-01 |
 | 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
 | 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
+| 1.6.1 | Renamed the `uncle_headers` list that `body_root` covers to `uncles`, due to updated [Block Construction, Validation and Execution](bedrock-block-construction.md). | 2026-12-17 |
 
 # Introduction
 
@@ -243,7 +244,7 @@ The Genesis Block header fields are set to the following values:
 - `slot`: 0 (the Genesis slot).
 - `schedule_fingerprint`: two zero bytes (see [Schedule Fingerprint](bedrock-eras.md#schedule-fingerprint)).
 - `parent_block`: 0 (as this is the first block).
-- `body_root`: the body commitment over an empty `uncle_headers` list (as the Genesis Block references no uncle, it encodes as a zero element count) and the Merkle root over the (single) initial transaction.
+- `body_root`: the body commitment over an empty `uncles` list (as the Genesis Block references no uncle, it encodes as a zero element count) and the Merkle root over the (single) initial transaction.
 - `proof_of_leadership`: Stubbed leadership proof.
   - `reward_commitment` and `reward_value`: 0 (as there is no leader block reward for the initial block).
   - `entropy_contribution`: 0 (no entropy is provided through the initial PoL).
