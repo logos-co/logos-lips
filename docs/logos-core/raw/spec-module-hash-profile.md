@@ -500,7 +500,6 @@ It does not redefine the Logos canonical schema model or the schema identity obj
 | `logos.schema.root` | `schema-root-payload` |
 | `logos.schema.node` | `schema-node-payload` or `schema-structural-node-payload` |
 | `logos.schema.leaf` | `schema-leaf-payload` |
-| `logos.schema.reference` | `schema-reference-payload` |
 
 Those payloads are encoded as field `4` of `hash-input`.
 
@@ -509,13 +508,8 @@ schema-hash-payload =
     schema-root-payload /
     schema-node-payload /
     schema-structural-node-payload /
-    schema-leaf-payload /
-    schema-reference-payload
+    schema-leaf-payload
 ```
-
-The `logos.schema.reference` domain hashes a standalone `schema-import` pair using `schema-reference-payload`.
-This digest does not participate in schema or value commitment construction or verified views in this revision.
-An implementation MUST NOT substitute it for a schema root, schema subtree root, or `schema-import` pair.
 
 ### 7.3 Child Records
 
@@ -1311,10 +1305,10 @@ The following table assigns each document root used by these vectors.
 
 | Symbol | Document | Root, hexadecimal |
 |--------|----------|-------------------|
-| `A` | `a` | `dae3aa65668f9d0c1ed0d6aadd0b53a0e24dcb2180a909472c6b2f3b9361fec1` |
-| `B` | `types` | `f0419adddaea91e732c408a794358a0ca541fa03bc2c7a1b18c1b6809054f2eb` |
-| `C` | `c` | `c3cf126ce62c5006421cfb4c9b3ebf87eb9ef48fa71ca8b73f74097b55724636` |
-| `L` | Pinned common schema | `fc3a3558912d474cdb37fbc4fedd5b11dd785d69e9c033c7f9dc077ac49040ca` |
+| `A` | `a` | `598cc128ec9caca7691e71fb5b7a2151e024c1cbe02431a42a39b8b5be935e70` |
+| `B` | `types` | `b6449bf48f115a98568dbc710a8e503b36c888d3870e46b9a8db65d74786e093` |
+| `C` | `c` | `69fc5025b86cf7c152578596ddca430f4f93c8e7ccea0f94bc9b605d030e3578` |
+| `L` | Pinned common schema | `1058e9bc164dccb4ada798bed893d9f7f0db70ed4c76fba609b95589a72f0d8f` |
 
 In the tables below, `S(name)` denotes the named declaration's subtree root.
 `S(name, field)` denotes the schema leaf hash at that declaration's `field` path.
@@ -1334,25 +1328,25 @@ The payloads and their digests are:
 
 | Name | Payload | Digest, hexadecimal |
 |------|---------|---------------------|
-| `e` | `P("bstr-direct", L, S("logos.error_detail"), {3: 1, 4: h'00'})` | `866b00f6b2fa598cba282173e8cbb091b42f0f9fa2a986f031901ac4a3d67654` |
-| `r` | `P("reference-value", B, S("types.record", "detail"), {3: L, 4: S("logos.error_detail"), 5: R(e)})` | `4cbbdabd1225ee32d73b7cd1d98ff95f0229494b4c942152eaf1ae7c6b4402c6` |
-| `d` | `P("field", B, S("types.record", "detail"), {3: "detail", 4: R(r)})` | `c8f9628164ee88bd6b835aa6c834643d292e79299085c9b763616286bd8f6ade` |
-| `n` | `P("scalar", B, S("types.count"), {3: "uint64", 4: 5})` | `dd70050599e53badc184347edb91c185d231180028273f1e81adff3e0bbe84ba` |
-| `v` | `P("field", B, S("types.record", "value"), {3: "value", 4: R(n)})` | `bdddd74eaadcde4c8046879f9bd7cdf5bafd535300ccb6b9beb7a89775f7ee22` |
-| `b` | `P("map", B, S("types.record"), {3: 2, 4: [F("detail", d), F("value", v)]})` | `fdabde59238e10c0fc1dfb965e4459ece9aaf298c1b9f5d17da3adf096f14ff4` |
-| `b0` | `P("value-root", B, S("types.alias"), {3: R(b)})` | `9337bfbdfa1d8bb0bc8fcf58a1ff2db1dad4a920a0e146d45b77090eb5f0ebe2` |
-| `ar` | `P("reference-value", A, S("a.import"), {3: B, 4: S("types.alias"), 5: R(b)})` | `9ecbd8b41e7f406f48894c4ccb573ea041845f8af61703d4535ec8d35476f6ea` |
-| `af` | `P("field", A, S("a.value", "amount"), {3: "amount", 4: R(ar)})` | `2dd1504f6b9b0ef9a3ee58e16372e773ad63f088577f9a53a9421d4342d66ede` |
-| `az` | `P("scalar", A, S("a.value", "z"), {3: "uint64", 4: 7})` | `591a4fa4aaae426c7a3388468de1a20bc51946f77cb4c3ca63a4f866b3086d86` |
-| `aq` | `P("field", A, S("a.value", "z"), {3: "z", 4: R(az)})` | `211be949b703f72e93faf563b8f1bc2eb203b30354ff3bd0d703ddb649bb30e7` |
-| `am` | `P("map", A, S("a.value"), {3: 2, 4: [F("amount", af), F("z", aq)]})` | `ea4239c2b05070b397a8158c4c8fbc1547a5060e63391cc02e0155fdc7537800` |
-| `a0` | `P("value-root", A, S("a.value"), {3: R(am)})` | `9257722a3eb401a86000ff65371d751636d1f6e6a0771a1c5e4786d98d56147e` |
-| `cr` | `P("reference-value", C, S("c.value", "amount"), {3: B, 4: S("types.alias"), 5: R(b)})` | `96a19fd543b430c941f684f88864927c93d11cd640a6396caa236ee3d9ebab75` |
-| `cf` | `P("field", C, S("c.value", "amount"), {3: "amount", 4: R(cr)})` | `e0f45fa6cf6dacfa5e6d2bcfd981b62b823bc25cebf0f12288c382a8855b3d14` |
-| `cz` | `P("scalar", C, S("c.value", "z"), {3: "uint64", 4: 7})` | `62a370e9d9d8ca45d8f8defc781e1ecd39510e5fc78d2f98803ac7972d411330` |
-| `cq` | `P("field", C, S("c.value", "z"), {3: "z", 4: R(cz)})` | `f3f369b1d4f4e5a4e3b43195b1f3d2295ee5af2859109e156f49a972e5d9d632` |
-| `cm` | `P("map", C, S("c.value"), {3: 2, 4: [F("amount", cf), F("z", cq)]})` | `3e77b5b8666bdfd08bc1d78cd4171c6c007bfd70caa195a3da903122e92ea0ec` |
-| `c0` | `P("value-root", C, S("c.value"), {3: R(cm)})` | `58bf0541f221388df4e0f27b4af618859b44e9d142fc80ebf5d189fbec7a1982` |
+| `e` | `P("bstr-direct", L, S("logos.error_detail"), {3: 1, 4: h'00'})` | `7d3ce15671725482292c586713ff67831994e32f50a5bd2ad7f225303ab1ca70` |
+| `r` | `P("reference-value", B, S("types.record", "detail"), {3: L, 4: S("logos.error_detail"), 5: R(e)})` | `671af6111a5d1771578cb07b963af729d99a90606108997d4dd1879b9e751415` |
+| `d` | `P("field", B, S("types.record", "detail"), {3: "detail", 4: R(r)})` | `6ce3ae7c06dcda37ef630ff76657536997f50dd13d09a79fbadfbeeca9cda6fb` |
+| `n` | `P("scalar", B, S("types.count"), {3: "uint64", 4: 5})` | `f0fa8ca35a81fc14a0be78d7a1f2af38917a5c6a65817f5a8769e1a3f8eb4442` |
+| `v` | `P("field", B, S("types.record", "value"), {3: "value", 4: R(n)})` | `a634a321677a2c6e2a116c4efa5c586f11baa4f0e26c75f15a68376e9233474c` |
+| `b` | `P("map", B, S("types.record"), {3: 2, 4: [F("detail", d), F("value", v)]})` | `dfdf8dc42f5aac9772a5cf9f9a989bee11e8c820f69b5b7e544e1937c4b7b341` |
+| `b0` | `P("value-root", B, S("types.alias"), {3: R(b)})` | `2fcc1bd624418e7d5bf738425ba21fa9f2b68ad5f7a8c3bb4e2ce1b228018db1` |
+| `ar` | `P("reference-value", A, S("a.import"), {3: B, 4: S("types.alias"), 5: R(b)})` | `6a6a966f1eebdba2528537afc96b5d5c37b5bd62b44fa4ff8877c9459d809a80` |
+| `af` | `P("field", A, S("a.value", "amount"), {3: "amount", 4: R(ar)})` | `0d6c064d637caf2634ec8c5418a3daf349552c720c791f841e2ae00255b650fe` |
+| `az` | `P("scalar", A, S("a.value", "z"), {3: "uint64", 4: 7})` | `da8657631ef1ffa0add32a30e25e64405c995f45179fd27200cde001598d28d5` |
+| `aq` | `P("field", A, S("a.value", "z"), {3: "z", 4: R(az)})` | `ccdf2e0f64c4fb17777137177a0a1ec20be898fd8e1bbc97277614ccaf31e9d7` |
+| `am` | `P("map", A, S("a.value"), {3: 2, 4: [F("amount", af), F("z", aq)]})` | `4f15a97a837cb661b05e2cae59e40a9c503fd166213f44d4c9822d5ac66528ec` |
+| `a0` | `P("value-root", A, S("a.value"), {3: R(am)})` | `87453d4badb34ef4c56ea328bb6b9e5ceac6a50931d71afc76a775fe710ecd68` |
+| `cr` | `P("reference-value", C, S("c.value", "amount"), {3: B, 4: S("types.alias"), 5: R(b)})` | `579fb6fd5711b12742292421f6354183ad19724b3beae69c4ebbf10281f710bf` |
+| `cf` | `P("field", C, S("c.value", "amount"), {3: "amount", 4: R(cr)})` | `df80e9ac5663222c54d67e8da0da5ce411420a738928dac887355f8533b559fd` |
+| `cz` | `P("scalar", C, S("c.value", "z"), {3: "uint64", 4: 7})` | `2f0df03d519e9d38836547aeec5d39372472b74be071e35e5c1f040e6cb04e84` |
+| `cq` | `P("field", C, S("c.value", "z"), {3: "z", 4: R(cz)})` | `dd15ed963c75d2eea5d77c244de3a3f4bdfcc2f6086de0eebf3e9edc826f8ab4` |
+| `cm` | `P("map", C, S("c.value"), {3: 2, 4: [F("amount", cf), F("z", cq)]})` | `f7af71b2e0b7e399ed8a89341d679a2dcdb422e3a01b9b986a35b9a123e43b7b` |
+| `c0` | `P("value-root", C, S("c.value"), {3: R(cm)})` | `2d657bd6dd6201661a97be62741652707d96aaaf4eda2a7843c3d8eb5ca42930` |
 
 Each digest uses the domain assigned to that payload kind by Section 5 and the hash input in Section 7.1.
 The imported subtree `b` is identical under both importers and direct selection of `types.alias` in the supporting schema.
@@ -1378,14 +1372,14 @@ The partial-view column names the field sequence from the table above; `range` s
 
 | Case | Mutation | Partial view | Recomputed value root, hexadecimal |
 |------|----------|--------------|------------------------------------|
-| N1 | `n` field `1` becomes `A` | `amount, value` | `d16c14d03939be1139aee1594e5ffc4a427abeb4db539e15684216b9187d1d6d` |
-| N2 | `e` field `1` becomes `B` | `amount, detail, range` | `db808768d6560f501c11034b8ad6b38d4445ab3f1e282d3c206a0b27c725935d` |
-| N3 | `ar` field `1` becomes `B` | `amount, value` | `4514b409018467048df7fb1e2588291ddf0692614b8c3b3bb926744d8e05e838` |
-| N4 | `r` field `1` becomes `L` | `amount, detail, range` | `e61036b0510a304691b9b71b259b5e4a72036662c2fb394f6b0c52a4239ee15e` |
-| N5 | `ar` field `3` becomes `C` | `amount, value` | `2c80c56053a6e253cf4469928fa112b8b7d880ba660bc1676b717be9bca93e08` |
-| N6 | `ar` field `4` becomes `S("types.record")` | `amount, value` | `f353267517bf17ef09acd4f1c6dbb240920b96c84bbf57be14712428d6ab6639` |
-| N7 | `aq` field `1` becomes `B` | `z` | `843b6c34a3ee49677b66f4fc725d64da7513367d1cd00a1b0694e98b4799a0b1` |
-| N8 | Fields `1` of `e, r, d, n, v, b` all become `A` | `amount, detail, range` | `b730096beea22fd6b0fb9ad48c69d65600a5cd6f181309b3b2bd616d2d42a5fd` |
+| N1 | `n` field `1` becomes `A` | `amount, value` | `5292e4cf097d393dc5d7c7192d7b5813c0f3e3a07216124418aec73e10f0f334` |
+| N2 | `e` field `1` becomes `B` | `amount, detail, range` | `1c79d2559c84d0b96810b9b0909e2af4608ca0fb356f0217e50b010aa850403f` |
+| N3 | `ar` field `1` becomes `B` | `amount, value` | `2678e38414884301d25b820d888132c0ff1742d4ef6c14dd82685ad9d31a1886` |
+| N4 | `r` field `1` becomes `L` | `amount, detail, range` | `b93acd235fab9bd2c8dd347f1a77c6cdcf2fa0d7eac51b592abde49abb5e49c4` |
+| N5 | `ar` field `3` becomes `C` | `amount, value` | `dc1480d7f8b26db66438852c91b9ea54a0d430e9d73adb460fbf5429a38c04a4` |
+| N6 | `ar` field `4` becomes `S("types.record")` | `amount, value` | `8bc494f3c53b2ac3fdc92021a39834c5c1285916438f3ad41908e9fed2443513` |
+| N7 | `aq` field `1` becomes `B` | `z` | `97e12dec68bb9185876bbea578997704405e312e3f49a16a483d1cb68823c439` |
+| N8 | Fields `1` of `e, r, d, n, v, b` all become `A` | `amount, detail, range` | `4ff7f5ab670a143c4b8f6e2f6a344391d103d57ea8fc71708b0078193a140c82` |
 
 ---
 

@@ -81,7 +81,9 @@ The following upward dependencies are exceptions to the layer direction in this 
 | Interface §§1.2–1.5, 2.8, 2.9, 5.1 and 5.2 | Runtime | Module-name grammar, module/schema binding, protected caller and invocation-scoped event semantics, Runtime Control listings and operation ordering, and remote-binding endpoint, consumer and authorization semantics. |
 | Interface §§1.5, 2.1, 2.5, 2.8, 2.9, 4, 5.1 and 5.2 | Transport | Method-name carriage, transported subscription, delivery and cancellation semantics, message-validation failures, response-envelope and frame-capacity definitions, and remote-binding authentication and Hello validation. |
 | Interface §5.1 | Configuration | Accepted configuration-schema semantics for `configuration-schema-mismatch` validation detail. |
+| Interface §5.2 and Runtime §9.3.8 | Capability Authority | The `remote_binding_input` type for remote binding acquisition and source authorization. |
 | Runtime §§2.4, 3.6, 4.3, 8, 9 and 10.1 | Capability Authority | Discovery decisions, authenticated consumer and authority-decision records, execution-authorization renewal and invalidation, and contract-specific policy mappings when authority is externalized. |
+| Runtime §9.3.9 | Capability Authority | Open Admission evaluation and decision lifetime at the target Runtime. |
 | Runtime §§3.5–3.7, 8 and 9.3 | Package Manager | Package facts, retained package and signer provenance, acceptance evidence and authenticated Runtime handoff records when Package Manager supplies a module. |
 | Runtime §§3.4, 4.2.1, 5.1, 9, 10.1, 10.2 and 13.3 | Module Loader | Realization evidence, binding loss and cleanup, release ordering, hosted listener handoff, strategy and placement definitions, Loader error codes, and static binding identifiers. |
 | Runtime §9 and Transport §4.1 | Capability Authority | The `call` audit record and baseline call-evidence container, including the types and verification rules needed to produce and verify those records. |
@@ -191,7 +193,9 @@ It does not redefine method identity or value-root identity.
 
 ### 3.3 Runtime-Adjacent Module Services
 
-LOGOS-MODULE-CAPABILITY-AUTHORITY defines the Capability Authority module contract for authorization decisions, denials, grants, evidence, remote enrollment, and audit references.
+LOGOS-MODULE-CAPABILITY-AUTHORITY defines the Capability Authority module contract for authorization decisions, denials, grants, evidence, remote Runtime trust provisioning, and audit references.
+It defines remote admission profiles and their decision rules.
+Runtime enforces admission decisions and Transport secures the connections.
 
 LOGOS-MODULE-PACKAGE-MANAGER defines the Package Manager module contract for packages, catalogs, install/update/removal actions, dependency records, installed state, and Runtime handoff records.
 
@@ -266,6 +270,8 @@ The following identifiers are assigned by their normative owners:
 | Protected local transport | `logos.local.unix-stream` |
 | Mandatory remote transport | `logos.remote.tls-tcp` |
 | Optional remote transport | `logos.remote.quic` |
+| Open Admission transport | `logos.remote.open.tls-tcp` |
+| Open Admission transport | `logos.remote.open.quic` |
 | Route ticket | `logos.route-ticket.random-256` |
 | Package signature | `logos.package-signing.cose-sign1-slh-dsa-sha2-192s` |
 | Provenance signature | `logos.provenance-signing.dsse-slh-dsa-sha2-192s` |
@@ -340,6 +346,8 @@ The `Selection authority` column states who chooses the behavior for a concrete 
 | Protected local transport | `logos.local.unix-stream` | Mandatory for a conforming local-transport implementation on a system that supports Unix-domain stream sockets, subject to the Windows applicability requirements in Transport §8.2.1. | Runtime placement or deployment selects local transport; the profile is then fixed. |
 | Production remote transport | `logos.remote.tls-tcp` | Mandatory for an implementation supporting production remote Runtime transport. | Deployment or Runtime policy selects the remote endpoint; this is the mandatory supported production choice. |
 | Production remote transport | `logos.remote.quic` | Optional to implement. | Deployment or Runtime policy may select it only when both endpoints support it. Selection MUST be explicit. |
+| Production remote transport | `logos.remote.open.tls-tcp` | Optional to implement. | Both endpoints MUST explicitly select this profile for Open Admission over TLS/TCP. |
+| Production remote transport | `logos.remote.open.quic` | Optional to implement. | Both endpoints MUST explicitly select this profile for Open Admission over QUIC. |
 | Package realization | `lgx` | Optional individually; a conforming Package Manager MUST implement at least one package realization profile. | A request selects it with `source.kind` equal to `"lgx"`. |
 | Package realization | `nix` | Optional individually; a conforming Package Manager MUST implement at least one package realization profile. | A request selects it with `source.kind` equal to `"nix"`. |
 | Deployment behavior | No Core-wide identifier | The implementation supplies the mechanisms required by its claimed deployment. | The deployment owner chooses and documents the applicable behavior listed in Section 5.4. |
@@ -351,9 +359,17 @@ When an owning specification defines a default,
 omitting an explicit selection invokes only that default.
 Failure of a selected profile MUST NOT cause fallback to another profile unless the owning specification explicitly defines that fallback as safe.
 
-The remote identity and channel-security choice is part of the selected remote transport profile.
-It is not an independent profile selection.
-For example, `logos.remote.tls-tcp` selects its transport, mutual authentication, Runtime enrollment, channel binding, and route-ticket requirements as one interoperable behavior.
+The selected remote transport profile fixes the admission profile, peer authentication and channel security.
+An implementation supporting production remote Runtime transport MUST support Mutual Runtime Enrollment.
+`logos.remote.tls-tcp` and `logos.remote.quic` use Mutual Runtime Enrollment.
+Every remote address explicitly selects its profile under LOGOS-MODULE-RUNTIME Section 9.3.8.
+Additional remote transport profiles MUST use `logos.remote.<profile>.<transport>` identifiers.
+Open Admission authenticates the target Runtime without requiring prior enrollment of the source Runtime.
+It requires an explicitly enabled export and a local Capability Authority provider at the target Runtime.
+Admission does not itself authorize a route or an ordinary module operation.
+Failure of a selected remote transport profile MUST NOT cause fallback to another profile.
+
+A local-only implementation need not support either remote admission profile.
 
 ### 5.4 Deployment Profile Requirements
 
@@ -364,6 +380,7 @@ At minimum, that documentation MUST identify:
 - accepted representations of protected deployment inputs, their provisioning and validation rules, and when replacement or revocation takes effect;
 - the authority-policy input format, its administration, and the explicit permissions needed by deployed bootstrap and system-service integrations;
 - enabled local and remote transport profiles;
+- Open Admission enablement, enabled exports and target trust provisioning, including key rotation and withdrawal;
 - protected trust inputs and provisioning rules for package signing, any selected package-provenance or source-evidence requirements, remote Runtime enrollment, and call-evidence signing;
 - Module Loader realization mappings and the concrete process, sandbox, or container mechanisms used;
 - permission definitions, constraint mappings, and the component that enforces each constraint;
@@ -381,6 +398,7 @@ The documentation MUST also identify Package Manager installation and inventory 
 Package installation does not grant device consent or authorize applying package-supplied privileged system rules.
 A required facility or enforcement constraint that cannot be supplied MUST fail the dependent realization; installation success does not prove that every placement can realize the package.
 For each finite admission pool shared by more than one consumer or provider, the documentation MUST state whether a per-consumer or per-provider limit applies.
+For Open Admission, the deployment MUST document the evaluation limits, the behavior on exhaustion and which evaluation and audit resources are shared with other operations.
 
 For user-facing approval that changes protected policy or grants, the deployment MUST document how its administrative path authenticates the approving principal and authorizes changes to protected inputs.
 An approval presentation MUST distinguish authenticated operation and scope identifiers from caller-supplied or publisher-supplied descriptions.

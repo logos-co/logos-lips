@@ -113,7 +113,8 @@ Instead, it keeps the following decisions distinct:
 - whether requested operating-system permissions may be granted and enforced;
 - whether a consumer may reach a provider and use particular methods or events;
 - whether code is trusted enough to share an address space with its host;
-- whether a remote Runtime is enrolled, authenticated, and authorized for a requested operation;
+- whether remote Runtime authentication satisfies the selected admission profile;
+- whether the facts established about the consumer suffice for the requested operation;
 - whether an evidence-signing key is accepted for a particular producer Runtime.
 
 These are decisions within the existing Package Manager, Capability Authority, Runtime, Transport, Module Loader, and deployment boundaries.
@@ -257,8 +258,8 @@ In-process native execution remains subject to the trust boundary in Section 4.
 
 ## 6. Authority And Remote Runtime Access
 
-Authentication establishes identity at the applicable invocation or transport boundary; it does not authorize an operation.
-Runtime represents an authenticated consumer with `module_instance_address` and evaluates the requested operation against the provider, contract, method or event scope, lifecycle operation, permission constraints, and other applicable authority inputs.
+Authentication and admission do not authorize an operation.
+Runtime enforces the authorization decision for the verified consumer reference and the requested operation within its permitted scope.
 A separately named target does not supply the authority used to invoke the operation and does not become the consumer.
 
 Runtime Control is a privileged system-service surface.
@@ -269,34 +270,43 @@ The Core model uses Capability Authority decisions and grants as policy results,
 Decision and grant identifiers are correlation values.
 These specifications define no generic capability token, signed authority decision, or COSE authorization token.
 
-### 6.1 Remote Runtime Authentication And Enrollment
+### 6.1 Remote Runtime Authentication And Admission
 
-The mandatory production remote profile is mutually authenticated TLS 1.3 over TCP under `logos.remote.tls-tcp`.
-The optional `logos.remote.quic` profile provides equivalent Runtime authentication and authorization semantics over QUIC.
-Neither production profile carries Logos application data in TLS or QUIC 0-RTT,
-and neither permits fallback to an unauthenticated carrier.
+All production remote profiles authenticate the target Runtime against protected trust input.
+LOGOS-MODULE-TRANSPORT Section 8.4 requires TLS 1.3 with hybrid `X25519MLKEM768` key agreement, ML-DSA-65 authentication and 256-bit traffic keys over TCP and QUIC.
+No profile permits early application data or fallback to another profile.
 
-The target Runtime binds the authenticated source Runtime identity to protected enrollment state.
-Enrollment permits that Runtime boundary to be used for configured remote operations; it does not authorize a Runtime Control method, provider route, lifecycle operation, or provider visibility by itself.
-The target Runtime independently authorizes each requested operation for the identified consumer.
+The source module remains the consumer under both admission profiles.
+Mutual Runtime Enrollment authenticates both Runtimes under current enrollments.
+The target relies on the authenticated source Runtime to identify consumers within the namespace it is authorized to represent.
 
-When a source Runtime requests a route for one of its consumers, the target Runtime relies on the authenticated and authorized source Runtime to identify that consumer correctly.
-This revision does not require a separate remote credential for every module.
-That limitation makes compromise or malicious behavior of an enrolled source Runtime a residual risk for identities in its own consumer namespace.
+Open Admission requires explicit selection and an allow decision by the target's local Capability Authority for one enabled export.
+The target verifies continuity of the live Control association, not the identity of the source Runtime, module or user.
+It uses an `admission_reference` rather than a source `module_instance_address` and refuses operations that require facts the association does not establish.
+Only route establishment, renewal and closure for that export are available through this association, each subject to separate authorization.
+Loss of the association, expiry or withdrawal ends admission and dependent access.
 
 ### 6.2 Route Establishment And Session Credentials
 
 After an allow decision fixes the consumer or authenticated session, provider, selected contract, method and event scope, endpoint, Runtime route, authority decision, freshness, and revocation constraints, the target Runtime issues the route credential.
 Capability Authority does not issue the credential and does not proxy ordinary module traffic.
 
-The mandatory remote profiles use `logos.route-ticket.random-256`.
-The ticket is 32 uniformly random bytes, is valid for at most 60 seconds on the issuer's monotonic clock, is bound to the authenticated peer and complete route constraints, and can establish exactly one provider session.
+Ordinary provider sessions use the mandatory `logos.route-ticket.random-256` profile defined by LOGOS-MODULE-TRANSPORT Section 8.1.1.
+The ticket is 32 uniformly random bytes, is valid for at most 60 seconds on the issuer's monotonic clock, and is bound to the complete route constraints.
+The caller presents the ticket once, in the initial Hello to establish a session or in SessionRenewal to renew an established remote session.
 The target Runtime uses only the ticket's BLAKE3-256 digest as the lookup key in its ticket state
-and atomically consumes the record before creating a usable session.
+and atomically consumes the record before establishing the session or installing the successor authorization.
+Only an authorized invocation descriptor delivers the ticket to the caller.
+Route observations do not expose tickets.
 
-Possession without the bound peer authentication is insufficient.
-A missing, invalid, expired, revoked, replayed, or incorrectly bound ticket creates no usable session and dispatches no ordinary module message.
-After redemption, the authenticated channel and consumed record bind the session; the raw ticket has no further protocol role.
+Possession of a ticket alone is insufficient for remote access.
+Mutual Runtime Enrollment binds the session to the authenticated source Runtime.
+Open Admission binds the session to the live admission and its exact export.
+When Control and provider sessions share a QUIC connection, the target binds the provider session to that connection and the actual fresh stream at redemption.
+When Open Admission uses a separate provider connection, the caller proves continuity using the live Control connection's TLS exporter and the new connection's channel binding.
+
+A missing, invalid, expired, revoked, replayed, or incorrectly bound ticket grants no new session authority and authorizes no ordinary module dispatch.
+After redemption, the session remains bound to its transport and verified route constraints; the raw ticket has no further protocol role.
 
 The provider-side Runtime enforces the selected contract and allowed method and event scope for the session.
 It resolves each bare method name only within the selected contract and rejects an out-of-scope method before calling provider code.
@@ -315,13 +325,13 @@ The selected permission or platform profile defines the constraint shape and enf
 Runtime rejects an operation when no active enforcement point can satisfy an allowed constraint.
 
 An authorized component must not substitute its own broader authority for that of an untrusted caller.
-Runtime therefore evaluates every operation under the authenticated consumer's authority.
+Runtime evaluates each operation under the authority of the consumer at that invocation boundary.
 A separately named target does not change the consumer or contribute authority.
-A module's Runtime Control binding identifies that module instance's own `module_instance_address` as consumer for every outbound route acquisition.
+At the source Runtime, a module's own Runtime Control binding identifies it by its `module_instance_address` when it acquires a route.
 That acquisition does not reuse a route ticket or authority decision from any inbound call that triggered it.
 Each outbound provider route and method call receives its own authorization under the calling consumer's authority.
 
-These rules preserve authenticated consumer attribution at each invocation boundary.
+These rules keep the provider's outbound authority separate from the caller's authority, including under Open Admission.
 A provider exposing privileged effects remains responsible for authorizing the triggering request under its contract and protected permission integration.
 They do not determine whether an authorized operation is wise, safe for the user's data, or semantically correct.
 
@@ -362,8 +372,11 @@ An ordinary audit query returns at most the most recent 1000 matching records.
 Operators can review older records through deployment-specific log storage when the deployment retains them.
 An attacker may deliberately generate enough newer activity to push relevant records outside this bounded interface, so security-sensitive deployments need external retention and monitoring appropriate to their threat model.
 
-The mandatory call-evidence profile `logos.call-evidence.cose-sign1-slh-dsa-sha2-192s` signs one complete call audit record and may include verified-view proofs for an intentionally disclosed request or response view.
+The mandatory call-evidence profile `logos.call-evidence.cose-sign1-slh-dsa-sha2-192s` signs one complete call audit record.
+The signature binds the Logos common schema commitment and Capability Authority schema root retained for that record.
+The signed claim may also include verified-view proofs for an intentionally disclosed request or response view.
 The signing key has a distinct evidence-signing purpose and is bound through protected trust input to the producer Runtime identity.
+Signing a call record containing an `admission_reference` does not authenticate the source Runtime, module or user.
 Call evidence provides authenticity and integrity, not confidentiality, correctness, execution attestation, or authorization.
 Its disclosure and storage still require confidentiality protection and audit authority.
 
@@ -373,7 +386,7 @@ Package Manager verifies the exact artifact bytes, and Module Loader verifies th
 
 Trust comes from protected input that accepts a signing key, Runtime identity, enrollment, digest pin, or other profile-defined anchor for a particular purpose.
 A root, key identifier, Runtime identifier, catalog entry, downloaded key, or network address does not establish trust by itself.
-Package-signing trust, evidence-signing trust, remote Runtime enrollment, execution authorization, and provider-route authorization remain distinct even if a deployment derives them from related configuration.
+Package-signing trust, evidence-signing trust, remote Runtime authentication, execution authorization and provider-route authorization remain distinct even if a deployment derives them from related configuration.
 
 ## 10. Residual Risks And Accepted Limitations
 
@@ -385,6 +398,12 @@ Conformance reduces ambiguity, unauthorized access, substitution, replay, and do
 - **Compromised enforcement component:** compromise of Runtime or of a bound Capability Authority, Package Manager, or Module Loader provider can defeat the security responsibilities assigned to that component.
 - **Insufficient or vulnerable containment:** process placement, sandbox labels, and containers do not prevent escape or data access unless the selected platform controls actually enforce the required constraints.
 - **Compromised enrolled Runtime:** an authenticated source Runtime can misuse its granted operations or misrepresent consumers within the namespace the target trusts it to administer.
+- **Repeated admission:** one consumer can obtain multiple admissions over time, so a limit per admission is not a limit per user.
+- **Open Admission pressure:** requests from unauthenticated peers can consume evaluation and audit capacity even when no admission is granted, delaying or preventing unrelated operations that share those resources.
+- **Admission timing:** uniform refusal codes do not conceal timing differences between export validation and policy evaluation.
+- **Shared cryptographic assumptions:** the post-quantum component of the hybrid key exchange and the Runtime authentication signatures both rely on structured lattice problems.
+  Hybrid key exchange does not provide a second authentication mechanism if ML-DSA-65 fails.
+  Schema and value commitments, ticket digests and provider proof context digests all depend on BLAKE3-256.
 - **Credential theft:** valid stolen credentials can satisfy authentication until revocation or another control detects the compromise.
 - **In-process compromise:** code sharing the Runtime address space can corrupt memory, steal secrets, call host functions, or bypass route enforcement.
 - **Time-of-check/time-of-use mismatch:** mutable paths, replaced files, symlinks, or external resources can differ between verification and use unless the deployment preserves the exact-byte and resource bindings.
@@ -498,10 +517,10 @@ The consolidated Core security model has the following baseline properties:
 - normal loading, retained symbol resolution, and ordinary method dispatch can proceed after acceptance without a trust check for each symbol or call;
 - package signatures authenticate manifest commitments and artifact hashes but do not grant installation, execution, permission, or route authority;
 - schemas, identifiers, commitments, signatures, and authenticated connections are policy inputs rather than authority by themselves;
-- authority is evaluated for an authenticated consumer, exact operation, and bounded scope;
+- authority is evaluated for the verified consumer reference, exact operation and bounded scope;
 - Runtime enforces lifecycle, provider visibility, route, selected-contract, method, event, and Runtime Control decisions at its controlled boundaries;
 - Capability Authority decisions and grants are not bearer credentials, and the target Runtime issues the one-time route ticket used for protected provider-session establishment;
-- production remote profiles mutually authenticate Runtimes, prohibit cleartext fallback, and independently authorize Runtime Control and provider access;
+- production remote profiles authenticate the target Runtime, prohibit fallback and require independent authorization for Runtime Control and provider access;
 - every Request, successful Response, and Event has a compact payload commitment that the receiving boundary independently recomputes;
 - audit-retention policy can select which computed request or response roots are retained but cannot disable commitment computation;
 - call evidence authenticates one retained call record and optional verified views without granting authority or proving computation correctness;
@@ -518,18 +537,20 @@ A production deployment should begin from these defaults unless protected config
 
 - reject dynamically loaded executable material that lacks accepted package evidence or a protected bootstrap digest,
   and reject direct static binding that lacks a protected deployment registration;
-- configure package-signing, evidence-signing, and remote-enrollment trust separately by purpose;
+- configure trust for package signing, evidence signing and remote Runtime authentication separately by purpose;
 - permit direct in-process loading only for code trusted to share the Runtime's address space;
 - place third-party native code behind a selected process or application isolation profile whose required controls are available;
 - deny requested filesystem, network, process, device, credential, persistent-state, and privileged service permissions unless active authority allows them and a named component can enforce them;
 - keep remote Runtime Control exposure, remote provider listeners, and provider exports disabled until protected deployment input enables the required surface;
-- never fall back from a production remote profile to an unauthenticated carrier;
-- expose only the provider, selected contract, methods, events, grants, routes, and audit records visible to the authenticated consumer;
+- enable Open Admission only for exports whose policies can be enforced without an authenticated source identity;
+- never fall back from a production remote profile to another profile or an unauthenticated carrier;
+- expose only the provider, selected contract, methods, events, grants, routes and audit records the consumer is authorized to observe;
 - keep route tickets, private keys, proof-of-possession secrets, and reusable credentials out of logs, diagnostics, responses, events, and ordinary contract requests;
+  the only response exception for a route ticket is its delivery in an authorized invocation descriptor as described in Section 6.2;
   when Credential Store is used, credential values and unlock material may be submitted through its authorized `create` or administrative requests,
   subject to the confidentiality, ownership, authorization, and secret-handling requirements of LOGOS-MODULE-CREDENTIAL-STORE;
 - fail a launch rather than silently substituting weaker isolation or resource controls;
-- invalidate cached verification and authority results when their trust anchor, signer, active policy, grant, enrollment, freshness state, or enforcement precondition no longer remains accepted;
+- invalidate cached verification and authority results when a required trust anchor, signer, policy, grant, enrollment, target trust binding, admission, freshness condition or enforcement precondition is no longer valid;
 - make development trust anchors, relaxed debugging entitlements, implementation-local transport test hooks, and unknown-artifact analysis explicit non-production configuration.
 
 A local development deployment can use a locally generated package-signing trust anchor and locally signed test packages through the same verification path as production packages.
@@ -556,8 +577,8 @@ The following table summarizes required security treatment and the owning specif
 | Concern | Required treatment | Normative owner or boundary |
 |---|---|---|
 | Minimal authority model for local third-party modules | Package verification, module-execution scope, requested permission scopes, provider access, and enforceable placement remain distinct checks using the existing decision and grant model. | Capability Authority, Package Manager, Runtime, and Module Loader |
-| Minimal authority model for remote Runtime access | Mutually authenticated Runtime identity and enrollment establish the source-to-target Runtime boundary; each Runtime Control or provider operation identifies a consumer and requires scoped authorization; the target Runtime issues a bound one-time route ticket. | Runtime, Transport, and Capability Authority |
-| Ordinary versus administrative Runtime Control methods | Core defines no fixed user, operator, or administrator classes. Every Runtime Control method requires explicit provider and method authority, and ordinary modules receive none merely from module status. | Runtime and Capability Authority |
+| Minimal authority model for remote Runtime access | Both admission profiles authenticate the target Runtime. Mutual Runtime Enrollment authenticates the source Runtime; Open Admission verifies continuity of the live association for one export. Each operation requires scoped authorization. The target Runtime issues a bound one-time route ticket. | Runtime, Transport, and Capability Authority |
+| Ordinary versus administrative Runtime Control methods | Module status grants no general Runtime Control authority. Runtime checks the authorization defined for each method, including caller-bound checks that do not require a separate policy grant. | Runtime and Capability Authority |
 | Package binding to schemas, artifacts, and requested permissions | The package COSE signature authenticates the complete manifest commitment, and Package Manager verifies the exact materialized bytes against the signed artifact hashes. | Package Manager |
 | Sandbox profiles across platforms | These specifications require fail-closed realization of a selected profile, not identical sandbox strength across operating systems. A deployment may claim containment for untrusted code only when its platform profile names the controls, permission mapping, enforcement components, and unavailable-control behavior. | Concrete platform or deployment profile; no identical cross-platform sandbox strength is specified |
 | Modules acceptable for in-process hosting | There is no ABI or package class that makes in-process code safe. The code is trusted for that deployment or a selected profile defines an enforceable in-process containment mechanism. | Runtime and Capability Authority |

@@ -96,12 +96,12 @@ This specification uses the following terms:
 - **Requiring module:** A module that declares provider requirements.
   Provider requirements do not give the module another identity or lifecycle.
 - **Consumer:** The module instance whose authority is used for an operation.
-  Runtime authenticates the consumer at the invocation boundary.
+  The owning Runtime authenticates the module instance at the invocation boundary.
   A route is established for exactly one consumer, and only that module instance may use it.
   Consumer is a relationship in an operation or route rather than a separately managed entity.
-  A module-instance address identifies the consumer.
-  The address does not authenticate the module instance or grant authority.
-  Runtime MUST preserve unambiguous attribution of active routes and retained authority or audit material to the addressed module instance.
+  The target Runtime uses an admission reference for Open Admission and a module-instance address otherwise.
+  Neither reference alone authenticates the consumer or grants authority.
+  Runtime MUST preserve unambiguous attribution of active routes and retained authority or audit material to the original consumer reference.
   Retained references do not require that instance to remain live or Runtime-known; identity continuity and non-reuse follow Section 9.3.
 - **Presentation module:** A module that contributes one or more presentation surfaces through a selected presentation profile.
   Presentation is a module facet, not a separate participant class.
@@ -110,7 +110,7 @@ This specification uses the following terms:
 - **System service provider:** An ordinary local module provider that Runtime or deployment policy binds to a runtime-adjacent responsibility.
   The role does not create another entity, provider kind, lifecycle, route model, or source of authority.
 - **Remote Runtime:** Another Runtime instance reachable over a transport boundary and authorized or enrolled according to active Runtime policy.
-  Its enrolled Runtime identity authenticates that Runtime boundary according to the selected remote profile.
+  The selected transport profile determines which Runtime identities are authenticated.
 - **Remote module facade:** A local provider record that represents schema-defined method or event behavior of a module instance owned by a remote Runtime.
   From a consumer’s perspective, the facade behaves as a module provider exposing the represented module’s CDDL contract.
   Method calls and event subscriptions use the ordinary module mechanisms.
@@ -223,7 +223,7 @@ The Runtime engine is not required to perform its internal enforcement and state
 
 Initialization supplies a Runtime Control binding to the module instance's owning Runtime.
 A module MAY acquire an additional binding to an explicitly selected remote Runtime through the `connect_remote` operation defined by LOGOS-MODULE-INTERFACE.
-The owning Runtime establishes the authenticated connection to that target for the same module consumer.
+The owning Runtime authorizes acquisition under Section 9.3.8 and uses an authenticated connection to that target for the same module consumer.
 It MUST NOT substitute another target.
 Acquisition does not require an ordinary provider record or a route to an orchestration module.
 Operations through the acquired binding act on the target Runtime's records and remain subject to that Runtime's authorization and observation rules.
@@ -544,7 +544,7 @@ Readiness records completion of the applicable lifecycle checks; it does not gua
 An exact provider view becomes usable only after the module instance is `ready`
 and Runtime has completed the applicable contract, invocation-path, and authority checks.
 
-For a local realization, `loaded` means the selected realization mechanism has established the implementation binding or execution form.
+For a local realization, `loaded` does not establish that the implementation binding or execution form already exists.
 For a native direct realization,
 this state includes mapping or binding, metadata validation,
 structured initialization, and Runtime readiness checks.
@@ -734,19 +734,27 @@ The language binding realizes the handle according to the selected route's invoc
 - **Local transport mode:** The handle wraps a local transport
   connection to the selected provider. Calls are serialised as Logos deterministic CBOR per LOGOS-MODULE-TRANSPORT.
   This revision defines Unix domain sockets as the local stream binding.
-- **Remote transport mode:** The handle wraps a remote transport
-  connection to the selected remote provider.
+- **Remote transport mode:** The handle wraps a session with the selected remote provider.
+  The transport profile determines whether that session uses a dedicated connection or a stream on a shared connection.
   Calls are serialised as Logos deterministic CBOR per LOGOS-MODULE-TRANSPORT.
 
 For a local or remote transport route, successful `materialize_route` MUST bind the handle to an established provider session whose profile-required peer validation and Hello exchange have completed successfully.
-Materialization MAY reuse a live session bound to the same consumer, route, provider, and exact selected contract, provided the session still satisfies the route's current authorization requirements.
-Otherwise, it MUST complete those establishment checks before returning success; it MUST NOT defer Hello until the first method call or subscription.
+For a remote route, the consumer's Runtime MUST use at most one live provider session for all handles returned by its `materialize_route` operation for that consumer and route, including concurrent materializations.
+If that session is still bound to the same consumer, route, provider and exact selected contract and satisfies current authorization, materialization MUST return a new handle on it without requiring another ticket.
+Releasing one such handle MUST NOT interrupt another; loss of their shared session terminates the invocation path of each bound handle.
+For local transport, materialization MAY reuse a live session with those same bindings and authorization.
+When opening a session, materialization MUST complete establishment before returning success, not defer Hello until the first call or subscription.
 A ready logical route alone does not establish a usable provider session.
+
+The consumer's Runtime MUST retain fresh invocation material for the verified consumer and remote route until it is used, reserved for session renewal or no longer usable.
+Replaying a route result neither replenishes that material nor discards otherwise usable material.
+If a ready remote route has neither a compatible live session nor available invocation material,
+an otherwise valid and authorized `materialize_route` request MUST fail with `NOT_READY` without sending a Hello.
 
 After the profile-required peer validation succeeds, a well-formed ProtocolError received during Hello MUST cause materialization to fail with that shared error code, including `NOT_AUTHORISED` or `VERSION_MISMATCH` when applicable.
 A locally detected Hello failure MUST return the code specified for that check by LOGOS-MODULE-TRANSPORT.
-Profile authentication and peer-validation failures retain their profile-prescribed codes.
-A transport loss or timeout that prevents completion without an applicable validated protocol rejection MUST return `TRANSPORT_ERROR`.
+Remote connection failures before Hello follow LOGOS-MODULE-TRANSPORT Section 8.4.
+A transport loss or timeout that prevents completion without a more specific established cause MUST return `TRANSPORT_ERROR`.
 Every failure preserves the null-output and no-live-handle requirements of LOGOS-MODULE-INTERFACE Section 5.2.
 Materialization MUST NOT replay a redeemed ticket or implicitly renew or retarget the logical route to recover from establishment failure.
 
@@ -830,9 +838,10 @@ Preparation or submission MUST fail without provider dispatch if it cannot prese
 The independent call owns its retained binding state and MUST NOT borrow the caller's route-handle storage after preparation returns.
 Releasing the route handle retains its subscription-cleanup semantics but does not release the call or transfer it to another path.
 
-The caller context supplied at native entry MUST reflect the authenticated origin of that invocation.
-For an ordinary route it identifies the consumer's complete module-instance address from Section 9.2.
-For an engine system-service binding it identifies the invoking Runtime with caller kind `LOGOS_CALLER_SYSTEM_SERVICE`, without a module-instance address.
+Runtime MUST derive the native caller context from the verified invocation binding.
+For local routes and routes under Mutual Runtime Enrollment, `LOGOS_CALLER_MODULE` carries the consumer's complete module-instance address.
+For Open Admission, `LOGOS_CALLER_ADMISSION` carries the exact `target_runtime` and `admission_id` bound to the route under Section 9.2.
+For an engine system-service binding, `LOGOS_CALLER_SYSTEM_SERVICE` identifies the invoking Runtime without a module-instance address.
 The evaluated consumer in a system-service method payload remains a separate contract value and MUST NOT be substituted for the invocation origin.
 These views add no authority and do not change the provider module's identity for its outbound calls.
 
@@ -886,6 +895,7 @@ When a native module runs in **local transport mode**,
 its process-local invocation boundary remains part of the same logical Runtime routing domain.
 Runtime MUST make the consumer-bound Runtime Control binding available to the hosted module instance.
 That binding MUST invoke the owning Runtime's intrinsic Runtime Control contract through a protected local invocation path.
+The process-local invocation boundary MUST establish the schema root supplied to the hosted module from the contract served by the owning Runtime over that path.
 The process-local invocation boundary MUST preserve the hosted module instance as consumer and MUST NOT permit consumer substitution.
 Any carrier between a Module Host and the owning Runtime is realization-internal machinery rather than an ordinary provider route.
 Runtime MUST derive its consumer association from protected launch and realization state rather than caller-supplied identity or a fabricated route ticket.
@@ -1156,12 +1166,12 @@ In local or remote transport mode,
 the provider-side Transport boundary or Runtime includes the commitment in each Event message.
 In direct mode, Runtime computes and verifies the same roots internally
 without changing the subscriber callback payload.
-If multiple caller connections have matching subscriptions, each connection MUST receive an Event message for its own matching subscription IDs.
+For each authorized matching transport subscription, the Event carries that subscription's ID and is sent on the session that established it.
 
 The publish callback remains valid through module destruction as specified in Section 7.4.
 That lifetime does not guarantee delivery of an event published while the provider is stopping or being destroyed.
 Route, subscription and authority rules continue to determine whether delivery may be committed.
-An event already committed remains subject to the applicable delivery and connection-failure rules.
+An event already committed remains subject to the applicable delivery and session failure rules.
 
 This publish path is for asynchronous one-way notifications with schema-defined event payloads.
 Modules use it for progress, completion, state-change, and similar signals.
@@ -1212,7 +1222,7 @@ Final Response commitment remains subject to the existing policy for work alread
 Runtime MUST order the applicable policy transition with the decision to commit a Response; a prior authorization check MUST NOT permit a later commitment contrary to that policy.
 Permitted bounded completion does not restore terminated subscriptions or scoped-event publication authority.
 The same policy and commitment boundary apply to synchronous and deferred completion.
-A committed result can still be lost when the connection terminates; commitment is not proof of receipt or rollback.
+A committed result can still be lost when the session terminates; commitment is not proof of receipt or rollback.
 
 The implementation MUST NOT wait for provider code, application callbacks or output capacity while holding a synchronization resource needed to process cancellation or close the same destination.
 It MUST retain native execution and callback state until their actual uses end, independently of the caller-visible terminal outcome.
@@ -1270,7 +1280,11 @@ These rules apply at the boundary deciding whether to admit a new operation; the
 A transport failure that prevents receiving a result remains `TRANSPORT_ERROR`; the caller is not required to infer a remote revocation or expiry it has not learned.
 An admitted call that route closure, failure, revocation, or expiry ends before a valid final result is accepted MUST complete with `TRANSPORT_ERROR`.
 That code does not prove that the provider did not execute the call.
-Recovery requires another `establish_route` call and produces a new route handle.
+When the route has reached a terminal state, recovery requires another `establish_route` call and produces a new route handle.
+When the handle's invocation path has ended while its route remains `ready`, the consumer MAY instead call `renew_route` for that route and then `materialize_route` to obtain a new handle for the same route.
+Materialization on a compatible live remote session requires no descriptor; establishing a replacement session requires fresh invocation material under Section 9.3.16.
+In either case the ended handle remains terminal, and neither its subscriptions nor its terminal-observer registration move to the new handle.
+Runtime MUST NOT perform this recovery on the consumer's behalf or replay an ordinary module request.
 The module closes a route through Runtime Control `close_route` and then releases its process-local handle.
 
 Route closure, failure, revocation or expiry MUST terminate the invocation paths of its materialized handles.
@@ -1517,8 +1531,9 @@ Runtime host directories, profile selection, concrete realization backends, and 
 The Runtime owns module lifecycle machinery.
 This specification defines Runtime Control as an intrinsic contract surface of each Runtime instance.
 Runtime Control exposes Runtime-owned lifecycle, persistent permission management, and observation operations through the same CDDL-defined contract model as module-provided contracts.
-Runtime MUST accept a Runtime Control invocation only from an authenticated module instance.
-Runtime derives the consumer from that authenticated invocation context.
+Runtime MUST accept a Runtime Control invocation only from an authenticated module instance or through a live Open Admission association.
+Runtime derives the consumer from the verified invocation context.
+On an Open Admission association, the target Runtime uses the bound admission reference and applies the restrictions in Section 9.3.9.3.
 A process outside the module participant model MUST NOT obtain a Runtime Control binding merely by presenting a module-instance address.
 Protected deployment activation may admit an application module under LOGOS-MODULE-SYSTEM-BCP; the activation request itself is not a Runtime Control invocation.
 
@@ -1578,7 +1593,7 @@ Capability Authority `grant_changed` and `policy_changed` subscriptions MUST be 
 An ordinary module route MUST NOT authorize those subscriptions, including when its event scope is otherwise unconstrained.
 Ordinary Authority observation uses that contract's `watch_changes` method and `observed_change` event under its separate disclosure rules.
 
-For Capability Authority `evaluate`, the request's `consumer` remains the authenticated module whose attempted operation is evaluated.
+For Capability Authority `evaluate`, the request's `consumer` carries the `logos.runtime.consumer_reference` for the attempted operation.
 That field does not authenticate the engine-to-service invocation.
 Bootstrap realization and engine enforcement cleanup MUST use their protected policy basis without fabricating a module consumer when no module operation supplies one.
 An ordinary module invoking a system service still requires its own consumer-bound route and provider-access authority.
@@ -1602,8 +1617,10 @@ They are Runtime implementation inputs rather than consumer authority.
 A module has only the operations granted to its module instance by active policy.
 Module identity, implementation, provided contracts, and placement grant no Runtime Control authority, route authority, system-service access, or provider visibility by themselves.
 
-For authority-policy evaluation, Runtime MUST authenticate the consumer at the enforcement boundary
-and use the consumer identity defined by LOGOS-MODULE-CAPABILITY-AUTHORITY.
+For the initial Open Admission evaluation, the target Runtime uses the fresh admission reference it reserves under LOGOS-MODULE-CAPABILITY-AUTHORITY Section 2.
+Reserving the reference does not establish admission.
+For subsequent evaluations under that admission, the target Runtime MUST verify the reference against the live Control association and its exact export.
+For all other evaluations of a consumer's authority, Runtime MUST authenticate the consumer at the enforcement boundary and use its module-instance address.
 Runtime MAY derive policy attributes from authenticated context.
 Those attributes are policy inputs, not additional identities or authority by themselves.
 When evaluation is externalized, attribute acquisition, freshness, and invalidation MUST satisfy LOGOS-MODULE-CAPABILITY-AUTHORITY Section 2.
@@ -1623,7 +1640,7 @@ The runtime treats those values as authority inputs and decision outputs and enf
 lifecycle-control, provider-visibility, system-service, and remote-facade boundaries defined here.
 Remote runtime-control access requires authority accepted by the runtime that exposes the Runtime Control endpoint.
 
-Runtime MUST populate or validate the Capability Authority request's `consumer` against the authenticated consumer for the attempted operation.
+Runtime MUST populate or validate the Capability Authority request's `consumer` as specified in LOGOS-MODULE-CAPABILITY-AUTHORITY Section 2.
 Runtime MUST reject a returned decision whose consumer does not match the request.
 
 The following operations require an allow decision from runtime authority policy:
@@ -1636,16 +1653,18 @@ The following operations require an allow decision from runtime authority policy
 - using a system service provider;
 - establishing, renewing, reselecting, or revoking a route;
 - exposing a provider record or route record to a caller;
-- enrolling, refreshing, or using a remote runtime or remote-module facade.
+- establishing Open Admission for an export under Section 9.3.9.1;
+- changing a trust record through a provisioning operation;
+- refreshing or using a remote Runtime or remote module facade.
 
-Before dispatching an ordinary provider method, Runtime MUST authorize the authenticated consumer's call on the selected route, provider, contract and method.
+Before dispatching an ordinary provider method, Runtime MUST authorize the call for the verified consumer reference on the selected route, provider, contract and method.
 Authority to establish or renew the route does not itself authorize the call.
 A valid cached call decision MAY satisfy this check under LOGOS-MODULE-CAPABILITY-AUTHORITY Section 8.
 The check does not require an external evaluation exchange for every call.
 
 When authority policy denies an operation, the runtime MUST NOT perform the operation and MUST report an authorization failure through the method, transport, or Runtime Control binding error channel used for the attempted operation.
 For Runtime Control methods, denial is reported through the ordinary Logos method error channel.
-For Transport Hello authorization failure, denial is reported as `NOT_AUTHORISED` and the connection is closed.
+For Transport Hello authorization failure, denial is reported as `NOT_AUTHORISED` and the affected stream or connection is closed as specified by the transport profile.
 
 An authorization denial is an explicit deny result from runtime authority policy.
 An authority-evaluation failure occurs when Runtime cannot obtain or validate a required authority decision.
@@ -1690,7 +1709,7 @@ The target Runtime then authorizes the requested operation for the consumer.
 The authenticated source Runtime identity establishes provenance for the consumer assertion but does not make the source Runtime the consumer.
 The consumer reference does not independently authenticate the module instance.
 Acceptance trusts the enrolled source Runtime to authenticate module instances it owns.
-For a remote Runtime Control connection,
+For a Runtime Control connection under Mutual Runtime Enrollment,
 the source Runtime MUST place the exact Logos deterministic-CBOR encoding of that consumer's `logos.runtime.module_instance_address` in the first Transport Hello `token` field.
 The target Runtime MUST decode that single value,
 apply the ownership and forwarding checks above,
@@ -1710,7 +1729,8 @@ A changed locator MUST be authenticated against the configured target Runtime be
 The Unix address form does not define a general local Runtime Control access profile.
 Ordinary modules use their authenticated Runtime Control binding; external local activation remains deployment-defined unless a separately specified profile supplies consumer authentication and authorization.
 
-An authorized enrollment provisioning operation is supplied by the implementation or deployment and remains subject to protected input, authority, revision, conflict, and rollback rules.
+A trust record provisioning operation is supplied by the implementation or deployment and remains subject to Section 9.3.7.
+When policy is externalized, Runtime MUST check the record key and action against `remote_trust_scope` under LOGOS-MODULE-CAPABILITY-AUTHORITY Section 3.4 before applying the change.
 This specification defines no pairing exchange or general provisioning method.
 The authenticity of peer enrollment and trust input MUST be established independently of an unauthenticated connection.
 
@@ -1743,6 +1763,8 @@ Once `close_route`, failure, revocation, or expiry places a route in a terminal 
 a later renewal MUST fail and MUST NOT revive it.
 A renewal ordered before closure may complete,
 but the later closure remains terminal.
+Each Runtime MUST order replacement of remote session authorization against expiry, withdrawal, closure and loss or replacement of any binding on which the session depends.
+A termination condition for a superseded authorization alone MUST NOT end its successor.
 
 An observation concurrent with a mutation MAY report the complete state before or after that mutation.
 It MUST NOT combine fields from different versions of the same record.
@@ -1765,8 +1787,47 @@ logos.runtime.module_instance_address = {
     module_instance_id: logos.runtime.module_instance_id,
 }
 
+logos.runtime.admission_reference = {
+    target_runtime: logos.runtime.runtime_instance_id,
+    admission_id: bstr .size 32,
+}
+
+logos.runtime.consumer_reference =
+    logos.runtime.module_instance_address /
+    logos.runtime.admission_reference
+
 logos.runtime.module_provider_address = {
     ? runtime_instance_id: logos.runtime.runtime_instance_id,
+    provider: logos.runtime.module_provider_id,
+}
+
+logos.runtime.address_profile = tstr .size (1..128)
+logos.runtime.host_name = tstr .size (1..255)
+logos.runtime.port = uint16
+logos.runtime.server_name = tstr .size (1..255)
+
+logos.runtime.tls_tcp_runtime_address = {
+    transport: "tls-tcp",
+    host: logos.runtime.host_name,
+    port: logos.runtime.port,
+    ? server_name: logos.runtime.server_name,
+    profile: logos.runtime.address_profile,
+}
+
+logos.runtime.quic_runtime_address = {
+    transport: "quic",
+    host: logos.runtime.host_name,
+    port: logos.runtime.port,
+    ? server_name: logos.runtime.server_name,
+    profile: logos.runtime.address_profile,
+}
+
+logos.runtime.remote_listener_address =
+    logos.runtime.tls_tcp_runtime_address /
+    logos.runtime.quic_runtime_address
+
+logos.runtime.export_reference = {
+    listener: logos.runtime.remote_listener_address,
     provider: logos.runtime.module_provider_id,
 }
 ```
@@ -1779,6 +1840,14 @@ This specification owns their semantics.
 Importing one of these types does not create a Runtime instance, module instance, provider, route, or authority.
 The complete supporting schema has its own schema root,
 and each imported declaration retains its schema subtree root within that schema.
+
+An `admission_reference` identifies one admission at the target Runtime, not an authenticated source address.
+The target Runtime MUST set `target_runtime` to its own `runtime_instance_id`.
+The target Runtime MUST assign a fresh, unpredictable `admission_id` to each admission and never reuse it.
+Possession of the reference does not establish continuity of the association or authorize an operation.
+
+The source Runtime MUST bind each admission to one live consumer initialization and one export, retaining the consumer's module-instance address locally.
+For Open Admission, the target Runtime uses the admission reference as the `consumer_reference` on that association and its dependent routes.
 
 ### 9.3 Runtime-Control Module Contract
 
@@ -1805,7 +1874,7 @@ For an authorized request whose target may be disclosed, the following failures 
 | --- | --- |
 | A target module-instance address names a Runtime other than the one exposing the invoked contract. | `INVALID_PARAMS` |
 | A retained `request_key` is reused within its specified scope for different request fields or a different operation. | `INVALID_PARAMS` |
-| A requested remote route permits a marked method that the selected remote profile cannot carry. | `INVALID_PARAMS` |
+| A requested remote route permits a marked request or response, but the target Runtime cannot establish support for its handling as required by Section 9.3.12. | `INVALID_PARAMS` |
 | The current Runtime-owned lifecycle state prohibits the requested lifecycle operation. | `NOT_READY` |
 | Renewal is requested for a closed or failed route. | `NOT_READY` |
 | A required non-authority system service is unavailable and prevents the operation from completing. | `NOT_READY` |
@@ -1813,7 +1882,7 @@ For an authorized request whose target may be disclosed, the following failures 
 
 The `INVALID_PARAMS` cases in this table MUST omit validation detail because they do not describe a CBOR decoding or schema-validation failure.
 These classifications do not change idempotent success rules, permit mutation after a failed revision check, or replace the authorization-failure rules for an unavailable Capability Authority.
-The conditions in this table are failures of the invocation itself: a foreign target address, a reused request key, a route scope that the remote profile cannot carry, and a prohibited lifecycle operation are caller errors, the `NOT_READY` conditions are Runtime-owned readiness failures, and the `MODULE_ERROR` condition is a Runtime failure.
+The conditions in this table are failures of the invocation itself: a foreign target address, a reused request key, an unsupported remote route scope, and a prohibited lifecycle operation are caller errors, the `NOT_READY` conditions are Runtime-owned readiness failures, and the `MODULE_ERROR` condition is a Runtime failure.
 
 **Typed error outcomes.** An outcome that a correct caller must expect is reported in the response `error` arm, not through the shared invocation-error channel.
 For an authorized request whose target may be disclosed, an expected execution, permission-settings, or configuration-state revision that does not equal the current revision MUST produce `stale-revision`.
@@ -1862,14 +1931,9 @@ logos.runtime_control.inventory_collection =
     "modules" / "routes" / "remote-listeners" / "provider-exports"
 
 logos.runtime_control.reason = tstr .size (0..512)
-logos.runtime_control.address_profile = tstr .size (1..128)
 logos.runtime_control.decision_id = tstr .size (1..128)
 logos.runtime_control.failure_code = tstr .size (1..64)
-logos.runtime_control.host_name = tstr .size (1..255)
-logos.runtime_control.port = uint16
 logos.runtime_control.path = tstr .size (1..4096)
-logos.runtime_control.server_name = tstr .size (1..255)
-logos.runtime_control.alpn = tstr .size (1..255)
 
 logos.runtime_control.state =
     "unloaded" /
@@ -1893,48 +1957,34 @@ logos.runtime_control.route_state =
 logos.runtime_control.unix_stream_runtime_address = {
     transport: "unix-stream",
     path: logos.runtime_control.path,
-    ? profile: logos.runtime_control.address_profile,
-}
-
-logos.runtime_control.tls_tcp_runtime_address = {
-    transport: "tls-tcp",
-    host: logos.runtime_control.host_name,
-    port: logos.runtime_control.port,
-    ? server_name: logos.runtime_control.server_name,
-    ? profile: logos.runtime_control.address_profile,
-}
-
-logos.runtime_control.quic_runtime_address = {
-    transport: "quic",
-    host: logos.runtime_control.host_name,
-    port: logos.runtime_control.port,
-    ? server_name: logos.runtime_control.server_name,
-    ? alpn: logos.runtime_control.alpn,
-    ? profile: logos.runtime_control.address_profile,
+    ? profile: logos.runtime.address_profile,
 }
 
 logos.runtime_control.runtime_address =
     logos.runtime_control.unix_stream_runtime_address /
-    logos.runtime_control.tls_tcp_runtime_address /
-    logos.runtime_control.quic_runtime_address
+    logos.runtime.tls_tcp_runtime_address /
+    logos.runtime.quic_runtime_address
 
 logos.runtime_control.runtime_endpoint = {
     ? runtime_instance_id: logos.runtime.runtime_instance_id,
     address: logos.runtime_control.runtime_address,
 }
 
-logos.runtime_control.remote_listener_address =
-    logos.runtime_control.tls_tcp_runtime_address /
-    logos.runtime_control.quic_runtime_address
+logos.runtime_control.open_admission_result = {
+    admission: logos.runtime.admission_reference,
+    export: logos.runtime.export_reference,
+    valid_until: uint64,
+    share_control_connection: bool,
+}
 
 logos.runtime_control.remote_listener_record = {
-    address: logos.runtime_control.remote_listener_address,
+    address: logos.runtime.remote_listener_address,
     enabled: bool,
     runtime_control_enabled: bool,
 }
 
 logos.runtime_control.provider_export_record = {
-    listener: logos.runtime_control.remote_listener_address,
+    listener: logos.runtime.remote_listener_address,
     provider: logos.runtime.module_provider_address,
     enabled: bool,
 }
@@ -1978,7 +2028,7 @@ logos.runtime_control.invocation_descriptor =
         kind: "remote-transport",
         runtime: logos.runtime.runtime_instance_id,
         provider: logos.runtime.module_provider_id,
-        endpoint: logos.runtime_control.remote_listener_address,
+        endpoint: logos.runtime.remote_listener_address,
         ticket: bstr .size 32,
     }
 
@@ -2009,7 +2059,7 @@ logos.runtime_control.provider_requirement_cardinality =
 
 logos.runtime_control.route_record = {
     route: logos.runtime.route_id,
-    consumer: logos.runtime.module_instance_address,
+    consumer: logos.runtime.consumer_reference,
     target_provider: logos.runtime.module_provider_address,
     module: logos.runtime.module_name,
     ? instance: logos.runtime.module_instance_id,
@@ -2048,6 +2098,27 @@ logos.runtime_control.renew_route_request = {
 
 logos.runtime_control.renew_route_response = {
     route: logos.runtime_control.route_record,
+    ? session: logos.runtime_control.renewal_session_outcome,
+}
+
+logos.runtime_control.renewal_session_outcome =
+      logos.runtime_control.renewal_session_continued
+    / logos.runtime_control.renewal_session_not_continued
+    / logos.runtime_control.renewal_session_unconfirmed
+
+logos.runtime_control.renewal_session_continued = {
+    outcome: "continued",
+    revision: uint64,
+    expires_at: uint64,
+    valid_for_ms: uint64,
+}
+
+logos.runtime_control.renewal_session_not_continued = {
+    outcome: "not-continued",
+}
+
+logos.runtime_control.renewal_session_unconfirmed = {
+    outcome: "unconfirmed",
 }
 
 logos.runtime_control.describe_provider_request = {
@@ -2108,7 +2179,7 @@ logos.runtime_control.set_remote_listener_response = {
 }
 
 logos.runtime_control.list_provider_exports_request = {
-    ? listener: logos.runtime_control.remote_listener_address,
+    ? listener: logos.runtime.remote_listener_address,
     ? provider: logos.runtime.module_provider_address,
     ? cursor: logos.runtime_control.cursor,
     ? limit: uint16,
@@ -2154,6 +2225,7 @@ logos.runtime_control.start_module_request = {
     ? instance: logos.runtime.module_instance_id,
     ? provider: logos.runtime.module_provider_address,
     ? expected_execution_revision: uint64,
+    ? request_key: tstr .size (1..128),
 }
 
 logos.runtime_control.start_module_response =
@@ -2231,6 +2303,15 @@ logos.runtime_control.execution_selection = {
             placement: "process" / "sandbox" / "container",
         } /
         { strategy: "implementation-specific" },
+}
+
+logos.runtime_control.get_start_receipt_request = {
+    target: logos.runtime.module_instance_address,
+    request_key: tstr .size (1..128),
+}
+
+logos.runtime_control.get_start_receipt_response = {
+    ? intent_revision: uint64,
 }
 
 logos.runtime_control.get_execution_summary_request = {
@@ -2561,7 +2642,8 @@ Allocation MUST provide collision-resistant separation from previously allocated
 These rules do not require every deployment to preserve logical instances across Runtime restart.
 The transport-profile identity requirements below and the revision-continuity requirements of this specification and LOGOS-MODULE-CONFIGURATION still apply.
 
-Retained grants, permission settings, configuration, state assignments, execution intent, and audit records MUST remain attributed to their original module-instance addresses.
+Retained grants, permission settings, configuration, state assignments and execution intent MUST remain attributed to their original module-instance addresses.
+Retained audit records preserve their original module-instance addresses and admission references even after an instance or admission ends.
 Matching module names, packages, or contracts MUST NOT transfer authority or attach retained state to a replacement instance.
 Any authorized migration or provisioning MUST satisfy the requirements of the owning contract and active policy.
 Historical references MAY remain after the referenced instance ceases to be Runtime-known; those references do not authenticate a current instance or authorize an operation.
@@ -2587,99 +2669,109 @@ A runtime instance id MAY be host-assigned or runtime-generated.
 Runtime generates the id only when the host's protected configuration permits generation, and that configuration is the host's acceptance of the generated id.
 The Host Embedding API does not disclose a generated id.
 
-#### 9.3.7 Remote Runtime Identity And Enrollment
+#### 9.3.7 Remote Runtime Identity And Trust
 
-For `logos.remote.tls-tcp` and `logos.remote.quic`,
-the Runtime identity MUST be a lowercase canonical UUID version 4 string generated according to RFC 9562.
+The Runtime identity in a trust record MUST be a lowercase canonical UUID version 4 string generated according to RFC 9562.
 The runtime host or authorized provisioning system generates it once and preserves it for the lifetime of that logical Runtime identity.
 It is not derived from a certificate or public key,
 so certificate and key rotation do not change the Runtime identity.
-Assigning a new Runtime identity requires a new enrollment.
+A new Runtime identity requires a new trust record.
 
-The following CDDL is the complete `logos.runtime_enrollment` supporting schema:
+The following CDDL is the complete `logos.runtime_trust` supporting schema:
 
 ```cddl
-logos.runtime_enrollment.runtime_instance_id = tstr .size (1..128)
+logos.runtime_trust.runtime_instance_id = tstr .size (1..128)
 
-logos.runtime_enrollment.remote_identity_profile =
-    "logos.remote.tls-tcp" /
-    "logos.remote.quic"
+logos.runtime_trust.transport_profile = tstr .size (1..128)
 
-logos.runtime_enrollment.trust_anchor_id = bstr .size (1..128)
-logos.runtime_enrollment.subject_public_key_info = bstr .size (1..8192)
+logos.runtime_trust.trust_anchor_id = bstr .size (1..128)
+logos.runtime_trust.subject_public_key_info = bstr .size (1..8192)
 
-logos.runtime_enrollment.remote_runtime_enrollment =
+logos.runtime_trust.trust_record =
     {
-        runtime_instance_id: logos.runtime_enrollment.runtime_instance_id,
-        profile: logos.runtime_enrollment.remote_identity_profile,
+        runtime_instance_id: logos.runtime_trust.runtime_instance_id,
+        profile: logos.runtime_trust.transport_profile,
         revision: uint64,
         status: "active",
-        trust_anchor: logos.runtime_enrollment.trust_anchor_id,
-        subject_public_keys: [logos.runtime_enrollment.subject_public_key_info] /
-                             [logos.runtime_enrollment.subject_public_key_info,
-                              logos.runtime_enrollment.subject_public_key_info],
+        trust_anchor: logos.runtime_trust.trust_anchor_id,
+        subject_public_keys: [logos.runtime_trust.subject_public_key_info] /
+                             [logos.runtime_trust.subject_public_key_info,
+                              logos.runtime_trust.subject_public_key_info],
     } /
     {
-        runtime_instance_id: logos.runtime_enrollment.runtime_instance_id,
-        profile: logos.runtime_enrollment.remote_identity_profile,
+        runtime_instance_id: logos.runtime_trust.runtime_instance_id,
+        profile: logos.runtime_trust.transport_profile,
         revision: uint64,
         status: "revoked",
     }
 ```
 
-The Runtime Control contract does not import this schema, so a change to enrollment records does not change the Runtime Control contract identity.
-`logos.runtime_enrollment.runtime_instance_id` restates `logos.runtime.runtime_instance_id` from Section 9.2, because a supporting schema cannot import another supporting schema; the two definitions are identical, and values of the two types are equal when their text strings are equal.
+Runtime Control does not import this schema, so changes to trust records do not change the Runtime Control contract identity.
+The CDDL bounds on `runtime_instance_id` and `transport_profile` match those of `logos.runtime.runtime_instance_id` and `logos.runtime.address_profile` in Section 9.2.
 A provisioning tool obtains this schema from this specification; Runtime Control introspection does not return it.
 
-`remote_runtime_enrollment` binds that stable Runtime identity to the TLS public keys accepted for one remote identity profile.
-It is a provisioning and Runtime input record,
-not a new Runtime Control method or a record disclosed to ordinary modules.
+An active `trust_record` binds one Runtime identity to the TLS public keys accepted for one remote transport profile.
+Runtime MUST reject a record unless `profile` identifies a supported remote transport profile that specifies use of this record.
+Under Mutual Runtime Enrollment, each Runtime MUST authenticate the other using an active trust record for the selected profile.
+That record is the peer's enrollment.
+A trust record does not authorize Runtime Control operations or provider access.
 `trust_anchor` is an identifier looked up in protected trust input;
 the identifier does not establish trust by itself.
 Each `subject_public_keys` item is the exact DER encoding
 of the X.509 `SubjectPublicKeyInfo` structure defined by RFC 5280.
-An ordinary module, remote peer, package, catalog, or presented certificate MUST NOT create or alter an accepted enrollment.
-Runtime accepts enrollment changes only through protected deployment input
-or an authorized provisioning operation.
+Runtime accepts trust record changes only through protected deployment input or an authorized provisioning operation.
+An ordinary module, remote peer, package, catalog, or presented certificate MUST NOT create or alter an accepted trust record.
+Runtime MUST NOT disclose trust records to ordinary modules.
 
-Enrollment validation is a provisioning requirement, not a Runtime Control method.
-If a provisioning interface reports failures using the shared Logos error registry, malformed records, stale revisions, and conflicting same-revision records MUST use `INVALID_PARAMS` without validation detail, except for applicable CBOR decoding or schema-validation detail.
+Trust record validation is a provisioning requirement, not a Runtime Control method.
+If a provisioning interface reports failures using the shared Logos error registry,
+malformed records, invalid profile selections, stale revisions and conflicting same-revision records MUST use `INVALID_PARAMS` without validation detail,
+except for applicable CBOR decoding or schema-validation detail.
 Authentication or authorization failure MUST use `NOT_AUTHORISED` when reported through that registry.
 These classifications do not change the conflict, rollback, revocation, or trust-input rules below, and do not require a new provisioning API or wire error message.
 
-The enrollment key is the pair of `runtime_instance_id` and `profile`.
+The trust record key is the pair of `runtime_instance_id` and `profile`.
 A higher revision replaces a lower revision for that key.
 A lower revision is stale and MUST NOT replace the current record.
-Two different records with the same key and revision conflict;
-Runtime MUST reject that remote identity until authorized provisioning resolves the conflict.
-A `revoked` record supersedes lower active revisions and permits no new or existing authenticated session.
+Two records with the same key and revision conflict if their Logos deterministic-CBOR encodings differ.
+Runtime MUST reject that identity under that profile until authorized provisioning resolves the conflict.
+A `revoked` record supersedes lower active revisions and permits no new or existing authenticated session for that key.
 
 Public-key rotation uses a higher active revision containing both old and new keys during overlap.
 A later higher revision removes the old key.
-Replacing a certificate without changing its public key does not require an enrollment revision,
-provided certificate and trust-anchor validation still succeeds.
+Replacing a certificate without changing its public key does not require a trust record revision if certificate and trust-anchor validation still succeeds.
 The baseline uses one Runtime credential for the Runtime identity;
 ordinary modules and providers do not receive separate long-lived certificates.
 
-Enrollment revision checks prevent rollback only relative to the newest accepted state retained by Runtime.
-If a remote identity profile obtains enrollment records through a transparency log,
-consensus system, catalog, or other external source,
-that profile MUST bind the exact enrollment key, revision, status, and contents to a trust root or checkpoint supplied through protected trust input.
+Trust record revision checks prevent rollback only relative to the newest accepted state retained by Runtime.
+If a profile obtains trust records through a transparency log, consensus system, catalog, or other external source,
+it MUST bind the exact record key, revision, status and contents to a trust root or checkpoint supplied through protected trust input.
 External inclusion or consensus does not by itself authorize Runtime Control or provider access.
 
-The baseline remote identity profiles do not require an external log or consensus system.
-Protected local provisioning of trust anchors and enrollment records is sufficient.
+Protected local provisioning of trust anchors and trust records is sufficient for the remote transport profiles in Section 9.3.8.
 
 Protected trust input MUST carry a monotonically increasing revision for its complete trust-anchor set.
 Runtime MUST durably retain the highest accepted revision and its complete trust-anchor set before making that set effective.
 Runtime MUST reject a lower revision or a different set at the retained revision without changing the retained trust-anchor state.
 Repeating the retained revision with the same set is idempotent.
 Withdrawing a trust anchor requires a higher revision whose set omits that anchor.
-The revision of the trust-anchor set is independent of enrollment revisions.
+The revision of the trust-anchor set is independent of trust record revisions.
 
-After loss of the newest accepted enrollment or trust-anchor state,
+After loss of the newest accepted trust record or trust-anchor state,
 Runtime MUST re-establish it from protected trust input or a profile-defined trusted checkpoint
 before accepting a remote identity whose rollback status cannot otherwise be determined.
+
+##### 9.3.7.1 Open Admission Target Trust
+
+Before connecting, the source Runtime MUST have an active trust record for the expected target Runtime identity and selected Open Admission transport profile.
+The source Runtime MUST use that record as the target trust binding when authenticating the target under LOGOS-MODULE-TRANSPORT Section 8.4.
+Open Admission neither requires a trust record for the source Runtime nor enrolls either Runtime with the other.
+
+When a trust update takes effect, the source Runtime MUST recheck each affected connection against the current binding.
+A revision change alone does not invalidate a connection that still satisfies the binding.
+If verification fails, the source Runtime MUST immediately stop using the connection and close both the connection and its dependent sessions.
+Loss of the Control association ends the admission and all dependent access.
+Loss of a separate provider connection alone does not end an otherwise valid admission.
 
 #### 9.3.8 Runtime Addresses
 
@@ -2695,22 +2787,26 @@ This specification defines three runtime address transports:
 - `tls-tcp`, a TLS-protected stream endpoint addressed by host and port;
 - `quic`, a QUIC endpoint addressed by host and port.
 
-`unix-stream` addresses MUST contain `path` and MUST NOT contain `host`,
-`port`, `server_name`, or `alpn`.
-`tls-tcp` addresses MUST contain `host` and `port`, MUST NOT contain `path`,
-and MAY contain `server_name`.
-`quic` addresses MUST contain `host` and `port`, MUST NOT contain `path`, and MAY contain `server_name` and `alpn`.
-For the remote profiles defined by LOGOS-MODULE-TRANSPORT Section 8.4, `tls-tcp` selects `logos.remote.tls-tcp` and `quic` selects `logos.remote.quic`.
-If `profile` is present, it MUST match the profile selected by `transport`; Runtime MUST reject a Runtime Control request that carries a mismatching address with `INVALID_PARAMS` without validation detail.
-For `logos.remote.quic`, an `alpn` value, when present, MUST equal `logos.remote.quic`; when absent, the selected profile supplies that value for connection establishment.
+`unix-stream` addresses MUST contain `path` and MUST NOT contain `host`, `port` or `server_name`.
+`tls-tcp` and `quic` addresses MUST contain `host` and `port`, MUST NOT contain `path`, and MAY contain `server_name`.
 
-The selected remote profile authenticates the enrolled Runtime identity before the Transport Hello.
+Every remote address MUST specify its transport profile in `profile`.
+
+| `transport` | Mutual Runtime Enrollment | Open Admission |
+|-------------|---------------------------|----------------|
+| `tls-tcp` | `logos.remote.tls-tcp` | `logos.remote.open.tls-tcp` |
+| `quic` | `logos.remote.quic` | `logos.remote.open.quic` |
+
+For QUIC and for Open Admission over TLS/TCP, both peers MUST negotiate the selected profile identifier as ALPN.
+If the transport and profile in an address conflict, Runtime MUST reject the Runtime Control request with `INVALID_PARAMS` without validation detail.
+
+Before the Transport Hello, Mutual Runtime Enrollment authenticates both Runtimes and Open Admission authenticates the target Runtime under Section 9.3.7.1.
 That authentication does not authorize Runtime Control operations or ordinary module routes, or establish package identity, schema compatibility, or route authority.
 Transport authentication material MAY be used as input to Runtime, capability, enrollment, or route policy.
 Those claims require their separate checks under LOGOS-MODULE-TRANSPORT Section 8.4 and the applicable Runtime and contract rules.
 
 The selected remote profile governs QUIC stream use, datagrams, and migration under LOGOS-MODULE-TRANSPORT Section 8.4.
-Runtime policy MAY prohibit migration.
+For `logos.remote.open.quic`, Runtime policy MAY disable active migration under LOGOS-MODULE-TRANSPORT Section 8.4.3.2.
 
 `runtime_endpoint` pairs an optional `runtime_instance_id` with a `runtime_address`.
 The runtime instance id remains opaque and does not prove that the reached runtime is trustworthy.
@@ -2718,13 +2814,43 @@ A peer that connects to a `runtime_address` MUST still validate Transport Hello,
 A runtime MAY publish multiple runtime addresses for the same runtime instance,
 because reachability can differ by host, namespace, network, or profile.
 
+`connect_remote` uses `logos.capability_authority.remote_binding_input` defined in LOGOS-MODULE-CAPABILITY-AUTHORITY Section 3.
+`runtime_instance_id` identifies the target Runtime and `address` selects its Runtime Control listener and transport profile.
+`admission` MUST be absent for Mutual Runtime Enrollment and present for Open Admission.
+The source Runtime MUST initiate Open Admission only in response to an explicit `connect_remote` request from the consumer.
+For Open Admission, `admission.provider` identifies a provider in the target Runtime and `admission.listener` identifies the invocation listener.
+The invocation listener MUST use the same transport profile as `address`.
+
+After validating the input to `connect_remote`, the source Runtime MUST verify that an allow decision covers the calling module and the exact `remote_binding_input`.
+This check precedes name resolution, remote communication and reuse of an existing connection or admission for that acquisition.
+When policy is externalized through Capability Authority, the decision MUST cover the `remote_use_scope` defined in LOGOS-MODULE-CAPABILITY-AUTHORITY Section 3.7.
+If the source Runtime cannot establish this authority, `connect_remote` MUST fail with `NOT_AUTHORISED`.
+Trust in the target Runtime does not authorize acquisition.
+
+Under Mutual Runtime Enrollment, the same acquisition checks apply at each hop when the source Runtime acts on a module's behalf without an explicit `connect_remote` request.
+This includes facade resolution, following a continuation and refreshing facade state through Runtime Control.
+The source Runtime MUST use the original module as the consumer and construct the `remote_binding_input` from that hop's target Runtime identity and Control address.
+
+The source Runtime MUST verify current remote-use authority for the same module and exact binding input before each dependent operation or event delivery.
+This includes forwarding Runtime Control requests and establishing or using provider sessions.
+This check is independent of the target Runtime's authorization of the requested operation.
+Releasing the binding neither revokes remote-use authority nor removes this requirement for surviving routes.
+
+When policy invalidates a remote-use decision, the source Runtime MUST block new dependent operations and event deliveries until a fresh allow covers the same consumer and binding.
+A temporary evaluation failure does not by itself withdraw authority or extend its validity.
+If continued use is denied, remote-use authority is withdrawn or it expires without replacement, the source Runtime MUST terminate dependent sessions and subscriptions.
+The rules for work already admitted and events already committed still apply.
+
 #### 9.3.9 Remote Listeners And Provider Exports
 
 Runtime owns `remote_listener_record` and `provider_export_record` state.
 The complete listener address identifies a listener;
 this specification does not define a separate listener identifier.
-The listener address and provider address together identify a provider export;
-this specification does not define a separate export identifier.
+The listener address is the address advertised to callers.
+The deployment may use a different local bind address without changing the listener address in export references.
+Before processing the first Transport Hello on a connection, Runtime MUST identify exactly one enabled listener for that connection or close it.
+Within the target Runtime, `export_reference` pairs the complete invocation listener address with the provider ID to identify one export.
+The reference does not enable the export or grant access.
 
 `enabled` controls whether Runtime accepts new remote connections at the listener.
 `runtime_control_enabled` has effect only while the listener is enabled.
@@ -2747,7 +2873,7 @@ The Transport Hello `module` field identifies that endpoint as `logos_runtime_co
 The Transport Hello `schema` field carries the structural schema identity of the Runtime Control contract selected for that endpoint.
 Both peers MUST use that same selected contract as required by LOGOS-MODULE-TRANSPORT.
 This specification does not define a separate remote-runtime identity handshake.
-The selected remote profile authenticates the enrolled Runtime identity under LOGOS-MODULE-TRANSPORT Section 8.4 before the Transport Hello.
+The authentication requirements of Section 9.3.8 apply to Runtime Control connections.
 The `runtime_instance_id` carried in Runtime Control records does not itself authenticate the peer.
 A successful Transport Hello for `logos_runtime_control` establishes compatible endpoint schema after that authentication.
 It does not by itself authorize Runtime Control operations or ordinary module routes.
@@ -2756,7 +2882,7 @@ Remote provider access requires three independent conditions:
 
 - an active Runtime-controlled remote listener;
 - an explicit export of the selected provider through that listener;
-- an allow decision for the authenticated consumer and requested provider access.
+- an allow decision for the requested provider access bound to the consumer identified under the selected admission profile.
 
 No condition implies either of the others.
 A listener MUST NOT make every provider remotely available.
@@ -2771,6 +2897,26 @@ Deployment configuration or authorized Runtime Control may explicitly enable the
 Runtime MUST NOT accept a remote provider session until all three conditions hold.
 Runtime MUST also redeem the route ticket
 at the provider endpoint before accepting the session.
+
+A target Runtime MAY provide a Runtime-wide switch for Open Admission.
+When the switch is turned off, Runtime MUST block new admissions under that profile and withdraw existing admissions and dependent access.
+Turning it on does not enable listeners or exports, grant access or restore withdrawn admissions.
+The switch does not affect Mutual Runtime Enrollment.
+
+Runtime MUST refuse Open Admission unless all of the following hold:
+
+- The receiving listener is enabled for Runtime Control under an Open Admission transport profile.
+- The requested invocation listener is enabled under the same transport profile as the receiving listener and has an enabled export for the requested provider.
+- The requested provider is not a remote module facade.
+- The provider implementation descriptor declares support for admission-scoped caller references.
+
+The same listener can serve both roles.
+Before establishing or renewing a route under Open Admission, the target Runtime MUST verify that the selected provider implementation declares support for admission-scoped caller references.
+Runtime MUST NOT dispatch a call with an admission-scoped caller reference to a provider that lacks support or requires an authenticated module address.
+
+If the provider record is removed or the selected implementation lacks that declaration, the target Runtime MUST withdraw affected admissions under Section 9.3.9.2.
+Loss of provider readiness alone does not withdraw admission.
+Route readiness and termination remain subject to Sections 9.3.13 and 9.3.14.
 
 The provider endpoint is controlled by Runtime.
 It has no separate identity, lifecycle, or Runtime Control record.
@@ -2808,6 +2954,69 @@ A newly allocated provider address MUST NOT reassign the address of an unrelated
 Preserving a provider record does not preserve an invocation endpoint, realization, or established route.
 Provider identity does not require one provider record per module instance or equality between provider and instance identifiers.
 
+##### 9.3.9.1 Open Admission Control Hello
+
+The initial Runtime Control Hello `token` contains the Logos deterministic-CBOR encoding of the requested `logos.runtime.export_reference`.
+After checking the token structure and Runtime Control schema, the target Runtime validates the requested export.
+It then invokes `evaluate` through its protected binding to the local Capability Authority provider under LOGOS-MODULE-CAPABILITY-AUTHORITY Section 3.6.
+Only an allow decision from that provider permits the target to establish admission on that Control association.
+
+Before submitting an Open Admission request for evaluation, the target Runtime MUST enforce finite limits on the evaluation rate and the number of outstanding evaluations.
+Both limits apply per receiving listener and in aggregate.
+Once evaluation begins, the audit requirements of LOGOS-MODULE-CAPABILITY-AUTHORITY Section 9 apply regardless of the outcome.
+
+The successful Hello response `token` contains the Logos deterministic-CBOR encoding of one `logos.runtime_control.open_admission_result`.
+The result carries the decision's admission reference, exact requested export and expiry under Section 9.3.12.
+The target Runtime sets `share_control_connection` to `true` if and only if the Control connection uses `logos.remote.open.quic` and the listener that accepted it is the requested invocation listener.
+It compares that listener's complete address with `export.listener`, including optional field presence, without name resolution.
+The source Runtime MUST reject the token unless all of the following hold:
+
+- `admission.target_runtime` identifies the authenticated target Runtime.
+- `export` equals the requested export, including optional field presence, without name resolution.
+- `valid_until` is later than the source Runtime's accepted current time.
+- If `share_control_connection` is `true`, both the Control connection and `export.listener` use `logos.remote.open.quic`.
+
+An invalid response token fails the Hello under LOGOS-MODULE-TRANSPORT Section 3.1.
+Failed or abandoned establishment MUST NOT leave a usable admission.
+
+##### 9.3.9.2 Open Admission Lifetime
+
+The Control association is the Runtime Control session established by the Open Admission Hello.
+The source Runtime MUST share one live association across bindings for the same consumer initialization, target Runtime and export.
+If an otherwise valid and authorized request for that association differs from the original `remote_binding_input` under LOGOS-MODULE-CAPABILITY-AUTHORITY Section 3.7,
+`connect_remote` MUST fail with `NOT_READY` without contacting the requested endpoint or replacing the association.
+Releasing one binding does not end an association still needed by another binding, a route or an operation in progress.
+The source Runtime closes the association when none remain or when the consumer initialization ends.
+Both Runtimes MUST bound resources for pending and live associations and their dependent sessions.
+
+The admission ends on loss of the Control association, restart of either Runtime, expiry or withdrawal.
+The target Runtime enforces the admission decision throughout the association under LOGOS-MODULE-CAPABILITY-AUTHORITY Section 8.
+Route and provider session renewal cannot extend admission.
+Loss of a provider session alone leaves an otherwise valid admission intact.
+
+When admission ends, both Runtimes MUST stop admitting operations and committing events under that admission.
+The target Runtime invalidates the admission's outstanding tickets and revokes its dependent routes.
+Both Runtimes initiate closure of the association and dependent sessions.
+The rules for work already in flight and retention of audit records still apply.
+A fresh admission does not restore prior routes, handles or subscriptions.
+
+For routes revoked because admission ended, the target Runtime records `authority-expired` for admission expiry.
+It records `listener-disabled` or `export-disabled` when the required listener or export was disabled.
+Otherwise it records `authority-revoked`.
+Once a Runtime knows the admission has ended, it treats that end as loss of route authority under Section 7.5 and LOGOS-MODULE-TRANSPORT Section 8.1.
+
+##### 9.3.9.3 Runtime Control Under Open Admission
+
+On an Open Admission association, the target Runtime permits only `establish_route`, `renew_route` and `close_route` for the admitted export.
+Each operation requires separate authorization.
+Other Runtime Control methods, including `get_self`, and all Runtime Control subscriptions are outside this scope.
+
+`establish_route` requires `single` cardinality and selects only the admitted listener and provider.
+Omitting `provider` selects the admitted provider; naming a different provider is outside the admission scope.
+The target Runtime MUST NOT return a continuation, and the source Runtime MUST reject a continuation or a route for another export.
+`renew_route` and `close_route` apply only to routes established under that admission.
+Runtime rejects operations outside this scope with `NOT_AUTHORISED` in the order defined by Section 9.3.1.
+
 #### 9.3.10 Provider Addresses And Module Records
 
 `module_provider_address` identifies a provider record inside a runtime instance.
@@ -2824,6 +3033,8 @@ Refreshing a facade endpoint MUST NOT by itself replace the retained local provi
 Authorized routing updates MAY change target selection for subsequent acquisitions under Section 4.2.
 They MUST NOT retarget an established route or bypass authentication and authorization of the target selected for a new route.
 When a provider record represents a remote module facade, `remote` records the remote runtime endpoint and remote target known to the local runtime.
+In a `remote_provider_target`, `runtime.runtime_instance_id` MUST identify the remote Runtime and `runtime.address` MUST be a remote address using Mutual Runtime Enrollment.
+Runtime MUST reject a facade target that fails either requirement before attempting contact.
 Within `remote_provider_target`, `provider` is scoped to the remote runtime identified by `runtime`.
 It is not a local provider id.
 The remote target SHOULD include `provider` when the remote runtime has exposed a provider id for the target.
@@ -2883,16 +3094,15 @@ It does not contain another encoded descriptor.
 
 `runtime` is the Runtime identity that the caller MUST authenticate at `endpoint`.
 `provider` is scoped to that Runtime and identifies the selected remote provider.
-The endpoint's `profile` field MUST be present
-and selects the remote transport and security profile.
+The endpoint's `profile` selects the remote transport and security profile.
 `ticket` MUST be non-empty.
-The caller carries it in the first Transport Hello as `token`
-and MUST NOT reuse it for another connection.
+The caller presents the ticket once, either in the first Transport Hello or in SessionRenewal as specified in LOGOS-MODULE-TRANSPORT Section 3.5.
 
 Every ready route returned to its consumer by `establish_route` or `renew_route` MUST contain `expected_contract`.
 Every ready route returned to its consumer whose authorization has a validity end MUST contain `expires_at`.
 `expires_at` is the end of that authorization validity; a route lifetime or idle-time policy MUST NOT shorten the reported value.
 For a ready remote route, the enclosing `route_record` MUST also contain `expires_at`.
+Under Open Admission, the route, its tickets and its provider sessions MUST expire no later than the admission's `valid_until`.
 The reported deadline does not prevent earlier route failure, including a `route-timeout`, or authority withdrawal, and does not extend in-flight completion policy.
 Its consumer, provider, module, contract, access, route, and expiry
 define the authorization and session constraints for the invocation.
@@ -2911,7 +3121,7 @@ Implementations are not required to serialize, allocate, or consult that record 
 Direct-mode implementations MAY compile, cache, or elide route records internally, provided they preserve the externally observable route lifecycle,
 authorization, revocation, and error semantics required by the selected profile.
 
-`invocation` MUST be present when a ready transported route is returned to its consumer by `establish_route` or `renew_route`, except in an idempotent replay.
+`invocation` MUST be present when a ready transported route is returned to its consumer by `establish_route` or `renew_route`, except on replay or when Section 9.3.16 requires its omission from a remote renewal result.
 Runtime Control MUST NOT return an invocation descriptor for a direct-mode route.
 A same-process caller obtains a route handle for that route through `materialize_route`, and an out-of-process caller requires a local or remote transport route.
 It MAY be absent from observation records and events.
@@ -2936,7 +3146,12 @@ An absent method list permits every method in the selected contract and the well
 An absent event list permits every event declaration of that kind under the selected contract.
 An empty list permits no declaration of that kind.
 The route and its invocation path MUST reject operations outside this scope.
-For a route using `logos.remote.tls-tcp` or `logos.remote.quic`, the target Runtime MUST reject `establish_route` or `renew_route` before issuing a ticket or publishing a ready route if the permitted method scope includes a method whose request or response is marked `_sensitive`.
+If a remote route permits a method whose request or response is marked `_sensitive`,
+the target Runtime MUST reject `establish_route` or `renew_route` before issuing a ticket or publishing a ready route unless it can establish that every participant on the selected invocation path supports the handling requirements of LOGOS-MODULE-INTERFACE Section 1.4.1.
+Neither Mutual Runtime Enrollment nor Open Admission establishes that support by itself.
+The target Runtime MUST verify evidence of support for the selected implementations independently of the admission decision.
+Methods outside the requested route access do not affect this check.
+
 `expires_at`, when present, is the number of whole milliseconds since 1970-01-01T00:00:00Z.
 Runtime MUST NOT keep the route usable after that time without a successful renewal.
 
@@ -2950,7 +3165,7 @@ If Runtime, a process-local invocation boundary, or a facade provider remains on
 that is an implementation property of the selected provider or descriptor.
 Regardless of implementation topology, the authorized invocation path MUST preserve the module contract observed by callers.
 
-For a remote-transport invocation path, the Transport endpoint used for ordinary module calls exposes the selected module contract, not the Runtime Control contract, unless the selected module is itself `logos_runtime_control`.
+For a remote-transport invocation path, the Transport endpoint used for ordinary module calls exposes the selected module contract, not the Runtime Control contract.
 The Transport Hello `schema` field on that invocation path carries the selected structural schema identity of the ordinary module endpoint being invoked.
 Both peers MUST use the route's `expected_contract` in that field.
 Runtime Control schema commitments identify runtime-control endpoints only;
@@ -2998,6 +3213,7 @@ Route establishment follows these steps:
    A contacted Runtime MAY return a continuation for a selected remote facade as defined below.
 7. When the invocation path will accept a remote provider session,
    the target runtime selects the remote listener for that path.
+   The listener MUST use the same admission profile as the Runtime Control connection.
    It verifies that the listener is enabled
    and that the selected provider has an enabled export through that listener.
    Runtime Control exposure on the listener does not satisfy the provider-export requirement.
@@ -3016,29 +3232,48 @@ Route establishment follows these steps:
 
 Route establishment and renewal are Runtime-owned operations.
 
-When handling acquisition for a local module consumer, Runtime MUST resolve selected continuations internally before returning its result.
+When handling `establish_route` through the module's binding to its owning Runtime, that Runtime MUST resolve selected continuations internally before returning its result.
 The module-facing response MUST contain an empty `continuations` array and only independently authorized ready routes.
 After resolving a continuation, Runtime returns the ready route established for the final target provider.
 Its `route` is the identifier allocated by the Runtime owning that provider, and `target_provider` identifies that provider in that Runtime.
 For a remote-transport path, `invocation` contains that Runtime's remote-transport descriptor bound to the original authenticated consumer.
 When the consumer materializes the route through its Runtime Control binding, the Runtime-controlled invocation boundary performs the profile-required Runtime authentication and Hello exchange under Section 4.1.
-If a resolved route's identifier equals that of a different route the consumer already holds, Runtime MUST fail that resolution with `TRANSPORT_ERROR` and MUST NOT return the route.
+If a resolved route's identifier equals that of a different route the consumer already holds through that binding, Runtime MUST fail that resolution with `TRANSPORT_ERROR` and MUST NOT return the route.
 The existing bounded-resolution, discovery, consumer-binding, and hop checks apply throughout.
-A route established by resolving a continuation depends only on its final target provider and the authorization of that route.
+A route established by resolving a continuation depends only on its final target provider, remote-use authority for the final hop and the authorization of that route.
 Stopping, replacing, or withdrawing a facade traversed during resolution does not by itself end that route.
 Failure to resolve the selected provider fails a single acquisition; `all-runtime-visible` follows its omission and `partial` rules.
-Inter-Runtime responses retain the continuation mechanism defined by this section.
-A response received through a `connect_remote` binding is an inter-Runtime response; the module may follow a continuation with a new `single` request through a binding to the continuation target.
+
+An `establish_route` response received through a `connect_remote` binding is an inter-Runtime response.
+Under Mutual Runtime Enrollment, the module may follow a returned continuation with a new `single` request through a binding to the continuation target.
+The module can renew or close a route through the same binding that returned it.
+For a route returned through `connect_remote`, the source Runtime MUST resolve the route identifier against that binding's target Runtime and verified consumer reference.
+
 Runtime exposes route establishment and renewal to modules only through the typed Runtime Control `establish_route` and `renew_route` methods.
 A language binding MAY materialize a ready route returned by those methods as a process-local handle or establish its Transport session.
 Materializing that representation revalidates the existing route but does not define another route-acquisition operation.
 The resulting route belongs to and may be used only by its consumer module.
 Ordinary provider calls use the invocation path of the resulting route and are not Runtime Control operations.
 
-The authenticated Runtime Control consumer is the consumer for an `establish_route` request.
-Runtime derives each returned route's `consumer` from the authenticated invocation context.
+Runtime derives each returned route's `consumer` from the verified Runtime Control binding.
 An `establish_route_request` does not carry a separately named consumer.
 Authority to invoke `establish_route` does not itself grant provider access.
+
+For local routes and Mutual Runtime Enrollment, `consumer` is the authenticated module-instance address.
+For Open Admission, the target Runtime returns the admission reference bound to the Control association.
+The source Runtime retains the module-instance address for local authorization.
+
+Before accepting a remote `establish_route` or `renew_route` result, the source Runtime MUST verify each returned route against the request.
+The route's `consumer` MUST equal the consumer reference verified for the binding.
+The selected provider MUST belong to the authenticated responding Runtime.
+When `invocation` is present, it MUST be a remote-transport descriptor naming that Runtime and the provider identified by `target_provider`.
+Its endpoint MUST use the admission profile of the Control connection.
+Under Open Admission, `target_provider.provider` MUST equal the admitted provider ID and any `invocation.endpoint` MUST equal the admitted listener address, including optional field presence.
+The source Runtime MUST reject an inconsistent result with `TRANSPORT_ERROR` before resolving or contacting any returned endpoint.
+
+Before resolving, contacting or reusing an invocation endpoint, the source Runtime MUST verify that the calling module has authority to use that exact destination.
+Authority to contact a Runtime Control endpoint alone does not authorize contact with a different invocation endpoint.
+If the source Runtime cannot establish this authority, it MUST refuse the operation with `NOT_AUTHORISED`.
 
 `contract` identifies the exact contract selected for every resulting route.
 If `provider` is present, `cardinality` MUST be `single`, and Runtime MUST select that provider or fail.
@@ -3047,11 +3282,12 @@ For `single`, a successful response contains exactly one route or one continuati
 For `all-runtime-visible`, each selected provider yields at most one route or continuation; `partial` MUST be `true` if any selected provider is omitted and `false` otherwise.
 At establishment of a successful result, every returned route MUST be independently authorized and ready.
 If neither a route nor a continuation can be returned, establishment fails.
-Provider visibility and provider access are evaluated for the authenticated consumer.
+Provider visibility and provider access are evaluated for the verified consumer reference.
 
 A `route_continuation` identifies the selected facade in `provider` and its next hop in `target`.
 Runtime MUST return a continuation only when applicable provider-disclosure and export checks permit revealing the facade and its target to the authenticated consumer.
-The target MUST include `runtime.runtime_instance_id` and `provider`; its address identifies the next Runtime's Control endpoint.
+The target MUST meet the facade target requirements of Section 9.3.10 and include `provider`; its address identifies the next Runtime's Control endpoint.
+If a received continuation fails these requirements, the consumer's Runtime MUST reject the response with `TRANSPORT_ERROR` without contacting that target.
 A continuation is not a ready route or an authorization grant.
 The consumer's Runtime follows it with a new `single` request selecting that target provider, using a distinct request key and preserving the consumer, contract and requested access.
 Existing target authentication and authorization requirements apply at every hop.
@@ -3069,7 +3305,8 @@ An allow decision used for an established route MUST have a validity end,
 and `expires_at` MUST NOT be later than that end.
 The returned route's `access` MUST equal the allowed provider access or be narrower than it.
 
-For route operations, `request_key` is an idempotency value scoped to the authenticated consumer and Runtime instance.
+For route operations, `request_key` is an idempotency value scoped to the verified consumer reference and Runtime instance.
+A fresh admission has a distinct replay scope even for the same module and export.
 Idempotent replay retains successful route-operation results.
 Reusing a key with the same request while its successful result remains retained MUST return that result and MUST NOT create additional routes.
 Reusing a key associated with a retained successful result with different request fields MUST fail as an invalid request.
@@ -3078,7 +3315,8 @@ Loss of a response after a successful result was established does not turn that 
 A successful partial result for `all-runtime-visible` remains a successful result; repeating provider selection requires a new key.
 A replay returns the retained operation result and does not assert current route readiness.
 The retained result MUST NOT include a raw route ticket, and a replayed route record omits `invocation`.
-A consumer that needs an invocation descriptor for a replayed route obtains one through `renew_route`.
+A consumer needing fresh invocation material after replay uses a new `request_key` for `renew_route`.
+If the provider committed a remote renewal but its first response was lost, its same-key reply is still a replay: no fresh ticket or session exchange results.
 Replay MUST NOT renew authority or revive a route, and use of a replayed result remains subject to current route and authorization checks.
 
 A route identifier together with its owning Runtime identity MUST NOT identify an unrelated route, including after Runtime restart.
@@ -3089,11 +3327,12 @@ Restoring identity MUST NOT revive authority or bypass the current route and aut
 `renew_route` preserves the route identity, consumer, selected provider, contract, and access scope.
 It performs a new authority check and may extend `expires_at` and replace `decision_id`.
 A consumer cannot change a route's consumer through renewal.
-Acquisition by another consumer requires a new `establish_route` request authenticated as that module.
+Acquisition by another consumer requires a new `establish_route` request through that consumer's own Runtime Control binding.
 Changing the provider, contract, or access scope requires a new `establish_route` request.
 Renewal MUST fail if the route is unknown, closed, failed, or revoked,
 or no longer satisfies provider and contract validation.
-When the renewal authority check denies the route, Runtime MUST place the route in `revoked` state with failure code `authority-denied`.
+When the renewal authority check denies the route or grants access that does not cover the route's existing access scope,
+Runtime MUST immediately place the route in `revoked` state with failure code `authority-denied`.
 
 A runtime MAY combine, cache, or precompute these steps when the selected profile allows it, for example by binding direct-mode generated helper function pointers during startup or first use.
 Such optimization MUST NOT bypass provider selection, contract validation,
@@ -3122,6 +3361,8 @@ The runtime MUST revoke or fail routes whose selected provider is no longer usab
 When a route is revoked, failed, or closed, the runtime MUST prevent new ordinary calls through that route.
 In-flight call behavior, timeout policy, idle expiry, and retry policy are profile or implementation policy; if such policy invalidates a route, the runtime enforces the resulting route revocation or failure.
 
+Loss of one remote provider session alone MUST NOT fail a route while another authorized path for that route remains live.
+
 Automatic retargeting of an established route is forbidden.
 A new route acquisition after failure MAY select a different matching provider
 unless a caller constraint, runtime-host constraint, deployment constraint, or active policy constrains provider continuity.
@@ -3143,13 +3384,17 @@ At minimum, Runtime MUST distinguish:
 
 - transport authentication or Runtime enrollment failure;
 - a disabled listener or a provider that is not exported;
+- refusal of Open Admission and the end of an established admission, including the cause when known;
+- temporary capacity exhaustion from other failures to evaluate Open Admission;
 - an authority denial from inability to obtain or validate an authority decision;
 - a missing, invalid, expired, revoked, replayed, or incorrectly bound route ticket; and
 - session termination caused by route expiry, revocation,
-  listener or export disablement, or connection loss.
+  listener or export disablement, stream reset or connection loss.
 
-The retained material MUST identify the consumer when established and, for a remote operation, the authenticated source Runtime.
+The retained material MUST identify the consumer when established and the source Runtime when authenticated.
+For Open Admission, the target Runtime records the admission reference when established.
 It MUST also identify the endpoint, provider, route, and authority decision when those values have been established.
+If the source Runtime retains a successful Open Admission outcome, it MUST link the admission reference to the original consumer's module-instance address and the admitted export.
 Runtime MUST NOT attribute a failure to a claimed Runtime identity or route
 that it has not authenticated or validated.
 
@@ -3314,6 +3559,8 @@ but it does not become remotely usable until the listener is enabled.
 Disabling a listener or provider export MUST prevent new routes and provider sessions
 that depend on that state.
 Runtime MUST revoke affected ready routes through the ordinary route-state rules.
+When a listener, provider export or Runtime Control endpoint is disabled, Runtime MUST withdraw affected admissions and end dependent access.
+Re-enabling it does not restore a withdrawn admission.
 In-flight call behavior follows the in-flight call policy of this section.
 
 Bootstrap and deployment inputs may provide the same listener and export records.
@@ -3329,19 +3576,71 @@ Except in an idempotent replay, a transported route MUST contain a usable invoca
 A direct-mode route MUST omit `invocation`; its consumer obtains a route handle through `materialize_route`.
 
 The `renew_route` method rechecks the existing route without changing its consumer, provider, contract, or access scope.
+For Open Admission, renewal also requires the original live admission for the same export.
 Successful renewal returns the updated route record.
 
-Loss of a provider-session connection ends that session and its invocation path.
-Connection loss alone need not make the logical route terminal; active policy and independent provider, authority, enrollment, and expiry rules still govern its availability.
+Loss of a provider stream alone ends only its session and invocation path.
+Loss of the connection ends every session it carries.
+Provider session loss alone need not end the logical route; active policy and independent provider, authority, admission, enrollment and expiry rules still apply.
 Only a nonterminal route can renew.
-Renewal does not by itself change the decision or deadline bound to an existing provider session.
-That session remains subject to its previous decision and expiry; a newly returned invocation descriptor establishes a replacement session using its fresh ticket.
+On successful renewal of a route whose consumer and final target provider are owned by the same Runtime,
+that Runtime MAY apply the renewed authorization to the route's live handles and provider sessions whose currently bound authorization is still valid.
+For each such handle returned by that Runtime's `materialize_route` operation, the Runtime MUST apply the renewed authorization to the handle and its provider session, if any, without replacing either.
+Renewal alone MUST NOT interrupt an active subscription on that handle or change its identifier; loss of event authority is governed by Section 4.4.
+A provider session to which renewal is not applied remains subject to its previous decision and expiry;
+a newly returned invocation descriptor establishes a replacement session using its fresh ticket.
 No ordinary request is replayed automatically.
-A profile updating live sessions would need authenticated update, ordering, and acknowledgement semantics preserving every route and channel binding.
-The returned record MUST be `ready` and follow the same invocation-field rules as an established route.
+The route returned on original success MUST be `ready`; replay follows Section 9.3.13.
 Renewal does not revive a closed, failed, or revoked route.
 A rejected renewal of a revoked route MUST use the cause-based authorization or readiness classification in Section 7.5.
 This classification does not permit renewal to restore a terminal route.
+
+**Remote session continuation.** The provider's Runtime returns the renewed route to the consumer's Runtime with a fresh invocation descriptor on original success and without one on replay.
+The consumer's Runtime MUST validate the authenticated result against the current consumer, route, provider, contract, access and authority bounds before accepting it.
+Successful route renewal at both Runtimes does not itself extend a session and remains successful if session continuation is refused or unconfirmed.
+On original success through either the module's binding to its owning Runtime or a binding acquired through `connect_remote`,
+if the route has a live remote session used for standard materialization under Section 4.1 and no renewal exchange is pending on it,
+the consumer's Runtime MUST attempt continuation on that session under LOGOS-MODULE-TRANSPORT Section 3.5.
+Otherwise it MUST NOT start an exchange; a session established independently of `materialize_route` retains its existing bound.
+
+At replacement the provider's Runtime MUST verify the ticket issued for the current renewal and the continuing validity of its bound provider-access decision
+against the same route, verified consumer reference, provider realization, listener, export, contract, access and channel binding.
+Before installing the correlated success, the consumer's Runtime MUST verify the current local renewal, consumer execution binding, invocation path, profile and authenticated connection.
+Under Mutual Runtime Enrollment, the provider's Runtime checks the source enrollment and the consumer's Runtime checks the target enrollment.
+Under Open Admission, both Runtimes check the session's binding to the original live admission and export, and the consumer's Runtime checks the target trust binding.
+
+Each peer MUST replace authorization strictly before both predecessor and successor expiry on its wall and monotonic clocks.
+The provider's effective successor wall expiry is the renewed route's `expires_at`, subject to the limits below.
+The consumer's effective successor wall expiry is the earliest of the provider's reported expiry, local renewed route authority expiry and the remote-use deadlines in force at installation.
+Under Open Admission, the provider's Runtime also limits that expiry to the current admission deadline and the consumer's Runtime to the deadline verified at admission establishment.
+For each connection the session depends on, a peer that authenticates the other Runtime MUST also cap its expiry at that connection's certificate deadline under LOGOS-MODULE-TRANSPORT Section 8.4.
+Loss of authentication ends use of the affected connection independently of the reported expiry.
+Each peer MUST bound monotonic validity by the remaining wall interval at replacement and every governing successor decision or independent local deadline, without extending validity on wall-clock rollback.
+Missing required validity evidence, an elapsed bound or arithmetic overflow forbids replacement; the ticket redemption deadline is not a successor authority cap, and route readiness remains independently enforced.
+Renewal supplies no per-operation permission and does not change required audit or the completion policy for admitted work.
+
+Same-Runtime and inter-Runtime renewal responses MUST omit `session`.
+If an inter-Runtime response contains `session`, the consumer's Runtime MUST reject it with `TRANSPORT_ERROR` without starting a session renewal exchange.
+For every successful remote renewal, the consumer's Runtime MUST include `session` in the result it delivers to the module, including through `connect_remote`.
+The following table governs the module-facing result:
+
+| `session.outcome` | Meaning | `route.invocation` |
+|---|---|---|
+| `continued` | The consumer's Runtime installed the successor on the existing session. | Absent. |
+| `not-continued` | No exchange was attempted on this original operation. | Fresh descriptor if still valid for materialization; otherwise absent. |
+| `not-continued` | Continuation was definitively refused, or the provider accepted but its successor could not be installed locally. | Absent. |
+| `unconfirmed` | The transmitted exchange has no confirmed result, or the response replays retained route success. | Absent. |
+
+Replay does not initiate, complete or cancel an exchange, and a late valid result does not revise an already delivered outcome.
+Loss of module-facing delivery after installation does not undo continuation.
+Until installation, the predecessor's verified bound remains the limit.
+If installation fails after provider success, the consumer's Runtime MUST close the affected provider session under LOGOS-MODULE-TRANSPORT Section 3.5.
+The terminal cause rules of Section 7.5 apply.
+
+In `continued`, `revision` identifies the installed session authorization, `expires_at` is its effective wall expiry in whole Unix milliseconds, and `valid_for_ms` is the remaining monotonic validity at installation rounded down to whole milliseconds.
+The consumer's Runtime MUST NOT install a successor whose remaining validity cannot be expressed as a positive `valid_for_ms`.
+A caller scheduling from the result MUST match the original attempt, session and current revision and use no later than the earliest of the attempt-start monotonic time plus `valid_for_ms`, the effective wall expiry evaluated at receipt, and independent local limits.
+A delayed, stale or replayed result MUST NOT extend that bound; an unrepresentable or elapsed limit cannot advance the caller's schedule.
 
 The `close_route` method asks Runtime to close an established route.
 The route's consumer may close its own route.
@@ -3514,6 +3813,16 @@ Acceptance alone grants no execution authority.
 A subsequent startup denial or failure MUST NOT cancel that intent or change its origin.
 For an instance in `loaded` or `ready`, the request MUST preserve existing intent and origin as required by Section 9.1.
 
+A `start_module` request carrying `request_key` MUST supply `instance` and `expected_execution_revision` and omit `provider`; otherwise Runtime MUST return `INVALID_PARAMS` without structured detail.
+The caller MUST use a fresh key for each distinct keyed start and durably retain it before sending a request it may need to identify after restart.
+If a keyed start establishes intent, Runtime MUST record the authenticated caller and key atomically with that intent and retain the association across restart for as long as the intent is retained.
+A rejected start or one that preserves existing intent MUST leave the association unchanged; a replacement intent MUST NOT inherit the previous association.
+The key does not bypass the revision check or cause Runtime to replay a previous response.
+
+`get_start_receipt` is a read-only observation of an exact local instance and requires current method and target authorization.
+From one committed snapshot, Runtime MUST return `intent_revision` if the currently retained intent was established by a keyed start from the authenticated caller with the supplied key.
+For any other authorized observation it MUST return an empty map without identifying another caller or request.
+
 For a local module implementation, success means Runtime has performed the lifecycle work needed to move the selected module instance toward `ready`, including native artifact loading and lifecycle initialization where applicable.
 For a remote-module facade provider,
 `start_module` does not take ownership of the remote implementation lifecycle;
@@ -3649,6 +3958,9 @@ The orchestration module MUST evaluate the active restart policy and schedule pe
 The Runtime host or deployment MAY supply that policy as protected input.
 Disabling automatic restart is a valid policy.
 Enabled policy MUST bound retry frequency and MAY limit attempts; retry accounting MUST survive orchestration restart and lost responses.
+When a conditional start response is lost, orchestration MUST NOT attribute the current requested intent to its start request solely from the observed revision numbers.
+Runtime MUST allow the authenticated caller to determine whether its request established the currently retained intent, subject to current method and target authorization.
+A nonmatch does not establish that the request never took effect; orchestration MUST NOT restore a retry allowance or repeat the start solely on that basis.
 An explicit stop or Runtime shutdown MUST cancel pending automatic recovery.
 
 A ready module that detects an unrecoverable internal failure preventing it from fulfilling a declared role MUST invoke `report_failure` through its owning Runtime Control binding.

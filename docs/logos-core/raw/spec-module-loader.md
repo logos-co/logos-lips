@@ -198,7 +198,6 @@ the Module Host exposes it through `logos.local.unix-stream`.
 It dispatches requests for declared schema methods through the generic native ABI
 and serves subscriptions and Event delivery for declared schema events.
 In this revision a Module Host serves exactly one module instance.
-A future revision will allow deployment configuration to place several module instances in one Module Host, with the same contracts and authorization between them.
 
 A language implementation that cannot directly export the canonical C ABI MUST include generated or handwritten adapter code that exports that ABI.
 The adapter is part of the module implementation.
@@ -308,30 +307,19 @@ The handoff MUST NOT appear in a public realization record or error message.
 
 ### 5.3 Hosted Provider Endpoint
 
-```cddl
-logos.module_loader.provider_endpoint = {
-  profile: "logos.local.unix-stream",
-  address: tstr .size (1..4096),
-}
-```
-
 For a hosted realization expected to expose a provider contract,
 Runtime creates the protected endpoint and supplies its address and open listening socket as a private realization handoff.
 Module Loader MUST convey that exact listener to the Module Host without rebinding or replacing it.
-The returned `provider_endpoint` MUST identify the address of that Runtime-created listener.
 Runtime MUST perform every Transport and Runtime readiness check before exposing the provider.
 Module Loader MUST NOT advertise a hosted placement unless it can convey the listener through that placement without weakening its isolation.
 
-A direct realization MUST omit `provider_endpoint`.
-A consumer-only realization MUST omit `provider_endpoint`.
-No endpoint mechanism is negotiated through this contract.
+Module Loader MUST NOT supply a provider endpoint for a direct or consumer-only realization.
 
 ### 5.4 Trusted Transport Adapter Handoff
 
 Module Loader MAY convey a private invocation channel between a Module Host and a Runtime-controlled Transport adapter outside the module's execution envelope.
 The handoff MUST preserve the binding to the module instance and its realization, the selected placement's isolation, and existing invocation semantics.
 It MUST NOT expose Runtime credentials to the Module Host or module.
-The adapter does not change the meaning of `provider_endpoint` defined in Section 5.3.
 Channel setup and descriptor transfer are determined by the implementation.
 
 ## 6. Realize Operation
@@ -439,7 +427,6 @@ logos.module_loader.active_realization = {
   module_instance: logos.runtime.module_instance_id,
   status: "active",
   ? call_surface: bstr .size (1..8388608),
-  ? provider_endpoint: logos.module_loader.provider_endpoint,
 }
 
 logos.module_loader.failed_realization = {
@@ -483,16 +470,14 @@ Module Loader MUST NOT rewrite or combine the contained contracts.
 A provider realization MUST contain `call_surface`.
 A consumer-only realization MUST omit it.
 
-An active hosted provider realization MUST contain `provider_endpoint`.
-Every other realization MUST omit it.
-Neither an active realization nor an endpoint establishes Runtime-owned readiness.
+An active realization does not establish Runtime-owned readiness.
 Runtime validates the expected contracts,
 authenticates hosted Transport,
 and completes every authority and readiness check before exposing the provider.
 
 A failed realization is unusable and requires release before replacement.
 Its `failure` records the current operational reason.
-It MUST omit call-surface and endpoint fields.
+A failed realization MUST omit `call_surface`.
 Unexpected Module Host termination,
 loss of a required direct binding,
 or an indeterminate live-configuration outcome changes an active realization to failed.
@@ -527,8 +512,8 @@ logos.module_loader.apply_configuration_response =
 
 Runtime invokes `apply_configuration` only for an active realization
 whose startup handoff declared live reconfiguration.
-An unknown or nonmatching realization produces `realization-not-found`.
-An invalid request for a realization without declared live-reconfiguration support produces `invalid-request`.
+An unknown, nonmatching, or failed realization produces `realization-not-found`.
+A request for a matching active realization without declared live-reconfiguration support produces `invalid-request`.
 Those cases MUST NOT invoke module behavior.
 
 For direct realization, Module Loader invokes `logos_<module-C>_MODULE_apply_configuration()` through the retained context.
@@ -625,6 +610,7 @@ unexpected realization failure, and incomplete release.
 An otherwise valid realization request using an advertised strategy and, when applicable, an advertised hosted placement MUST fail with `realization-failed` if required security or deployment controls cannot be established.
 `instance-conflict` requires release of the retained realization before replacement.
 `realization-not-found` identifies a stale or nonmatching pair of identifiers without disclosing another realization.
+For `apply_configuration`, it also covers a matching realization that has already failed.
 `configuration-rejected` is a definitive module rejection that leaves the realization active.
 
 The ordinary Interface and Transport invocation-error channels report inability to obtain a valid Loader contract response.
@@ -801,11 +787,6 @@ logos.module_loader.configuration_handoff = {
   ? live_reconfiguration: true,
 }
 
-logos.module_loader.provider_endpoint = {
-  profile: "logos.local.unix-stream",
-  address: tstr .size (1..4096),
-}
-
 logos.module_loader.realize_request = {
   module_instance: logos.runtime.module_instance_id,
   descriptor: logos.module_loader.realization_descriptor,
@@ -836,7 +817,6 @@ logos.module_loader.active_realization = {
   module_instance: logos.runtime.module_instance_id,
   status: "active",
   ? call_surface: bstr .size (1..8388608),
-  ? provider_endpoint: logos.module_loader.provider_endpoint,
 }
 
 logos.module_loader.failed_realization = {

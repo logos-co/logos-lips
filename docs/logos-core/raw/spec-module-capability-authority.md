@@ -14,8 +14,7 @@
 This specification defines the Capability Authority module contract.
 
 Capability Authority evaluates authority policy and manages grants for consumers.
-It covers provider access, Runtime Control, module execution, remote Runtime enrollment,
-and operating-system and platform permissions.
+It covers provider access, Runtime Control, module execution, remote Runtime trust provisioning, and operating-system and platform permissions.
 It also carries commitment requirements attached to authorization decisions.
 Runtime supplies authenticated call context
 and remains responsible for module lifecycle, provider selection, routes, Runtime Control state, and enforcement.
@@ -41,6 +40,7 @@ Lowercase forms retain their ordinary English meanings.
 
 This specification defines:
 
+- remote admission profiles;
 - authority scopes;
 - decision requests and decisions;
 - grants and revocation;
@@ -69,12 +69,14 @@ and MUST NOT authorize its own initial binding.
 ## 2. Module-Instance Addresses And Authenticated Call Context
 
 Every grant `target` field contains a module-instance address.
-Every `consumer` field contains a module-instance address.
+The `consumer` in an evaluation request and its decision is a `logos.runtime.consumer_reference`.
+The `consumer` in other method requests is a module-instance address.
 `consumer` identifies whose authority is used to authorize or evaluate the operation.
 In a grant, `target` names the module instance to which that grant applies.
 Consumer and target are authorization roles; neither creates another module entity type.
 An address used to authenticate a consumer, issue a grant to a target, or apply authority MUST resolve to the exact Runtime-known module instance concerned.
-A grant target whose `runtime_instance_id` names another Runtime resolves when that Runtime is enrolled with the issuing Runtime; issuance does not verify that the target instance exists.
+A grant target whose `runtime_instance_id` names another Runtime resolves only under Mutual Runtime Enrollment with the issuing Runtime.
+Issuance does not verify that the target instance exists.
 Such a grant supports authority only when that target is a consumer accepted under the forwarding rules of LOGOS-MODULE-RUNTIME Section 9.
 Retained grant and audit records MAY name historical module-instance addresses that no longer resolve.
 Query filters MAY name those historical addresses; disclosure still requires current authorization for the querying consumer and the records.
@@ -87,7 +89,15 @@ The address does not authenticate the module instance or grant authority.
 
 Runtime MUST supply Capability Authority with authenticated context for the consumer.
 Runtime MUST populate or validate the request's `consumer` against that context before dispatching a Capability Authority method.
-For `evaluate`, Runtime supplies the module instance whose authority is required for the attempted operation under LOGOS-MODULE-RUNTIME.
+For Open Admission, the target Runtime reserves a fresh admission reference for the initial evaluation without establishing admission.
+It supplies that reference as `consumer` through its protected system-service binding.
+Subsequent evaluations of that consumer's authority under the same admission use the same reference.
+All other evaluations identify the consumer by its module-instance address.
+Runtime MUST reject an ordinary routed `evaluate` request naming an admission reference as `consumer` with `NOT_AUTHORISED` before dispatch.
+
+When policy depends on the admitted export, Capability Authority MUST establish the exact export for that admission reference and Authority binding generation from authenticated context.
+The provider identifier alone does not identify the export.
+
 Runtime's protected invocation on behalf of a module MUST preserve that module as consumer.
 For other methods, the consumer is the module instance authenticated at the Capability Authority invocation boundary.
 On an ordinary routed call, Runtime MUST reject a supplied `consumer` that differs from the authenticated caller with `NOT_AUTHORISED` without dispatch and MUST NOT replace it.
@@ -117,6 +127,23 @@ Omitting `valid_until` MUST NOT bypass these requirements.
 Runtime MUST apply Section 8 invalidation and execution-enforcement rules to those transitions, including source or notification-path loss.
 Attribute acquisition encoding is deployment-specific; this contract defines no generic attribute bag or interoperable attribute-query protocol.
 
+### 2.1 Remote Admission Profiles
+
+The source module remains the consumer under both remote admission profiles.
+Mutual Runtime Enrollment requires both Runtimes to authenticate each other under current enrollments.
+The target Runtime MUST accept a forwarded consumer address only from a source Runtime authorized to identify that consumer.
+
+Open Admission permits a consumer to request admission to one explicitly enabled export without prior enrollment of the source Runtime.
+The source Runtime authenticates the target Runtime.
+The target verifies continuity of the live admission association, not the identity of the source Runtime, module or user.
+
+Before establishing admission, the target Runtime MUST obtain an allow decision from its local Capability Authority for the requested listener and provider.
+Capability Authority MUST NOT allow admission if the profile does not establish a consumer fact required by policy.
+
+An Open Admission decision MUST NOT by itself authorize discovery, administration, route establishment or provider access.
+Runtime MUST enforce the admission as a continuing condition of dependent access under Section 8.
+Loss of the association, expiry or withdrawal ends the admission and dependent access.
+
 ## 3. Authority Scopes
 
 An authority scope is a value carried by a request, decision, or grant.
@@ -130,10 +157,9 @@ An absent optional list is unconstrained, while an empty method or event list pe
 If a broader provider-access scope contains `access`, a narrower scope MUST also contain `access`
 and narrow its method and event lists under the Runtime rules.
 Every permission definition MUST specify equivalent containment rules for its decoded `constraints` value.
-Every `actions`, `uses`, `scopes`, `providers`, `routes`, `modules`, `instances`, `modes`, `placements`, and `grant_ids` array
+Every `actions`, `scopes`, `providers`, `routes`, `modules`, `instances`, `modes`, `placements`, and `grant_ids` array
 that is present in a Capability Authority record MUST be non-empty unless its field definition explicitly permits an empty list.
-Every array whose elements are a set of scopes, actions, uses, providers, routes, modules, instances, modes,
-placements, method roots, event roots, or supporting grant identifiers
+Every array whose elements are a set of scopes, actions, providers, routes, modules, instances, modes, placements, method roots, event roots, or supporting grant identifiers
 MUST contain its elements in strictly ascending bytewise lexicographic order of each element's complete Logos deterministic-CBOR encoding.
 This uses the bytewise comparator defined for deterministic-CBOR map keys by LOGOS-MODULE-INTERFACE.
 Such an array MUST NOT contain duplicate elements.
@@ -204,11 +230,27 @@ logos.capability_authority.module_execution_scope = {
     ? artifact: logos.capability_authority.artifact_id,
 }
 
-logos.capability_authority.remote_enrollment_scope = {
-    kind: "remote-enrollment",
+logos.capability_authority.remote_trust_scope = {
+    kind: "remote-trust",
     remote_runtime: logos.runtime.runtime_instance_id,
-    actions: [* ("enroll" / "refresh" / "remove")],
-    uses: [* ("runtime-control" / "provider-access")],
+    profile: logos.runtime.address_profile,
+    actions: [* ("provision" / "refresh" / "revoke")],
+}
+
+logos.capability_authority.remote_binding_input = {
+    runtime_instance_id: logos.runtime.runtime_instance_id,
+    address: logos.runtime.remote_listener_address,
+    ? admission: logos.runtime.export_reference,
+}
+
+logos.capability_authority.remote_use_scope = {
+    kind: "remote-use",
+    binding: logos.capability_authority.remote_binding_input,
+}
+
+logos.capability_authority.admission_scope = {
+    kind: "admission",
+    export: logos.runtime.export_reference,
 }
 
 logos.capability_authority.permission_scope = {
@@ -221,7 +263,9 @@ logos.capability_authority.scope =
     logos.capability_authority.provider_access_scope /
     logos.capability_authority.runtime_control_scope /
     logos.capability_authority.module_execution_scope /
-    logos.capability_authority.remote_enrollment_scope /
+    logos.capability_authority.remote_trust_scope /
+    logos.capability_authority.remote_use_scope /
+    logos.capability_authority.admission_scope /
     logos.capability_authority.permission_scope
 ```
 
@@ -315,8 +359,7 @@ or artifact already resolved by Runtime and Package Manager.
 The placement, package, version, and artifact fields are Capability Authority wire projections of values selected by Runtime from Module Loader and Package Manager records.
 Their values have the same operational meaning,
 but their Capability Authority subtree roots are distinct from Module Loader, Package Manager, and Runtime subtree roots.
-The scope applies to local `direct` and `local-transport` module execution
-and MUST NOT contain `remote-transport` in `modes`.
+The scope applies to local `direct` and `local-transport` module execution.
 `placements` constrains hosted process, sandbox, or container placement and therefore requires `local-transport`.
 Direct execution MUST omit `placements`.
 `version` MUST NOT be present unless `package` is present.
@@ -368,19 +411,21 @@ Capability Authority maps each declared permission into one or more authority sc
 The required permission scopes of an execution decision are those mapped from the target instance's saved permission settings defined by LOGOS-MODULE-RUNTIME.
 A declared permission that those settings omit is denied and does not by itself prevent execution.
 
-### 3.4 Remote Runtime Enrollment
+### 3.4 Remote Runtime Trust
 
-`remote_enrollment_scope` covers enrolling, refreshing, or removing an identified remote Runtime for Runtime Control or provider-access eligibility.
-Enrollment does not authorize a concrete Runtime Control method or provider route;
-that operation requires its corresponding scope.
-The remote Runtime identifier does not authenticate the remote Runtime by itself.
-An allow decision for an enrollment change authorizes that change,
-but it does not validate the enrollment record, certificate, public key, or trust anchor.
-Runtime and the selected remote identity profile remain responsible for those checks.
+`remote_trust_scope` covers changes to one trust record under LOGOS-MODULE-RUNTIME Section 9.3.7.
+`remote_runtime` and `profile` MUST equal the record's `runtime_instance_id` and `profile`.
+The required action depends on the change:
+
+- `provision` establishes active trust when no active record is in effect.
+- `refresh` replaces an active record with another active record.
+- `revoke` installs a revoked record.
+
+An allow decision does not replace trust record validation, authenticate the peer or authorize remote use.
 
 ### 3.5 Operating-System And Profile-Defined Permissions
 
-`permission_scope` covers authority that is not represented by the preceding Core scope shapes.
+`permission_scope` covers authority that is not represented by the other Core scope shapes.
 The `permission` field MUST unambiguously identify a specification or selected profile
 that defines the permission and its constraint schema.
 The `constraints` byte string contains one Logos deterministic-CBOR value
@@ -388,7 +433,6 @@ that MUST conform to that definition's CDDL.
 Capability Authority MUST reject an unknown permission or invalid constraints.
 A Logos specification that defines a permission assigns its `logos.` identifier; this revision defines no operating-system or platform permission names.
 A selected profile or the deployment defines those permissions under identifiers that do not begin with `logos.`.
-A future revision may define platform permission profiles.
 
 A profile that permits operating-system or platform access MUST define permission names and constraints for every facility it exposes.
 Relevant facilities include:
@@ -419,6 +463,34 @@ That integration MUST restrict the permissions and subjects the provider may che
 An ordinary module contract may supply that integration; the checking provider remains its authenticated consumer and MUST NOT impersonate the checked subject.
 Grant inspection, grant identifiers, and possession of a module-instance address MUST NOT substitute for authorization.
 This rule does not grant ordinary providers access to the Runtime's protected `evaluate` binding.
+
+### 3.6 Open Admission
+
+The Open Admission request is the `logos.runtime.export_reference` itself.
+For local evaluation, the target Runtime supplies exactly one `admission_scope` containing that reference and no other scope.
+The `consumer` is the admission reference described in Section 2.
+An admission scope is not valid in a grant.
+
+An allow decision MUST preserve the exact requested export and include a finite `valid_until`.
+The target Runtime enforces that deadline under LOGOS-MODULE-RUNTIME Section 9.3.12.
+Re-evaluation under Section 8 cannot change the consumer or export or extend the original admission deadline.
+
+### 3.7 Remote Use
+
+`remote_use_scope` covers acquisition and continued use of a remote Runtime Control binding and its dependent routes.
+An allow decision used to maintain remote-use authority beyond a single operation MUST include `valid_until`.
+The source Runtime may request a fresh decision for the same consumer and binding without a new consumer request.
+The source Runtime may reuse a remote-use decision only under Sections 5 and 8.
+An incompatible change to the binding input for a transport profile requires a new profile identifier.
+The source Runtime supplies the calling module's `module_instance_address` as `consumer` and the exact `remote_binding_input` as `binding`.
+For Runtime Control, the binding MUST satisfy the input requirements of LOGOS-MODULE-RUNTIME Section 9.3.8 and LOGOS-MODULE-INTERFACE Section 5.2.
+Under Open Admission, that scope already covers contact with the invocation listener named in `binding.admission`.
+Under Mutual Runtime Enrollment, contact with a different invocation address requires remote-use authority for the same consumer and target Runtime with that address in `binding.address`.
+A remote-use scope contains another if and only if the Logos deterministic-CBOR encodings of their `binding` values are identical.
+The requested target identity is not evidence of an authenticated peer.
+An allow decision for remote use does not authorize admission or any operation at the target.
+When an evaluation covers only remote use, its request and decision MUST omit `commitment`.
+This does not affect the audit requirements for the evaluation or for separately authorized calls.
 
 ## 4. Commitment Requirements
 
@@ -452,9 +524,14 @@ The `package`, `version`, and `artifact` fields in `module_execution_scope` iden
 the fields are not signatures, digest proofs, or trust anchors.
 Capability Authority MUST NOT turn an unverified identifier into trusted package or artifact evidence.
 
-An authenticated remote Runtime identity enters policy only after the selected remote identity profile has validated its credential and current enrollment.
+An authenticated remote Runtime identity enters policy only after the selected transport profile has verified the credential against the applicable trust binding.
 Provider identity remains the provider address selected and validated by Runtime.
 Neither identity grants authority by itself.
+
+Runtime MUST verify the exact selected contract independently of any implementation requirements imposed by policy.
+When policy requires evidence of the remote implementation, the protected attribute-source rules of Section 2 apply.
+The evidence MUST bind the required implementation facts to the selected provider.
+A signed package manifest alone does not establish which implementation serves a remote route.
 
 Request and response value roots normally do not exist when an allow decision is made.
 Commitment requirements tell the enforcement boundary which request or successful-response roots to retain for audit.
@@ -509,7 +586,7 @@ logos.capability_authority.denial = {
 }
 
 logos.capability_authority.evaluate_request = {
-    consumer: logos.runtime.module_instance_address,
+    consumer: logos.runtime.consumer_reference,
     scopes: [* logos.capability_authority.scope],
     ? execution_renewal: true,
     ? commitment: logos.capability_authority.commitment_requirements,
@@ -519,7 +596,7 @@ logos.capability_authority.decision = {
     decision_id: logos.capability_authority.decision_id,
     policy_revision: uint64,
     result: logos.capability_authority.decision_result,
-    consumer: logos.runtime.module_instance_address,
+    consumer: logos.runtime.consumer_reference,
     requested_scopes: [* logos.capability_authority.scope],
     ? allowed_scopes: [* logos.capability_authority.scope],
     issued_at: logos.capability_authority.timestamp,
@@ -563,6 +640,7 @@ or contains an allowed scope that Runtime cannot enforce is malformed and MUST f
 If `valid_until` is absent, Runtime MUST NOT reuse the decision for another operation.
 If `valid_until` is present, Runtime may cache the decision only under the rules in Section 8
 and MUST treat it as expired when the current time is greater than or equal to `valid_until`.
+Once Runtime treats a decision as expired, it MUST NOT use that decision again, including after a backward clock adjustment.
 
 ### 5.1 Execution Renewal Admission
 
@@ -705,7 +783,7 @@ A cursor and result count MUST NOT reveal whether additional hidden grants exist
 Capability Authority MAY expire cursors under a documented retention policy.
 An expired, unknown, foreign-consumer, or changed-query cursor MUST produce `invalid-request` without revealing another consumer's query or records.
 
-At a check time `now`, a grant with `expires_at` is expired when `now` is greater than or equal to `expires_at`.
+At a check time `now`, Capability Authority MUST treat an active grant with `expires_at` as expired when `now` is greater than or equal to `expires_at`.
 There is no expiry grace interval.
 Capability Authority and Runtime use the local Unix-time domain defined for `timestamp`;
 this contract defines no distributed clock-synchronization or clock-skew protocol.
@@ -714,8 +792,8 @@ An issued grant MUST initially be `active`.
 Its `expires_at`, when present, MUST be later than `issued_at` and later than the time at which the grant becomes active.
 An `active` grant MUST omit `revoked_at` and `revocation_reason`,
 and its `expires_at` MUST be absent or later than `now`.
-An `expired` grant MUST contain `expires_at`, MUST satisfy `now >= expires_at`,
-and MUST omit `revoked_at` and `revocation_reason`.
+An `expired` grant MUST contain `expires_at`, MUST have reached its expiry boundary, and MUST omit `revoked_at` and `revocation_reason`.
+An established expiry remains effective if the local clock subsequently moves backward.
 A `revoked` grant MUST contain `revoked_at` that is not earlier than `issued_at`.
 It MAY contain `revocation_reason`.
 If a revoked grant has `expires_at`, `revoked_at` MUST be earlier than `expires_at`.
@@ -791,6 +869,8 @@ The denial codes have the following meanings:
 `evaluate` and `issue_grant` use these codes.
 An active rule or grant covers the requested action when it applies to the consumer and contains a scope of the same kind and action as a requested scope, whatever constraints, methods, or events that scope carries.
 For a permission scope the action is the permission name; for a runtime-control scope it is the Runtime and the contract.
+For a remote-use scope the action is remote use and the binding constrains that action.
+For an admission scope the action is admission and the export constrains that action.
 When several denial codes apply, Capability Authority MUST return the first applicable code in the order of this table.
 
 The error codes have the following meanings:
@@ -808,7 +888,6 @@ The error codes have the following meanings:
 | `internal-error` | Processing failed for a reason that no other code covers. |
 
 After method authorization, Capability Authority MUST validate the request before it resolves a named grant or target, and MUST establish visibility of that grant or target before it evaluates policy for it.
-Revoking an already revoked grant does not produce another grant-revocation audit record.
 Capability Authority MUST NOT return a deny decision merely because it is unavailable, lacks required state,
 encounters an internal error, or cannot validate the request.
 Runtime MUST fail closed for the attempted operation in both cases
@@ -852,6 +931,8 @@ An Authority binding is Runtime's protected association with a selected local Ca
 Runtime MUST distinguish each establishment, replacement, or re-establishment after required-path loss by a fresh protected binding generation.
 This generation is local enforcement state and is not a serialized contract field.
 Loss or replacement of a binding MUST close admission under its generation, invalidate its cached decisions, and end its dependent execution authorizations under this section before replacement authorization can be used.
+When the target Runtime loses or replaces an Authority binding, including when it detects loss of a required invocation or notification path,
+it MUST withdraw every Open Admission established under that generation as specified in LOGOS-MODULE-RUNTIME Section 9.3.9.2.
 Runtime MUST associate evaluations and notifications with their delivering generation and MUST NOT let stale results or callbacks affect a replacement binding.
 Equal provider addresses or policy revision values MUST NOT establish binding continuity.
 
@@ -894,10 +975,11 @@ Runtime may reuse an allow decision only while all of the following remain true:
 
 If the notification path is lost, Runtime MUST invalidate every cached decision from that Capability Authority.
 It MUST NOT perform another protected operation in reliance on an invalidated decision.
-Runtime MAY retain allocated routes or sessions while obtaining a fresh decision,
+While obtaining a fresh decision, Runtime MAY retain allocated routes or sessions that do not depend on a withdrawn Open Admission,
 but they MUST remain unusable for protected operations until reauthorized.
 
-Runtime MUST establish or re-establish and confirm the grant and policy change notification path before initiating an evaluation whose result may seed its decision cache or establish execution authorization.
+Runtime MUST establish or re-establish and confirm the grant and policy change notification path before initiating an evaluation
+whose result may seed its decision cache, establish execution authorization or authorize Open Admission.
 Runtime confirms the path when its `grant_changed` and `policy_changed` subscriptions have both successfully completed activation and remain active under the same current Authority-binding generation, with notification and path-loss processing established for that generation.
 Confirmation does not require previously committed notifications or active notification callbacks to finish processing.
 The evaluation and use of its result MUST remain associated with that confirmed path and Authority-binding generation.
@@ -929,8 +1011,7 @@ A Runtime notification path is working for cache reuse only if it remains author
 Loss of that visibility is notification-path loss and requires full cache invalidation.
 
 After processing a policy-change notification, Runtime MUST re-evaluate dependent operations before admitting another protected operation.
-Protected operations include new calls, route creation or renewal,
-observations, new event-delivery commitments, lifecycle changes, and enrollment changes.
+Protected operations include new calls, route creation or renewal, observations, new event-delivery commitments, lifecycle changes, and trust record changes.
 Existing commitment and connection-failure rules continue to govern events already committed.
 It MUST make a dependent route unusable when the new decision denies the route
 or narrows its scope below the route's bound scope.
@@ -939,6 +1020,15 @@ It MUST complete that evaluation before admitting the route's next protected ope
 An allow decision covering the bound scope keeps the route, replaces its `decision_id`, and sets `expires_at` to the earlier of its current value and the new validity end.
 A deny decision, or an allow decision narrower than the bound scope, MUST place the route in `revoked` state with failure code `authority-denied`.
 If the evaluation fails, the route MUST remain unusable for protected operations until a later evaluation reauthorizes it.
+
+When the target Runtime processes a policy change that invalidates an Open Admission decision,
+it MUST block new dependent operations and event-delivery commitments until it obtains a fresh allow decision under Section 3.6.
+Re-evaluation uses the same Authority binding generation, admission reference and export.
+A temporary evaluation failure does not by itself withdraw the admission.
+Runtime may retain the live Control association and bounded session state while access is blocked.
+On a fresh allow decision, the target Runtime MUST enforce the earlier of the current admission deadline and the decision's `valid_until`.
+Re-evaluation cannot revive an ended admission or replace independent authorization checks.
+If re-evaluation denies admission, Runtime MUST withdraw it under LOGOS-MODULE-RUNTIME Section 9.3.9.2.
 
 After processing a notification of grant revocation or expiry, or reaching an applicable expiry deadline, Runtime MUST prevent new dependent operations.
 It MUST terminate dependent provider sessions and subscriptions when their continued use would exceed current authority.
@@ -1026,16 +1116,11 @@ and retained evidence from Runtime-enforced calls without defining a separate au
 One decision, grant, route, or call may correspond to multiple audit records.
 
 ```cddl
-logos.capability_authority.audit_value_commitment = {
-    schema_subtree_root: bstr .size 32,
-    value_root: bstr .size 32,
-}
-
 logos.capability_authority.call_commitments = {
-    request: logos.capability_authority.audit_value_commitment,
-    ? response: logos.capability_authority.audit_value_commitment,
+    request: logos.value_commitment,
+    ? response: logos.value_commitment,
 } / {
-    response: logos.capability_authority.audit_value_commitment,
+    response: logos.value_commitment,
 }
 
 logos.capability_authority.audit_record =
@@ -1043,7 +1128,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "evaluate",
         outcome: "allow",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         decision_id: logos.capability_authority.decision_id,
         scopes: [* logos.capability_authority.scope],
     } /
@@ -1051,7 +1136,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "evaluate",
         outcome: "deny",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         decision_id: logos.capability_authority.decision_id,
         scopes: [* logos.capability_authority.scope],
         denial: logos.capability_authority.denial,
@@ -1060,7 +1145,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "evaluate",
         outcome: "failure",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         ? scopes: [* logos.capability_authority.scope],
         error: logos.capability_authority.error_code,
     } /
@@ -1068,7 +1153,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "call",
         outcome: "success",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         decision_id: logos.capability_authority.decision_id,
         scopes: [logos.capability_authority.scope],
         commitments: logos.capability_authority.call_commitments,
@@ -1077,7 +1162,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "call",
         outcome: "failure",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         decision_id: logos.capability_authority.decision_id,
         scopes: [logos.capability_authority.scope],
         ? commitments: logos.capability_authority.call_commitments,
@@ -1141,7 +1226,7 @@ logos.capability_authority.audit_record =
 
 logos.capability_authority.query_audit_request = {
     consumer: logos.runtime.module_instance_address,
-    ? record_consumer: logos.runtime.module_instance_address,
+    ? record_consumer: logos.runtime.consumer_reference,
     ? target: logos.runtime.module_instance_address,
     ? decision_id: logos.capability_authority.decision_id,
     ? grant_id: logos.capability_authority.grant_id,
@@ -1164,7 +1249,10 @@ This bounded query does not provide pagination or guarantee a complete audit exp
 
 `consumer` in `query_audit_request` is the authenticated invoker.
 `record_consumer` and `target` are optional record filters; they do not supply query authority.
+`record_consumer` matches the complete recorded consumer reference, even after an admission ends.
 In an audit record, `consumer` identifies whose authority was used for the recorded operation.
+An `evaluate` record preserves the consumer reference from the request, including a reference reserved for a denied or failed admission attempt.
+A `call` record preserves the consumer reference from the decision that authorized the call.
 `target` identifies a separate module instance affected by that operation when one exists.
 The CDDL variants define the complete common field set for each operation and outcome.
 A field not admitted by the selected variant is forbidden.
@@ -1196,6 +1284,7 @@ Grant expiry and policy change have no invoking contract consumer in the common 
 
 Capability Authority MUST produce an audit record for each evaluation result or failure, grant issuance,
 grant revocation, grant expiry, and policy change.
+Revoking an already revoked grant does not produce another grant-revocation audit record.
 The deterministic-CBOR encoding of the `scopes` array of an evaluation request or a grant request MUST NOT exceed 4194304 bytes; Capability Authority MUST reject a larger array with `invalid-request` before evaluation begins.
 If evaluation would produce `allowed_scopes` whose encoding exceeds that limit, Capability Authority MUST NOT issue the decision and MUST return `authority-unavailable`; the failure audit record omits `scopes`.
 These limits keep every single decision, grant, audit record, and change notification within the Transport message limit.
@@ -1218,6 +1307,9 @@ the Runtime-controlled invocation boundary MUST produce a `call` audit record
 after the corresponding enforcement outcome.
 The record MUST contain the `decision_id` of the allow decision actually applied to authorize the call and the exact enforced call scope.
 At successful call admission, Runtime MUST capture that decision, the enforced scope, and its applicable retention requirements as one consistent snapshot and retain them through the enforcement outcome.
+For each retained `call` audit record, the Runtime-controlled invocation boundary MUST preserve the complete Logos common schema commitment
+and the root of the Capability Authority schema that defined the record when the call was recorded.
+The association MUST remain unambiguous for as long as the record is retained, including across recovery, upgrades and restores.
 The enforced scope MUST be covered by that decision's allowed scopes and include every applicable narrowing constraint.
 When several allowed scopes apply to a call, the enforced call scope is the requested call scope narrowed by every one of them.
 A still-valid cached call decision MAY be used; a decision authorizing only route establishment or renewal does not authorize a call.
@@ -1248,11 +1340,11 @@ For a method defined by that contract, the contract also supplies the defining s
 For the well-known `logos.schema` method, the pinned Logos common schema supplies those defining-contract inputs while the call scope's contract continues to identify the selected contract being introspected.
 Each `schema_subtree_root` identifies the request or response type under the defining contract,
 and `value_root` is the corresponding root computed or verified under those exact inputs.
-An `audit_value_commitment` is therefore not meaningful without the exact call scope in the same record.
+In a `call` audit record, each `logos.value_commitment` is interpreted in the context of the exact call scope in that record.
 For an implemented interface method, the defining contract remains the implemented interface contract.
 The audit record identifies the schema method, not the generic dispatch entrypoint.
 
-`retain-root` stores the applicable `audit_value_commitment`.
+`retain-root` stores the applicable `logos.value_commitment`.
 Commitment requirements do not require a verified-view proof
 and do not add proof fields to ordinary Requests, Responses, Events, or `audit_record`.
 If an authorized audit integration retains a verified-view proof for later disclosure,
@@ -1282,6 +1374,8 @@ logos.capability_authority.call_evidence_proofs = {
 
 logos.capability_authority.call_evidence_claim = {
     profile: logos.capability_authority.call_evidence_profile,
+    common_schema: logos.schema_commitment,
+    authority_schema_root: bstr .size 32,
     producer: logos.runtime.runtime_instance_id,
     record: logos.capability_authority.audit_record,
     ? proofs: logos.capability_authority.call_evidence_proofs,
@@ -1330,9 +1424,17 @@ In this baseline, revocation invalidates all evidence under that key.
 The profile has no signing time, expiry, or clock-skew processing
 and does not claim that a signed record is fresh.
 
+`common_schema` and `authority_schema_root` MUST match the values retained for the signed record, even when the claim contains no proofs.
+The producer MUST NOT sign the claim if it cannot establish both values.
+`authority_schema_root` uses the commitment model, hash profile and hash suite identified by `common_schema`.
+The verifier MUST reject an unsupported schema or a Capability Authority schema whose common-schema references do not match `common_schema`.
+The verifier MUST validate the claim and its `record` under the Capability Authority schema identified by `authority_schema_root`.
+It MUST use the identified common schema when resolving common definitions and validating proofs.
+
 The signed `record` MUST satisfy every `call` audit-record rule in this section.
 The `producer` MUST equal the Runtime identity authorized for the selected `kid`
 and MUST identify the Runtime whose controlled invocation boundary produced the record.
+If `record.consumer` is an `admission_reference`, the verifier MUST reject the claim unless `record.consumer.target_runtime` equals `producer`.
 If `proofs` is present, it MUST contain at least one request or response proof.
 Empty side arrays MUST be omitted, and `proofs` MUST be omitted when neither side has a proof.
 Each proof byte string MUST contain exactly one Logos deterministic-CBOR `verified-view` defined by LOGOS-MODULE-HASH-PROFILE.
@@ -1346,8 +1448,8 @@ Every proof MUST correspond to an existing commitment on the same side of the si
 For each proof, the verified-view schema root, hash-profile identifier, hash-suite identifier,
 and commitment-model revision MUST equal the corresponding fields of the method's defining contract.
 The verifier MUST determine that contract from the signed call scope's selected contract and single method declaration root according to Section 9.
-For a `logos.schema` proof, the verified-view schema root is therefore the pinned Logos common schema root while the signed scope's contract remains the selected contract.
-Its schema subtree root and value root MUST equal the corresponding signed `audit_value_commitment`.
+For a `logos.schema` proof, the verified-view schema root MUST equal `common_schema.schema_root` while the signed scope's contract remains the selected contract.
+The proof's schema subtree root and value root MUST equal the corresponding fields of the signed `logos.value_commitment` for that side of the call.
 The verifier MUST then validate the complete verified view according to LOGOS-MODULE-HASH-PROFILE.
 An absent commitment, side mismatch, root or profile mismatch, malformed proof,
 or failed proof verification invalidates the whole container.
@@ -1448,11 +1550,13 @@ Capability Authority does not issue that descriptor or ticket and does not becom
 For an ordinary module-provider route, a protected transport profile MUST bind its route ticket or session credential to the consumer or authenticated session,
 selected provider, selected contract, and allowed method and event scope.
 It MUST also bind the target endpoint, Runtime route, authority decision, freshness, and revocation state.
-When the profile uses a one-time route ticket, the ticket is consumed to establish one authenticated session;
-it is not consumed separately by each call on that session.
+The provider-access decision bound to a route ticket is the `establish-route` allow decision for a new route or the `renew-route` allow decision for a renewed route.
+Redeeming a renewal ticket does not require separate `establish-route` authority.
+A one-time ticket is consumed to establish a session or renew its authorization, not for individual calls.
 The provider-side invocation boundary validates that material before dispatch
 and enforces the bound scope for the session.
-Missing, empty, invalid, expired, revoked, replayed, or incorrectly bound authorization material MUST produce no usable protected session and no ordinary module dispatch.
+Missing, empty, invalid, expired, revoked, replayed, or incorrectly bound authorization material MUST NOT grant new session authority or authorize ordinary module dispatch.
+LOGOS-MODULE-TRANSPORT Section 3.5 defines the effect of a refused renewal on the existing session.
 After session establishment, ordinary module data flows between the consumer and the provider-side boundary
 without passing through Capability Authority.
 The mandatory remote-transport profiles use
@@ -1474,7 +1578,9 @@ Their authority comes from the protected binding policy, without creating a modu
 | Runtime Control and lifecycle observation | Capability Authority or internal Runtime policy | Runtime |
 | Direct native realization and initialization | Capability Authority or internal Runtime policy | Runtime before handoff; Module Loader during realization |
 | Process, sandbox, or container realization | Capability Authority or deployment policy | Runtime before handoff; Module Loader and deployment controls during realization |
-| Remote Runtime enrollment | Capability Authority or internal Runtime policy | Runtime and the selected remote-trust profile |
+| Remote Runtime trust provisioning | Capability Authority or internal Runtime policy | Runtime |
+| Remote binding acquisition and continued use | Capability Authority or internal Runtime policy | Source Runtime |
+| Open Admission | Local Capability Authority of the target Runtime | Runtime and the selected transport profile |
 | Network, filesystem, process, device, credential, and platform access | Capability Authority or selected profile policy | Module Loader, deployment controls, operating-system mechanisms, or another enforcement point named by the permission definition |
 | Runtime-owned route, event, subscription, and resource limits | Capability Authority or selected profile policy | Runtime or Transport, according to the controlled resource |
 | Commitment retention | Capability Authority or internal Runtime policy | Runtime-controlled invocation boundary |
@@ -1576,11 +1682,27 @@ logos.capability_authority.module_execution_scope = {
     ? artifact: logos.capability_authority.artifact_id,
 }
 
-logos.capability_authority.remote_enrollment_scope = {
-    kind: "remote-enrollment",
+logos.capability_authority.remote_trust_scope = {
+    kind: "remote-trust",
     remote_runtime: logos.runtime.runtime_instance_id,
-    actions: [* ("enroll" / "refresh" / "remove")],
-    uses: [* ("runtime-control" / "provider-access")],
+    profile: logos.runtime.address_profile,
+    actions: [* ("provision" / "refresh" / "revoke")],
+}
+
+logos.capability_authority.remote_binding_input = {
+    runtime_instance_id: logos.runtime.runtime_instance_id,
+    address: logos.runtime.remote_listener_address,
+    ? admission: logos.runtime.export_reference,
+}
+
+logos.capability_authority.remote_use_scope = {
+    kind: "remote-use",
+    binding: logos.capability_authority.remote_binding_input,
+}
+
+logos.capability_authority.admission_scope = {
+    kind: "admission",
+    export: logos.runtime.export_reference,
 }
 
 logos.capability_authority.permission_scope = {
@@ -1593,7 +1715,9 @@ logos.capability_authority.scope =
     logos.capability_authority.provider_access_scope /
     logos.capability_authority.runtime_control_scope /
     logos.capability_authority.module_execution_scope /
-    logos.capability_authority.remote_enrollment_scope /
+    logos.capability_authority.remote_trust_scope /
+    logos.capability_authority.remote_use_scope /
+    logos.capability_authority.admission_scope /
     logos.capability_authority.permission_scope
 
 logos.capability_authority.commitment_retention = "retain-root"
@@ -1624,7 +1748,7 @@ logos.capability_authority.denial = {
 }
 
 logos.capability_authority.evaluate_request = {
-    consumer: logos.runtime.module_instance_address,
+    consumer: logos.runtime.consumer_reference,
     scopes: [* logos.capability_authority.scope],
     ? execution_renewal: true,
     ? commitment: logos.capability_authority.commitment_requirements,
@@ -1634,7 +1758,7 @@ logos.capability_authority.decision = {
     decision_id: logos.capability_authority.decision_id,
     policy_revision: uint64,
     result: logos.capability_authority.decision_result,
-    consumer: logos.runtime.module_instance_address,
+    consumer: logos.runtime.consumer_reference,
     requested_scopes: [* logos.capability_authority.scope],
     ? allowed_scopes: [* logos.capability_authority.scope],
     issued_at: logos.capability_authority.timestamp,
@@ -1764,16 +1888,11 @@ logos.capability_authority.observed_change_event =
         ? affected_executions: [* logos.runtime.module_instance_address],
     }
 
-logos.capability_authority.audit_value_commitment = {
-    schema_subtree_root: bstr .size 32,
-    value_root: bstr .size 32,
-}
-
 logos.capability_authority.call_commitments = {
-    request: logos.capability_authority.audit_value_commitment,
-    ? response: logos.capability_authority.audit_value_commitment,
+    request: logos.value_commitment,
+    ? response: logos.value_commitment,
 } / {
-    response: logos.capability_authority.audit_value_commitment,
+    response: logos.value_commitment,
 }
 
 logos.capability_authority.audit_record =
@@ -1781,7 +1900,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "evaluate",
         outcome: "allow",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         decision_id: logos.capability_authority.decision_id,
         scopes: [* logos.capability_authority.scope],
     } /
@@ -1789,7 +1908,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "evaluate",
         outcome: "deny",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         decision_id: logos.capability_authority.decision_id,
         scopes: [* logos.capability_authority.scope],
         denial: logos.capability_authority.denial,
@@ -1798,7 +1917,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "evaluate",
         outcome: "failure",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         ? scopes: [* logos.capability_authority.scope],
         error: logos.capability_authority.error_code,
     } /
@@ -1806,7 +1925,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "call",
         outcome: "success",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         decision_id: logos.capability_authority.decision_id,
         scopes: [logos.capability_authority.scope],
         commitments: logos.capability_authority.call_commitments,
@@ -1815,7 +1934,7 @@ logos.capability_authority.audit_record =
         timestamp: logos.capability_authority.timestamp,
         operation: "call",
         outcome: "failure",
-        consumer: logos.runtime.module_instance_address,
+        consumer: logos.runtime.consumer_reference,
         decision_id: logos.capability_authority.decision_id,
         scopes: [logos.capability_authority.scope],
         ? commitments: logos.capability_authority.call_commitments,
@@ -1879,7 +1998,7 @@ logos.capability_authority.audit_record =
 
 logos.capability_authority.query_audit_request = {
     consumer: logos.runtime.module_instance_address,
-    ? record_consumer: logos.runtime.module_instance_address,
+    ? record_consumer: logos.runtime.consumer_reference,
     ? target: logos.runtime.module_instance_address,
     ? decision_id: logos.capability_authority.decision_id,
     ? grant_id: logos.capability_authority.grant_id,
@@ -1905,6 +2024,8 @@ logos.capability_authority.call_evidence_proofs = {
 
 logos.capability_authority.call_evidence_claim = {
     profile: logos.capability_authority.call_evidence_profile,
+    common_schema: logos.schema_commitment,
+    authority_schema_root: bstr .size 32,
     producer: logos.runtime.runtime_instance_id,
     record: logos.capability_authority.audit_record,
     ? proofs: logos.capability_authority.call_evidence_proofs,

@@ -359,17 +359,16 @@ Package Manager MUST construct the schema root from those documents of the selec
 A document that defines a contract under a name reserved by LOGOS-MODULE-INTERFACE Section 1.3 is validated as a Logos-defined contract, and every other document as an ordinary contract; carrying such a document grants no authority to provide that contract.
 When a module declaration's contract and a commitment in its `extends` both have entries, Package Manager MUST verify the extension under LOGOS-MODULE-COMMITMENT-MODEL and fail with `invalid-package` when it does not hold.
 A manifest does not select a realization strategy or placement.
-A future revision may add an advisory placement preference to module declarations; it would not bind deployment configuration.
 
 Package Manager MUST verify each referenced artifact against its signed manifest hash before parsing or validating its content.
 A missing artifact or hash mismatch MUST fail with `artifact-integrity-failed`.
 Invalid CDDL, a document schema-commitment mismatch, an absent or invalid root, an unresolved non-common schema reference, or an invalid default value MUST fail with `invalid-package`.
 
-Under the fixed commitment and hash identifiers, the assigned schema root is `d517cf20219ced88528df307c1631b2785abf04157a8b3caa9ac351e95a705f6`,
+Under the fixed commitment and hash identifiers, the assigned schema root is `ee02d7bfffdef853237c34051dfa44647904c869e10e71769992802f0d5e4ae7`,
 and the `logos.package_manifest.manifest` subtree root is `23de138c1edb5437388a419928f73901ad7ada309b9a357c35ff6690c06f6d78`.
 These hexadecimal values decode to 32-byte roots and are normative.
 Package Manager selects the manifest schema by the `schema_root` and `schema_subtree_root` of the signed manifest commitment and validates `manifest.cbor` against that schema.
-A Package Manager conforming to this revision MUST support the manifest schema identified by the roots above.
+A Package Manager conforming to this revision MUST support the manifest schema identified by the roots above and MUST NOT accept a manifest under any other pair of roots.
 A later revision that changes the manifest schema lists the earlier manifest schema roots that remain accepted and defines how their manifests are presented through the Package Manager contract.
 
 When a manifest value commitment is required, the value commitment MUST bind the decoded deterministic CBOR value to:
@@ -1212,7 +1211,10 @@ The `dependencies` array MUST be non-empty when present.
 Dependency package names MUST be unique within one manifest.
 Each dependency identifies one package name and one structured version requirement.
 A dependency MAY also list the contracts it needs from that package in `contracts`, which MUST be non-empty and contain unique commitments when present.
-A package provides a contract when one of its module declarations declares that commitment as its `primary_contract`, in `implements`, or in `extends`.
+A candidate provides a contract only when a selected module declaration declares that commitment as its `primary_contract`, in `implements`, or in `extends`.
+For a candidate that uses an installed record, Package Manager MUST use that record's `modules` array.
+Otherwise, Package Manager MUST use the module declarations selected by the applicable realization profile.
+A dependency's contract list MUST NOT change variant selection.
 A candidate for a package name MUST provide every contract listed by any accumulated requirement for that name; a candidate that does not is ineligible.
 A candidate whose signed manifest commitment names a manifest schema that Package Manager does not support is ineligible.
 An installed record whose retained manifest commitment names such a schema is ineligible in the same way and is not an artifact-integrity failure.
@@ -1308,8 +1310,9 @@ If such a requirement conflicts with another accumulated requirement, the assign
 If material needed to determine a candidate's eligibility or resolve its dependency closure cannot be located or materialized, the root operation MUST fail with `package-unavailable` without changing the installed package set.
 Unavailable material MUST NOT be treated as proof that the candidate is invalid or its dependency closure is unsatisfiable.
 This rule does not require materializing lower candidates after a complete solution has been selected under the required ordering.
-Package Manager MAY exclude a catalog candidate before obtaining its material when implementation-defined catalog metadata indicates that the candidate has no variant compatible with the target execution environment.
-Such metadata is untrusted; exclusion has the effect of the catalog omitting that candidate and MUST NOT establish the eligibility of another candidate.
+Unverified catalog metadata MUST NOT exclude a candidate or change the required candidate order.
+Protected catalog policy MAY omit a record from the catalog supplied to resolution.
+Such an omission does not establish the eligibility of another candidate.
 
 Resolution MUST be deterministic for the same installed state,
 catalog inputs, and protected policy.
@@ -1476,6 +1479,7 @@ logos.package_manager.package_error = {
 }
 
 logos.package_manager.package_error_code =
+  "denied" /
   "invalid-request" /
   "unsupported-source" /
   "package-unavailable" /
@@ -1491,9 +1495,11 @@ logos.package_manager.package_error_code =
 ```
 
 `invalid-request` identifies a semantically invalid request that MUST NOT be retried unchanged.
+`denied` means that the provider cannot establish the authenticated invocation context or authority required for the operation.
+An authorization refusal after dispatch MUST use this package error without `message` whether the provider checks authority itself or obtains a refusal through the protected integration.
 `unsupported-source` means the source kind or its combination with the selected package-provenance profile is unsupported; the caller may choose another source.
 `package-unavailable` means the requested package or source could not be located or materialized.
-`package-not-installed` means an update or handoff target has no installed record.
+`package-not-installed` means an update target has no installed record or a handoff target the caller may inspect has no installed record.
 `package-conflict` means the installed set already contains the same package identity with another manifest commitment.
 `package-in-use` means another installed package's recorded dependency edge prevents removal or replacement.
 `invalid-package` covers an absent or invalid manifest, invalid archive or realized-output structure, and invalid package-carried configuration material.
@@ -1512,7 +1518,7 @@ The first-detected-failure rule in Section 8 applies.
 
 An error message is diagnostic text only.
 It MUST NOT expose credentials, protected policy input, private source data, host paths, backend configuration, or information the caller is not authorized to observe.
-Package errors are operational results and MUST NOT be interpreted as authorization decisions.
+Package errors are operational results and MUST NOT be interpreted as Runtime authorization decisions.
 The ordinary Interface and Transport invocation-error channels report inability to obtain a valid Package Manager response.
 Such failures MUST NOT be encoded as another Package Manager error value.
 
@@ -1635,6 +1641,9 @@ logos.package_manager.get_runtime_handoff_response =
 
 If `limit` is absent, the default is 100 records.
 If present, it MUST be in the inclusive range from 1 through 1000.
+Before checking authority, the provider MUST reject a request that does not conform to its request schema with `INVALID_PARAMS`.
+It MUST then check the semantic request constraints that depend only on the request, including the list limit and the field combinations for `inspect_package`.
+Violation of the list limit or those field combinations MUST return `invalid-request`.
 A deployment MUST establish compatible protected invocation integration and observation policy before exposing Package Manager queries.
 The integration MUST distinguish an ordinary consumer-bound route from a Runtime-owned system-service binding under LOGOS-MODULE-RUNTIME Section 9.
 It MUST authenticate and isolate each invocation's context; request payloads and the provider's own outbound Runtime Control binding do not establish that context.
@@ -1644,7 +1653,11 @@ Each cursor is opaque and bound to the original query and either the ordinary ro
 An invalidated or replaced system-service binding MUST NOT continue its predecessor's cursors.
 The protected integration MUST apply the corresponding observation authority before filtering, limiting results, creating a snapshot, or issuing a cursor.
 Policy MAY explicitly permit all records to an authorized invoker; method invocation permission alone MUST NOT imply record visibility.
-If authenticated context or observation authority cannot be established, the query MUST fail without disclosing records or cursor state.
+If authenticated invocation context or observation authority for the query cannot be established, the provider MUST return `denied` without consulting cursor state or disclosing records.
+The provider MUST return `denied` if the method does not admit the ordinary consumer-bound route or Runtime-owned system-service binding used for the invocation.
+The provider MUST determine whether the caller may list records independently of the cursor and of whether any record matches the filter.
+After that check succeeds, an unknown cursor or one not bound to the original query and authenticated consumer or exact Runtime-owned system-service binding MUST return `invalid-request`.
+For a valid list query, records outside the caller's visibility MUST be omitted; if no matching record is visible, the provider MUST return an empty page without `next_cursor`.
 The integration MAY supply trusted context to the provider or enforce these requirements in a protected adapter.
 Each response returns at most the applicable limit and MAY return fewer records to remain within the Core Transport message-size ceiling.
 A response MUST include `next_cursor` exactly when another currently disclosable record remains in the snapshot after that page.
@@ -1660,7 +1673,8 @@ Results are ordered by package-name UTF-8 bytes, descending Semantic Version pre
 Results are ordered by package-name UTF-8 bytes, descending Semantic Version precedence, and manifest-commitment bytes.
 
 `get_runtime_handoff` returns one handoff derived from the exact installed package and module.
-It MUST return `package-not-installed` when that package identity is absent.
+Without observation authority for the requested package identity, the provider MUST return `denied` before checking installation state, the module declaration, or artifact integrity.
+With that authority, it MUST return `package-not-installed` when the identity is absent.
 An unknown module is an `invalid-request`.
 An absent or mismatched installed module artifact is an `artifact-integrity-failed` error.
 
@@ -1668,6 +1682,8 @@ An absent or mismatched installed module artifact is an `artifact-integrity-fail
 It MUST NOT change the installed package set.
 The request MUST include `package`, `source`, or both.
 `version` MUST NOT be present unless `package` is present.
+After validating those fields, the provider MUST establish observation authority for the requested package or source before resolution or reporting a package-specific error.
+If that authority cannot be established for every supplied package and source, or the resolved package is not visible, it MUST return `denied` without disclosing package or source existence.
 When `package` and `source` are both present, the verified source manifest MUST match the package and optional version constraint in the request.
 Inspection MUST resolve and validate the complete transitive dependency closure without installing it.
 It MAY retain verified package material in an implementation-local cache.
@@ -1747,7 +1763,7 @@ It MUST NOT publish these hints through ordinary broadcast.
 The protected observation integration defined above MUST support current record-visibility checks throughout the retained watch.
 Caller identity and a scoped publisher alone do not establish that visibility.
 The provider MUST NOT retain a borrowed synchronous authorization callback beyond its valid invocation scope.
-If the required authenticated observation context or visibility decision cannot be maintained, the provider MUST fail the watch without publishing unauthorized hints.
+If the required authenticated observation context or visibility decision cannot be maintained, the provider MUST end the watch with the `denied` package error without publishing unauthorized hints.
 A deployment MAY provide trusted retained policy integration or a protected adapter; this contract adds no generic native permission operation.
 
 At publication admission, the provider MUST establish that at least one committed installed-state change is observable by the watch consumer under current observation policy.
@@ -1829,7 +1845,7 @@ LOGOS-MODULE-LOADER owns the contract for realizing Runtime-selected artifacts a
 
 LOGOS-MODULE-CAPABILITY-AUTHORITY owns authorization decisions, permission grants, denial reasons, grant revocation, and security audit material.
 
-LOGOS-MODULE-PACKAGE-MANAGER owns package-signing trust input,
+This specification owns package-signing trust input,
 signature verification, and package and artifact integrity semantics.
 LOGOS-MODULE-SECURITY-CONSIDERATIONS summarizes the integrated threat model.
 Selected security and platform profiles own only the additional trust,
@@ -1952,6 +1968,7 @@ logos.package_manager.package_error = {
 }
 
 logos.package_manager.package_error_code =
+  "denied" /
   "invalid-request" /
   "unsupported-source" /
   "package-unavailable" /

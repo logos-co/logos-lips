@@ -539,8 +539,6 @@ cdcddle-type =
 cdcddle-group = group
 
 cdcddle-member = member
-
-cdcddle-rule = cdcddle-type-rule
 ```
 
 The representation is defined by this specification.

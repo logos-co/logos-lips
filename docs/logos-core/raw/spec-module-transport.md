@@ -18,7 +18,7 @@ This specification adds only the non-CDDL parts that CDDL cannot express:
 
 1. **Directional message semantics** — which party may send each message and how replies correlate to requests (section 1.4)
 2. **Stream binding** — how directional messages are carried over a bidirectional byte stream (sections 2 and 3)
-3. **Transport binding** — Unix domain socket and TCP stream bindings (sections 8 and 9)
+3. **Transport binding** — Unix domain sockets, TLS over TCP and QUIC (sections 8 and 9)
 
 Everything else — message types, field names, value types, error codes —
 is defined in the CDDL below.
@@ -27,7 +27,9 @@ The CDDL blocks in Section 1 collectively define the `logos.transport` protocol 
 This protocol CDDL is not a concrete module schema, interface contract schema, or supporting schema under LOGOS-MODULE-INTERFACE.
 It does not participate in Logos schema construction and does not have a Logos schema root.
 The `logos.transport.request`, `logos.transport.response`, and `logos.transport.event` declarations are directional Transport messages and do not declare callable module operations.
-The envelope references the pinned Logos common definitions `logos.schema_commitment`, `logos.error_code`, and `logos.error_detail` for fields shared with module contracts.
+The envelope references the pinned Logos common definitions `logos.schema_commitment`, `logos.value_commitment`, `logos.error_code`, and `logos.error_detail` for fields shared with module contracts.
+The Open Admission proof context references `logos.runtime.admission_reference`, `logos.runtime.export_reference` and `logos.runtime.route_id` from Runtime Types.
+It also references `logos.runtime_control.route_access` from Runtime Control.
 Those references do not make the envelope a supporting-schema dependency.
 The envelope may use RFC 8610 constructs that LOGOS-MODULE-INTERFACE reserves for protocol use or prohibits in Logos schema documents.
 
@@ -35,7 +37,7 @@ This spec is intentionally thin.
 The Logos transport protocol is defined as directional Logos deterministic CBOR messages.
 A stream transport is one binding of those messages onto a bidirectional,
 long-lived byte stream; it is not the only possible binding.
-Future revisions may add streaming, multiplexed channels, compression, or additional bindings.
+Open Admission over QUIC uses native streams for separate sessions and correlates requests within each stream under Section 7.
 
 This spec is ONLY relevant when modules communicate over sockets (inter-process or remote).
 In direct mode (in-process), calls go through C function pointers and this protocol is not used.
@@ -76,12 +78,10 @@ logos.transport.event-name        = tstr .size (1..128)
 logos.transport.call-id           = uint
 logos.transport.subscription-id   = uint
 logos.transport.authorization-material = bstr
-logos.transport.schema-subtree-root = bstr .size 32
-logos.transport.value-root        = bstr .size 32
 
 ; This block is the owning registry for transport message-kind values.
 ; Other Logos specifications may cite these values but do not allocate them.
-logos.transport.message-kind      = 0..9
+logos.transport.message-kind      = 0..11
 
 logos.transport.message-kind-hello       = 0
 logos.transport.message-kind-request     = 1
@@ -93,6 +93,8 @@ logos.transport.message-kind-error       = 6
 logos.transport.message-kind-cancel      = 7
 logos.transport.message-kind-subscription-result = 8
 logos.transport.message-kind-subscription-end = 9
+logos.transport.message-kind-session-renewal = 10
+logos.transport.message-kind-session-renewal-result = 11
 ```
 
 ### 1.2 Message Types
@@ -109,6 +111,8 @@ logos.transport.message-kind-subscription-end = 9
 | 7    | Cancel      | Caller -> Callee | Abort an in-flight request         |
 | 8    | SubscriptionResult | Callee -> Caller | Complete Subscribe or Unsubscribe |
 | 9    | SubscriptionEnd | Callee -> Caller | End one active subscription |
+| 10   | SessionRenewal | Caller -> Callee | Renew authorization for the established remote provider session |
+| 11   | SessionRenewalResult | Callee -> Caller | Complete one session renewal exchange |
 
 ### 1.3 Message Definitions
 
@@ -132,11 +136,22 @@ logos.transport.hello = {
     schema:         logos.schema_commitment,
 }
 
-logos.transport.payload-commitment = {
-    schema_subtree_root: logos.transport.schema-subtree-root,
-    value_root:          logos.transport.value-root,
+; -- Open Admission on a separate provider connection --
+
+logos.transport.open-provider-token = {
+    ticket: logos.transport.session-ticket,
+    proof: bstr .size 32,
 }
 
+logos.transport.open-provider-proof-context = {
+    admission: logos.runtime.admission_reference,
+    export: logos.runtime.export_reference,
+    route: logos.runtime.route_id,
+    expected_contract: logos.schema_commitment,
+    access: logos.runtime_control.route_access,
+    ticket_digest: bstr .size 32,
+    provider_channel_binding: bstr .size 32,
+}
 
 ; -- Request --
 ; A method call. Params is a CBOR map whose concrete schema is defined
@@ -154,7 +169,7 @@ logos.transport.request = {
     id:         logos.transport.call-id,
     method:     logos.transport.method-name,
     params:     { * tstr => any },
-    commitment: logos.transport.payload-commitment,
+    commitment: logos.value_commitment,
 }
 
 
@@ -172,7 +187,7 @@ logos.transport.response-ok = {
     0:          logos.transport.message-kind-response,
     id:         logos.transport.call-id,
     result:     { * tstr => any },
-    commitment: logos.transport.payload-commitment,
+    commitment: logos.value_commitment,
 }
 
 logos.transport.response-err = {
@@ -245,7 +260,7 @@ logos.transport.event = {
     sub:        logos.transport.subscription-id,
     event:      logos.transport.event-name,
     data:       { * tstr => any },
-    commitment: logos.transport.payload-commitment,
+    commitment: logos.value_commitment,
 }
 
 
@@ -285,6 +300,37 @@ logos.transport.error-payload = {
 ;     0 / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9
 
 
+; -- Established remote provider session renewal --
+
+logos.transport.session-exchange = uint
+logos.transport.session-revision = uint
+logos.transport.session-ticket = bstr .size 32
+
+logos.transport.session-renewal = {
+    0:        logos.transport.message-kind-session-renewal,
+    exchange: logos.transport.session-exchange,
+    revision: logos.transport.session-revision,
+    ticket:   logos.transport.session-ticket,
+}
+
+logos.transport.session-renewal-result =
+      logos.transport.session-renewal-result-ok
+    / logos.transport.session-renewal-result-err
+
+logos.transport.session-renewal-result-ok = {
+    0:          logos.transport.message-kind-session-renewal-result,
+    exchange:   logos.transport.session-exchange,
+    revision:   logos.transport.session-revision,
+    expires_at: uint,
+}
+
+logos.transport.session-renewal-result-err = {
+    0:        logos.transport.message-kind-session-renewal-result,
+    exchange: logos.transport.session-exchange,
+    revision: logos.transport.session-revision,
+    error:    logos.transport.error-payload,
+}
+
 ; -- Top-level message union --
 
 logos.transport.message = logos.transport.hello
@@ -297,6 +343,8 @@ logos.transport.message = logos.transport.hello
         / logos.transport.event
         / logos.transport.protocol-error
         / logos.transport.cancel
+        / logos.transport.session-renewal
+        / logos.transport.session-renewal-result
 ```
 
 `protocol-error.code` and `error-payload.code` MUST be nonzero.
@@ -321,6 +369,7 @@ Caller-to-callee messages:
 - `Subscribe`
 - `Unsubscribe`
 - `Cancel`
+- `SessionRenewal`
 - `ProtocolError`
 
 Callee-to-caller messages:
@@ -330,6 +379,7 @@ Callee-to-caller messages:
 - `SubscriptionResult`
 - `SubscriptionEnd`
 - `Event`
+- `SessionRenewalResult`
 - `ProtocolError`
 
 `Request` and `Response` messages are correlated by `id`.
@@ -348,6 +398,9 @@ Other bindings, such as an HTTP-style request-oriented binding, would need a sep
 
 ## 2. Stream Binding
 
+For Open Admission over QUIC, the connection and socket rules in Sections 2 through 7 apply to each bidirectional application stream separately.
+Section 8.4.3.2 defines how stream termination affects the underlying QUIC connection.
+
 ### 2.1 Stream Framing
 
 The stream binding carries directional transport messages over a bidirectional byte stream such as a Unix domain socket or TCP connection.
@@ -364,18 +417,19 @@ The 4-byte length prefix can represent frame lengths up to 4,294,967,295 bytes.
 This is the framing ceiling, not a recommended operational message size.
 
 Implementations MUST enforce a configured maximum accepted frame size for resource safety.
-On reading a length prefix greater than that configured maximum, the receiver MUST NOT allocate or read the declared body.
+For the Open Admission profiles in Section 8.4.3, both peers MUST use an 8 KiB frame-body maximum for the first frame in each direction of each session.
+For all other frames, the configured maximum accepted frame-body size MUST be at least 16 MiB.
+On reading a length prefix greater than the applicable maximum, the receiver MUST NOT allocate or read the declared body.
 The receiver MUST send ProtocolError `INVALID_PARAMS` when the connection remains writable and MUST then close the connection.
 Every in-flight call on that connection fails locally with `TRANSPORT_ERROR` as defined in Section 3.2.
 
-The active configured maximum accepted frame-body size of a conforming stream binding MUST be at least 16 MiB.
 Logos module interfaces MUST NOT require single Transport messages larger than 16 MiB unless deployment-specific configuration, a Transport binding, or a future protocol extension specifies a larger supported size.
 A schema that admits larger values does not raise that limit.
 A schema-valid value whose message exceeds the limit fails under the sender rules below even when the same call succeeds in direct mode; that failure reports a resource limit and does not change the meaning of the contract's results.
 A contract whose values can exceed the limit should bound them with `.size` or transfer them in parts.
 
 Before writing any part of a frame, the sender MUST ensure that its complete deterministic-CBOR body fits the peer-supported maximum, including the envelope and commitments but excluding the four-byte prefix.
-Absent separately established support for a larger limit, the sender MUST use 16 MiB.
+Except where the 8 KiB maximum applies, the sender MUST use 16 MiB unless support for a larger limit is separately established.
 An oversized ordinary Request MUST NOT be sent and MUST fail its local invocation with `MODULE_ERROR`.
 An oversized successful Response MUST be replaced by a correlated `response-err` carrying `MODULE_ERROR` without validation detail; that size failure alone MUST NOT close the session when the error Response can be sent.
 If the failure Response cannot be sent, Section 3.2 governs connection termination.
@@ -438,6 +492,7 @@ Caller                                  Callee
 1. **Caller opens the carrier connection** at the endpoint selected by the transport profile.
    For a Runtime-established route,
    the caller MUST use the exact endpoint from the invocation descriptor.
+   For a shared QUIC provider session under Section 8.4.3.1, the existing Control connection serves that endpoint even if the caller used a different address to reach it.
 
 2. **Caller sends Hello.** Fields:
    - `module`: the callee's selected flat runtime module or endpoint name.
@@ -463,10 +518,16 @@ Caller                                  Callee
    - The `module` field MUST be present and well-formed.
      If it is missing or malformed, the callee MUST send ProtocolError `INVALID_PARAMS` when the connection remains writable
      and MUST close the connection without consuming authorization material.
-     On a remote intrinsic Runtime Control endpoint, a well-formed `module` that differs from the endpoint name is treated the same way.
+     On a remote listener serving only Runtime Control, a well-formed `module` other than `logos_runtime_control` is treated the same way.
+     On a remote listener serving both Runtime Control and ordinary providers, the initial Hello selects Runtime Control if `module` is `logos_runtime_control` and the ordinary provider endpoint otherwise.
+     For QUIC, this selection applies only to stream 0.
+     Additional streams permitted by Section 8.4.3.1 always use the ordinary provider endpoint.
+     The callee MUST NOT reinterpret a failed Hello as a request for the other endpoint.
      On an ordinary protected provider endpoint or a Runtime-owned local system-service endpoint, a well-formed `module` that differs from the provider selected for this connection MUST fail the following ticket check with the non-revealing `NOT_AUTHORISED` outcome required by Section 8.1.
    - The `token` field MUST be present and satisfy the selected endpoint and transport profile.
      A remote intrinsic Runtime Control endpoint uses the consumer-binding rules in LOGOS-MODULE-RUNTIME Section 9.
+     For an Open Admission Control Hello, this step checks only that `token` contains exactly one `logos.runtime.export_reference` encoded as Logos deterministic CBOR.
+     Export validation and admission evaluation follow the `schema` check.
      An ordinary protected provider route uses the route-ticket validation defined in Section 8.1.
      A Runtime-owned local system-service session uses Section 8.1.2.
      If validation fails,
@@ -487,6 +548,10 @@ Caller                                  Callee
      and MUST close the connection without consuming a live ticket.
      A caller's use of the selected contract does not claim that the caller implements that contract
      and does not grant provider or method authority.
+   - For an Open Admission Control Hello, the callee may first check evaluation capacity independently of the requested export.
+     It then validates the export and, if valid, requests an admission decision under LOGOS-MODULE-RUNTIME Section 9.3.9.1.
+     Once export validation begins, every failure to establish admission produces the same refusal, including policy denial, evaluation failure and capacity exhaustion.
+     On refusal, the callee MUST send ProtocolError `NOT_AUTHORISED` when the connection remains writable and close the connection without establishing admission.
    - After all preceding checks succeed,
      the callee MUST atomically redeem authorization material when required by the selected profile.
      A concurrent redemption that has already consumed the ticket produces `NOT_AUTHORISED`.
@@ -494,6 +559,9 @@ Caller                                  Callee
    If the callee cannot complete a check because evaluation capacity is temporarily unavailable,
    it MUST send ProtocolError `MODULE_ERROR` when the connection remains writable and MUST close the connection;
    ticket consumption follows Section 8.1.
+   For an Open Admission Control Hello, this rule applies only to the export-independent capacity check before export validation.
+
+   For an Open Admission Control Hello, both `NOT_AUTHORISED` and `MODULE_ERROR` responses MUST omit `message` and `detail`.
 
 4. **Callee sends Hello response.** Fields:
    - `module`: the callee's selected flat runtime module or endpoint name
@@ -507,6 +575,7 @@ Caller                                  Callee
    the caller MUST send ProtocolError `INVALID_PARAMS` when the connection remains writable
    and MUST close the connection.
    It MUST validate `token` according to the selected profile's response rules.
+   For an Open Admission Control Hello, the caller validates the `open_admission_result` under LOGOS-MODULE-RUNTIME Section 9.3.9.1.
    If the response token fails those rules, the caller MUST send ProtocolError `NOT_AUTHORISED` when the connection remains writable and MUST close the connection.
    This includes a non-empty response token for a profile that requires it to be empty.
    The caller MUST verify that the callee response includes the same selected contract in `schema`.
@@ -543,7 +612,7 @@ A caller may retry only when the module contract or application semantics make t
 The retry is a new request on a valid provider session and uses a new transport call identifier.
 
 For a protected remote session,
-the redeemed route ticket MUST NOT be reused.
+a renewal exchange MUST NOT continue on another connection and a redeemed route ticket MUST NOT be reused.
 The caller obtains a new usable invocation
 through route renewal or new route establishment.
 
@@ -554,6 +623,7 @@ unless the module contract defines an explicit event-recovery mechanism.
 ### 3.3 Post-Establishment Hello
 
 The Hello exchange is used only during connection establishment.
+Renewal of an established remote provider session uses Section 3.5, not a second Hello.
 After the connection is established,
 each party MUST NOT send another Hello.
 A recipient MUST send ProtocolError `INVALID_PARAMS` when the connection remains writable
@@ -587,6 +657,30 @@ Abandonment MUST NOT cause callbacks to access released application state.
 Retained correlation state is subject to Section 8.6 limits.
 An implementation that cannot retain the state required for an open connection MUST close that connection before discarding the state.
 Discarding a late result or Event does not waive any envelope, schema, error-payload, or commitment check.
+
+### 3.5 Established Remote Provider Session Renewal
+
+SessionRenewal and SessionRenewalResult are valid only on the established, authenticated ordinary provider connection defined in Section 8.4 and MUST NOT be dispatched to a module.
+For a renewal under LOGOS-MODULE-RUNTIME Section 9.3.16, the caller MUST reserve the fresh ticket for that connection before sending it and MUST NOT retransmit it or use it for Hello, even after refusal or loss of the result.
+
+Each connection starts with exchange number zero and authority revision zero.
+The caller sends the current values and MUST keep at most one exchange pending until a valid result arrives or the connection ends, even if the local caller stops waiting.
+The callee MUST NOT accept another exchange before committing the preceding result to ordered output.
+A result echoes the request's exchange number; success carries the next authority revision and refusal the unchanged revision.
+The exchange number advances on every result, including refusal: at ordered output commitment for the callee and at valid receipt for the caller, even if it cannot install the successor.
+Neither counter may wrap; if the next exchange would require an unrepresentable increment, the caller MUST NOT start it.
+An invalid message, including an overlapping request, wrong counter, or unsolicited or duplicate result, follows Section 2.3: no dispatch or application, ProtocolError `INVALID_PARAMS` when writable, then close that connection.
+
+The callee MUST redeem the ticket once, atomically with replacing the same session's authorization under LOGOS-MODULE-RUNTIME Section 9.3.16, before committing success to ordered output.
+The success field `expires_at` is the provider's effective successor authorization expiry in whole milliseconds since the Unix epoch, not the ticket's redemption deadline.
+If the callee cannot commit the success result after replacement, it MUST close the connection without rollback or a contradictory refusal.
+For a well-formed current exchange refused before replacement, it MUST return one correlated error unless the connection has already become terminal.
+The only refusal codes are `NOT_AUTHORISED` for verified authority or ticket failure, `NOT_READY` for readiness loss, and `MODULE_ERROR` for indeterminate authority, capacity exhaustion or internal inability to complete the check.
+The caller MUST reject a SessionRenewalResult carrying any other refusal code as an invalid message under Section 2.3.
+Refusal alone leaves the predecessor in force at its existing bound; when a result and an independently required terminal diagnostic can both be sent, the result precedes the diagnostic and closure.
+
+Until it installs a valid success under LOGOS-MODULE-RUNTIME Section 9.3.16, the caller MUST NOT admit work beyond the predecessor's verified bound.
+If it cannot install the success, it MUST stop admission on that session and close the connection, not revert to the predecessor or apply the result elsewhere.
 
 ---
 
@@ -627,7 +721,7 @@ An error response MUST NOT contain `commitment`.
 The caller MUST generate unique `id` values within a connection.
 The callee MUST echo the `id` verbatim.
 
-Every Request, `logos.transport.response-ok`, and Event carries a `logos.transport.payload-commitment`.
+Every Request, `logos.transport.response-ok`, and Event carries a `logos.value_commitment`.
 The commitment covers only the schema-typed `params`, `result`, or `data` value,
 not the Transport envelope.
 The target method or event's defining contract supplies the schema root, commitment-model revision, hash profile, and hash suite.
@@ -700,6 +794,7 @@ Message definitions: see Section 1.3
 ### 5.1 Subscription Lifecycle
 
 The caller assigns a `logos.transport.subscription-id` that is unique for the lifetime of the connection.
+Successful session renewal preserves active subscriptions, their identifiers, delivery order, and the connection's used-identifier history; renewal alone MUST NOT produce SubscriptionEnd.
 A caller MAY subscribe to the same event more than once by using distinct identifiers.
 The caller MUST keep at most one subscription-control operation outstanding for one identifier.
 After sending Subscribe or Unsubscribe,
@@ -751,6 +846,7 @@ Closing the connection terminates all of its subscriptions
 without requiring individual results.
 The callee ends one active subscription while the session continues by committing a SubscriptionEnd for its identifier after the last Event it commits for that subscription.
 The callee MUST do so, with error code `NOT_AUTHORISED`, when the caller's authority to receive that event ends while the route remains usable; this revision defines no other cause.
+The caller MUST reject a SubscriptionEnd carrying any other code as an invalid message under Section 2.3.
 A SubscriptionEnd carries no payload commitment, and the identifier remains used.
 An Unsubscribe for a subscription that the callee has ended with a SubscriptionEnd MUST produce a successful SubscriptionResult.
 The caller's binding reports the end under LOGOS-MODULE-INTERFACE Section 2.5.
@@ -910,26 +1006,29 @@ Rules:
 
 ### 8.1 Route Authorization Material
 
-Route renewal does not by itself replace the authorization decision or expiry of an existing provider session.
+Except as specified for a route within one Runtime by LOGOS-MODULE-RUNTIME Section 9.3.16,
+route renewal does not by itself replace the authorization decision or expiry of an existing provider session.
+Remote session continuation requires the exchange in Section 3.5.
 The session MUST end when its bound decision expires or is revoked.
 A replacement session requires newly issued authorization material and all establishment checks.
 
-The Hello `token` field carries the authorization material required by the selected transport profile.
-The base envelope permits an empty value only for a profile
-that explicitly does not claim protected route authorization.
-An empty value MUST NOT establish a protected local-transport or remote-transport session.
+The endpoint and selected profile define the required authorization or consumer-binding material for the initial Hello.
+The base envelope permits an empty initial `token` only for a profile that explicitly does not claim protected route authorization.
+An empty initial `token` MUST NOT establish a protected local-transport or remote-transport session.
+The Hello response token follows the response rules for that endpoint and profile.
 
 The protected ordinary-provider route profile uses a non-empty, opaque, one-time route ticket issued or bound by the Runtime that owns the target provider.
-The ticket is consumed once to establish one transport session;
-it is not consumed separately for each call on that session.
-The caller MUST place the ticket in the first Hello and MUST NOT reuse it in a later Hello or another connection.
+A ticket is redeemed once, either in the first Hello to establish a session or in SessionRenewal under Section 3.5 to renew an established remote session.
+It is not a per-call credential and MUST NOT be reused for another exchange or session.
 
 The Runtime that owns the target provider MUST validate the ticket without consuming it.
 After all Hello checks succeed and before returning a Hello response or dispatching an ordinary module message,
 that Runtime MUST atomically redeem the ticket at the provider endpoint as part of establishing the session.
 Validation MUST bind the session to:
 
-- the consumer and, for a remote session, the authenticated source Runtime that owns that consumer;
+- the verified consumer reference;
+- under Mutual Runtime Enrollment, the authenticated source Runtime that owns the consumer;
+- under Open Admission, the live admission and its exact export;
 - the selected provider;
 - the selected contract and route access;
 - the target endpoint and Runtime route;
@@ -937,11 +1036,11 @@ Validation MUST bind the session to:
 - expiry and revocation state.
 
 Only one concurrent redemption of the same ticket may succeed.
-A missing, empty, malformed, invalid, expired, revoked, replayed, or incorrectly bound ticket MUST produce ProtocolError `NOT_AUTHORISED`, close the connection, create no usable session,
-and dispatch no ordinary module message.
+During establishment, a missing, empty, malformed, invalid, expired, revoked, replayed or incorrectly bound ticket fails the token check under Section 3.1.
+No usable session is created and no ordinary module message is dispatched.
 A Hello failure before successful ticket redemption MUST NOT consume a live ticket.
 Failure after successful redemption MUST NOT restore the ticket.
-A caller establishing another connection MUST obtain a new ticket.
+A caller establishing another provider session MUST obtain a new ticket.
 An expired or revoked ticket record MUST be deleted,
 and a replayed ticket remains consumed.
 A ticket whose stored selected-contract constraint does not match the selected provider session is incorrectly bound and produces `NOT_AUTHORISED`.
@@ -971,7 +1070,7 @@ In-flight work remains subject to the applicable policy in LOGOS-MODULE-RUNTIME 
 A new Request processed during termination MUST receive a correlated `logos.transport.response-err` with `NOT_AUTHORISED`, without dispatch.
 A Subscribe or Unsubscribe processed during termination MUST receive a failed SubscriptionResult with `NOT_AUTHORISED` and MUST NOT change subscription state.
 Termination MUST NOT wait for another Request or require processing every unread Request.
-After any permitted bounded completion of in-flight work, the Runtime MUST send ProtocolError `NOT_AUTHORISED` when the connection remains writable and close the session.
+After any permitted bounded completion of in-flight work, the Runtime MUST send ProtocolError `NOT_AUTHORISED` when the session's stream remains writable and close the session.
 The diagnostic MUST NOT disclose the underlying authorization condition beyond the permitted observation scope.
 Sending the error MUST be bounded by the implementation's Transport output and timeout limits; failure to send it MUST NOT delay termination indefinitely.
 When the route ends through a loss of route readiness, including `route-timeout`, the same termination rules apply with `NOT_READY` in place of `NOT_AUTHORISED`.
@@ -1001,11 +1100,12 @@ Ordinary consumer-route requirements in this section do not create a consumer or
 
 #### 8.1.1 Random 256-Bit Route-Ticket Profile
 
-`logos.route-ticket.random-256` is the mandatory route-ticket profile
-for ordinary provider sessions over `logos.local.unix-stream`,
-`logos.remote.tls-tcp`, and `logos.remote.quic`.
-The ticket is an opaque 32-byte string carried directly in the first Hello `token` field.
-It is not CBOR, COSE, a Capability Authority decision, or a self-contained authorization claim.
+`logos.route-ticket.random-256` is mandatory for ordinary provider sessions over `logos.local.unix-stream` and the remote profiles in Section 8.4.
+The ticket is an opaque string of exactly 32 bytes, not a CBOR or COSE object, a Capability Authority decision or a self-contained authorization claim.
+A ticket of any other length is malformed.
+For local transport and Mutual Runtime Enrollment, the initial provider Hello carries the ticket directly in `token`.
+For Open Admission, the initial provider Hello carries the ticket as specified in Section 8.4.3.
+SessionRenewal carries the ticket directly in `ticket` for all remote profiles.
 
 The Runtime that owns the target provider is the ticket issuer.
 After it has fixed the route constraints and accepted the required allow decision,
@@ -1013,11 +1113,12 @@ it generates 32 uniformly random bytes with a cryptographically secure random ge
 If the resulting ticket collides with an unexpired ticket issued by that Runtime,
 the Runtime MUST discard it and generate another.
 
-The issuer stores the `logos.hash-suite.blake3-256` digest of the ticket with the complete route constraints listed in Section 8.1.
+The ticket digest is `logos.hash-suite.blake3-256` applied directly to the 32 ticket bytes, without a CBOR wrapper or a commitment `hash-input` record.
+The issuer stores the ticket digest with the complete route constraints listed in Section 8.1.
 It MUST protect that record as Runtime authority state
 and MUST NOT persist the raw ticket as the lookup key.
-The raw ticket may exist transiently only where needed to return the invocation descriptor,
-establish the connection, and redeem the ticket.
+The raw ticket may exist transiently only where needed to return the invocation descriptor, establish or renew the session, and redeem the ticket.
+A SessionRenewalResult MUST NOT echo the ticket.
 It MUST NOT appear in logs, audit records, route observations, or error messages.
 
 The ticket MUST expire no later than the route
@@ -1027,26 +1128,25 @@ so cross-host clock skew does not apply.
 Expiry or loss before redemption requires route renewal or new route establishment;
 the same ticket is never reissued.
 
-To validate a ticket, the provider-side Runtime requires an exact 32-byte token,
-computes its `logos.hash-suite.blake3-256` digest, and looks up the matching live record without consuming it.
+The provider-side Runtime computes the ticket digest and looks up the matching live record without consuming it.
 It MUST verify every stored route constraint against the authenticated connection and selected provider session.
-For a remote profile, the authenticated source Runtime MUST match the route consumer's `runtime_instance_id` stored in the record.
-Possession of the ticket without that remote Runtime authentication is insufficient.
+For Mutual Runtime Enrollment, the authenticated source Runtime MUST match the route consumer's `runtime_instance_id` stored in the record.
+For Open Admission, the target Runtime MUST verify the session's binding to the live admission and export identified by the ticket record.
+Possession of the ticket alone is insufficient for either remote admission profile.
 For `logos.local.unix-stream`, the target Runtime associates the redeemed session with the consumer stored in the ticket record
 and MUST NOT accept a caller-supplied replacement consumer identity.
 
-After every Hello check succeeds,
-the Runtime MUST atomically consume the record as part of committing session establishment.
-The record becomes consumed before the Runtime returns a Hello response or dispatches module code.
+The Runtime MUST atomically consume the record as part of committing session establishment after the Hello checks or replacing session authority after the Section 3.5 checks.
+At that same atomic step, Runtime MUST verify that the provider-access decision bound to the ticket remains valid and covers the session's exact route and access.
+For Open Admission, it MUST also recheck the live admission and its exact export.
+The record becomes consumed before the Runtime returns a successful Hello or SessionRenewalResult or admits module work under the resulting authorization.
 If the record is no longer live at that atomic step,
-the Runtime MUST produce `NOT_AUTHORISED` and MUST NOT establish the session.
+the Runtime MUST report `NOT_AUTHORISED` under the rules for the exchange and MUST NOT establish or extend the session.
 The Runtime MUST delete consumed, expired, and revoked ticket records.
-After successful redemption,
-the authenticated channel binding and consumed ticket record establish the provider session;
-the raw ticket has no further protocol role.
+After successful redemption, the session remains bound to its authenticated connection and verified route constraints; the raw ticket has no further protocol role.
 
-This profile uses no signing key, MAC key, separate cryptographic nonce, COSE object, or algorithm negotiation.
-The BLAKE3-256 value is used only as a one-way lookup digest for the uniformly random ticket.
+The ticket itself requires no signing key, MAC key, separate cryptographic nonce, COSE object or algorithm negotiation.
+The ticket digest also enters the Open Admission proof for a separate provider connection under Section 8.4.3.
 The issuer and verifier are the same Runtime,
 which already retains state for atomic one-time redemption and revocation.
 A self-contained signed ticket would not remove that state requirement.
@@ -1180,33 +1280,93 @@ These profiles require the caller to establish the carrier to the provider-side 
 Reachability through NAT, rendezvous, or a relay is deployment-specific unless a separately specified profile defines it.
 An intermediary MUST NOT replace required target Runtime authentication or provider-session channel binding.
 
-For the remote Runtime addresses defined by LOGOS-MODULE-RUNTIME, `tls-tcp` selects `logos.remote.tls-tcp` and `quic` selects `logos.remote.quic`.
-If the optional `profile` field is present, it MUST name the profile selected by `transport`; a peer MUST reject a mismatch.
-A remote-transport invocation endpoint MUST carry the selected profile as required by LOGOS-MODULE-RUNTIME Section 9.3.
+After input validation and local authorization, the caller MUST classify remote connection failures before Transport Hello as follows for `connect_remote` and `materialize_route`:
+
+| Locally established cause | Local result |
+| ------------------------- | ------------ |
+| The invocation descriptor selects an unsupported profile or negotiation fails to meet the selected profile's version, ALPN, key exchange, cipher suite or signature scheme requirements. | `VERSION_MISMATCH` |
+| The required trust binding, peer identity, certificate validation or proof of private-key possession fails. | `NOT_AUTHORISED` |
+| The carrier is unreachable, times out or fails without a more specific established cause. | `TRANSPORT_ERROR` |
+
+Unless a more specific cause is established locally, the caller MUST classify a TLS `handshake_failure` alert received during negotiation as `VERSION_MISMATCH`.
+These are local results, not ProtocolError messages.
+The caller MUST NOT infer a remote policy or authentication decision from connection loss alone.
+
+Both peers MUST negotiate the TLS 1.3 hybrid key exchange group `X25519MLKEM768` (`0x11EC`) [RFC 10024] on every production remote connection.
+This applies to Runtime Control and provider sessions over both TLS/TCP and QUIC under either admission profile.
+A peer that cannot verify negotiation of this group MUST terminate the connection before sending or accepting any Logos message and MUST NOT retry with a different group.
+
+For production remote connections, both peers MUST support `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`.
+They MUST negotiate one of these two cipher suites before sending or accepting any Logos message.
+QUIC version 1 Initial and Retry packets retain the separate protection defined in [RFC 9001] Section 5.
+
+Each Runtime authenticated by a production remote profile MUST use an ML-DSA-65 end-entity public key and the TLS `CertificateVerify` signature scheme `mldsa65` (`0x0905`) [TLS-MLDSA].
+This applies to both Runtimes under Mutual Runtime Enrollment and only to the target Runtime under Open Admission.
+Direct trust in the end-entity certificate does not replace proof of private-key possession.
+
+Every signature relied on to validate a certificate path or authenticate signed revocation evidence MUST use ML-DSA-65 [FIPS 204].
+ML-DSA-65 public keys and signatures in X.509 certificates and certificate revocation lists follow [RFC 9881].
+The trust anchor is a protected input to path validation; its self-signature is not part of the path.
+
+Remote addresses explicitly select a profile under LOGOS-MODULE-RUNTIME Section 9.3.8.
+A peer MUST reject a transport and profile mismatch.
 An implementation MUST NOT silently substitute another profile or use an unauthenticated carrier.
 
-An ordinary provider session under `logos.remote.tls-tcp` or `logos.remote.quic` MUST NOT be established for a route that permits a method whose request or response is marked `_sensitive` under LOGOS-MODULE-INTERFACE Section 1.4.1.
-Another remote profile may carry marked payloads when it satisfies that section.
+If a route permits a method whose request or response is marked `_sensitive`,
+the peers MUST refuse the remote provider session unless they can establish that every participant on the selected invocation path supports the handling requirements of LOGOS-MODULE-INTERFACE Section 1.4.1.
+Each peer MUST verify that the evidence of support covers the actual invocation path before establishing the session.
+Transport profile selection, peer authentication and unverified claims of conformance do not establish that support.
+
+On an established remote provider session, the callee MUST process SessionRenewal as specified in Section 3.5.
+Both peers MUST bind renewal to the same connection, channel binding and, where applicable, stream.
+Renewal requires the same enrolled peer under Mutual Runtime Enrollment or the same live admission and export under Open Admission.
 
 Production remote profiles MUST bind every accepted provider session
 to the authenticated TLS or QUIC connection on which it is established.
 Before ordinary module dispatch, Runtime MUST verify all of the following:
 
 - the authenticated target Runtime identity matches the Runtime named by the invocation;
-- the authenticated source Runtime identity matches the route consumer's `runtime_instance_id`;
+- under Mutual Runtime Enrollment, the authenticated source Runtime identity matches the route consumer's `runtime_instance_id`;
+- under Open Admission, the route consumer matches the session's live admission reference and the route uses the admitted export;
 - the selected remote profile matches the invocation endpoint;
 - the accepted schema commitment, including its hash profile and hash suite,
   matches the selected contract; and
 - the redeemed ticket matches the route, provider, endpoint, and authenticated connection.
 
-Either peer MUST reject the connection if any required binding cannot be verified.
-It MUST NOT recover from such a failure by selecting another remote profile,
+Either peer MUST reject the affected session if any required binding cannot be verified.
+Failure to authenticate the connection terminates all sessions on it.
+A peer MUST NOT recover from either failure by selecting another remote profile,
 an earlier TLS version, an unaccepted hash suite, or an unauthenticated carrier.
 
-A peer MUST NOT create or accept a trust anchor or Runtime enrollment
-solely because an unknown credential is presented during connection establishment.
-The applicable trust anchor and enrollment MUST be established through explicit policy
-or authorized provisioning before the connection is accepted.
+A peer MUST NOT establish trust solely from credentials presented during connection establishment.
+Before accepting the connection, each verifier MUST obtain the trust anchor and applicable enrollment or target trust binding through explicit policy or authorized provisioning.
+
+Each verifier MUST enforce the certificate validity and revocation requirements of Section 8.4.1 from connection establishment until closure.
+This applies to Runtime Control and provider connections.
+The certificate deadline is the earliest `notAfter` among the peer's leaf and any intermediate certificates in the validated path.
+This includes a directly trusted leaf but excludes a separate trust anchor.
+Authentication ends at that deadline, even if a replacement certificate uses the same key.
+The verifier can refresh required revocation evidence without reconnecting if there is no gap in coverage.
+Neither renewal nor clock rollback extends certificate validity or the freshness of existing evidence.
+
+When a protected trust update takes effect, each verifier MUST recheck the affected connections.
+The enrollment or target trust binding for the peer identity and profile must remain active and accept the authenticated leaf public key and the trust anchor used for that connection.
+A revision change alone does not invalidate a connection that still satisfies those conditions.
+
+If peer authentication ceases to be valid or required time or status cannot be established,
+the verifier MUST immediately stop admitting operations and committing Events on the connection and close it and its dependent sessions.
+
+Loss of a TLS or QUIC connection ends every session it carries.
+A redeemed ticket MUST NOT be reused to reconnect.
+
+If QUIC delivers an application stream that the selected profile does not permit,
+the receiver MUST terminate that stream without processing Logos messages or consuming a ticket.
+This does not override connection errors required by [RFC 9000].
+
+When sending a ProtocolError over QUIC, the sender MUST write it on the affected stream and finish the sending direction before initiating any required connection closure.
+This ordering does not guarantee delivery or require waiting for acknowledgement.
+QUIC application error codes carry no Logos result.
+A receiver MUST NOT interpret them as a ProtocolError or an operation outcome.
 
 #### 8.4.1 TLS Over TCP
 
@@ -1219,8 +1379,6 @@ This profile MUST NOT send, negotiate, or require ALPN.
 Both peers MUST use TLS 1.3 as specified by [RFC 8446]
 and MUST reject negotiation of an earlier TLS version.
 The connection MUST use mutual TLS authentication.
-Protected enrollment MUST select credential and certificate-signature algorithms supported by the intended peers.
-A P-256 ECDSA credential using `ecdsa_secp256r1_sha256` is a common enrollment option under the algorithm support required by [RFC 8446] Section 9.1.
 Each peer MUST validate the other peer's credential, trust anchor,
 and Runtime enrollment before sending or accepting a Transport Hello.
 The caller MUST authenticate the target Runtime identity
@@ -1258,8 +1416,6 @@ SNI guides credential selection and does not replace peer authentication.
 It does not validate the provider, contract, method, request, or response claims made by that Runtime.
 Those claims remain bound and checked through the route ticket,
 selected provider, schema and method roots, and any required commitment evidence.
-If an accepted enrollment becomes revoked or conflicting,
-Runtime MUST close the affected authenticated connections and provider sessions.
 
 After the authenticated TLS handshake,
 both peers MUST obtain the `tls-exporter` channel-binding value defined by RFC 9266.
@@ -1271,7 +1427,7 @@ It MUST NOT be persisted as enrollment state or reused on another connection.
 The provider-side Runtime MUST atomically bind successful ticket redemption
 and the resulting provider session to that channel-binding value.
 The caller MUST bind its local route session to the same value.
-One authenticated connection carries one such provider session and channel-binding use.
+One authenticated connection carries one provider session; renewal replaces authorization on its existing channel binding and does not create another binding.
 The connection MUST close when that provider session ends.
 Loss of the TLS connection destroys the channel binding,
 and the consumed route ticket cannot establish another binding.
@@ -1296,9 +1452,8 @@ and provider-session binding defined in Section 8.4.1.
 
 The endpoint address MUST use transport `quic`.
 The connection MUST negotiate ALPN [RFC 7301] value `logos.remote.quic`.
-If the address carries `alpn`, it MUST equal that value; otherwise the selected profile supplies the value for connection establishment.
-One QUIC connection carries one Logos provider session
-on its first client-initiated bidirectional stream.
+Each connection carries one Runtime Control or ordinary provider session on its first client-initiated bidirectional stream (stream 0).
+Provider session renewal uses that same stream.
 The profile does not use additional Logos application streams or QUIC datagrams.
 
 This profile does not use TLS session resumption
@@ -1311,9 +1466,108 @@ Migration MUST preserve the authenticated Runtime identity, the selected provide
 and the existing route and session binding.
 Runtime MUST close the session if those bindings cannot be preserved.
 
-For every remote profile,
-loss of the underlying TLS or QUIC connection ends the provider session.
-A redeemed ticket MUST NOT be reused to reconnect.
+#### 8.4.3 Open Admission Transport Profiles
+
+`logos.remote.open.tls-tcp` uses TLS 1.3 [RFC 8446] over TCP.
+`logos.remote.open.quic` uses QUIC version 1 [RFC 9000] with TLS 1.3 [RFC 9001].
+Both profiles use the stream framing defined in Section 2.
+Each connection MUST negotiate the explicitly selected profile identifier as its ALPN value [RFC 7301].
+Missing or mismatched ALPN terminates the connection before any Logos message exchange.
+Neither profile uses TLS session resumption or early data.
+
+The caller authenticates the target Runtime using the protected trust binding for that identity and profile under LOGOS-MODULE-RUNTIME Section 9.3.7.1.
+The server certificate, public key, proof of possession, validity, revocation and SNI checks of Section 8.4.1 apply with that binding in place of enrollment.
+The target Runtime MUST NOT request a TLS client certificate and the source Runtime MUST NOT send one.
+Neither profile authenticates a source Runtime identity.
+Both peers MUST complete the handshake before sending or accepting Logos messages.
+
+Both peers obtain the connection's `tls-exporter` channel binding as defined in Section 8.4.1.
+The Runtime Control Hello follows LOGOS-MODULE-RUNTIME Section 9.3.9.1.
+
+##### 8.4.3.1 Control And Provider Sessions
+
+Each Open Admission Control association has its own connection.
+The caller opens a provider session only when needed for an authorized route.
+Each session starts with its own Hello, and provider session renewal uses the same stream as that session.
+
+For TLS/TCP, each provider session uses a separate connection.
+For QUIC, the Control association uses the first client-initiated bidirectional stream (stream 0) on its connection.
+The admission result under LOGOS-MODULE-RUNTIME Section 9.3.9.1 determines how each QUIC provider session is established.
+If `share_control_connection` is `true`, each provider session uses a new client-initiated bidirectional stream on the Control connection.
+Otherwise each QUIC provider session uses stream 0 of a separate connection.
+The Open Admission QUIC profile uses no other application streams or datagrams.
+
+Both peers MUST enforce this mapping when establishing each session.
+Loss of the Control stream or its connection, including through an idle timeout, ends admission and dependent access under LOGOS-MODULE-RUNTIME Section 9.3.9.2.
+
+Provider traffic on a separate connection does not keep the Control connection active.
+While a provider session depends on the association, the source Runtime SHOULD use transport keepalives when needed to avoid an idle timeout on the Control connection.
+For QUIC, this can use `PING` as described in [RFC 9000] Section 10.1.2.
+Keepalives do not extend any authorization deadline.
+
+##### 8.4.3.2 QUIC Stream Isolation And Migration
+
+Each stream has independent framing, Hello state, request and subscription identifiers, renewal counters and ordered output.
+An identifier on one stream cannot correlate a message on another.
+The provider session is bound to the authenticated connection and the actual QUIC stream ID, not to either value alone.
+
+End of input, reset or loss of the ability to send on a stream ends its session under Section 3.2.
+Closing a session closes both directions of its stream.
+A provider stream failure alone MUST NOT terminate Control or another provider session on a shared connection.
+The peers close a dedicated connection when its session ends and a shared connection when its Control association ends.
+
+The limits in Section 8.6 cover pending and established streams, both per connection and in aggregate.
+Each peer MUST manage flow control, buffering and scheduling so that a stalled provider stream cannot block Control progress.
+
+Active migration is enabled by default.
+If the target Runtime disables active migration, it MUST send the `disable_active_migration` transport parameter defined in [RFC 9000] Section 18.2.
+The source Runtime MUST NOT initiate active migration if its own policy disables it or the target sends that parameter.
+Disabling active migration does not prohibit NAT rebinding.
+Continued use of a new path requires successful path validation under [RFC 9000] and preservation of the authenticated target, admission, route and stream bindings.
+Migration does not change the selected export or extend any authorization deadline.
+
+##### 8.4.3.3 Provider Binding On A Shared QUIC Connection
+
+The session mapping in Section 8.4.3.1 determines the required provider Hello token, not the token's contents or length.
+Under Open Admission, only a provider stream on the live Control connection uses the 32-byte route ticket directly as its initial Hello `token`.
+The caller's protected transport owner opens the stream for the authorized route and retains exclusive control of its use.
+
+The target Runtime MUST verify that the ticket's admission belongs to the exact QUIC connection carrying the Hello.
+It obtains the connection and stream ID from the transport, not from caller-supplied fields.
+At atomic ticket redemption under Section 8.1.1, the target Runtime binds the provider session to that connection, fresh stream, admission and authorized route.
+
+A binding mismatch fails the token check under Section 3.1 without consuming the ticket.
+The successful provider Hello response has an empty `token`.
+
+##### 8.4.3.4 Provider Binding On A Separate Connection
+
+On a separate Open Admission provider connection, the initial Hello `token` contains exactly one `logos.transport.open-provider-token` encoded as Logos deterministic CBOR.
+The successful provider Hello response has an empty `token`.
+
+Each peer independently constructs `logos.transport.open-provider-proof-context` for the proof.
+The context is not sent in the Hello.
+The caller uses the verified admission result and the ready route returned with the ticket.
+The target Runtime uses the live admission and the route constraints bound to the ticket, not the incoming Hello `schema`.
+
+Both peers preserve `admission` and `export` from the admission result and `route`, `expected_contract` and `access` from the route record, including optional field presence.
+`ticket_digest` is the digest of the raw ticket under Section 8.1.1.
+`provider_channel_binding` is the `tls-exporter` channel binding of the new provider connection under Section 8.4.3.
+
+Including the route constraints in the proof lets the peers detect disagreement about the authorized route even when the ticket matches.
+Each peer applies `logos.hash-suite.blake3-256` directly to the Logos deterministic-CBOR encoding of the complete proof context, without a commitment `hash-input` record.
+Its protected transport owner derives `proof` using the regular TLS 1.3 exporter of the live Control connection under [RFC 8446] Section 7.5 with these inputs:
+
+- Label: the private-use ASCII string `EXPERIMENTAL-Logos-Open-Provider-v1` without a terminating NUL [RFC 5705].
+- Context: the 32 digest bytes.
+- Output length: 32 bytes.
+
+Neither the context digest nor the provider channel binding is a secret key.
+If either peer cannot derive the proof, it MUST fail establishment without falling back to a bare ticket.
+The caller sends the exporter output unchanged in `proof`.
+The target Runtime MUST compare all 32 proof bytes in constant time against its independently derived output during the Section 3.1 token check.
+A malformed token, missing live association or proof mismatch fails that check without consuming the ticket.
+
+At atomic redemption under Section 8.1.1, the target Runtime MUST verify that the same admission and route remain valid and bind the session to the verified provider connection.
 
 ### 8.5 Implementation-Local Test Hooks
 
@@ -1327,6 +1581,7 @@ A conformance claim MUST NOT depend on another implementation recognizing or sup
 ### 8.6 Resource Limits
 
 Implementations MUST enforce and document finite limits on connections (including incomplete Hello exchanges), outstanding calls, subscriptions, retained correlation and identifier-history state, and bytes retained for Transport input and output.
+The limits MUST include pending renewal correlation, ticket-disposition state and result output; renewal does not require retention of past results.
 These limits MUST bound aggregate use across admitted connections.
 The documentation MUST identify each limit's scope and behavior on exhaustion.
 Numerical limits and scheduling policies are implementation or deployment choices, subject to Sections 2.1 and 2.3.
@@ -1361,10 +1616,9 @@ The caller MUST NOT derive or substitute another path from the module name.
 
 Production remote transport uses one of the profiles in Section 8.4.
 Every conforming remote-transport implementation supports `logos.remote.tls-tcp`.
-An implementation may additionally support `logos.remote.quic`.
+Support for `logos.remote.quic`, `logos.remote.open.tls-tcp` and `logos.remote.open.quic` is optional.
 
-Both profiles carry the same Logos Transport messages
-and enforce the same route and provider-session semantics.
+All four profiles carry the same Logos Transport message types.
 The carrier does not change module contracts, authority decisions, or route access.
 
 ### 9.3 Future Request-Oriented Bindings
@@ -1404,8 +1658,18 @@ There is no hash-suite negotiation.
   https://www.rfc-editor.org/rfc/rfc8174
 - [RFC 7301] -- Transport Layer Security Application-Layer Protocol Negotiation Extension.
   https://www.rfc-editor.org/rfc/rfc7301
+- [RFC 5705] -- Keying Material Exporters for Transport Layer Security (TLS).
+  https://www.rfc-editor.org/rfc/rfc5705
 - [RFC 8446] -- The Transport Layer Security (TLS) Protocol Version 1.3.
   https://www.rfc-editor.org/rfc/rfc8446
+- [RFC 10024] -- Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3.
+  https://www.rfc-editor.org/rfc/rfc10024
+- [TLS-MLDSA] -- Use of ML-DSA in TLS 1.3, draft-ietf-tls-mldsa-06, Section 3 (work in progress).
+  https://www.ietf.org/archive/id/draft-ietf-tls-mldsa-06.txt
+- [FIPS 204] -- Module-Lattice-Based Digital Signature Standard.
+  https://doi.org/10.6028/NIST.FIPS.204
+- [RFC 9881] -- Internet X.509 Public Key Infrastructure -- Algorithm Identifiers for the Module-Lattice-Based Digital Signature Algorithm (ML-DSA).
+  https://www.rfc-editor.org/rfc/rfc9881
 - [RFC 9266] -- Channel Bindings for TLS 1.3.
   https://www.rfc-editor.org/rfc/rfc9266
 - [RFC 4086] -- Randomness Requirements for Security.
@@ -1423,7 +1687,7 @@ There is no hash-suite negotiation.
 - LOGOS-MODULE-INTERFACE -- Module interface definition specification.
 - LOGOS-MODULE-RUNTIME -- Module admission, lifecycle, and routing specification.
 - LOGOS-MODULE-CAPABILITY-AUTHORITY -- Call-evidence container and disclosure requirements.
-- LOGOS-MODULE-HASH-PROFILE -- Payload commitments, the required hash profile and suite, and ticket lookup digests.
+- LOGOS-MODULE-HASH-PROFILE -- Payload commitments and the hash suite parameters used for ticket and proof context digests (Section 6.1).
 
 - [RFC 6066] -- Transport Layer Security (TLS) Extensions: Extension Definitions.
   https://www.rfc-editor.org/rfc/rfc6066

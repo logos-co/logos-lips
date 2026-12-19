@@ -114,8 +114,7 @@ While a startup or live-reconfiguration attempt is in flight,
 Runtime MUST admit a concurrent staged-value replacement only when a complete `get_configuration` response would fit for each possible resulting current record:
 the retained current record, when present, and the immutable attempted record.
 
-Each retained value record includes its configuration-schema commitment, value commitment, value revision, and provenance.
-Its configuration-schema commitment and value commitment MUST contain the same schema subtree root.
+Each retained value record includes its configuration-schema commitment, value root, value revision, and provenance.
 The value revision is the configuration-state revision at which Runtime accepted that record's value and does not change when a staged record is promoted to current.
 Stopping a module does not remove its current value.
 A staged value does not change the behavior of the running realization.
@@ -174,11 +173,13 @@ Authority to invoke one configuration operation does not authorize any other con
 `get_configuration_schema` returns one consistent snapshot containing the configuration-state revision, accepted CDDL document, configuration root, and configuration-schema commitment.
 
 `get_configuration_summary` returns one consistent `configuration_state_summary` snapshot for the target module instance.
-The snapshot follows the same field-presence rules as the state summary in `configuration_state_changed_event`.
+Without an accepted configuration-schema binding, the snapshot follows Section 1.
+With an accepted binding, the snapshot MUST include its `schema_commitment`.
+It MUST include `current` and `staged` exactly when the corresponding records exist, each with the metadata of that record.
 It MUST NOT include complete configuration values or schema documents.
 
 `get_configuration` returns one consistent snapshot containing the configuration-state revision, accepted configuration-schema commitment, and any current and staged value records.
-Each returned record includes the complete value, configuration-schema commitment, value commitment, value revision, and provenance.
+Each returned record includes the complete value, configuration-schema commitment, value root, value revision, and provenance.
 
 `update_configuration` accepts exactly one of the following actions:
 
@@ -205,7 +206,7 @@ A failure to obtain a configuration application outcome remains governed by Sect
 These classifications do not authorize disclosure of schema or configuration information the caller may not observe.
 For a replacement, Runtime MUST validate the complete value and compute its value commitment before committing it as staged.
 
-Staging a replacement advances the configuration-state revision even when its value commitment equals that of an existing record.
+Staging a replacement advances the configuration-state revision even when its value root equals that of an existing record.
 Discarding an existing staged value advances the revision.
 Discarding when no staged value exists succeeds without changing the revision.
 The operation returns the resulting configuration-state revision and staged record, when one exists.
@@ -336,8 +337,7 @@ Runtime Control defines `configuration_state_changed_event` for authorized obser
 Runtime MUST emit it after every configuration-state revision change.
 Runtime MUST emit events for one module instance in the same order as their committed configuration-state revisions.
 The event identifies the target module instance and configuration-state revision.
-When an accepted configuration-schema binding exists, the event MUST include its commitment and the value commitment, value revision, and provenance of each current or staged record that exists.
-When no accepted configuration-schema binding exists, the event MUST omit `schema_commitment`, `current`, and `staged`.
+The event's `state` MUST contain the `get_configuration_summary` snapshot for the committed revision that triggered the event.
 It MUST NOT include either complete configuration value.
 Runtime MUST authorize subscription and delivery for the exact target module instance and configuration-state observation scope.
 
@@ -367,11 +367,6 @@ logos.module_configuration.schema_commitment = {
   hash_suite: "logos.hash-suite.blake3-256",
 }
 
-logos.module_configuration.value_commitment = {
-  schema_subtree_root: bstr .size 32,
-  value_root: bstr .size 32,
-}
-
 logos.module_configuration.configuration_value =
   bstr .size (1..8388608)
 
@@ -395,14 +390,14 @@ logos.module_configuration.provenance =
 logos.module_configuration.value_record = {
   value: logos.module_configuration.configuration_value,
   schema_commitment: logos.module_configuration.schema_commitment,
-  value_commitment: logos.module_configuration.value_commitment,
+  value_root: bstr .size 32,
   value_revision: uint64,
   provenance: logos.module_configuration.provenance,
 }
 
 logos.module_configuration.value_record_metadata = {
   schema_commitment: logos.module_configuration.schema_commitment,
-  value_commitment: logos.module_configuration.value_commitment,
+  value_root: bstr .size 32,
   value_revision: uint64,
   provenance: logos.module_configuration.provenance,
 }
@@ -433,7 +428,7 @@ Within `schema_commitment`, `schema_root` commits to the complete document and `
 `default_value` and every `value` field contain the exact deterministic-CBOR bytes of one complete configuration value.
 `live_reconfiguration` is present only when the module declaration opts into live reconfiguration.
 
-`value_commitment` is interpreted only with the adjacent `schema_commitment`; their `schema_subtree_root` fields MUST match, and together they bind the value to the accepted configuration root under the Commitment Model and Hash Profile.
+`value_root` is interpreted only with the adjacent `schema_commitment`, which supplies the applicable schema subtree root; together they bind the value to the accepted configuration root under the Commitment Model and Hash Profile.
 `configuration_state` is the complete authorized configuration snapshot.
 `configuration_state_summary` omits the complete values and is used by `get_configuration_summary` and configuration-state events.
 `configuration_input` is the value delivered through startup and live-reconfiguration boundaries.

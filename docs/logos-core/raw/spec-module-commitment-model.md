@@ -367,6 +367,7 @@ For a scalar-literal test, literal constraints MUST be collected only from the s
 For a map-field-literal test, they MUST be collected only from the schema of the selected field's value.
 Collection MUST follow named references and choice arms at that location.
 It MUST NOT descend into map fields, list elements, or tuple positions within that value.
+If the collected literals cover every value a primitive type admits, that type MUST NOT contribute to the outcome for other values.
 
 Each kind-specific test also has a not-applicable outcome covering every decoded value for which its observation is unavailable: non-scalar values for the scalar-literal test, non-array values for the tuple-length test, and non-map values for the map-field-literal test.
 An arm remains a candidate for a not-applicable outcome when its schema can accept at least one value covered by that outcome.
@@ -376,6 +377,7 @@ For each possible test outcome, an arm remains a candidate when its schema can a
 A test makes progress when every outcome, including its not-applicable outcome when defined, retains a strict subset of the current candidate set.
 Outcomes retaining no candidates are permitted.
 Construction uses the first test in the order above that makes progress, creates a child for each outcome retaining candidates, and repeats the procedure for each child.
+At each child, compute outcomes from the complete schemas of the remaining candidate arms, without restricting them by earlier test outcomes.
 If no available test makes progress while more than one candidate remains, the choice schema is invalid.
 
 Structural outcome computation is conservative.
@@ -411,6 +413,7 @@ Map examples use closed maps, as required by this specification.
 | `[uint64] / [uint64, uint64]` | Fixed tuple length | Valid |
 | `["a"] / ["b"]` | No test separates equal-length tuples by their element literals | Invalid |
 | `{ kind: "a" / "b" } / { kind: "c" / "d" }` | Map-field-literal test on `kind` | Valid |
+| `{ x: bool } / { x: tstr } / { x: true / false, z: bool }` | Exact `x` literal, then presence of `z` for each Boolean outcome | Valid |
 | `{ status: "failed", error: bstr } / { status: "failed", realization: bstr }` | Map-field-literal test on `error` (absent versus present) | Valid |
 | `{ request: bstr, ? response: bstr } / { response: bstr }` | Map-field-literal test on `request` (absent versus present) | Valid |
 | `{} / { error: bstr }` | Map-field-literal test on `error` (absent versus present) | Valid |
@@ -418,6 +421,7 @@ Map examples use closed maps, as required by this specification.
 | `tstr / "fixed"` | No test separates the overlapping arms | Invalid |
 | `A / B`, where both definitions have distinct required `kind` literals and may refer recursively to either definition | Exact `kind` literal | Valid |
 | `A / B`, where `A = B` and `B = A` provide no other structure | No finite structural test | Invalid |
+| `A / B / uint64`, where `A = "a" / [uint64]` and `B = "b" / [uint64, uint64]` | Major type, then no test makes progress on `A / B` | Invalid |
 
 The tagged recursive case is valid because its `kind` outcome is finite without expanding the recursive field.
 The alias cycle is invalid because reference expansion yields no finite structural outcome.
@@ -455,18 +459,7 @@ Named schema subtree roots commit to:
 - the Logos canonical definition body.
 
 An anonymous structural schema node has a structural subtree root.
-It is the `logos.schema.node` digest of the following payload:
-
-```cddl
-schema-structural-node-payload = {
-    0: "schema-structural-node",
-    1: semantic-commitment-model-revision,
-    2: schema-declaration-kind,
-    3: qualified-name,       ; nearest named declaration
-    4: schema-node-path,
-    5: schema-node,
-}
-```
+It is the `logos.schema.node` digest of the `schema-structural-node-payload` defined in Section 9.2.
 
 The path resolves from the nearest named declaration body to the structural node in field `5`.
 An empty path always uses the named declaration's schema subtree root, including when its body is a primitive, literal or reference node.
@@ -591,7 +584,7 @@ The following registry assigns the common schema root and every named subtree ro
 
 | Definition | Kind | Root, hexadecimal |
 |------------|------|-------------------|
-| Common schema | schema | `fc3a3558912d474cdb37fbc4fedd5b11dd785d69e9c033c7f9dc077ac49040ca` |
+| Common schema | schema | `1058e9bc164dccb4ada798bed893d9f7f0db70ed4c76fba609b95589a72f0d8f` |
 | `logos.error_code` | type | `fd660f3e53876d042529d99206ad1fdcd689167a5e6c8d666bf2a3c97b31d6f4` |
 | `logos.error_detail` | type | `da46a01173b4081b71771c7b6d5d72f6cc67561650127b17747e89a5be65a5b0` |
 | `logos.invalid_params_detail` | type | `662f60625d236e51e4ae9aec3496f4cb568b6f04eacef08f09932396e3a283ee` |
@@ -601,6 +594,7 @@ The following registry assigns the common schema root and every named subtree ro
 | `logos.schema_commitment` | type | `ce8da763b8b3dd9df51e8f7f75fa8f3fafa666313027020a1d6c483b3477751a` |
 | `logos.schema_request` | method request | `85ca8745714c54142142b9d79e74d154652816f8811ad622350b1957f8dccc12` |
 | `logos.schema_response` | method response | `2a95cf0bb9e2e222b3f61ea5505fbeea1f8bfc91324206ac99be13c74c9f6c37` |
+| `logos.value_commitment` | type | `11e9e4e820c566d44f1fcfad9be4d7b7ad4ca7513f75f68b25b9952dff1774d8` |
 
 These values are normative.
 They are 32-byte BLAKE3 digests and MUST be decoded from hexadecimal before use as roots.
@@ -663,8 +657,7 @@ or the canonical schema bytes consumed by Logos MUST either define a new Logos s
 Changing the semantic commitment-model revision identifier is a compatibility event for schema identity.
 A future semantic commitment-model revision must define whether it can verify old schema roots directly, translate old schema models into a newer model, or keep old roots in their original domain.
 
-The semantic commitment-model revision identifier is included in schema roots,
-schema subtree roots, schema leaf hashes, and schema references.
+The semantic commitment-model revision identifier is included in schema roots, schema subtree roots, and schema leaf hashes.
 It is not merely metadata on the whole schema root.
 This prevents future commitment-model revisions from accidentally sharing hash domains with earlier Logos canonical schema objects.
 
@@ -677,16 +670,15 @@ This specification defines these object-kind domain tags:
 | Whole schema root | `logos.schema.root` |
 | Schema subtree root | `logos.schema.node` |
 | Schema leaf hash | `logos.schema.leaf` |
-| Schema reference | `logos.schema.reference` |
 
 The hash input for each hashed schema object MUST commit to both the object-kind domain tag and the semantic commitment-model revision identifier
 before committing to the Logos canonical object payload.
 A hash computed for one object kind MUST NOT be accepted as a hash for another object kind, even if the normalized payloads are otherwise identical.
 
-Schema roots, schema subtree roots, schema leaf hashes, and schema references from different semantic commitment-model revision identifiers are distinct and non-equivalent by default.
+Schema roots, schema subtree roots, and schema leaf hashes from different semantic commitment-model revision identifiers are distinct and non-equivalent by default.
 Apparent source-text or structural similarity across revisions does not make the resulting roots interchangeable.
 
-Schema references MAY identify schemas or schema subtrees defined under a different semantic commitment-model revision identifier.
+A `schema-import` pair MAY identify a schema or a schema subtree defined under a different semantic commitment-model revision identifier.
 A verifier MUST NOT accept such a reference merely because the referenced hash matches.
 The verifier MUST either support the referenced semantic commitment-model revision directly or support an explicit compatibility profile that defines how objects from the referenced revision are verified in relation to objects from the referring revision.
 
@@ -812,10 +804,9 @@ but those links are outside the normalized value root.
 
 The same decoded CBOR data under different schema roots or different schema subtree identities MUST NOT be treated as the same canonical value commitment.
 
-`logos.transport.payload-commitment`, `logos.module_configuration.value_commitment`,
-and `logos.capability_authority.audit_value_commitment` are contract-local representations of the same two-root value-commitment record.
-Their `schema_subtree_root` and `value_root` fields have the semantics defined here.
-The local record names do not define different commitment constructions.
+`logos.value_commitment` is the common representation of the two-root value-commitment record used by Transport and Capability Authority.
+Configuration value records and their metadata carry only `value_root` alongside `schema_commitment`, which already contains the applicable schema subtree root.
+These representations have the semantics defined here and do not define different commitment constructions.
 
 The semantic value tree uses typed structural nodes.
 This specification defines the following semantic value node kinds:
@@ -1127,7 +1118,7 @@ schema-structural-node-payload = {
     0: "schema-structural-node",
     1: semantic-commitment-model-revision,
     2: schema-declaration-kind,
-    3: qualified-name,
+    3: qualified-name,       ; nearest named declaration
     4: schema-node-path,
     5: schema-node,
 }
@@ -1140,8 +1131,6 @@ schema-leaf-payload = {
     4: schema-node-path,
     5: schema-node,          ; leaf node
 }
-
-schema-reference-payload = schema-import
 
 schema-node-path = [* schema-node-path-segment]
 

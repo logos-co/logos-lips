@@ -617,16 +617,16 @@ Consequently, a module may be authored from a conforming C contract without requ
 The metadata-extended form preserves schema facts that the declaration-only C form cannot represent.
 
 `LOGOS_C_MAPPING_REVISION` identifies the compatibility generation of the canonical C declarations and fixed common-header environment.
-Its value in this specification is `4u`.
+Its value in this specification is `7u`.
 An incompatible change to those declarations or their ABI semantics requires a new value.
 A generator release or a change that preserves that compatibility MUST NOT by itself change the value.
 
 Generated contract headers MUST include `logos_types.h` and check the generation they target before any declaration-suppressing guard.
-For generation `4u`, the check is:
+For generation `7u`, the check is:
 
 ```c
 #include "logos_types.h"
-#if !defined(LOGOS_C_MAPPING_REVISION) || LOGOS_C_MAPPING_REVISION != 4u
+#if !defined(LOGOS_C_MAPPING_REVISION) || LOGOS_C_MAPPING_REVISION != 7u
 #error "Incompatible Logos C mapping"
 #endif
 ```
@@ -808,6 +808,7 @@ Types from the pinned Logos common schema use their exact predefined names from 
 | `logos.invalid_params_path_segment` | `logos_invalid_params_path_segment_t` |
 | `logos.invalid_params_detail` | `logos_invalid_params_detail_t` |
 | `logos.schema_commitment` | `logos_schema_commitment_t` |
+| `logos.value_commitment` | `logos_value_commitment_t` |
 
 `logos.error_code` reuses the shared `logos_error_code_t` status enum instead of receiving a separate choice declaration.
 The fixed common declarations, including their aggregate tags, discriminant types, arm constants, and literal constants, are those listed in Section 5.2.
@@ -1431,6 +1432,7 @@ A subscription exists only while its route is ready.
 When the route enters a terminal state,
 the binding MUST deactivate every subscription on that route
 and MUST NOT begin another handler invocation.
+When a handle's invocation path ends while its route remains ready, the binding MUST deactivate every subscription on that handle and MUST NOT begin another handler invocation for those subscriptions.
 Route-handle release MUST wait for every active handler invocation to return.
 
 The caller MUST keep `handler` and `user_data` valid until an external unsubscription returns `LOGOS_OK`,
@@ -1471,15 +1473,18 @@ There is no separate unregister operation; callback state MUST remain valid unti
 
 A binding MUST NOT discard an individual event admitted to an active subscription; it delivers every such event in order or ends the subscription.
 A binding MAY end a subscription when its pending deliveries reach an implementation-documented bound.
-A subscription that ends for a reason other than unsubscription, the terminal state of its route, or release of its binding or handle is a binding-ended subscription.
+A subscription that ends for a reason other than unsubscription, the terminal state of its route, termination of its handle's invocation path, or release of its binding or handle is a binding-ended subscription.
+On a route handle, termination of an invocation path is reported through `observe_end` and MUST NOT by itself produce a binding-ended notification for a subscription on that handle.
+A new handle materialized for the same route inherits neither the subscriptions nor the terminal-observer registration of the ended handle.
 
 The Runtime Control binding and the route handle each provide `observe_subscription_end` to report binding-ended subscriptions.
 It accepts one non-null `logos_subscription_end_handler_t` and its user state, and follows the registration rules of `observe_end`: one registration, no synchronous invocation on the registering thread, `INVALID_PARAMS` for a null handler or a second registration, and `MODULE_ERROR` for unavailable registration capacity.
-When the binding ends a subscription, it MUST stop admitting handler invocations for that subscription and invoke the registered callback exactly once with the subscription identifier and a nonzero reason.
+For a binding-ended subscription, the binding MUST stop admitting handler invocations for that subscription and invoke the registered callback exactly once with the subscription identifier and a nonzero reason.
 The reason is `NOT_AUTHORISED` when authority to receive the event has ended or can no longer be established, and `MODULE_ERROR` for every other cause, including a reached pending-delivery bound.
 The callback MUST NOT invoke operations on or release the binding or handle that reports the end.
 An end that occurs while no registration is installed is not reported later.
 `unsubscribe` for a binding-ended subscription returns `LOGOS_OK`.
+For a subscription deactivated solely because its handle's invocation path ended, `unsubscribe` on the unreleased handle likewise returns `LOGOS_OK` under the handler lifetime rules above; it requires no exchange with the provider.
 There is no separate unregister operation; callback state MUST remain valid until release of the binding or handle returns.
 Release MUST suppress terminal callbacks that have not begun and wait for active terminal callbacks as well as active event handlers.
 It MUST NOT be invoked from an event or terminal callback for that handle or while holding a resource needed by those callbacks.
@@ -1655,6 +1660,7 @@ provider-call-surface = {
     ? primary: provider-contract-schema,
     interfaces: [* provider-contract-schema],
     ? extends: [+ provider-contract-schema],
+    ? accepts_admission_reference: true,
 }
 
 provider-contract-schema = {
@@ -1715,6 +1721,11 @@ a bare method-name collision across the `primary` and `interfaces` contracts,
 or an interface list that is not ordered by derived namespace UTF-8 bytes and then schema-root bytes.
 The interface entries provide the exact resolved `_implements` set used when constructing and validating the primary contract.
 When a package, Runtime input, static registration, or protected built-in declaration supplies contract references, its optional primary contract, implemented-interface set, and extended-contract set MUST exactly match the validated descriptor.
+
+`accepts_admission_reference` declares that the provider implementation can handle an admission-scoped caller reference.
+Omission means the implementation does not support such references.
+The declaration applies only to the implementation binding that supplied the descriptor.
+It neither enables an export nor authorizes a call.
 
 The descriptor is provider metadata.
 It is not a module schema, a route, a schema method, or an additional commitment input.
@@ -2137,11 +2148,15 @@ Before releasing retained execution ownership, the provider MUST prevent new use
 Execution release closes admission through that retained ownership but MUST NOT synchronously wait for active context operations.
 A cancellation query reports a stop request known at this boundary; it is not a query for current authorization or proof of stopped effects.
 
-The context's `caller` operation supplies immutable authenticated origin information.
-For `LOGOS_CALLER_MODULE`, Runtime and module-instance identifier views identify the ordinary consumer.
-For `LOGOS_CALLER_SYSTEM_SERVICE`, the Runtime identifier identifies the invoking Runtime and the module-instance view is null with zero length.
+The context's `caller` operation supplies an immutable view of the invocation origin.
+The provider reads only the member of `value` selected by `kind`:
+
+- `LOGOS_CALLER_MODULE`: `module` identifies the consumer by its authenticated module-instance address.
+- `LOGOS_CALLER_SYSTEM_SERVICE`: `system_service` identifies the invoking Runtime.
+- `LOGOS_CALLER_ADMISSION`: `admission` identifies the admission by its target Runtime and opaque identifier, not the source module's address.
+
 Runtime defines these identity semantics; the native views do not create a schema declaration or another participant kind.
-Identifier views contain UTF-8 bytes, without requiring a terminating null byte, and remain borrowed for the context lifetime.
+Each `logos_utf8_view_t` borrows UTF-8 bytes for the context lifetime without requiring a terminating null byte.
 A copied identity is factual information, not retained permission, a delegated capability or proof that a route remains usable.
 The caller view does not describe placement: neither equal nor different Runtime identifiers establish that consumer and provider share a process, a host, a filesystem or another local namespace.
 Whether a value that refers to a local namespace, such as a file path, is meaningful to both sides is defined by the contract that carries it.
@@ -2150,7 +2165,7 @@ Engine invocations retain their protected system-service binding authority and M
 The context's `publish` operation performs invocation-scoped publication under LOGOS-MODULE-RUNTIME Section 7.3.1.
 It borrows its event identifier and payload only for the call.
 `LOGOS_OK` means a valid publication was admitted through a live destination; zero matching subscriptions is permitted and success does not prove receipt.
-Every direct callback actually admitted by this publication MUST return before `publish` returns.
+Except for deliveries queued under Section 2.5, every direct callback admitted by this publication MUST return before `publish` returns.
 A valid event outside the selected contract or the route's `publish_events` scope produces `NOT_AUTHORISED`.
 Malformed identifiers or payloads produce `INVALID_PARAMS`.
 An event identifier that does not satisfy Section 1.5, including its namespace and `_event` suffix, is malformed.
@@ -3195,6 +3210,11 @@ logos.schema_commitment = {
     hash_suite: "logos.hash-suite.blake3-256",
 }
 
+logos.value_commitment = {
+    schema_subtree_root: bstr .size 32,
+    value_root: bstr .size 32,
+}
+
 ; -- route handle (process-local, not on wire) --
 ; logos_route_handle_t is a process-local binding concept, not serialised.
 
@@ -3218,6 +3238,9 @@ logos.schema_response = {
 `logos.schema_commitment` identifies one complete schema under the fixed commitment-model revision, hash profile, and hash suite.
 The schema root already commits to the schema namespace.
 A separate namespace field is not part of schema identity.
+
+`logos.value_commitment` pairs a schema subtree root with the value root of a value interpreted under that declaration.
+The using contract identifies the selected declaration and value under LOGOS-MODULE-COMMITMENT-MODEL.
 
 `logos.schema` is the well-known selected-contract introspection method.
 Concrete module and interface contract schemas MUST NOT declare its bare method name `schema`, as required by Section 1.4.
@@ -3321,7 +3344,7 @@ They MUST NOT use this detail channel.
 These C definitions are the C-side common ABI surface used by generated and hand-written modules and caller-side bindings.
 For C-first modules, the reverse mapping in section 3 recognizes these shared C types and maps them to the corresponding schema or ABI concepts defined by this specification.
 
-`logos_types.h` also supplies the canonical C declarations for the six common types named in Section 2.1 and the support declarations those types require.
+`logos_types.h` also supplies the canonical C declarations for the common types named in Section 2.1 and the support declarations those types require.
 The listing below states those declarations completely; a tool copies them and does not derive them.
 Generated contract headers include `logos_types.h` and MUST NOT redeclare its fixed common types.
 The common declarations are mapping inputs in the same sense as `uint64_t`: a reverse mapper recognizes their fixed names but does not reconstruct their definitions as part of the authored C contract.
@@ -3374,7 +3397,7 @@ The common declarations are mapping inputs in the same sense as `uint64_t`: a re
 #include <stdbool.h>
 #include <stddef.h>
 
-#define LOGOS_C_MAPPING_REVISION 4u
+#define LOGOS_C_MAPPING_REVISION 7u
 
 #define LOGOS_C_CONTEXT_MODEL_6c6f676f732e636f6d6d69746d656e742d6d6f64656c2e323032362d3130 1
 #define LOGOS_C_CONTEXT_PROFILE_6c6f676f732e686173682d70726f66696c652e323032362d30382e63686f6963652d696e646578 1
@@ -3472,6 +3495,11 @@ typedef struct logos_map_schema_commitment {
     uint8_t schema_root[32];
 } logos_schema_commitment_t;
 
+typedef struct logos_map_value_commitment {
+    uint8_t schema_subtree_root[32];
+    uint8_t value_root[32];
+} logos_value_commitment_t;
+
 /* -- Result type -- */
 
 #define LOGOS_ERROR_MESSAGE_MAX_LEN 512u
@@ -3515,9 +3543,10 @@ typedef struct logos_route_vtable logos_route_vtable_t;
 
 #define LOGOS_ASYNC_CALL_ABI_VERSION 1u
 #define LOGOS_ASYNC_PROVIDER_ABI_VERSION 1u
-#define LOGOS_INVOCATION_CONTEXT_ABI_VERSION 1u
+#define LOGOS_INVOCATION_CONTEXT_ABI_VERSION 2u
 #define LOGOS_CALLER_MODULE 1u
 #define LOGOS_CALLER_SYSTEM_SERVICE 2u
+#define LOGOS_CALLER_ADMISSION 3u
 
 typedef struct logos_async_call logos_async_call_t;
 typedef struct logos_async_call_vtable logos_async_call_vtable_t;
@@ -3532,8 +3561,17 @@ typedef struct {
 
 typedef struct {
     uint32_t kind;
-    logos_utf8_view_t runtime_instance_id;
-    logos_utf8_view_t module_instance_id;
+    union {
+        struct {
+            logos_utf8_view_t runtime_instance_id;
+            logos_utf8_view_t module_instance_id;
+        } module;
+        logos_utf8_view_t system_service;
+        struct {
+            logos_utf8_view_t target_runtime;
+            uint8_t admission_id[32];
+        } admission;
+    } value;
 } logos_caller_view_t;
 
 struct logos_invocation_context {
@@ -3650,7 +3688,7 @@ typedef struct {
 
 /* -- Runtime Control binding and route handle -- */
 
-#define LOGOS_RUNTIME_CONTROL_VTABLE_ABI_VERSION 3u
+#define LOGOS_RUNTIME_CONTROL_VTABLE_ABI_VERSION 5u
 #define LOGOS_ROUTE_VTABLE_ABI_VERSION 3u
 
 typedef uint64_t logos_subscription_id_t;
@@ -3686,6 +3724,7 @@ struct logos_route_handle {
 struct logos_runtime_control_vtable {
     uint32_t abi_version;
     size_t   struct_size;
+    uint8_t  schema_root[32];
 
     logos_result_t (*call)(
         const logos_runtime_control_binding_t* binding,
@@ -3729,7 +3768,8 @@ struct logos_runtime_control_vtable {
         const uint8_t*                         endpoint_cbor,
         size_t                                 endpoint_cbor_len,
         const uint8_t                          expected_contract_root[32],
-        logos_runtime_control_binding_t*       out_binding
+        logos_runtime_control_binding_t*       out_binding,
+        uint64_t*                              out_admission_valid_until
     );
 
     void (*release)(
@@ -3838,7 +3878,7 @@ A module that does not support the version or receives a structure too
 small to contain the fields defined by that version MUST return `LOGOS_ERR_VERSION_MISMATCH` and a null context.
 Unknown appended fields within a supported version are ignored.
 
-The Runtime Control and route vtables use ABI version `3` in this revision.
+The Runtime Control vtable uses ABI version `5` and the route vtable uses ABI version `3`.
 Each `struct_size` is the number of initialized bytes available in that vtable.
 A binding consumer MUST reject a null vtable, a null state pointer, an unsupported version, a structure too small to contain every field defined by that version, or a null required operation pointer.
 A binding consumer MUST NOT read beyond `struct_size`.
@@ -3852,6 +3892,11 @@ A null vtable, null state, or null required operation in a binding supplied by i
 The consumer MUST report the failure locally and MUST NOT call an operation through the rejected vtable, including `release`.
 These checks assume valid readable storage for the binding and the vtable version-and-size prefix, with the required object and code lifetimes.
 They do not require safe detection of forged, dangling, or unreadable pointers, and do not authorize use after release.
+
+The Runtime Control vtable's `schema_root` is the 32-byte root of the exact Runtime Control contract exposed through that binding.
+During `_MODULE_init()`, a module that uses the supplied binding MUST compare `schema_root` with its independently expected Runtime Control schema root.
+The comparison MUST follow vtable version and size validation and precede any operation through the binding.
+On mismatch, `_MODULE_init()` MUST return `LOGOS_ERR_VERSION_MISMATCH` and a null context.
 
 The Runtime Control `call` operation accepts an exact Runtime Control method name and one complete deterministic-CBOR request map for that method.
 The route `call` operation accepts an exact method name selected by that route and one complete deterministic-CBOR request map for that method.
@@ -3871,21 +3916,40 @@ The corresponding route operations apply those semantics to events selected by t
 The `connect_remote` operation acquires a process-local binding to the intrinsic Runtime Control contract of an explicitly selected remote Runtime.
 It MUST be invoked through the initialized module's local Runtime Control binding.
 Invoking it through a remote binding MUST fail with `LOGOS_ERR_INVALID_PARAMS`.
-The endpoint bytes MUST contain exactly one deterministic-CBOR `logos.runtime_control.runtime_endpoint` value as defined by LOGOS-MODULE-RUNTIME, with `runtime_instance_id` present and an address selecting `logos.remote.tls-tcp` or `logos.remote.quic`.
-The selected Runtime MUST differ from the consumer's owning Runtime.
-A schema-valid endpoint that omits the required Runtime identity, selects a non-remote address, or names the consumer's owning Runtime MUST be rejected with `INVALID_PARAMS` without validation detail.
-Endpoint decoding or schema-validation failures MUST use `INVALID_PARAMS` with only the applicable validation detail permitted by Section 5.1.
-Authentication, authorization, Hello compatibility, and transport failures MUST retain their applicable error classifications rather than being reclassified as invalid endpoint input.
-The endpoint bytes and `expected_contract_root` are borrowed only for the operation.
-The owning Runtime MUST authenticate the selected Runtime and validate Transport Hello against the supplied 32-byte Runtime Control schema root before reporting success.
+`endpoint_cbor` MUST contain exactly one deterministic-CBOR `logos.capability_authority.remote_binding_input` value as defined by LOGOS-MODULE-CAPABILITY-AUTHORITY Section 3.
+Decoding and schema-validation failures use `INVALID_PARAMS` with only the applicable validation detail permitted by Section 5.1.
+For a schema-valid input, Runtime MUST check the following conditions in order before source authorization:
+
+1. If the target is the consumer's owning Runtime or `address.transport` conflicts with a recognized `address.profile`, return `INVALID_PARAMS` without validation detail.
+2. If `address.profile` is unknown or unsupported, return `VERSION_MISMATCH`.
+3. If the input violates the selected profile's requirements in LOGOS-MODULE-RUNTIME Section 9.3.8, return `INVALID_PARAMS` without validation detail.
+
+Remote connection failures before Hello follow LOGOS-MODULE-TRANSPORT Section 8.4.
+Hello failures follow LOGOS-MODULE-TRANSPORT Section 3.1.
+The input bytes and `expected_contract_root` are borrowed only for the operation.
+
+After input validation and source authorization, the owning Runtime MUST check that it supports the exact Runtime Control contract identified by `expected_contract_root`.
+If it does not, `connect_remote` MUST fail with `VERSION_MISMATCH` before name resolution or remote communication.
+The owning Runtime MUST authenticate the selected Runtime and validate Transport Hello against `expected_contract_root` before reporting success.
+For reuse of an existing Control association, a mismatch between its verified schema root and `expected_contract_root` MUST fail acquisition with `VERSION_MISMATCH`.
+The returned binding's `schema_root` MUST equal `expected_contract_root`.
+For Open Admission, success also requires a live admission for the same module initialization, authenticated target and exact requested export.
 The remote binding MUST retain the initialized module's complete consumer identity and MUST NOT substitute another module or a Runtime consumer.
-Acquisition grants no authority; the target Runtime MUST enforce its enrollment, forwarding and operation-authorization requirements.
+Acquisition grants no authority; the target Runtime enforces the selected profile and separately authorizes each operation.
 The binding's target and consumer MUST remain unchanged throughout its lifetime.
+An Open Admission binding cannot switch to another export or admission.
 
 Before calling `connect_remote`, the caller MUST set `out_binding->vtable` and `out_binding->state` to `NULL`.
 Success requires both fields to be non-null and transfers ownership of the acquired binding to the caller.
 Failure MUST leave both fields null and MUST NOT retain a live acquired binding.
 The output structure is caller-owned; its vtable and opaque state are Runtime-owned.
+
+The caller MUST supply `out_admission_valid_until` pointing to a `uint64_t` initialized to zero.
+On success under Open Admission, the owning Runtime MUST set this output to the `valid_until` verified at admission establishment, in whole milliseconds since the Unix epoch.
+Reusing an admission returns the same deadline, not a new lifetime.
+The admission can end earlier under LOGOS-MODULE-RUNTIME Section 9.3.9.2.
+On failure or under Mutual Runtime Enrollment, the output MUST remain zero.
+
 Remote `call`, `subscribe`, `unsubscribe` and `materialize_route` operations preserve their existing consumer, contract, validation and ownership requirements.
 
 The caller MUST invoke each acquired binding's `release` operation exactly once, before the initialized module's `_MODULE_destroy()` returns.
@@ -3913,6 +3977,7 @@ Runtime MUST revalidate that the binding's consumer owns the route, that the rou
 Success requires non-null `out_route->vtable` and `out_route->state` values that represent that route without changing its selected contract or consumer.
 Failure MUST leave both output fields null and MUST NOT create a live handle.
 Route materialization does not create, renew, or retarget a logical route.
+A `continued` outcome under LOGOS-MODULE-RUNTIME Section 9.3.16 preserves each existing handle on that session, its active subscriptions and its observer registrations; continuation alone emits no end notification and requires no new materialization.
 
 Malformed construction input, invalid schema documents, unresolved or conflicting dependencies, and input exceeding Section 5.3 limits MUST produce `INVALID_PARAMS`.
 Validation detail is permitted only for a qualifying CBOR decoding or schema-validation failure; semantic CDDL, document-set, and resource-limit failures MUST omit it.
@@ -3938,7 +4003,7 @@ Each version-bearing descriptor, option structure, callback structure, provider 
 The call and invocation-context wrappers are validated through their vtables; the caller views and initialization closure contain no separate version prefix.
 Required operations and invocation-context state MUST be non-null; only the provider descriptor's `request_cancel` operation is optional.
 For a failed caller-view query, the operation MUST leave the output view unchanged.
-The caller-view output is caller-owned and its identifier bytes are borrowed.
+The caller owns the output view, including the inline `admission_id` when present.
 Malformed callback or option input is rejected during preparation with `INVALID_PARAMS`; unsupported versions or insufficient versioned extent use `VERSION_MISMATCH`.
 Call operations and their ownership rules are defined in Section 2.9.
 

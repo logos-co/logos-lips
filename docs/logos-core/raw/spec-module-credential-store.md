@@ -52,8 +52,8 @@ The request name is a logical identifier, not a storage path.
 
 The provider MUST obtain the caller from the protected invocation context and MUST NOT accept a request-supplied identity as authentication.
 Runtime MUST authorize each requested method under active policy before dispatch.
-The provider MUST reject a call without authenticated context or from a module instance owned by another Runtime with `NOT_AUTHORISED`.
-The provider MUST reject an undeclared or unauthorized slot with `NOT_AUTHORISED` before accessing its backend or revealing its presence.
+For a well-formed request without authenticated context or from a module instance owned by another Runtime, the provider MUST return `denied`.
+For a well-formed request naming an undeclared or unauthorized slot, the provider MUST return `denied` before accessing its backend and without revealing slot assignment or credential presence.
 
 Protected deployment input MUST bind each permitted caller and name to one authoritative storage slot.
 Different caller identities MUST NOT alias the same slot.
@@ -132,7 +132,9 @@ An `inspect` operation without a version authorizes operation-status inspection,
 The protected invocation integration MUST evaluate the original authenticated caller's permission for the exact operation and assignment.
 It MUST NOT substitute the provider's authority or authenticate a caller from request fields.
 The provider MUST reject the operation if that caller binding or an enforceable authorization result is unavailable.
-Permission MUST be checked before backend access and rechecked before durable publication or a secret-bearing response.
+Permission MUST be checked before backend access and rechecked at durable publication, commitment of a secret-bearing response, or commitment of a successful `issue` response.
+The protected invocation integration MUST order each such effect with invalidation of the applicable permissions.
+Invalidation ordered before the effect MUST prevent it.
 Rejection MUST preserve existing credentials and MUST NOT report an uncertain operation as absent.
 
 Issuance requires an `issue` scope for the certificate-authority assignment in addition to permissions for operations on the target assignment.
@@ -173,7 +175,7 @@ _sensitive = [
 
 logos.credential_store.name = tstr .size (1..64)
 logos.credential_store.value = bstr .size (1..65536)
-logos.credential_store.error = "unavailable" / "capacity"
+logos.credential_store.error = "unavailable" / "capacity" / "denied"
 
 logos.credential_store.create_request = {
     name: logos.credential_store.name,
@@ -197,7 +199,7 @@ logos.credential_store.unlock = bstr .size (1..4096)
 logos.credential_store.encrypted = bstr .size (1..131072)
 logos.credential_store.public_data = bstr .size (1..65536)
 logos.credential_store.administration_error =
-    "unsupported" / "unavailable" / "capacity" / "conflict" / "invalid-credential" / "not-found"
+    "unsupported" / "unavailable" / "capacity" / "conflict" / "invalid-credential" / "not-found" / "denied"
 
 logos.credential_store.credential_version = {
     version: logos.credential_store.identifier,
@@ -305,7 +307,10 @@ logos.credential_store.seal_unlock_response =
 
 Requests and responses use the ordinary Logos method contract, deterministic CBOR, and invocation-error channel.
 Invalid request shapes, names, identifiers, and certificate constraint sets MUST fail with `INVALID_PARAMS`.
-Authorization failures use `NOT_AUTHORISED`; malformed or denied requests MUST NOT mutate storage.
+The provider MUST perform request validation that depends only on the request before checking authorization.
+`denied` means that the provider cannot authorize the requested operation.
+An authorization refusal after dispatch MUST use this method response whether the provider checks authorization itself or obtains a refusal through the protected invocation integration.
+Malformed or denied requests MUST NOT mutate storage.
 Backend unavailability and storage capacity are domain outcomes represented by the response schema.
 They MUST NOT be represented as Runtime-owned readiness failures.
 `unavailable` covers locked or inaccessible storage, integrity failures, and uncertain backend outcomes without disclosing backend details.
@@ -339,16 +344,17 @@ This contract provides no transaction spanning component configuration and crede
 ### 4.1 Administrative Methods
 
 Administrative requests select an assignment owned by the authenticated caller's Runtime.
-The provider MUST reject requests without authenticated local caller context with `NOT_AUTHORISED`.
+For a well-formed administrative request without authenticated local caller context, the provider MUST return `denied`.
 Assignment names follow Section 2; version and operation identifiers are opaque values compared exactly and MUST NOT be interpreted as paths.
 Protected deployment input selects the assignment's credential profile, backend, permitted operations, and sealing recipient.
 Requests MUST NOT select a different owner, backend, storage path, or sealing recipient.
 
 Every provider MUST expose all methods in Section 3.
 A provider that supports no administration MUST reject deployment input assigning it administrative credentials or retained administrative work.
-For well-formed administrative requests, that provider MUST return `unsupported` after ordinary method authorization, without resolving assignments or accessing a backend.
+For a well-formed administrative request with authenticated local caller context, that provider MUST return `unsupported` after ordinary method authorization, without resolving assignments or accessing a backend.
 This response MUST be independent of assignment, version, and operation existence.
 Otherwise, the provider MUST enforce Section 2.2 before inspecting an assignment or reporting an unsupported operation or format for it.
+A provider supporting administration MUST return `denied` for an undeclared assignment or an operation not authorized for the requested assignment and any selected version, without revealing assignment or credential presence.
 `unsupported` MUST NOT substitute for denied authority, a locked backend, or an uncertain operation outcome.
 A previously admitted operation MUST retain its recovery semantics if support changes.
 `unsupported` MUST NOT be returned for retained work whose outcome is uncertain.
@@ -356,7 +362,7 @@ A previously admitted operation MUST retain its recovery semantics if support ch
 `inspect` requires an `inspect` permission for the requested assignment and, for a version query, the exact version.
 A version query returns only that version's identifier, profile, and public data.
 An operation query returns generation or import status for the exact operation identifier without returning its request or value-derived identifiers.
-Operation status MAY include the created version identifier; it MUST NOT include public credential data without version-specific inspection authority.
+Operation status MAY include the created version identifier.
 `absent` means no operation was admitted under that identifier; uncertainty MUST return `unavailable`.
 `pending` means an admitted operation has no established terminal result.
 `complete` means its success result is durably established; `failed` means recovery has established that it produced no success result and will not publish one.
@@ -429,7 +435,7 @@ Retiring a record MUST NOT make its identifier available for a new operation or 
 It MUST NOT disclose undeclared or unauthorized assignments.
 `invalid-credential` means supported credential or unlock input failed validation; it MUST NOT disclose secret values or detailed decryption failures.
 `conflict` means an admitted operation identifier is already bound to a different request.
-`unavailable` and `capacity` retain their meanings from Section 3.
+`denied`, `unavailable`, and `capacity` retain their meanings from Section 3.
 A failure or missing response does not establish that generation or import failed; callers MUST retain the operation identifier for recovery.
 
 ## 5. Protection and Delivery Boundary
