@@ -214,12 +214,14 @@ A complete specification of the Sphinx packet structure and fields is provided i
 
 The Mix Protocol defines a decentralized, message-based routing layer that provides sender anonymity within the libp2p framework.
 It is agnostic to message content and semantics.
-Each message is treated as an opaque payload, wrapped into a [Sphinx packet](https://cypherpunks.ca/~iang/pubs/Sphinx_Oakland09.pdf) and routed independently through a randomly selected mix path.
+Each message is treated as an opaque payload, wrapped into a [Sphinx packet](https://cypherpunks.ca/~iang/pubs/Sphinx_Oakland09.pdf), and routed through a mix path selected according to the [Mix Path Selection specification](./mix-path-selection.md).
+The default path-selection strategy selects a fresh random path for every message.
 Along the path, each mix node removes one layer of encryption, adds a randomized delay, and forwards the packet to the next hop.
 This combination of layered encryption and per-hop delay provides resistance to traffic analysis and enables message-level unlinkability.
 
 Unlike typical custom libp2p protocols, the Mix Protocol is stateless&mdash;it does not establish persistent streams, negotiate protocols, or maintain sessions.
 Each message is self-contained and routed independently.
+Stateful path-selection strategies MAY retain selector-local state as defined in the [Mix Path Selection specification](./mix-path-selection.md); this state is not part of the Mix wire protocol and does not change the Sphinx packet format.
 
 The Mix Protocol sits above the transport layer and below the protocol layer in the libp2p stack.
 It provides a modular anonymity layer that other libp2p protocols MAY invoke selectively on a per-message basis.
@@ -468,7 +470,7 @@ When anonymization is required, the origin protocol instance forwards the messag
 
 To perform message initiation, a mix node MUST:
 
-- Select a random mix path.
+- Select a mix path using the configured strategy from the [Mix Path Selection specification](./mix-path-selection.md). The default strategy selects a fresh random path.
 - Assign a delay value for each hop and encode it into the Sphinx packet header.
 - Wrap the message in a Sphinx packet by applying layered encryption in reverse order of nodes in the selected mix path.
 - Forward the resulting packet to the first mix node in the mix path using the Mix Protocol.
@@ -535,7 +537,7 @@ Each Sphinx packet consists of three fixed-length header fields&mdash; $α$, $β
 Together, these components enable per-hop message processing with strong confidentiality and integrity guarantees in a stateless and unlinkable manner.
 
 - **$α$ (Alpha)**: An ephemeral public value. Each mix node uses its private key and $α$ to derive a shared session key for that hop. This session key is used to decrypt and process one layer of the packet.
-- **$β$ (Beta)**: The nested encrypted routing information. It encodes the next hop address, the forwarding delay, integrity check $γ$ for the next hop, and the $β$ for subsequent hops. At the final hop, $β$ encodes the destination address and fixed-length zero padding to preserve uniform size.
+- **$β$ (Beta)**: The nested encrypted routing information. It encodes the next hop address, the forwarding delay, integrity check $γ$ for the next hop, and the $β$ for subsequent hops. At the final hop, $β$ encodes the destination address, a $κ$-byte all-zero marker that identifies the final hop, and random padding to preserve uniform size.
 - **$γ$ (Gamma)**: A message authentication code computed over $β$ using the session key derived from $α$. It ensures header integrity at each hop.
 - **$δ$ (Delta)**: The encrypted payload. It consists of the message padded to a fixed maximum length and encrypted in layers corresponding to each hop in the mix path.
 
@@ -624,7 +626,7 @@ The header consists of the fields $α$, $β$, and $γ$, totaling a fixed size pe
   - **Per-hop $γ$ size ($κ$)** (defined below): Accounts for the integrity tag included with each hop's routing information.
 
   Using the recommended value of $r=5$ and $t=6$, the resulting $β$ size is $576$ bytes.
-  At the final hop, $β$ encodes the destination address in the first $tκ-2$ bytes and the remaining bytes are zero-padded.
+  At the final hop, $β$ encodes the destination address in the first $tκ-2$ bytes, followed by a two-byte zero delay, a $κ$-byte SURB identifier field, and a $κ$-byte all-zero marker that identifies the final hop. The remaining bytes are random padding, as defined in [Section 8.5.2](#852-construction-steps) Step 3.c.
 
 - **$γ$ (Gamma)**: $16$ bytes
   The size of $γ$ equals the security parameter $κ$, providing a $κ$-bit integrity tag at each hop.
@@ -781,7 +783,7 @@ The construction MUST proceed as follows:
 2. **Select A Mix Path**
 
    - First obtain an unbiased random sample of live, routable mix nodes using some discovery mechanism. The choice of discovery mechanism is deployment-specific as defined in [Section 6.1](#61-discovery). The discovery mechanism MUST be unbiased and provide, at a minimum, the multiaddress and X25519 public key of each mix node.
-   - From this sample, choose a random mix path of length $L \geq 3$. As defined in [Section 2](#2-terminology), a mix path is a non-repeating sequence of mix nodes.
+   - Using the configured strategy from the [Mix Path Selection specification](./mix-path-selection.md), choose a mix path of length $L \geq 3$. The default `RANDOM` strategy chooses a fresh random path from the sample. As defined in [Section 2](#2-terminology), a mix path is a non-repeating sequence of mix nodes.
    - For each hop $i \in \{0 \ldots L-1\}$:
      - Retrieve the multiaddress and corresponding X25519 public key $y_i$ of the $i$-th mix node.
      - Encode the multiaddress in $(tκ - 2)$ bytes as defined in [Section 8.4](#84-address-and-delay-encoding). Let the resulting encoded multiaddress be $\mathrm{addr\_i}$.
@@ -880,10 +882,18 @@ The construction MUST proceed as follows:
        $`
        \begin{array}{l}
        β_i = \mathrm{AES\text{-}CTR}\bigl(β_{\mathrm{aes\_key}_i},
-       β_{\mathrm{iv}_i}, Δ \mid \mathrm{delay}_i \mid 0_{((t+1)(r-L)+2)κ}
-       \bigr) \bigm| Φ_{L-1}
+       β_{\mathrm{iv}_i}, Δ \mid \mathrm{delay}_i \mid 0_{κ} \mid 0_{κ}
+       \mid ρ \bigr) \bigm| Φ_{L-1}
        \end{array}
        `$
+
+       The fields after the delay are, in order:
+
+       - a $κ$-byte SURB identifier field, which is all zero in a forward packet and carries the SURB identifier in a reply header ([Section 8.7.2](#872-surb-creation));
+       - a $κ$-byte all-zero marker, which identifies the final hop ([Section 8.6.2](#862-node-role-determination));
+       - the padding $ρ$, a string of $(t+1)(r-L)κ$ bytes that the sender MUST sample uniformly at random for every packet. It is empty when $L = r$.
+
+       The sender MUST NOT fill this space with zeros. With zero padding, the final hop can see where the zeros end and the filler $Φ_{L-1}$ begins, and from that infer the path length $L$ ([Kuhn et al., Section IV-A](https://ieeexplore.ieee.org/document/9152635)). With random padding, the final hop cannot distinguish the padding from the filler.
 
      - Otherwise (_i.e.,_ intermediary node):
 
@@ -1085,9 +1095,9 @@ After successful deserialization, the mix node performs the following steps:
 
 As described in [Section 8.6.1](#861-shared-preprocessing), the mix node obtains the routing block $B$ by decrypting one layer of the encrypted header $β$.
 
-At this stage, the node MUST determine whether it is an intermediary or the exit based on the prefix of $B$, in accordance with the construction of $β_i$ defined in [Section 8.5.2](#852-construction-steps) Step 3.c.:
+At this stage, the node MUST determine whether it is an intermediary or the exit based on the final-hop marker in $B$, in accordance with the construction of $β_i$ defined in [Section 8.5.2](#852-construction-steps) Step 3.c.:
 
-- If $B_{[(tκ-2)\ldots tκ-1]}$ contains a two-byte zero delay, process the packet as an exit.
+- If $B_{[(t+1)κ \ldots (t+2)κ-1]}$, the $κ$ bytes that follow the SURB identifier field, are all zero, process the packet as an exit.
 - Otherwise, process the packet as an intermediary.
 
 The following subsections define the precise behavior for each case.
@@ -1311,7 +1321,7 @@ To construct each SURB, the initiating node MUST perform the following steps:
 
 1. **Select Return Path and Compute Ephemeral Secrets**
 
-   Select a return mix path of length $L \geq 3$ with the initiating node as the final hop. Compute the ephemeral public value $α_0$ and per-hop shared secrets $s_0, \ldots, s_{L-1}$ following the same procedure as [Section 8.5.2](#852-construction-steps) Steps 2 and 3.a.
+   Select a return mix path of length $L \geq 3$ according to the [Mix Path Selection specification](./mix-path-selection.md), with the initiating node supplied as the fixed final hop. Compute the ephemeral public value $α_0$ and per-hop shared secrets $s_0, \ldots, s_{L-1}$ following the same procedure as [Section 8.5.2](#852-construction-steps) Steps 2 and 3.a.
 
 2. **Sample SURB Identifier and Reply Key**
 
@@ -1325,12 +1335,12 @@ To construct each SURB, the initiating node MUST perform the following steps:
    \begin{array}{l}
    β_{L-1} = \mathrm{AES\text{-}CTR}\bigl(β_{\mathrm{aes\_key}_{L-1}},
    β_{\mathrm{iv}_{L-1}},
-   0_{tκ-2} \mid 0_2 \mid \mathrm{id} \mid 0_{(((t+1)(r-L))+1)κ}
+   0_{tκ-2} \mid 0_2 \mid \mathrm{id} \mid 0_{κ} \mid ρ
    \bigr) \bigm| Φ_{L-1}
    \end{array}
    `$
 
-   That is, encode zero address and delay followed by the SURB identifier $\mathrm{id}$ in $β_{L-1}$. The SURB identifier is embedded so that the initiating node can match an incoming reply to the stored decryption keys in step 4 below.
+   That is, encode zero address and delay followed by the SURB identifier $\mathrm{id}$ in $β_{L-1}$, then the $κ$-byte all-zero final-hop marker and the random padding $ρ$, both as defined in [Section 8.5.2](#852-construction-steps) Step 3.c. The SURB identifier is embedded so that the initiating node can match an incoming reply to the stored decryption keys in step 4 below.
 
    Use the same construction for the remaining routing blocks $β_i$, $0 \leq i < L-1$, and all per-hop MACs $γ_i$, $0 \leq i \leq L-1$.
 
@@ -1600,6 +1610,7 @@ Deployments concerned with Sybil resistance MAY implement passive defenses such 
 More advanced mitigations such as stake-based participation or resource proofs typically require some form of trusted setup or blockchain-based coordination.
 
 Such defenses are not built into the current version of the Mix Protocol, but are critical to ensuring anonymity at scale.
+The [Mix Path Selection specification](./mix-path-selection.md) defines strategies that bound exposure to candidate nodes for sessions and long-lived services.
 Deployments that enable DoS protection (see [Section 6.6](#66-dos-protection)) may gain Sybil resistance as a side effect, depending on the approach chosen.
 
 #### 9.4.4 Vulnerability to Denial-of-Service Attacks
