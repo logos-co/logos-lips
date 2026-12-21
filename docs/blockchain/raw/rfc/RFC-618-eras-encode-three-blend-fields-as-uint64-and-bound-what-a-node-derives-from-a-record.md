@@ -1,6 +1,6 @@
 # [RFC] Eras: Encode three Blend fields as UINT64 and bound what a node derives from a record
 
-**Motivation and proposal:** [PR #NNN](https://github.com/logos-co/logos-lips/pull/NNN)
+**Motivation and proposal:** [PR #618](https://github.com/logos-co/logos-lips/pull/618)
 
 ## Change log
 
