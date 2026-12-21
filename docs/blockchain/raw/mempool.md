@@ -249,7 +249,6 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 | `MAX_BLOCK_TXS` | maximum block transactions | From [Constants](cryptarchia-protocol.md#constants). |
 | `G_max` | maximum Execution Gas per block | The limit on a block's total Execution Gas, $`G_{\max}`$ in the [Notation](execution-market.md#notation) of Execution Market. |
 | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
-| $`k`$ | security parameter | From [Constants](cryptarchia-protocol.md#constants). |
 | $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 
 ## Parameters
