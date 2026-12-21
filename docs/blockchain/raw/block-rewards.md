@@ -39,7 +39,7 @@
 
 # Introduction
 
-This document specifies how many tokens each block of the Logos Blockchain distributes as rewards. The reward of a block combines two sources: a release from the LOGOS rewards reserve allocated at genesis, and the average of the transaction fees pooled over the last blocks, paid back out. An emission rate factor, driven by network Key Performance Indicators (KPIs), sets the balance between the two. The leader of a block receives its share of the reward, with the tips of the block, in the block itself; the Blend service is paid its share of the rewards of an epoch at the first block of the epoch after next.
+This document specifies how many tokens each block of the Logos Blockchain distributes as rewards. The reward of a block combines two sources: a release from the LOGOS rewards reserve allocated at genesis, and the average of the transaction fees pooled over the last blocks, paid back out. An emission rate factor, driven by network Key Performance Indicators (KPIs), sets the balance between the two. The leader of a block receives its share of the reward, with the tips of the block, in the block itself; the Blend service is paid its share of the rewards of an epoch in the block that follows the last block of the next epoch.
 
 The two KPIs are the inferred total stake, as a security indicator, and the average fee pooling rate, to keep the supply in equilibrium. The resulting model has the following properties:
 
@@ -53,7 +53,7 @@ How the reward of a block is divided between the block leader and the Blend serv
 
 ## Key Principles
 
-- Fee pooling: The execution base fees and permanent storage fees of every block are collected into a rewards pool, less the share diverted to the proof of work reward pool. Each block pays out of the pool and the reserve a reward based on the average of the pooled fees over the look-back window $`T`$: 40% of it goes to the leader of the block, in the block itself, together with the tips of the block, and 60% to the Blend service, paid at the first block of the epoch after next. The fees thus reach the leaders directly, smoothed over $`T`$ blocks.
+- Fee pooling: The execution base fees and permanent storage fees of every block are collected into a rewards pool, less the share diverted to the proof of work reward pool. Each block pays out of the pool and the reserve a reward based on the average of the pooled fees over the look-back window $`T`$: 40% of it goes to the leader of the block, in the block itself, together with the tips of the block, and 60% to the Blend service, paid in the block that follows the last block of the next epoch. The fees thus reach the leaders directly, smoothed over $`T`$ blocks.
 - Reserve release: The rewards are topped up by releasing tokens from a reserve pre-allocated from the fixed supply cap, not by minting.
 - KPI driven: The balance between the reserve release and the pooled fees is computed at each block from the inferred total stake and the moving average of the pooled fees over the look-back window $`T`$.
 - Global metrics over local signals: The reward follows network-wide KPIs and averages, rather than the fees of a single block, which its leader could steer.
