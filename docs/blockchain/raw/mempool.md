@@ -28,7 +28,8 @@
 | 1.1.0 | The claim clock is the highest slot in the block tree, rebuilt on recovery, so a recovered claim expires at its deadline. | 2026-12-02 |
 | 1.2.0 | A transaction is decoded under the era its fork digest names, admitted only when the era in force accepts that digest, applied under the era of the block's slot, and retired when the era in force stops accepting its digest or a block of the block's era cannot carry it ([Bedrock Eras](bedrock-eras.md)). | 2026-12-02 |
 | 1.3.0 | `TRANSACTION_TTL` is an era parameter in place of a node setting, and expiry cannot be disabled; `RETIREMENT_GRACE` is an era parameter too, and must outlast the propagation of a selected transaction. | 2026-12-02 |
-| 1.4.0 | Block building is offered only mature transactions, and a retired transaction is retained until the block that carries it is immutable or its age reaches `TRANSACTION_TTL` plus `RETIREMENT_GRACE`. | 2026-12-02 |
+| 1.4.0 | Follows the private ledger of Mantle: `preverify` checks no output value, which a commitment hides, and no `CHANNEL_TRANSFER` or `transfer_threshold`, but checks that a `ZK_CHANNEL_DEPOSIT` and each transfer of a `ZK_CHANNEL_PROVE` has an input, and block building checks no signature of a reward claim. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md` and `cryptarchia-protocol.md` | 2026-12-11 |
+| 1.5.0 | Block building is offered only mature transactions, and a retired transaction is retained until the block that carries it is immutable or its age reaches `TRANSACTION_TTL` plus `RETIREMENT_GRACE`. | 2026-12-21 |
 
 # Introduction
 
@@ -36,7 +37,7 @@ A leader can include only transactions it holds, and a validator can rebuild a b
 
 The mempool removes this obstacle. The mempool is a node's store of Mantle Transactions that have been submitted but are not yet final. Nodes pass these transactions to each other, offer them to block building, and resolve the references of block proposals against them.
 
-This document specifies how a node admits and disseminates transactions, what it offers to block building, how it resolves references, when it stops offering a transaction to block building and when it discards it, what it persists, and what it exposes to local clients. [Mantle](bedrock-v1.1-mantle-specification.md) specifies when a transaction applies, [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md) specifies what a validator does with a resolved or unresolved reference, and [P2P Network](../draft/p2p-network.md) specifies the topic transactions travel on.
+This document specifies how a node admits and disseminates transactions, what it offers to block building, how it resolves references, when it stops offering a transaction to block building and when it discards it, what it persists, and what it exposes to local clients. [Mantle](bedrock-mantle.md) specifies when a transaction applies, [Block Construction, Validation and Execution](bedrock-block-construction.md) specifies what a validator does with a resolved or unresolved reference, and [P2P Network](../draft/p2p-network.md) specifies the topic transactions travel on.
 
 # Overview
 
@@ -113,13 +114,13 @@ A transaction arrives by local submission, from a client, the node itself or the
 - its encoding is no larger than `MAX_BLOCK_SIZE`;
 - it decodes, and decoding consumes the whole payload;
 - the era in force accepts its fork digest ([Era of Chain Data](bedrock-eras.md#era-of-chain-data));
-- it passes `preverify`, a set of rules of Mantle's [Validation](bedrock-v1.1-mantle-specification.md#validation) that read no ledger state;
-- it is not already pending, and the node does not hold it for a block of its canonical chain after the [Latest Immutable Block](cryptarchia-v1-protocol.md#latest-immutable-block);
+- it passes `preverify`, a set of rules of Mantle's [Validation](bedrock-mantle.md#validation) that read no ledger state;
+- it is not already pending, and the node does not hold it for a block of its canonical chain after the [Latest Immutable Block](cryptarchia-protocol.md#latest-immutable-block);
 - it carries no [Proof of Work](proof-of-work.md) reward **claim** whose **deadline** has passed.
 
 A local submission is decoded and passes `preverify` before its size is checked.
 
-`highest_slot` is the highest slot in the block tree that [Chain Maintenance](cryptarchia-v1-protocol.md#chain-maintenance) keeps. A claim's deadline passes when `highest_slot` is more than `CLAIM_GRACE` slots past the end of its [Acceptance Window](proof-of-work.md#acceptance-window). A claim that names a block the node does not hold has no deadline. A transaction that is already pending is a duplicate. It is dropped if it came by gossip, and broadcast again otherwise, and a local client is answered as success. [Transaction Admission](#transaction-admission) specifies the procedure.
+`highest_slot` is the highest slot in the block tree that [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance) keeps. A claim's deadline passes when `highest_slot` is more than `CLAIM_GRACE` slots past the end of its [Acceptance Window](proof-of-work.md#acceptance-window). A claim that names a block the node does not hold has no deadline. A transaction that is already pending is a duplicate. It is dropped if it came by gossip, and broadcast again otherwise, and a local client is answered as success. [Transaction Admission](#transaction-admission) specifies the procedure.
 
 ## Gossip
 
@@ -131,13 +132,13 @@ A transaction must reach every node, whichever node it was submitted to. Nodes p
 
 A leader must fill its block with transactions that apply on its chain and that every validator holds. The mempool offers it only mature transactions, and block building finds the ones that apply.
 
-A pending transaction is **mature** once its age reaches `TRANSACTION_MATURITY`, the transaction maturity that [Block Proposal Reconstruction](bedrock-v1.1-block-construction.md#block-proposal-reconstruction) assumes. The leader passes over the mature transactions in admission order and applies each one that succeeds, repeating until a pass applies nothing new. It stops early at the first transaction that would take the block's Execution Gas past `G_max`. A mature transaction is **inapplicable** if its encoding is larger than `MAX_BLOCK_SIZE`, if its own Execution Gas exceeds `G_max`, or if no pass applies it and the leader did not stop early. The leader then fills the block in the order it applied the transactions, up to `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE`. A transaction that applies but does not fit stays pending. [Block Building View](#block-building-view) specifies both steps.
+A pending transaction is **mature** once its age reaches `TRANSACTION_MATURITY`, the transaction maturity that [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) assumes. The leader passes over the mature transactions in admission order and applies each one that succeeds, repeating until a pass applies nothing new. It stops early at the first transaction that would take the block's Execution Gas past `G_max`. A mature transaction is **inapplicable** if its encoding is larger than `MAX_BLOCK_SIZE`, if its own Execution Gas exceeds `G_max`, or if no pass applies it and the leader did not stop early. The leader then fills the block in the order it applied the transactions, up to `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE`. A transaction that applies but does not fit stays pending. [Block Building View](#block-building-view) specifies both steps.
 
 ## Proposal References
 
 A block proposal carries a short reference to each of its transactions instead of the transaction itself. Every validator rebuilds the proposal from its own mempool.
 
-A **reference** is a prefix of the transaction's hash. It resolves only when exactly one transaction the mempool holds carries that prefix. [Block Construction, Validation and Execution](bedrock-v1.1-block-construction.md) specifies what an unresolved reference means for the proposal, and [Reference Resolution](#reference-resolution) specifies the procedure.
+A **reference** is a prefix of the transaction's hash. It resolves only when exactly one transaction the mempool holds carries that prefix. [Block Construction, Validation and Execution](bedrock-block-construction.md) specifies what an unresolved reference means for the proposal, and [Reference Resolution](#reference-resolution) specifies the procedure.
 
 ## Retirement Reasons
 
@@ -219,7 +220,7 @@ sequenceDiagram
 3. Node A broadcasts it, since it arrived by local submission ([Dissemination](#dissemination)).
 4. Node B relays it to its mesh neighbours, then admits it ([Dissemination](#dissemination)).
 5. Node B leads a slot after the transaction is mature. Node B applies the mature transactions and selects this one into its block ([Block Building View](#block-building-view)).
-6. Node B's proposal references the transaction by a prefix of its hash ([References](bedrock-v1.1-block-construction.md#references)).
+6. Node B's proposal references the transaction by a prefix of its hash ([References](bedrock-block-construction.md#references)).
 7. Node A resolves the reference from its mempool ([Reference Resolution](#reference-resolution)).
 8. The block enters node A's canonical chain, and node A retires the transaction into `included` ([Inclusion in a Canonical Block](#inclusion-in-a-canonical-block)). Node B does the same.
 9. The block becomes immutable in node A's canonical chain, and node A applies [Release](#release) to the transaction. Node B does the same.
@@ -244,13 +245,13 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 | Symbol | Name | Description |
 | --- | --- | --- |
 | `WINDOW` | acceptance window | The window of [Acceptance Window](proof-of-work.md#acceptance-window), in slots. |
-| `MAX_BLOCK_SIZE` | maximum block size | From [Constants](cryptarchia-v1-protocol.md#constants). |
-| `MAX_BLOCK_TXS` | maximum block transactions | From [Constants](cryptarchia-v1-protocol.md#constants). |
+| `MAX_BLOCK_SIZE` | maximum block size | From [Constants](cryptarchia-protocol.md#constants). |
+| `MAX_BLOCK_TXS` | maximum block transactions | From [Constants](cryptarchia-protocol.md#constants). |
 | `G_max` | maximum Execution Gas per block | The limit on a block's total Execution Gas, $`G_{\max}`$ in the [Notation](execution-market.md#notation) of Execution Market. |
-| `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-v1.1-block-construction.md#references). |
-| $`k`$ | security parameter | From [Constants](cryptarchia-v1-protocol.md#constants). |
-| `SLOT_LENGTH` | slot length | The length of a slot in seconds, from [Constants](cryptarchia-v1-protocol.md#constants). |
-| `genesis_time` | genesis time | The time at which slot 0 starts, from [Cryptarchia Parameters](bedrock-genesis-block.md#cryptarchia-parameters). |
+| `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
+| $`k`$ | security parameter | From [Constants](cryptarchia-protocol.md#constants). |
+| `SLOT_LENGTH` | slot length | The length of a slot in seconds, from [Constants](cryptarchia-protocol.md#constants). |
+| `genesis_time` | genesis time | The time at which slot 0 starts, from [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). |
 | $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 
 ## Parameters
@@ -272,7 +273,7 @@ BROADCAST_BACKOFF: uint64 = 5                         # base, in seconds, of the
 
 The wait before retry `i`, counting from `0`, is `BROADCAST_BACKOFF ** i` seconds. With `BROADCAST_BACKOFF` at 5, the retries follow the first attempt by 1, 6 and 31 seconds.
 
-With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ at 15 rounds of one second and `BROADCAST_DELAY` at 5 seconds, `TRANSACTION_MATURITY` is 20 seconds.
+With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ at 17 rounds of one second and `BROADCAST_DELAY` at 5 seconds, `TRANSACTION_MATURITY` is 22 seconds.
 
 `RETIREMENT_GRACE` must exceed the time a transaction takes to reach every node by gossip, plus the time between two consecutive blocks, plus `TRANSACTION_MATURITY`. Otherwise a node can release an expired transaction before a proposal that selected it arrives.
 
@@ -297,15 +298,15 @@ class Mempool:
     highest_slot: SlotNumber            # highest slot in the block tree
 ```
 
-A transaction `tx` is keyed by `mantle_txhash(tx)`, the [Mantle Transaction Hash](bedrock-v1.1-mantle-specification.md#mantle-transaction-hash) of `tx.tx`.
+A transaction `tx` is keyed by `mantle_txhash(tx)`, the [Mantle Transaction Hash](bedrock-mantle.md#mantle-transaction-hash) of `tx.tx`.
 
 A transaction is retained while it is in `bodies` and not in `pending`. `bodies` and `by_prefix` hold the retained transactions as well as the pending ones.
 
 A `TimeOrderedSet` iterates in admission order, by ascending `admitted_at`, and `insert_by` places a hash at the position its admission time gives it. A `Timestamp` is a time in seconds since the Unix epoch, as an unsigned 64-bit integer, and `now()` is the node's current time as a `Timestamp`. A transaction's age is `now()` minus its `admitted_at` entry.
 
-`by_prefix` maps `prefix(hash, REFERENCE_PREFIX_LENGTH)` to the pending and retained hashes carrying that prefix, where `prefix` is defined in [References](bedrock-v1.1-block-construction.md#references). A prefix that no such hash carries maps to an empty set.
+`by_prefix` maps `prefix(hash, REFERENCE_PREFIX_LENGTH)` to the pending and retained hashes carrying that prefix, where `prefix` is defined in [References](bedrock-block-construction.md#references). A prefix that no such hash carries maps to an empty set.
 
-`highest_slot` is the highest slot of any block that [Chain Maintenance](cryptarchia-v1-protocol.md#chain-maintenance) has added to the node's block tree.
+`highest_slot` is the highest slot of any block that [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance) has added to the node's block tree.
 
 ## Transaction Admission
 
@@ -348,17 +349,16 @@ For a local submission, a node decodes the transaction and runs `preverify` firs
 
 ### Decoding
 
-The payload is the canonical encoding defined in [Mantle Transaction Encoding](mantle-transaction-encoding.md), carried in the envelope defined in [Network Wire Format](network-wire-format.md): the length of the encoding as an unsigned 64-bit little-endian integer, followed by the encoding. The proof of a `CLAIM_POW_REWARD` is empty, in place of the `ZkSigProof` that Mantle Transaction Encoding gives it. The encoding is that of the era whose fork digest the transaction carries ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), and a fork digest of no era of the node's schedule does not decode. Decoding must consume the payload exactly. A transaction submitted through the [Node API](#node-api) arrives in JSON instead.
+The payload is the canonical encoding defined in [Mantle Transaction Encoding](bedrock-mantle-encoding.md), carried in the envelope defined in [Network Wire Format](network-wire-format.md): the length of the encoding as an unsigned 64-bit little-endian integer, followed by the encoding. The encoding is that of the era whose fork digest the transaction carries ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)), and a fork digest of no era of the node's schedule does not decode. Decoding must consume the payload exactly. A transaction submitted through the [Node API](#node-api) arrives in JSON instead.
 
 ### Stateless Validation
 
-`preverify` applies these rules of Mantle's [Validation](bedrock-v1.1-mantle-specification.md#validation), under the era in force, none of which reads ledger state:
+`preverify` applies these rules of Mantle's [Validation](bedrock-mantle.md#validation), under the era in force, none of which reads ledger state:
 
-1. Rule 1 of [Validation](bedrock-v1.1-mantle-specification.md#validation) holds, with an empty proof for a `CLAIM_POW_REWARD`.
+1. Rule 1 of [Validation](bedrock-mantle.md#validation) holds.
 2. Each proof bound only to the transaction hash and the operation payload verifies.
-3. A `TRANSFER`, `CHANNEL_DEPOSIT`, `CHANNEL_WITHDRAW` or `CHANNEL_TRANSFER` has at least one input.
-4. No output of a `TRANSFER` or `CHANNEL_TRANSFER` has a value of `0`.
-5. A `CHANNEL_CONFIG` has a `configuration_threshold` and a `transfer_threshold` greater than `0`, and at least one key.
+3. A `TRANSFER`, `CHANNEL_DEPOSIT`, `CHANNEL_WITHDRAW` or `ZK_CHANNEL_DEPOSIT`, and each transfer of a `ZK_CHANNEL_PROVE`, has at least one input.
+4. A `CHANNEL_CONFIG` has a `configuration_threshold` greater than `0`, and at least one key.
 
 ### Reorganisation
 
@@ -378,7 +378,7 @@ def reorganise(mempool, displaced: list[Block], adopted: list[Block]) -> None:
             admit(mempool, encode_signed_mantle_tx(tx))
 ```
 
-A node runs `reorganise` when a fork switch displaces blocks from the canonical chain. `displaced` holds the blocks that leave the canonical chain, newest first, and `adopted` holds the blocks that enter it. `Block` is defined in [Block](bedrock-v1.1-block-construction.md#block). `encode_signed_mantle_tx` produces the payload that [Decoding](#decoding) consumes.
+A node runs `reorganise` when a fork switch displaces blocks from the canonical chain. `displaced` holds the blocks that leave the canonical chain, newest first, and `adopted` holds the blocks that enter it. `Block` is defined in [Block](bedrock-block-construction.md#block). `encode_signed_mantle_tx` produces the payload that [Decoding](#decoding) consumes.
 
 ### Duplicates
 
@@ -414,7 +414,7 @@ def applicability(mempool, parent_state, header) -> tuple[list[SignedMantleTx], 
     over_limit, gas = [], 0                          # gas: the Execution Gas applied so far
     progress = True
     while progress:
-        # A transaction may spend what one admitted after it creates,
+        # A transaction may depend on one admitted after it,
         # so passes repeat until a pass applies nothing.
         progress = False
         for key in list(remaining):
@@ -457,11 +457,11 @@ def selection(applied: list[SignedMantleTx]) -> list[SignedMantleTx]:
 
 `applicability` is the leader's **applicability determination**. Its second result holds the inapplicable transactions.
 
-`parent_state` is the ledger state after the parent of the block being built, migrated to the era of the block's slot ([Era Migration](bedrock-eras.md#era-migration)), and the functions below apply the rules of that era. `apply_header(parent_state, header)` returns the state against which [Block Execution](bedrock-v1.1-block-construction.md#block-execution) executes the first transaction of a block with that header. `apply_transaction(state, tx)` returns the state after executing `tx` against `state` as [Mantle](bedrock-v1.1-mantle-specification.md) specifies, or `None` if `tx` is not valid against `state`. It skips step 6 of the [CLAIM_POW_REWARD](bedrock-v1.1-mantle-specification.md#claim_pow_reward) validation, the signature check, since a claim's proof is empty. It does not verify the ZK proofs that [Batch verification of ZK proofs](bedrock-v1.1-block-construction.md#batch-verification-of-zk-proofs) verifies together, and `batched_proofs_verify(state, tx)` holds when those of `tx` verify. `execution_gas(state, tx)` is the Execution Gas of `tx` against `state`, as [Gas Determination](bedrock-v1.1-mantle-specification.md#gas-determination) derives it. `encoded_size(txs)` is the total length of the canonical encodings of the transactions in `txs`, which rule 1 of [Block Header Validation](cryptarchia-v1-protocol.md#block-header-validation) bounds by `MAX_BLOCK_SIZE`.
+`parent_state` is the ledger state after the parent of the block being built, migrated to the era of the block's slot ([Era Migration](bedrock-eras.md#era-migration)), and the functions below apply the rules of that era. `apply_header(parent_state, header)` returns the state against which [Block Execution](bedrock-block-construction.md#block-execution) executes the first transaction of a block with that header. `apply_transaction(state, tx)` returns the state after executing `tx` against `state` as [Mantle](bedrock-mantle.md) specifies, or `None` if `tx` is not valid against `state`. It does not verify the ZK proofs that [Batch verification of ZK proofs](bedrock-block-construction.md#batch-verification-of-zk-proofs) verifies together, and `batched_proofs_verify(state, tx)` holds when those of `tx` verify. `execution_gas(state, tx)` is the Execution Gas of `tx` against `state`, as [Gas Determination](bedrock-mantle.md#gas-determination) derives it. `encoded_size(txs)` is the total length of the canonical encodings of the transactions in `txs`, which rule 1 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) bounds by `MAX_BLOCK_SIZE`.
 
 ## Reference Resolution
 
-A block proposal carries a `REFERENCE_PREFIX_LENGTH`-byte prefix of each transaction hash, as defined in [References](bedrock-v1.1-block-construction.md#references). A validator resolves each reference against the mempool.
+A block proposal carries a `REFERENCE_PREFIX_LENGTH`-byte prefix of each transaction hash, as defined in [References](bedrock-block-construction.md#references). A validator resolves each reference against the mempool.
 
 ```python
 def resolve(mempool, reference) -> Optional[SignedMantleTx]:
@@ -476,7 +476,7 @@ A node must not choose among several matches.
 
 Resolution reads the proposal, `by_prefix` and `bodies`, and nothing else.
 
-How a validator uses the result, and what a failure to resolve establishes about the block, are specified in [Block Proposal Reconstruction](bedrock-v1.1-block-construction.md#block-proposal-reconstruction) and [Block Proposal Validation](bedrock-v1.1-block-construction.md#block-proposal-validation).
+How a validator uses the result, and what a failure to resolve establishes about the block, are specified in [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) and [Block Proposal Validation](bedrock-block-construction.md#block-proposal-validation).
 
 ## Retirement
 
@@ -507,7 +507,7 @@ A pending transaction whose age reaches `TRANSACTION_TTL` is retired.
 
 ### Expired Claim
 
-A claim is the payload of a `CLAIM_POW_REWARD` Operation, defined in [CLAIM_POW_REWARD](bedrock-v1.1-mantle-specification.md#claim_pow_reward).
+A claim is the payload of a `CLAIM_POW_REWARD` Operation, defined in [CLAIM_POW_REWARD](proof-of-work.md#claim_pow_reward).
 
 ```python
 def claim_expired(mempool, tx) -> bool:
@@ -557,7 +557,7 @@ def release_due(mempool) -> None:
             release(mempool, key)
 ```
 
-A node runs `release_block` on each block of its canonical chain once the block is at or before its [Latest Immutable Block](cryptarchia-v1-protocol.md#latest-immutable-block), after it has run `include` on that block. It runs `release_due` before it admits a transaction, and after it retires transactions for [Inapplicability](#inapplicability), [Expiry](#expiry) or [Expired Claim](#expired-claim). It retires those that [Era Change](#era-change) selects when the era in force changes and when it recovers its mempool.
+A node runs `release_block` on each block of its canonical chain once the block is at or before its [Latest Immutable Block](cryptarchia-protocol.md#latest-immutable-block), after it has run `include` on that block. It runs `release_due` before it admits a transaction, and after it retires transactions for [Inapplicability](#inapplicability), [Expiry](#expiry) or [Expired Claim](#expired-claim). It retires those that [Era Change](#era-change) selects when the era in force changes and when it recovers its mempool.
 
 ## Persistence and Recovery
 

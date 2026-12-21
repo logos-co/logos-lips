@@ -26,6 +26,7 @@
 |  | `release_due` runs after a retirement for inapplicability, expiry or an expired claim rather than before, so a claim retired at its deadline is released in the same step. | 2026-11-03 |
 |  | A fork switch re-admits a displaced transaction only while its age is below `TRANSACTION_TTL`, the age at which expiry retires it. | 2026-11-09 |
 |  | Master merged: block building keeps the size check of an inapplicable transaction and the era functions of admission, the era-change retirement runs beside release, and the Mempool row becomes 1.4.0. | 2026-12-02 |
+|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. $`T_M`$ is 17 rounds on master, so `TRANSACTION_MATURITY` is 22 seconds. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -45,7 +46,7 @@ Under the grace alone, an included transaction could stop resolving ten minutes 
 
 Immutability is the exact bound under the Online fork choice rule. Before it, a competing branch can carry the transaction, so the node keeps it. After it, no fork that rule accepts can reference the transaction. It needs no new constant, it holds however fast the chain runs, and the chain already decides which block is immutable.
 
-`included` takes only the transactions this node holds when their block enters its chain. Under the [Bootstrap Fork Choice Rule](../fork-choice.md#bootstrap-fork-choice-rule), the [Latest Immutable Block](../cryptarchia-v1-protocol.md#latest-immutable-block) does not advance through Initial Block Download and the 24-hour Prolonged Bootstrap Period. That rule applies to a node that starts from genesis or from a checkpoint, and to one that restarts after more than 20 minutes offline. Taking the transactions of every block as well would make `included` hold every block such a node downloads. [What retention costs](#what-retention-costs) gives the size of what it holds instead.
+`included` takes only the transactions this node holds when their block enters its chain. Under the [Bootstrap Fork Choice Rule](../fork-choice.md#bootstrap-fork-choice-rule), the [Latest Immutable Block](../cryptarchia-protocol.md#latest-immutable-block) does not advance through Initial Block Download and the 24-hour Prolonged Bootstrap Period. That rule applies to a node that starts from genesis or from a checkpoint, and to one that restarts after more than 20 minutes offline. Taking the transactions of every block as well would make `included` hold every block such a node downloads. [What retention costs](#what-retention-costs) gives the size of what it holds instead.
 
 Leaving those transactions out costs only delay. A competing proposal that selects a transaction this node learned only from a downloaded block does not resolve, the node records no verdict, and the block arrives in full through chain sync. A fork switch still re-admits such a transaction, since the displaced block carries its body.
 
@@ -65,9 +66,9 @@ Counting from the admission time also stops re-admission from extending the grac
 
 ## Why block building waits for maturity
 
-The young end has the mirror problem. [Block Proposal Reconstruction](../bedrock-v1.1-block-construction.md#block-proposal-reconstruction) assumes transaction maturity: a proposal references only transactions that have had enough time to reach every node. The mempool offered a transaction to block building the moment it was admitted, so nothing made the assumption hold.
+The young end has the mirror problem. [Block Proposal Reconstruction](../bedrock-block-construction.md#block-proposal-reconstruction) assumes transaction maturity: a proposal references only transactions that have had enough time to reach every node. The mempool offered a transaction to block building the moment it was admitted, so nothing made the assumption hold.
 
-Maturity is a light form of confirmation. It carries no evidence that another node holds the transaction, only that enough time has passed for it to have spread: the time a proposal itself takes to cross the Blend network and reach every node. A leader that selects a mature transaction adds it to the proposal knowing that every node has had at least the proposal's own transit time to receive it, so reconstruction will most likely succeed at every validator. The cost is that no transaction is selectable for its first 20 seconds.
+Maturity is a light form of confirmation. It carries no evidence that another node holds the transaction, only that enough time has passed for it to have spread: the time a proposal itself takes to cross the Blend network and reach every node. A leader that selects a mature transaction adds it to the proposal knowing that every node has had at least the proposal's own transit time to receive it, so reconstruction will most likely succeed at every validator. The cost is that no transaction is selectable for its first 22 seconds.
 
 The gate sits before applicability rather than at selection. Selecting the mature subset of the applicable sequence could include a transaction that spends an output an immature one creates, and the block would be invalid. Retirement for inapplicability is narrowed to mature transactions for the same reason: an immature transaction is not passed over, so it has not failed to apply.
 
@@ -162,7 +163,7 @@ Release, a new section after [Retirement](../mempool.md#retirement), discards a 
 ```
 
 ```diff
-+A node runs `release_block` on each block of its canonical chain once the block is at or before its [Latest Immutable Block](cryptarchia-v1-protocol.md#latest-immutable-block), after it has run `include` on that block. It runs `release_due` before it admits a transaction, and after it retires transactions for [Inapplicability](#inapplicability), [Expiry](#expiry) or [Expired Claim](#expired-claim).
++A node runs `release_block` on each block of its canonical chain once the block is at or before its [Latest Immutable Block](cryptarchia-protocol.md#latest-immutable-block), after it has run `include` on that block. It runs `release_due` before it admits a transaction, and after it retires transactions for [Inapplicability](#inapplicability), [Expiry](#expiry) or [Expired Claim](#expired-claim).
 ```
 
 Retirement and release both measure a transaction's age from its `admitted_at` entry. A transaction is therefore selectable until its age reaches `TRANSACTION_TTL`, and resolvable for `RETIREMENT_GRACE` more unless it is in `included`. An included transaction is released when its block becomes immutable, and a retained claim as soon as it expires. `release_due` runs before an admission, as `prune` did, and after a retirement for inapplicability, expiry or an expired claim, so that a claim retired at its deadline is released in the same step. `release_block` follows `include` on the same block because a fork switch can adopt a block that is immutable as soon as it enters the canonical chain, and releasing it first would leave its transactions in `included` for good.
@@ -202,20 +203,20 @@ Parameters gains `BROADCAST_DELAY` and `TRANSACTION_MATURITY`, and `RETIREMENT_G
 
 ```diff
 -With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots.
-+With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ at 15 rounds of one second and `BROADCAST_DELAY` at 5 seconds, `TRANSACTION_MATURITY` is 20 seconds.
++With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ at 17 rounds of one second and `BROADCAST_DELAY` at 5 seconds, `TRANSACTION_MATURITY` is 22 seconds.
 ```
 
 Notation gains the Blend value that maturity reads, the Cryptarchia value that release reads, and the slot clock that a fork switch reads:
 
 ```diff
- | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-v1.1-block-construction.md#references). |
-+| $`k`$ | security parameter | From [Constants](cryptarchia-v1-protocol.md#constants). |
-+| `SLOT_LENGTH` | slot length | The length of a slot in seconds, from [Constants](cryptarchia-v1-protocol.md#constants). |
-+| `genesis_time` | genesis time | The time at which slot 0 starts, from [Cryptarchia Parameters](bedrock-genesis-block.md#cryptarchia-parameters). |
+ | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
++| $`k`$ | security parameter | From [Constants](cryptarchia-protocol.md#constants). |
++| `SLOT_LENGTH` | slot length | The length of a slot in seconds, from [Constants](cryptarchia-protocol.md#constants). |
++| `genesis_time` | genesis time | The time at which slot 0 starts, from [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). |
 +| $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 ```
 
-Maturity reads Blend's message traversal time $`T_M`$, 15 rounds of one second, instead of fixing a value of its own, so it follows the Blend parameters. 5 seconds is a gossip broadcast at one second a hop: with a peering degree of 8 it covers up to 32 768 nodes, and a larger network needs a larger `BROADCAST_DELAY`.
+Maturity reads Blend's message traversal time $`T_M`$, 17 rounds of one second, instead of fixing a value of its own, so it follows the Blend parameters. 5 seconds is a gossip broadcast at one second a hop: with a peering degree of 8 it covers up to 32 768 nodes, and a larger network needs a larger `BROADCAST_DELAY`.
 
 This RFC adds three constraints after the Parameters block, each with what breaks when it is violated:
 
