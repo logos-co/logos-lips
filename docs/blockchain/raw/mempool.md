@@ -132,7 +132,7 @@ A transaction must reach every node, whichever node it was submitted to. Nodes p
 
 A leader must fill its block with transactions that apply on its chain and that every validator holds. The mempool offers it only mature transactions, and block building finds the ones that apply.
 
-A pending transaction is **mature** once its age reaches `TRANSACTION_MATURITY`, the transaction maturity that [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) assumes. The leader passes over the mature transactions in admission order and applies each one that succeeds, repeating until a pass applies nothing new. It stops early at the first transaction that would take the block's Execution Gas past `G_max`. A mature transaction is **inapplicable** if its encoding is larger than `MAX_BLOCK_SIZE`, if its own Execution Gas exceeds `G_max`, or if no pass applies it and the leader did not stop early. The leader then fills the block in the order it applied the transactions, up to `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE`. A transaction that applies but does not fit stays pending. [Block Building View](#block-building-view) specifies both steps.
+A pending transaction is **mature** once its age reaches $`T_M`$, the transaction maturity that [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) assumes. The leader passes over the mature transactions in admission order and applies each one that succeeds, repeating until a pass applies nothing new. It stops early at the first transaction that would take the block's Execution Gas past `G_max`. A mature transaction is **inapplicable** if its encoding is larger than `MAX_BLOCK_SIZE`, if its own Execution Gas exceeds `G_max`, or if no pass applies it and the leader did not stop early. The leader then fills the block in the order it applied the transactions, up to `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE`. A transaction that applies but does not fit stays pending. [Block Building View](#block-building-view) specifies both steps.
 
 ## Proposal References
 
@@ -170,7 +170,7 @@ stateDiagram-v2
     state "pending" as p {
         state "immature" as im
         state "mature" as ma
-        im --> ma: TRANSACTION_MATURITY<br/>passes
+        im --> ma: T_M passes
     }
     state "retained" as r {
         state "in included" as inc
@@ -255,14 +255,12 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 ## Parameters
 
 ```python
-TRANSACTION_TTL: uint64 = 60 * 60                     # seconds a transaction may stay pending before it is retired
-RETIREMENT_GRACE: uint64 = 10 * 60                    # seconds a transaction that no canonical block carries stays resolvable after its age reaches TRANSACTION_TTL
-BROADCAST_DELAY: uint64 = 5                           # seconds a block proposal takes to reach every node once it leaves the Blend network
-TRANSACTION_MATURITY: uint64 = T_M + BROADCAST_DELAY  # seconds of age at which a transaction is mature
-CLAIM_GRACE: uint64 = 2 * WINDOW                      # slots a node keeps a claim after its acceptance window closes
-SEEN_TTL: uint64 = 24 * 60 * 60                       # seconds a node remembers a message identity on the mempool topic
-BROADCAST_RETRIES: uint64 = 3                         # retries of a broadcast that finds no peer on the mempool topic
-BROADCAST_BACKOFF: uint64 = 5                         # base, in seconds, of the wait before each retry
+TRANSACTION_TTL: uint64 = 60 * 60            # seconds a transaction may stay pending before it is retired
+RETIREMENT_GRACE: uint64 = 10 * 60           # seconds a transaction that no canonical block carries stays resolvable after its age reaches TRANSACTION_TTL
+CLAIM_GRACE: uint64 = 2 * WINDOW             # slots a node keeps a claim after its acceptance window closes
+SEEN_TTL: uint64 = 24 * 60 * 60              # seconds a node remembers a message identity on the mempool topic
+BROADCAST_RETRIES: uint64 = 3                # retries of a broadcast that finds no peer on the mempool topic
+BROADCAST_BACKOFF: uint64 = 5                # base, in seconds, of the wait before each retry
 ```
 
 `TRANSACTION_TTL` and `RETIREMENT_GRACE` are era parameters, the `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` of the parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). Those in force are those of the era in force.
@@ -271,17 +269,15 @@ BROADCAST_BACKOFF: uint64 = 5                         # base, in seconds, of the
 
 The wait before retry `i`, counting from `0`, is `BROADCAST_BACKOFF ** i` seconds. With `BROADCAST_BACKOFF` at 5, the retries follow the first attempt by 1, 6 and 31 seconds.
 
-With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ at 17 rounds of one second and `BROADCAST_DELAY` at 5 seconds, `TRANSACTION_MATURITY` is 22 seconds.
+With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots.
 
-`RETIREMENT_GRACE` must exceed the time a transaction takes to reach every node by gossip, plus the time between two consecutive blocks, plus `TRANSACTION_MATURITY`. Otherwise a node can release an expired transaction before a proposal that selected it arrives.
+`RETIREMENT_GRACE` must exceed the time a transaction takes to reach every node by gossip, plus the time between two consecutive blocks, plus $`T_M`$. Otherwise a node can release an expired transaction before a proposal that selected it arrives.
 
-`BROADCAST_DELAY` must not be less than the time a block proposal takes to reach every node by gossip. Otherwise a mature transaction has had less time to spread than the proposal carrying it takes to arrive.
+$`T_M`$ must be less than `TRANSACTION_TTL`. Otherwise a transaction is retired before it is mature, and nothing is ever selected.
 
-`TRANSACTION_MATURITY` must be less than `TRANSACTION_TTL`. Otherwise a transaction is retired before it is mature, and nothing is ever selected.
+$`T_M`$ must be shorter than `WINDOW` slots. Otherwise a claim never matures while a block may still include it, and no claim is ever selected.
 
-`TRANSACTION_MATURITY` must be shorter than `WINDOW` slots. Otherwise a claim never matures while a block may still include it, and no claim is ever selected.
-
-`CLAIM_GRACE` slots must last longer than `TRANSACTION_MATURITY`. Otherwise a node can release a claim before a proposal that selected it in the last slot of its acceptance window arrives.
+`CLAIM_GRACE` slots must last longer than $`T_M`$. Otherwise a node can release a claim before a proposal that selected it in the last slot of its acceptance window arrives.
 
 ## Mempool State
 
@@ -399,7 +395,7 @@ A broadcast that finds no connected peer subscribed to the topic sends nothing a
 
 ## Block Building View
 
-A pending transaction is mature once its age reaches `TRANSACTION_MATURITY`.
+A pending transaction is mature once its age reaches $`T_M`$.
 
 The mempool supplies the bodies of every mature transaction in admission order.
 
@@ -408,7 +404,7 @@ def applicability(mempool, parent_state, header) -> tuple[list[SignedMantleTx], 
     state = apply_header(parent_state, header)       # the working state
     applied = []
     remaining = [key for key in mempool.pending       # the mature ones, in admission order
-                 if now() - mempool.admitted_at[key] >= TRANSACTION_MATURITY]
+                 if now() - mempool.admitted_at[key] >= T_M]
     over_limit, gas = [], 0                          # gas: the Execution Gas applied so far
     progress = True
     while progress:
