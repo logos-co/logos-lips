@@ -25,6 +25,7 @@
 | 1.2.1 | The number of slots of an epoch times `max_transactions_size` is below $`2^{64}`$, so that the usage of an epoch of [Storage Markets](storage-markets.md#state-variables) fits a `uint64` | 2026-12-15 |
 | 1.3.0 | Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts ([Readiness](#readiness), [Schedule Fingerprint](#schedule-fingerprint)). | 2026-12-15 |
 | 1.4.0 | Encoded `target_peering_degree`, `verification_rate_per_second` and `core_handshake_deadline_in_rounds` as `UINT64`, which changes every era digest and fork digest. A record keeps the values [Blend](blend-protocol.md) derives from it within 64 bits and its quotas within the 20 bits of the [Proof of Quota](proof-of-quota.md#public-values), and keeps the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` below $`2^{64}`$. | 2026-12-21 |
+| 1.4.1 | $`\lceil S_{cap} \cdot (1 + \alpha) \rceil`$, with $`\alpha`$ the `max_adjustment_factor` of `storage_market`, is at most $`2^{64}-1`$, so that the storage price of [Storage Markets](storage-markets.md#state-variables) fits a `uint64` | 2026-12-21 |
 
 # Introduction
 
@@ -506,6 +507,8 @@ In every record, the largest [Block Proposal](bedrock-block-construction.md#bloc
 In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
 
 In every record, the number of slots of an epoch, `epoch_length` of [Era Boundaries](#era-boundaries), times `max_transactions_size` is below $`2^{64}`$. Otherwise the storage gas of an epoch can exceed the `uint64` Timeframe Usage of [State Variables](storage-markets.md#state-variables).
+
+In every record, $`\lceil S_{cap} \cdot (1 + \alpha) \rceil`$ is at most $`2^{64}-1`$, with $`S_{cap}`$ of [Parameters](block-rewards.md#parameters) and $`\alpha`$ the `max_adjustment_factor` of `storage_market`. Otherwise the storage price, which [State Variables](storage-markets.md#state-variables) bounds by that value, can exceed the `uint64` that holds it.
 
 In every record, `replication_factor` is 0. Otherwise a core node's quota grows while no cover message is replicated.
 
