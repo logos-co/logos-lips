@@ -698,7 +698,7 @@ The Era Transition Period is the first $`\lceil T \cdot \Delta_{n-1} / \Delta_n 
 During the Era Transition Period, a node keeps the identifiers of the previous era only for what is already in flight on them, as Blend keeps the connections of a past epoch ([Transition Period](blend-protocol.md#transition-period)). A node must:
 
 1. Open and accept no new connection, request or topic subscription on an identifier of the previous era. This holds for Blend as for every other protocol.
-2. Validate a Blend message under the era of the connection it arrived on.
+2. Validate a Blend message under the era of the connection it arrived on, and count its delay ([Delaying](blend-protocol.md#delaying)) in rounds of that era.
 3. Keep, until the period ends, every input that the previous era's Blend message checks read.
 4. Process any other message that arrives on an identifier of either era as it would on an identifier of the era in force, except for the operation data limit of a transaction ([Era of Chain Data](#era-of-chain-data), [Network Protocol Identity](#network-protocol-identity)).
 
