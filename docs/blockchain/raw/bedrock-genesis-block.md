@@ -41,6 +41,7 @@
 | 1.5.2 | The `epoch_nonce` of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce | 2026-12-01 |
 | 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
 | 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
+| 1.6.1 | The initial estimate of total stake $`D`$ is at least 1. | 2026-12-21 |
 
 # Introduction
 
@@ -420,7 +421,7 @@ To initialize the Epoch State, we derive the epoch variables from the genesis bl
 
 1. $`\eta`$ : the epoch nonce is taken directly from the `epoch_nonce` of the [Genesis Parameters](#genesis-parameters). The same value is the nonce of the Genesis block, from which the first block after Genesis derives its own nonce, as [Epoch Nonce](cryptarchia-protocol.md#epoch-nonce) specifies.
 2. `eligible_aged`: Eligible leader commitment is set to the eligible root after the execution of the Genesis Mantle Transaction. The derivation of this root is specified in [Eligible Sets](cryptarchia-proof-of-leadership.md#eligible-sets).
-3. $`D`$: The initial estimate of total stake is the total of the tokens distributed at genesis, the amounts of the `SDP_DECLARE` Operations included, leaving out the notes of the keys in [`consensus_excluded_keys`](#genesis-parameters).
+3. $`D`$: The initial estimate of total stake is the larger of 1 and the total of the tokens distributed at genesis, the amounts of the `SDP_DECLARE` Operations included, leaving out the notes of the keys in [`consensus_excluded_keys`](#genesis-parameters).
 
 ## Bedrock Services Initialization
 
