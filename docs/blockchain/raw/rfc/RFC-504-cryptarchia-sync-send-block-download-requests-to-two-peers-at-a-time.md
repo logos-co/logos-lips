@@ -15,6 +15,7 @@
 |  | Renamed the document from `RFC-504-cryptarchia-sync-prefer-responsive-peers-for-block-downloads.md`. Details and Affected Specifications name revision 1.2.0. | 2026-12-08 |
 | v6 | The request is open at two peers at a time instead of one, which settles v5's open question on the first attempt. The title changes to match. | 2026-12-08 |
 |  | Renamed the document from `RFC-504-cryptarchia-sync-send-block-download-requests-to-one-peer-at-a-time.md`. | 2026-12-08 |
+| v7 | Master merged: the revision row becomes 1.5.0, and links follow the document's new name `cryptarchia-bootstr-sync.md`. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -69,7 +70,7 @@ Without a time limit, a node cannot tell a silent peer from a slow one, and it w
 
 ## 1. Two peers at a time
 
-[Selecting Peers for Downloading](../cryptarchia-v1-bootstr-sync.md#selecting-peers-for-downloading) orders the selected peers and sends the request to them two at a time:
+[Selecting Peers for Downloading](../cryptarchia-bootstr-sync.md#selecting-peers-for-downloading) orders the selected peers and sends the request to them two at a time:
 
 ```diff
  3. Randomly select up to $`N_\text{disc}`$ peers from the peers that are discovered (e.g. via the peer discovery protocol) but not connected. The node connects to them to send the request.
@@ -100,7 +101,7 @@ Without a time limit, a node cannot tell a silent peer from a slow one, and it w
 
 ## 2. A peer times out
 
-[Downloading Blocks](../cryptarchia-v1-bootstr-sync.md#downloading-blocks) gains the timeout after the rule on rejections:
+[Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks) gains the timeout after the rule on rejections:
 
 ```diff
  The requesting node treats the rejection as a failed request.
@@ -113,7 +114,7 @@ A timeout during the stream ends that response. `download_blocks` then sends the
 
 ## 3. The response timeout
 
-[Constants](../cryptarchia-v1-bootstr-sync.md#constants) gains its value:
+[Constants](../cryptarchia-bootstr-sync.md#constants) gains its value:
 
 ```diff
  | $`N_\text{disc}`$ | Discovered Peers per Download | … | 16 (recommended) |
@@ -124,7 +125,7 @@ A timeout during the stream ends that response. `download_blocks` then sends the
 
 - The paragraph on the duplicate traffic of sending one request to many peers is removed, with the sending it describes.
 - The comment on the request in `download_blocks` says it goes to the selected peers two at a time.
-- Revision History: row 1.2.0.
+- Revision History: row 1.5.0.
 
 # Implementation
 
@@ -138,4 +139,4 @@ A timeout during the stream ends that response. `download_blocks` then sends the
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md) | Modified | 1.2.0 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.5.0 |
