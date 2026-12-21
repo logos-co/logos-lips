@@ -421,8 +421,9 @@ message Message {
         GET_PROVIDERS = 3;
         FIND_NODE = 4;
         PING = 5;
-        REGISTER = 6; // New
-        GET_ADS = 7; // New
+        // 6-15 stay free for future standard Kad-DHT message types
+        REGISTER = 16; // New
+        GET_ADS = 17; // New
     }
 
     enum ConnectionType {
@@ -519,7 +520,7 @@ Used by advertisers to register their advertisements with registrars.
 
 | Field | Usage | Value |
 |-------|-------|-------|
-| `type` | REQUIRED | `REGISTER` (6) |
+| `type` | REQUIRED | `REGISTER` (16) |
 | `key` | REQUIRED | `service_id_hash` (32 bytes) |
 | `register.advertisement` | REQUIRED | Encoded advertisement as `bytes` (RECOMMENDED: XPR) |
 | `register.ticket` | OPTIONAL | Ticket from previous registration attempt |
@@ -567,7 +568,7 @@ as required by the discovering application.
 
 | Field | Usage | Value |
 |-------|-------|-------|
-| `type` | REQUIRED | `REGISTER` (6) |
+| `type` | REQUIRED | `REGISTER` (16) |
 | `register.status` | REQUIRED | `CONFIRMED`, `WAIT`, or `REJECTED` |
 | `closerPeers` | REQUIRED | List of peers for advertise table |
 | `register.ticket` | CONDITIONAL | Present if status = `WAIT` |
@@ -635,7 +636,7 @@ Used by discoverers to retrieve advertisements from registrars.
 
 | Field | Usage | Value |
 |-------|-------|-------|
-| `type` | REQUIRED | `GET_ADS` (7) |
+| `type` | REQUIRED | `GET_ADS` (17) |
 | `key` | REQUIRED | `service_id_hash` (32 bytes) |
 | All other fields | UNUSED | Empty/not set |
 
@@ -652,7 +653,7 @@ Message {
 
 | Field | Usage | Value |
 |-------|-------|-------|
-| `type` | REQUIRED | `GET_ADS` (7) |
+| `type` | REQUIRED | `GET_ADS` (17) |
 | `getAds.advertisements` | REQUIRED | List of encoded advertisements (up to `F_return` = 10) |
 | `closerPeers` | REQUIRED | List of peers for search table |
 | All other fields | UNUSED | Empty/not set |
@@ -685,7 +686,7 @@ Message {
 
 Registrars MUST validate:
 
-1. `type` = `REGISTER` (6)
+1. `type` = `REGISTER` (16)
 2. `key` = 32 bytes (valid SHA-256)
 3. `register.advertisement` is present and non-empty
 4. If `register.ticket` present:
@@ -701,7 +702,7 @@ Respond with `register.status = REJECTED` if validation fails.
 
 Registrars MUST validate:
 
-1. `type` = `GET_ADS` (7)
+1. `type` = `GET_ADS` (17)
 2. `key` = 32 bytes (valid SHA-256)
 
 Return empty `getAds.advertisements` list or close stream if validation fails.
