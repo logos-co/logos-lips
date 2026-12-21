@@ -32,9 +32,11 @@
 | 1.3.0 | Removed the `version` field from the public header ([Bedrock Eras](bedrock-eras.md)), and set `PAYLOAD_BODY_SIZE` to `Max_Body_Length`. | 2026-10-20 |
 | 1.4.0 | Fill the epoch's first and last slots in the Proof of Quota public values, and `pol_sl` with a slot of the epoch in the core and proof of work cases | 2026-11-10 |
 | 1.4.1 | The sender derives the X25519 public key of each selected node from its NSK public key with `derive_x25519` | 2026-12-03 |
-| 1.5.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-14 |
-| 1.6.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-15 |
-| 1.6.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-18 |
+| 1.4.2 | The nodes a node index selects are in the order of the list of core nodes of the Blend Protocol | 2026-12-01 |
+| 1.4.3 | `PAYLOAD_BODY_SIZE` is 17757 bytes at the reference limits, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
+| 1.5.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-21 |
+| 1.6.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-21 |
+| 1.6.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-21 |
 
 # Introduction
 
@@ -84,7 +86,7 @@ This document outlines the cryptographic notation, data structures, and algorith
 - $`P^n`$ is a public key of the node $`n`$, which is globally accessible using the Service Declaration Protocol (SDP). We are using this notation to distinguish the origin of the key, hence the following simplified notation.
   For more information about Service Declaration Protocol please refer to [Service Declaration Protocol](bedrock-service-declaration-protocol.md).
 
-- $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP.
+- $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP, indexed in the order of the [list of core nodes](blend-protocol.md#notation).
 
 - $`N =|\mathcal{N}|`$ is the number of nodes globally accessible using the SDP.
 - $`\kappa^{n,m}_{i} = k^{n}_{i} \cdot P^{m} = p^{m} \cdot K^{n}_{i}`$, is a shared key calculated between node $`n`$ and node $`m`$ using the $`i`$-th key of the node $`n`$, $`P^{m}`$ is the public key of the node $`m`$ retrieved from the SDP protocol and $`p^m`$ is its corresponding private key.
@@ -219,7 +221,7 @@ class Message:
     ```python
     EncryptedPayload = bytes
 
-    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 17747 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
+    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 17757 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
 
     class Payload:
         header: PayloadHeader

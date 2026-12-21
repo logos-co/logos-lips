@@ -11,6 +11,7 @@
 | v3 | `PublicHeader.SIZE` drops the version byte the master merge removed, so it is 256 bytes, and the Blend Protocol no longer claims an overhead correction. Decapsulation step 3 drops its closing sentence, which said a failed message is discarded, against Processing's release of a message whose next layer is not for the node. | 2026-12-11 |
 | v4 | Master merged: the Message Encapsulation row becomes 1.6.0. | 2026-12-14 |
 | v5 | Notation no longer states its own signature verification rule: signatures are verified as the EdDSA section of Common Cryptographic Components states for every node, which accepts a key of mixed order. The dummy key nullifier is drawn with `FiniteField` modulo $`p`$, as Mantle writes it, in place of `modular_bytes` and a `FIELD_MODULUS` no other document names. | 2026-12-15 |
+| v6 | Master merged: the Blend Protocol row becomes 1.13.0, relaying check 6 keeps master's wording, which an earlier merge had reverted, and the proof of selection step that master reworded in Processing is still removed. | 2026-12-21 |
 
 ## Reviewer Orientation
 

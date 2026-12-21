@@ -38,6 +38,9 @@
 | 1.4.1 | Links to Mantle point to `bedrock-mantle.md`, links to `SDP_DECLARE` to `bedrock-service-declaration-protocol.md`, links to Block Construction to `bedrock-block-construction.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.5.0 | The public key of each initial note is also its staking key, and each initial declaration names the staking key `note_stake_pk` of its service note. The genesis channel, a channel whose only accredited key is the null key, exists before Genesis with the note set of index `2`, a third empty note set of the Ledger, and the inscription of the Genesis Parameters extends it from its `tip_hash`, `ZERO`. The Genesis inscriptions are exempt from the rejection of the genesis channel by every channel Operation. The null proof of leadership is 128 zero bytes. The distribution inscription names the `op_id` of the inscription of the Genesis Parameters as its parent | 2026-11-25 |
 | 1.5.1 | Renamed the token LGO to LOGOS | 2026-12-02 |
+| 1.5.2 | The `epoch_nonce` of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce | 2026-12-01 |
+| 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
+| 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
 
 # Introduction
 
@@ -238,6 +241,7 @@ GENESIS_MANTLE_TX = MantleTx(
 The Genesis Block header fields are set to the following values:
 
 - `slot`: 0 (the Genesis slot).
+- `schedule_fingerprint`: two zero bytes (see [Schedule Fingerprint](bedrock-eras.md#schedule-fingerprint)).
 - `parent_block`: 0 (as this is the first block).
 - `body_root`: the body commitment over an empty `uncle_headers` list (as the Genesis Block references no uncle, it encodes as a zero element count) and the Merkle root over the (single) initial transaction.
 - `proof_of_leadership`: Stubbed leadership proof.
@@ -250,6 +254,7 @@ The Genesis Block header fields are set to the following values:
 ```python
 GENESIS_HEADER = Header(
     slot=0,
+    schedule_fingerprint=bytes(2),
     parent_block=0,
     body_root=body_root([], [GENESIS_MANTLE_TX]),
     proof_of_leadership=ProofOfLeadership(
@@ -334,6 +339,7 @@ GENESIS_MANTLE_TX = MantleTx(
 
 GENESIS_HEADER = Header(
     slot=0,
+    schedule_fingerprint=bytes(2),
     parent_block=bytes(32),
     body_root=body_root([], [GENESIS_MANTLE_TX]),
     proof_of_leadership=ProofOfLeadership(
@@ -392,6 +398,8 @@ The pow reward pool is initialized at the same time:
 
 The block reward stocks are initialized with them: `rewards_reserve` is set to its initial balance $`B_0`$, `rewards_pool`, `blend_rewards_closed` and `blend_rewards_pending` to `0`, and `pooled_fees_window` to $`120`$ zeros, as defined in [Block Rewards](block-rewards.md#deterministic-implementation). The values of the published distribution, the amounts of the `SDP_DECLARE` Operations, the pow reward pool and the rewards reserve must sum to the maximum supply $`S_{cap}`$, and a node for which they do not must reject the Genesis block.
 
+The state of the Permanent Storage market is initialized from its constants: the price per Logos Blockchain Storage Gas is set to $`P_{\text{storage}}(0)`$, the usage EMA to $`T_{\text{RA}}(-1) = 0`$ and the usage of epoch 0 to `0`, as defined in [Storage Markets](storage-markets.md#state-variables).
+
 Once the Genesis Mantle Transaction is executed, every note set whose commitment MMR it changed records its commitment MMR root, as at the end of any block ([Block Execution](bedrock-block-construction.md#block-execution)), so that the transactions of the next blocks can spend the notes created at Genesis.
 
 ## Cryptarchia Initialization
@@ -410,7 +418,7 @@ Cryptarchia progresses in epochs where the variables governing the lottery are f
 
 To initialize the Epoch State, we derive the epoch variables from the genesis block.
 
-1. $`\eta`$ : the epoch nonce is taken directly from the `epoch_nonce` of the [Genesis Parameters](#genesis-parameters).
+1. $`\eta`$ : the epoch nonce is taken directly from the `epoch_nonce` of the [Genesis Parameters](#genesis-parameters). The same value is the nonce of the Genesis block, from which the first block after Genesis derives its own nonce, as [Epoch Nonce](cryptarchia-protocol.md#epoch-nonce) specifies.
 2. `eligible_aged`: Eligible leader commitment is set to the eligible root after the execution of the Genesis Mantle Transaction. The derivation of this root is specified in [Eligible Sets](cryptarchia-proof-of-leadership.md#eligible-sets).
 3. $`D`$: The initial estimate of total stake is the total of the tokens distributed at genesis, the amounts of the `SDP_DECLARE` Operations included, leaving out the notes of the keys in [`consensus_excluded_keys`](#genesis-parameters).
 
