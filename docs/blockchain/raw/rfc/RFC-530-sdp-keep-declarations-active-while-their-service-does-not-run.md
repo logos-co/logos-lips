@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-10 |
+| v2 | Master merged: SDP epoch finalization is now in the Service Declaration Protocol, so the finalization step and its change log row move there and Mantle is no longer affected. The revision rows become 1.13.0. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -15,7 +16,7 @@ Read the PR's Motivation first.
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Service Declaration Protocol](#affected-specifications): [the credit](#1-an-epoch-in-which-a-service-does-not-run-counts-as-reported) | which declarations are credited and with which epoch; that a credit never revives a declaration outside the epoch's active set |
-| 2 | Critical | [Mantle](#affected-specifications): [the finalization step](#2-sdp-epoch-finalization-applies-the-credit) | the epochs it covers, an epoch without blocks included; the era whose minimal network size it reads |
+| 2 | Critical | [Service Declaration Protocol](#affected-specifications): [the finalization step](#2-sdp-epoch-finalization-applies-the-credit) | the epochs it covers, an epoch without blocks included; the era whose minimal network size it reads |
 | 3 | Medium | [Blend Protocol](#affected-specifications): [active messages only where Blend runs](#3-blend-asks-for-active-messages-only-in-epochs-it-runs) | the scope of the obligation to construct an active message |
 
 # Discussion
@@ -84,7 +85,7 @@ A credit never lowers `active`: a declaration in the active set of epoch `m` was
 
 ## 2. SDP epoch finalization applies the credit
 
-In [SDP Epoch Finalization](../bedrock-v1.1-mantle-specification.md#sdp-epoch-finalization), after the withdrawn declarations are removed:
+In [SDP Epoch Finalization](../bedrock-service-declaration-protocol.md#sdp-epoch-finalization), after the withdrawn declarations are removed:
 
 ```python
 for m in range(parent_epoch, current_epoch):
@@ -119,6 +120,5 @@ In [Active Message](../blend-protocol.md#active-message):
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.10.0 |
-| [Mantle](../bedrock-v1.1-mantle-specification.md) | Modified | Revision 1.21.0 |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.10.0 |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.13.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.13.0 |
