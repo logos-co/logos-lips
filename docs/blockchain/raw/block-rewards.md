@@ -28,6 +28,7 @@
 | 1.4.0 | Computed the reward in exact integers and named the Blend share, the era and the stake it reads ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
 | 1.4.1 | Links to Block Construction point to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.2 | Count every amount in LEPTA, which scales three constants of the integer rule by $`10^{9}`$ | 2026-12-02 |
+| 1.5.0 | Added the minimum emission rate to the integer rule | 2026-12-21 |
 
 > Disclaimer:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.

@@ -41,6 +41,7 @@
 | 1.5.2 | The `epoch_nonce` of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce | 2026-12-01 |
 | 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
 | 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
+| 1.7.0 | The Genesis inscriptions carry no mini-block, the placeholder Operation proofs are all zero, and `pooled_fees_window` starts with $`T`$ zeros. | 2026-12-21 |
 
 # Introduction
 

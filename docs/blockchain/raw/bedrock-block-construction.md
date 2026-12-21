@@ -44,6 +44,7 @@
 | 1.8.3 | The first block of an epoch updates the storage price and the usage EMA before its transactions, and every block adds its storage gas to the usage of its timeframe once its transactions have run, as defined in [Storage Markets](storage-markets.md#state-variables) | 2026-12-01 |
 | 1.9.0 | Added the `schedule_fingerprint` header field after `slot`, the schedule fingerprint the proposer reports ([Readiness](bedrock-eras.md#readiness)): the header and an uncle entry are 274 bytes, and the maximum proposal 17,757 bytes. | 2026-12-15 |
 | 1.10.0 | Defined the canonical encoding of a block. | 2026-12-18 |
+| 1.11.0 | Limited step 1 of [Block Execution](#block-execution) to the first block of an epoch. | 2026-12-21 |
 
 # Introduction
 

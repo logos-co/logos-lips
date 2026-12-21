@@ -26,6 +26,7 @@
 | 1.3.1 | The claim of proof of work rewards, `CLAIM_POW_REWARD`, is specified in this document. Links to Mantle point to `bedrock-mantle.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.0 | The note a reward claim creates has the public key of the claim as both its public key and its staking key | 2026-11-25 |
 | 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
+| 1.5.0 | The parameter rules are rules of the era record, and a spent ticket is kept with the slot of its referenced block | 2026-12-21 |
 
 # Introduction
 

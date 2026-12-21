@@ -53,6 +53,7 @@
 | 1.10.1 | Updated `Max_Payload_Length` to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
 | 1.11.0 | The activity lottery hashes the selection randomness $`\rho`$ of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-16 |
 | 1.12.0 | The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases. | 2026-12-18 |
+| 1.13.0 | The provider set of an epoch is kept through the epoch that accepts its active messages, and the clock bound is one round of every era. | 2026-12-21 |
 
 # Introduction
 
