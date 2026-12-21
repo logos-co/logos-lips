@@ -73,22 +73,25 @@ Given a request, a selector returns a path in packet traversal order or reports 
 
 Both selectors resolve sampled peers against current local pool records when building a path.
 
+The two selectors are configurations of the same mechanism. `SESSION` describes relay positions with hop descriptions ([Section 4.1](#41-creating-the-selector)), and `RANDOM` is the case with no hop descriptions, where every position is a fresh draw. An implementation MAY therefore provide both through a single selector type.
+
 ### 1.3 Implementation suggestions
 
 The following examples illustrate the Nim implementation. Other implementations may expose a different API.
 
-The base selector holds a reference to the shared Mix node pool:
+The Nim implementation has one selector type, `PathSelector`, which provides both selectors of this document. How it was created decides which one it is. A selector is created through the Mix node, which gives it the node's pool and cryptographic random generator:
 
-```nim
-type PathSelector* = ref object of RootObj
-    nodePool*: MixNodePool
+```text
+mix.newPathSelector(...) -> Result<PathSelector, Error>
 ```
 
-Selectors own their configuration, cryptographic random generator, and any strategy state. They read current metadata from the shared pool when selecting a path; they do not copy or prune the pool.
+The arguments are given in [Section 3.4](#34-implementation-suggestions) and [Section 4.5](#45-implementation-suggestions). A selector holds a reference to the node's pool, which cannot be replaced after creation. Mix rejects a selector that uses another pool, both when it is installed as the default or cover selector and when it is passed with a single send, SURB, or connection.
 
-Each selector implements a read-only `pathLength` getter and a `samplePath` method. The selector owns its length, which is fixed at construction and must be between `MinPathLength = 3` and `MaxPathLength = 5`. `DefaultPathLength` is 3.
+Selectors own their configuration and any strategy state. They read current metadata from the shared pool when selecting a path; they do not copy or prune the pool.
 
-The public `selectPath` entry point validates the selector, pool, and request, calls the selector’s `samplePath` method, then validates the returned path.
+The selector owns its length, which is fixed at creation and must be between `MinPathLength = 3` and `MaxPathLength = 5`. `DefaultPathLength` is 3.
+
+The `selectPath` entry point validates the selector, pool, and request, asks the selector for a path, then validates the returned path.
 
 The request in the Nim implementation carries one implementation-specific exclusion, `excludedFirstHop`:
 
@@ -171,8 +174,8 @@ $$
 A simple API for the random selector can be as follows:
 
 ```text
-RandomPathSelector.new(pool, rng, pathLength = 3)
-RandomPathSelector.new(pool, rng, pathLength = 3, sampleFrom = trustedIds)
+mix.newPathSelector(pathLength = 3)
+mix.newPathSelector(pathLength = 3, sampleFrom = trustedIds)
 ```
 
 Here `sampleFrom` supplies the allowlist described in [Section 3.1](#31-creating-the-selector). Mix uses a three-hop random selector when the caller supplies none.
@@ -202,7 +205,7 @@ A hop description, and the creation of a selector from a list of them, can be re
 
 ```text
 HopDescription =
-    FreshDraw   { excluded: Set<NodeId> }
+    FreshDraw   { allowlist: Option<Set<NodeId>>, excluded: Set<NodeId> }
   | SampledSet  { count: Int, allowlist: Option<Set<NodeId>>, excluded: Set<NodeId> }
   | ExplicitSet { candidates: Set<NodeId>, excluded: Set<NodeId> }
 
@@ -215,7 +218,7 @@ Each hop description says how the relay at that position is chosen. The selector
 
 | Hop option | At session creation | For each path |
 | --- | --- | --- |
-| `FreshDraw` | Nothing is retained. | Draw an eligible relay from the general pool. |
+| `FreshDraw` | Nothing is retained. | Draw an eligible relay from `allowlist`, or from the general pool if no `allowlist` is given. |
 | `SampledSet` | Draw `count` distinct identities from `allowlist`, or from the general pool if no `allowlist` is given, and retain them. | Choose an eligible member of the retained set. |
 | `ExplicitSet` | Retain `candidates` as supplied by the initiator. | Choose an eligible member of `candidates`. |
 
@@ -224,17 +227,18 @@ A `SampledSet` or an `ExplicitSet` gives its position a retained candidate set: 
 The fields have the following meaning:
 
 - `count` is the size of a sampled set.
-- `allowlist` names the identities a sampled set is drawn from, for example peers the initiator trusts. An `ExplicitSet` needs no allowlist, since the initiator names its members directly, and a `FreshDraw` always uses the general pool.
+- `allowlist` names the identities a sampled set or a fresh draw is taken from, for example peers the initiator trusts. A `SampledSet` draws from it once, at creation. A `FreshDraw` draws from it for every path and retains nothing. An `ExplicitSet` needs no allowlist, since the initiator names its members directly.
 - `candidates` are the members of an explicit set.
 - `excluded` names identities that are never used at that position during the session, neither when a set is sampled nor when a relay is chosen for a path. It applies in addition to the exclusions of each path request, and may be empty.
 
 A list of hop descriptions is valid if it meets all of the following:
 
-1. It describes between one and $`L-1`$ positions, which leaves room for a request's endpoint. Any position beyond the described ones behaves as a `FreshDraw` with an empty `excluded`.
-2. At least one position has a retained candidate set.
-3. The `candidates` of an `ExplicitSet` are not empty and contain no identity from its own `excluded`.
-4. No identity appears in the `candidates` of two hops, or twice in one.
-5. The `count` of a `SampledSet` is at least one.
+1. It describes at most $`L-1`$ positions, which leaves room for a request's endpoint. Any position beyond the described ones behaves as a `FreshDraw` with no `allowlist` and an empty `excluded`.
+2. The `candidates` of an `ExplicitSet` are not empty and contain no identity from its own `excluded`.
+3. No identity appears in the `candidates` of two hops, or twice in one.
+4. The `count` of a `SampledSet` is at least one.
+
+A list need not give any position a retained candidate set. With no retained set, the selector keeps no identities between requests, and with an empty list it behaves as `RANDOM`.
 
 The selector builds its state in this order:
 
@@ -251,8 +255,9 @@ The session selector constructs each forward, SURB, or cover path in the followi
 1. Place the endpoint, if any, at the final hop and reserve its identity for this path.
 2. The selector MUST map configured relay positions, including fresh pool draws, onto open positions in traversal order for a forward or cover path and in reverse traversal order for a SURB, so that the first configured position is always the relay next to the initiator.
 3. Fill positions with candidate sets first. For each, draw one eligible identity from its own set and reserve it for this path.
-4. Fill the remaining open positions from the current pool, reserving each choice. These include both configured fresh draws and positions beyond the descriptions.
-5. Return the completed path in packet traversal order.
+4. Fill the fresh-draw positions that have an `allowlist`. For each, draw one eligible identity from its allowlist and reserve it for this path.
+5. Fill the remaining open positions from the current pool, reserving each choice. These include both configured fresh draws without an allowlist and positions beyond the descriptions.
+6. Return the completed path in packet traversal order.
 
 For each draw, the initiator resolves the candidate's identity through its local pool. With key rotation enabled, a peer whose record was last obtained from discovery more than `U` seconds ago is ineligible until discovery returns its record again ([Mix Key Rotation §5](mix-key-rotation.md#5-initiating-node-behavior)). If no member of a required set can fill its position, the selector fails that path request. The session continues with the same candidate identities, so a later request can use a member whose record has been refreshed.
 
@@ -325,7 +330,7 @@ A profile is a shortcut for a list of hop descriptions. It is defined by three p
 | Parameter | Meaning | Valid range |
 | --- | --- | --- |
 | `pathLength` ($`L`$) | Number of Mix hops, including the endpoint of a request, if any | 3 to 5 |
-| `hopCount` ($`L_f`$) | Number of retained candidate sets | 1 to $`L-1`$ |
+| `hopCount` ($`L_f`$) | Number of retained candidate sets | 0 to $`L-1`$ |
 | `candidatesPerHop` ($`K`$) | Identities in each candidate set | At least 1 |
 
 A profile gives each of its first $`L_f`$ positions a sampled set of size $`K`$, and leaves the remaining positions as fresh draws. One allowlist can be supplied for the whole profile, and all its sets are then drawn from it. Every set of a profile has the same size and the same source. A session that needs different sizes, explicit sets, or exclusion lists is created from hop descriptions ([Section 4.1](#41-creating-the-selector)).
@@ -360,7 +365,8 @@ As $`N`$ grows, the probability for `RANDOM` approaches one, while a profile sta
 Each hop option of [Section 4.1](#41-creating-the-selector) has a constructor that returns a hop description. The exclusion list is optional in all of them.
 
 ```text
-randomHop(excluded = [])                          // fresh draw for every path
+randomHop(excluded = [])                          // fresh draw for every path, from the general pool
+randomHopFrom(allowlist, excluded = [])           // fresh draw for every path, from the allowlist
 sampledHop(count, excluded = [])                  // set of `count`, drawn once from the general pool
 sampledHopFrom(allowlist, count, excluded = [])   // set of `count`, drawn once from the allowlist
 explicitHop(ids, excluded = [])                   // set supplied by the caller
@@ -369,17 +375,19 @@ explicitHop(ids, excluded = [])                   // set supplied by the caller
 The selector is created from a list of hop descriptions, or from the parameters of a profile:
 
 ```text
-SessionPathSelector.new(pool, rng, hops = [hop1, hop2, ...], pathLength = 3)
-SessionPathSelector.new(pool, rng, params)
-SessionPathSelector.new(pool, rng, params, sampleFrom = trustedIds)
+mix.newPathSelector(hops = [hop1, hop2, ...], pathLength = 3)
+mix.newPathSelector(profile)
+mix.newPathSelector(profile, sampleFrom = trustedIds)
+mix.newPathSelector(params)
+mix.newPathSelector(params, sampleFrom = trustedIds)
 ```
 
-Here `params` holds the three parameters of [Section 4.4](#44-session-anonymity-profiles), given directly or taken from a profile, and `sampleFrom` is the allowlist for all sets of that profile.
+Here `profile` is one of the profiles of [Section 4.4](#44-session-anonymity-profiles), `params` holds its three parameters given directly, and `sampleFrom` is the allowlist for all sets of that profile. The fresh draws of a profile still use the general pool.
 
 The following example configures the relay nearest Alice to be any eligible pool member except X and the second relay to be A or B.
 
 ```text
-session = SessionPathSelector.new(pool, rng, hops = [
+session = mix.newPathSelector(hops = [
     randomHop(excluded = [X]), explicitHop([A, B])
 ], pathLength = 3)
 ```
@@ -387,7 +395,7 @@ session = SessionPathSelector.new(pool, rng, hops = [
 A longer example, for a five-hop path with a destination that acts as the exit: a fresh draw that is never X, one of three named relays, another fresh draw, and a set of two drawn once from an allowlist `T`.
 
 ```text
-session = SessionPathSelector.new(pool, rng, hops = [
+session = mix.newPathSelector(hops = [
     randomHop(excluded = [X]),
     explicitHop([C1, C2, C3]),
     randomHop(),
