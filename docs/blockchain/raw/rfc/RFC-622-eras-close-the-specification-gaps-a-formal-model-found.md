@@ -7,10 +7,11 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-21 |
+| v2 | Corrected the Discussion of recent roots, the Blend reward after an epoch with no block and the bounds on the Blend difficulty. Moved the claim transaction into the record rules of Details, and stated in Implementation where the node differs. | 2026-12-21 |
 
 ## Reviewer Orientation
 
-Read the PR's Motivation first. The changes are independent of each other. Each one states what the node does at master [`1c138b09c`](https://github.com/logos-blockchain/logos-blockchain/tree/1c138b09c), so check that the rule reads as the node behaves and that no other text contradicts it.
+Read the PR's Motivation first. The changes are independent of each other. The node at master [`1c138b09c`](https://github.com/logos-blockchain/logos-blockchain/tree/1c138b09c) already computes what each one states, except as [Implementation](#implementation) notes. Check that each rule reads as the node behaves, and that no other text contradicts it.
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
@@ -30,25 +31,30 @@ Read the PR's Motivation first. The changes are independent of each other. Each 
 
 ## Compatibility
 
-No change alters an encoding, a reference parameter or what the node does. Every record of the reference schedule meets the new rules.
+No change alters an encoding or what the node does. One example value changes: the `POW_REWARD_POOL` of the Genesis examples, which the node already uses. Every record of the reference schedule meets the new rules.
 
 ## Recent roots
 
-The new comparisons keep the same roots recent as the old ones. Over 4,521,352 pairs of a height and a `replaced_at`, they differ from the old forms on none, both as integers and in a wrapping `uint64`. In a `uint64`, the old forms wrap on 524,800 of those pairs. Below height 1,024, a block then finds the Genesis root not recent.
+As integers, the new comparisons keep the same roots recent as the old ones. The old ones compute `block_height - ROOT_WINDOW`, which is negative below height 1,024. In a `uint64` it wraps, and a block then finds the Genesis root not recent. The new ones subtract nothing.
 
 ## Open questions
 
 Each of these needs a decision before this RFC leaves draft. A decision adds to this change.
 
 1. **Minimum SDP stake.** No document gives `min_stake.threshold` a reference value. The node ships 1 LEPTA in one era schedule and $`10^9`$ LEPTA in another. The stake analysis gives 0.001% of the supply at launch, which is $`10^{14}`$ LEPTA if that supply is $`S_{cap}`$. Should the specification state that value, the node's, or none?
-2. **Blend reward after an epoch with no block.** When the parent of the first block of an epoch lies two or more epochs back, the text does not say which Blend reward that block pays. The node pays the reward of epoch $`N`$, where $`N+1`$ is the epoch of the parent. The share of a skipped epoch returns to `rewards_reserve`. Should the text follow the node?
-3. **Bounds on the Blend difficulty base and its damping.** The node also refuses a record whose `BLEND_DIFFICULTY_BASE` is below $`2^{16}`$ or whose damping denominator is above 4. The specification states neither bound. Without the second, the Blend radicand fits 512 bits only at the reference damping, while [Puzzle Target](../proof-of-work.md#puzzle-target) states it for every record. Should the record rules state both?
+2. **Blend reward after an epoch with no block.** When the parent of the first block of an epoch lies two or more epochs back, the text does not say which Blend reward that block pays. The two readings:
+    - The node pays the reward of epoch $`N`$, where $`N+1`$ is the epoch of the parent. The share of epoch $`N+1`$ returns to `rewards_reserve` unpaid, because its activity would be attested in epoch $`N+2`$, which holds no block. Stating this changes the formal model.
+    - The formal model pays no Blend reward at such a block, and returns `blend_rewards_closed` to `rewards_reserve`. Stating this changes the node, and drops rewards that the chain has already attested.
+
+    Which reading should the text state?
+3. **Bounds on the Blend difficulty.** The node refuses a record whose `BLEND_DIFFICULTY_BASE` is below $`2^{16}`$, since a smaller base can drive the difficulty to 0. It also refuses a damping denominator above 4, since the update raises the base to that power. The specification states neither bound. [Puzzle Target](../proof-of-work.md#puzzle-target) also states that every intermediate fits in 512 bits, and the Blend radicand does not under either bound: at the reference base it takes 726 bits at a denominator of 3. The node computes the radicand in unbounded integers. Three choices are open: the bound on the base, the bound on the denominator, and either a bound on the radicand or unbounded integers for it.
 4. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
 5. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
 
 ## Findings outside this change
 
 - [Transition Period](../blend-protocol.md#transition-period) says that $`\eta = 2`$ defines the network absorption of one hop. [Notation](../blend-protocol.md#notation) defines $`\eta`$ as the maximum time a message sent by a node takes to reach every node.
+- [Block Rewards](../block-rewards.md#deterministic-implementation) still writes the window of pooled fees as 120 blocks in three places, where Genesis now fills it with $`T`$ zeros. `FEE_WINDOW` is $`T`$, which is 120 at the reference.
 
 # Details
 
@@ -88,7 +94,10 @@ A recent root records `replaced_at`, the height of the block at whose end it sto
   - `REWARD_TARGET_CAP` is above `REWARD_TARGET_FLOOR`.
 - In every record, `num_blend_layers` is at least 1 and `message_frequency_per_round` is above 0.
 - In every record, `target_peering_degree` is at least 3 and at most 5.
-- In every schedule, `first_slot_of_era(n)` and `start_time_of_era(n)` are below $`2^{64}`$ for every era `n` ([Era Boundaries](../bedrock-eras.md#era-boundaries)).
+
+A size rule of Era Parameters reads a claim transaction. That transaction holds one `TRANSFER`, which spends the claim's note into one output.
+
+[Era Boundaries](../bedrock-eras.md#era-boundaries) gains one rule: in every schedule, `first_slot_of_era(n)` and `start_time_of_era(n)` are below $`2^{64}`$ for every era `n`.
 
 The statements these rules replace are deleted or link to them:
 
@@ -128,7 +137,6 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 - A transaction is parsed under the era whose fork digest it carries, except for `MAX_OPERATION_DATA_SIZE`. The list of eras and the paragraph of exceptions now say so, as the paragraph after them already did.
 - During the [Era Transition Period](../bedrock-eras.md#era-transition-period), a node counts the delay of a Blend message of the previous era in rounds of that era.
-- The claim transaction that a size rule of the record reads holds one `TRANSFER`, which spends the claim's note into one output.
 
 ## 8. Minimum emission rate
 
@@ -182,7 +190,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 # Implementation
 
-- [ ] No implementation required: the node at master `1c138b09c` already does what each changed rule states
+- [ ] No implementation required: the node at master `1c138b09c` computes what each changed rule states, and refuses every record and schedule that the new rules refuse. It is stricter on the start time of an era, which its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check reads them
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
