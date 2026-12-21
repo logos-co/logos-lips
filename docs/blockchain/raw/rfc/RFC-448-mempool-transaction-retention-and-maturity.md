@@ -26,7 +26,7 @@
 |  | `release_due` runs after a retirement for inapplicability, expiry or an expired claim rather than before, so a claim retired at its deadline is released in the same step. | 2026-11-03 |
 |  | A fork switch re-admits a displaced transaction only while its age is below `TRANSACTION_TTL`, the age at which expiry retires it. | 2026-11-09 |
 |  | Master merged: block building keeps the size check of an inapplicable transaction and the era functions of admission, the era-change retirement runs beside release, and the Mempool row becomes 1.4.0. | 2026-12-02 |
-|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. $`T_M`$ is 17 rounds on master, so `TRANSACTION_MATURITY` is 22 seconds. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). | 2026-12-21 |
+|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. $`T_M`$ is 17 rounds on master, so `TRANSACTION_MATURITY` is 22 seconds. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). A fork switch reads the start of a slot from the era boundaries. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -206,13 +206,11 @@ Parameters gains `BROADCAST_DELAY` and `TRANSACTION_MATURITY`, and `RETIREMENT_G
 +With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ at 17 rounds of one second and `BROADCAST_DELAY` at 5 seconds, `TRANSACTION_MATURITY` is 22 seconds.
 ```
 
-Notation gains the Blend value that maturity reads, the Cryptarchia value that release reads, and the slot clock that a fork switch reads:
+Notation gains the Blend value that maturity reads and the Cryptarchia value that release reads:
 
 ```diff
  | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
 +| $`k`$ | security parameter | From [Constants](cryptarchia-protocol.md#constants). |
-+| `SLOT_LENGTH` | slot length | The length of a slot in seconds, from [Constants](cryptarchia-protocol.md#constants). |
-+| `start_time` | start time | The time at which slot 0 starts, from [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). |
 +| $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 ```
 
@@ -306,11 +304,13 @@ A fork switch takes the displaced transactions out of `included` before it re-ad
 +                continue
 +            mempool.included.discard(key)
 +            # A transaction is at least as old as the start of the slot of a block that carries it.
-+            admitted = mempool.admitted_at.get(key, start_time + block.header.slot * SLOT_LENGTH)
++            admitted = mempool.admitted_at.get(key, slot_start(block.header.slot))
 +            if now() - admitted >= TRANSACTION_TTL:
 +                continue
 +            admit(mempool, encode_signed_mantle_tx(tx))
 ```
+
+`slot_start(sl)` is the time at which slot `sl` starts: `start_time_of_era(n) + (sl - first_slot_of_era(n)) * slot_length(n)`, with `n` the era `era_of_slot(sl)` of [Era Boundaries](../bedrock-eras.md#era-boundaries).
 
 A transaction that a fork switch re-admits is not broadcast, and a duplicate it meets is dropped:
 

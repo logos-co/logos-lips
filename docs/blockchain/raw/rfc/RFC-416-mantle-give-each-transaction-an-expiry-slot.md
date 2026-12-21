@@ -13,7 +13,7 @@
 | v5 | Rewritten on the current mempool and era rules, with the reasoning moved from the PR description into this RFC document. The sender draws the expiry slot uniformly from `MIN_LIFETIME`, 191 s, to the lifetime it chooses, at most `TRANSACTION_TTL`, which stays. | 2026-11-27 |
 |  | Each origin of a transaction has its own lower bound, gossip drops a transaction that is too far ahead before relaying it, retirement and release follow the expiry slot, and Blend carries a transaction only while it is in range for submission. | 2026-11-27 |
 |  | Removed the fixed validity window, the rounded deadlines, the removal of `TRANSACTION_TTL` and the note-release rule. | 2026-11-27 |
-| v6 | Rebuilt on master's documents: `MIN_LIFETIME` is 195 s with `T_M` at 17 rounds, `slot_start` follows the era boundaries, and the test vectors are recomputed. | 2026-12-21 |
+| v6 | Rebuilt on master's documents: `MIN_LIFETIME` is 195 s with `T_M` at 17 rounds, and the test vectors are recomputed. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -280,7 +280,7 @@ Both transaction-hash vectors of Mantle's [Test Vectors](../bedrock-mantle.md#te
 ## Chores
 
 - Mantle Channels' [Message Ordering](../bedrock-mantle-channels.md#message-ordering) says that honest channel messages are re-included in a new transaction when the one that carried them has expired, and that the inscriptions a sequencer keeps posting do not invalidate a pending reconfiguration.
-- The Mempool's Introduction, Overview and Protocol describe the expiry slot, its admission sequence diagram lists the expiry check, and its unused notation rows for `k` and `start_time` are removed. `SLOT_LENGTH` is the slot length of the era in force, and `slot_start` follows the [Era Boundaries](../bedrock-eras.md#era-boundaries).
+- The Mempool's Introduction, Overview and Protocol describe the expiry slot, its admission sequence diagram lists the expiry check, and its unused notation row for `k` is removed.
 - Revision rows: Mantle 2.2.0, Mantle Transaction Encoding 2.3.0, Mantle Channels 1.1.2, Mempool 1.6.0, Blend Protocol 1.13.0, Bedrock Genesis Block 1.7.0, Cryptarchia Protocol 1.6.1 and Bedrock Eras 1.4.0.
 
 # Implementation
