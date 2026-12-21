@@ -26,7 +26,7 @@
 |  | `release_due` runs after a retirement for inapplicability, expiry or an expired claim rather than before, so a claim retired at its deadline is released in the same step. | 2026-11-03 |
 |  | A fork switch re-admits a displaced transaction only while its age is below `TRANSACTION_TTL`, the age at which expiry retires it. | 2026-11-09 |
 |  | Master merged: block building keeps the size check of an inapplicable transaction and the era functions of admission, the era-change retirement runs beside release, and the Mempool row becomes 1.4.0. | 2026-12-02 |
-|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. A transaction matures at $`T_M`$, which counts the broadcast on master, so `TRANSACTION_MATURITY` and `BROADCAST_DELAY` are removed. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). A fork switch reads the start of a slot from the era boundaries. | 2026-12-21 |
+|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. A transaction matures at $`T_M`$, which counts the broadcast on master, so `TRANSACTION_MATURITY` and `BROADCAST_DELAY` are removed. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). A fork switch reads the start of a slot from the era boundaries, and the unused `k` row is removed. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -192,11 +192,10 @@ In Parameters, `RETIREMENT_GRACE` counts from `TRANSACTION_TTL`, and the comment
 +CLAIM_GRACE: uint64 = 2 * WINDOW             # slots a node keeps a claim after its acceptance window closes
 ```
 
-Notation gains the Blend value that maturity reads and the Cryptarchia value that release reads:
+Notation gains the Blend value that maturity reads:
 
 ```diff
  | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
-+| $`k`$ | security parameter | From [Constants](cryptarchia-protocol.md#constants). |
 +| $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 ```
 
