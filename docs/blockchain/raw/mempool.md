@@ -250,8 +250,6 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 | `G_max` | maximum Execution Gas per block | The limit on a block's total Execution Gas, $`G_{\max}`$ in the [Notation](execution-market.md#notation) of Execution Market. |
 | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
 | $`k`$ | security parameter | From [Constants](cryptarchia-protocol.md#constants). |
-| `SLOT_LENGTH` | slot length | The length of a slot in seconds, from [Constants](cryptarchia-protocol.md#constants). |
-| `start_time` | start time | The time at which slot 0 starts, from [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). |
 | $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 
 ## Parameters
@@ -372,13 +370,13 @@ def reorganise(mempool, displaced: list[Block], adopted: list[Block]) -> None:
                 continue
             mempool.included.discard(key)
             # A transaction is at least as old as the start of the slot of a block that carries it.
-            admitted = mempool.admitted_at.get(key, start_time + block.header.slot * SLOT_LENGTH)
+            admitted = mempool.admitted_at.get(key, slot_start(block.header.slot))
             if now() - admitted >= TRANSACTION_TTL:
                 continue
             admit(mempool, encode_signed_mantle_tx(tx))
 ```
 
-A node runs `reorganise` when a fork switch displaces blocks from the canonical chain. `displaced` holds the blocks that leave the canonical chain, newest first, and `adopted` holds the blocks that enter it. `Block` is defined in [Block](bedrock-block-construction.md#block). `encode_signed_mantle_tx` produces the payload that [Decoding](#decoding) consumes.
+A node runs `reorganise` when a fork switch displaces blocks from the canonical chain. `displaced` holds the blocks that leave the canonical chain, newest first, and `adopted` holds the blocks that enter it. `Block` is defined in [Block](bedrock-block-construction.md#block). `encode_signed_mantle_tx` produces the payload that [Decoding](#decoding) consumes. `slot_start(sl)` is the time at which slot `sl` starts: `start_time_of_era(n) + (sl - first_slot_of_era(n)) * slot_length(n)`, with `n` the era `era_of_slot(sl)` of [Era Boundaries](bedrock-eras.md#era-boundaries).
 
 ### Duplicates
 
