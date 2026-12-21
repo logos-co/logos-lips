@@ -619,7 +619,7 @@ $$
 
 After this period, all old connections can be safely terminated, and messages for the past epoch must not be processed anymore.
 
-Nodes must keep their clocks synchronized so that $`T_C`$ is below one round. $`T`$ then exceeds $`T_M + T_C`$. With a larger $`T_C`$, a node whose clock runs ahead can stop processing past-epoch messages while some are still crossing the network, and their senders wait for a delivery that can no longer happen ([Detection](#detection)). A node releases a message it generates in the new epoch no earlier than one round after its own epoch changes ([Releasing](#releasing)). With a larger $`T_C`$, such a message can also reach a node whose clock runs behind before that node's epoch changes, and that node discards it.
+Nodes must keep their clocks synchronized so that $`T_C`$ is below one round of every era. $`T`$ then exceeds $`T_M + T_C`$. With a larger $`T_C`$, a node whose clock runs ahead can stop processing past-epoch messages while some are still crossing the network, and their senders wait for a delivery that can no longer happen ([Detection](#detection)). A node releases a message it generates in the new epoch no earlier than one round after its own epoch changes ([Releasing](#releasing)). With a larger $`T_C`$, such a message can also reach a node whose clock runs behind before that node's epoch changes, and that node discards it.
 
 When a new **epoch** begins:
 
