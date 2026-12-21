@@ -31,7 +31,7 @@
 | 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
 | 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
 | 1.4.2 | Poseidon2: width 3, with rate 1 and capacity 2; the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-03 |
-| 1.5.0 | EdDSA verification refuses a public key not of order `ℓ`, so a key of mixed order no longer verifies | 2026-12-21 |
+| 1.5.0 | Every Ed25519 public key a structure carries, and the key of every EdDSA verification, is of order `ℓ`, but for the Genesis null key; a key of mixed order no longer verifies | 2026-12-21 |
 
 # Introduction
 
@@ -214,6 +214,7 @@ Technical Details:
   3. the canonical encoding of $`[S]B - [k]A`$ equals $`\underline{R}`$ byte for byte, where $`k`$ is the digest $`\text{SHA-512}(\underline{R} \| \underline{A} \| M)`$ read as a 512-bit little-endian integer and reduced modulo $`\ell`$.
 
   So $`\underline{R}`$ is the canonical encoding of $`R`$, and $`[S]B = R + [k]A`$ holds without the cofactor, with $`k`$ reduced modulo $`\ell`$. This rule is `VerifyingKey::verify_strict` of `ed25519-dalek` 2, without its `legacy_compatibility` feature, on the point decoding of `curve25519-dalek` 4, with $`A`$ also torsion-free (`EdwardsPoint::is_torsion_free`). Ed25519 implementations differ on the reduction of $`k`$, on the encodings they accept and on points of small and mixed order ([Taming the many EdDSAs](https://eprint.iacr.org/2020/1244)), and a signature that some nodes accept and others reject splits the chain, so every node applies exactly these checks.
+- Public keys: every Ed25519 public key a structure carries decodes to a point of order $`\ell`$, and a structure carrying any other key is invalid. The one exception is the null key, the 32 zero bytes, which signs the Genesis inscriptions and is the only accredited key of the genesis channel ([Genesis Parameters](bedrock-genesis-block.md#genesis-parameters)).
 
 Use in the Logos Blockchain:
 
@@ -228,7 +229,7 @@ Security Considerations:
 
 - Standard security assumptions: discrete logarithm hardness on Curve25519.
 - Resistant to timing and side-channel attacks due to uniform implementation characteristics.
-- Public keys not of order $`\ell`$ are rejected. Anyone can produce a signature under a key of small order without knowing a secret key, and whoever knows the secret key of a key $`A`$ of order $`\ell`$ can also sign under $`A`$ plus any point of small order. Honestly generated keys are always of order $`\ell`$. A key of small order may still appear where no signature is verified, e.g. the all-zero null key of the Genesis inscription.
+- Public keys not of order $`\ell`$ are rejected. Anyone can produce a signature under a key of small order without knowing a secret key, and whoever knows the secret key of a key $`A`$ of order $`\ell`$ can also sign under $`A`$ plus any point of small order. Honestly generated keys are always of order $`\ell`$.
 - Requiring $`S < \ell`$ and the canonical encoding of $`R`$ leaves each valid signature a single valid encoding, so nobody can re-encode a valid signature into another valid one.
 
 ## References

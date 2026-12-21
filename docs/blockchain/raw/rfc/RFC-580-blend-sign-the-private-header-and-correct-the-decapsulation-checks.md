@@ -12,7 +12,7 @@
 | v4 | Master merged: the Message Encapsulation row becomes 1.6.0. | 2026-12-14 |
 | v5 | Notation no longer states its own signature verification rule: signatures are verified as the EdDSA section of Common Cryptographic Components states for every node, which accepts a key of mixed order. The dummy key nullifier is drawn with `FiniteField` modulo $`p`$, as Mantle writes it, in place of `modular_bytes` and a `FIELD_MODULUS` no other document names. | 2026-12-15 |
 | v6 | Master merged: the Blend Protocol row becomes 1.13.0, relaying check 6 keeps master's wording, which an earlier merge had reverted, and the proof of selection step that master reworded in Processing is still removed. | 2026-12-21 |
-| v7 | EdDSA verification in Common Cryptographic Components refuses a public key not of order $`\ell`$, so a key of mixed order no longer verifies anywhere, in Blend or in any other signature. | 2026-12-21 |
+| v7 | Common Cryptographic Components requires every Ed25519 public key a structure carries, and the key of every EdDSA verification, to be of order $`\ell`$, but for the Genesis null key, so a key of mixed order is refused everywhere, in Blend and in every other structure. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -21,7 +21,7 @@ Read the PR's Motivation first; it states the two defects being closed.
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Message Encapsulation](../message-encapsulation.md#message-decapsulation) | the order of the checks in decapsulation step 3, and that every later step runs at the last hop |
-| 2 | High | [Common Cryptographic Components](../common-cryptographic-components.md#eddsa) | check 2 of EdDSA verification, which now requires a public key of order $`\ell`$; it applies to every signature, not only Blend's |
+| 2 | High | [Common Cryptographic Components](../common-cryptographic-components.md#eddsa) | check 2 of EdDSA verification and the public key rule: every Ed25519 public key is of order $`\ell`$, but for the Genesis null key. It applies to every key, not only Blend's |
 | 3 | High | [Blend Protocol](../blend-protocol.md) | the signature over the private header in three places, and the checks removed from Processing because decapsulation performs them |
 | 4 | Medium | [Message Formatting](../message-formatting.md) | the byte order of the two signature fields only |
 
@@ -45,7 +45,7 @@ Zeros would also decode and are shorter to state, but the field is encrypted onl
 
 ## Why a public key must be of prime order
 
-Whoever knows the secret key of a key $`K`$ of order $`\ell`$ can also sign under $`K + T`$ for each of the seven points $`T`$ of small order other than the neutral element, after as many attempts at the nonce, on average, as the order of $`T`$. Each of these keys has its own 32-byte encoding and gives a node the same X25519 shared key as $`K`$. Refusing every key not of order $`\ell`$ refuses all seven. The rule is stated in Common Cryptographic Components rather than in Blend, so that every signature applies the same check. A node that applied it alone would refuse transactions that every other node accepts. $`-K`$ also gives the same shared key and is of order $`\ell`$, so this rule does not refuse it.
+Whoever knows the secret key of a key $`K`$ of order $`\ell`$ can also sign under $`K + T`$ for each of the seven points $`T`$ of small order other than the neutral element, after as many attempts at the nonce, on average, as the order of $`T`$. Each of these keys has its own 32-byte encoding and gives a node the same X25519 shared key as $`K`$. Refusing every key not of order $`\ell`$ refuses all seven. The rule is stated in Common Cryptographic Components rather than in Blend, so that every signature applies the same check. It covers every key a structure carries, not only a key under a signature, so a node can refuse a key when it decodes it, as it already did for a key of small order. A node that applied it alone would refuse transactions that every other node accepts. $`-K`$ also gives the same shared key and is of order $`\ell`$, so this rule does not refuse it.
 
 ## Compatibility
 
@@ -53,7 +53,7 @@ No field is added and none changes size. A node that verifies the signature over
 
 # Details
 
-## EdDSA verification refuses a public key not of prime order
+## Every Ed25519 public key is of prime order
 
 [Common Cryptographic Components](../common-cryptographic-components.md#eddsa) defines a point of order $`\ell`$, and check 2 of verification requires the public key to be one:
 
@@ -62,7 +62,7 @@ No field is added and none changes size. A node that verifies the signature over
 +  2. $`\underline{A}`$ decodes to a point $`A`$ of order $`\ell`$, and $`\underline{R}`$ to a point $`R`$ not of small order;
 ```
 
-The sentence that let a key of mixed order pass is removed, and the implementation note adds the torsion check of $`A`$ to `verify_strict`. The security consideration on small-order keys now covers every key not of order $`\ell`$.
+The sentence that let a key of mixed order pass is removed, and the implementation note adds the torsion check of $`A`$ to `verify_strict`. A new entry states the same rule for every Ed25519 public key a structure carries, with one exception: the null key of the Genesis block, the 32 zero bytes. The security consideration on small-order keys now covers every key not of order $`\ell`$.
 
 ## The sender's public header signature covers the private header
 
@@ -149,4 +149,4 @@ The reference code slices the message at `PublicHeader.SIZE`, which no class def
 | [Message Encapsulation](../message-encapsulation.md) | Modified | The signature's scope and the state it covers, the decapsulation check order and the steps the last hop runs, the private header's length rule, the last flag's domain, the dummy proof of quota, and the public header's length |
 | [Blend Protocol](../blend-protocol.md) | Modified | The signature over the private header in the message structure and in the relaying check, which public header a blending token reads, and the removal of three checks that decapsulation performs |
 | [Message Formatting](../message-formatting.md) | Modified | The byte order of the public header and blending header signature fields |
-| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | EdDSA verification requires a public key of order $`\ell`$ |
+| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | Every Ed25519 public key, and the key of every EdDSA verification, is of order $`\ell`$, but for the Genesis null key |
