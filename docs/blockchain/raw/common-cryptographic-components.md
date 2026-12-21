@@ -214,7 +214,7 @@ Technical Details:
   3. the canonical encoding of $`[S]B - [k]A`$ equals $`\underline{R}`$ byte for byte, where $`k`$ is the digest $`\text{SHA-512}(\underline{R} \| \underline{A} \| M)`$ read as a 512-bit little-endian integer and reduced modulo $`\ell`$.
 
   So $`\underline{R}`$ is the canonical encoding of $`R`$, and $`[S]B = R + [k]A`$ holds without the cofactor, with $`k`$ reduced modulo $`\ell`$. This rule is `VerifyingKey::verify_strict` of `ed25519-dalek` 2, without its `legacy_compatibility` feature, on the point decoding of `curve25519-dalek` 4, with $`A`$ also torsion-free (`EdwardsPoint::is_torsion_free`). Ed25519 implementations differ on the reduction of $`k`$, on the encodings they accept and on points of small and mixed order ([Taming the many EdDSAs](https://eprint.iacr.org/2020/1244)), and a signature that some nodes accept and others reject splits the chain, so every node applies exactly these checks.
-- Public keys: every Ed25519 public key a structure carries decodes to a point of order $`\ell`$, and a structure carrying any other key is invalid. The one exception is the null key, the 32 zero bytes, which signs the Genesis inscriptions and is the only accredited key of the genesis channel ([Genesis Parameters](bedrock-genesis-block.md#genesis-parameters)).
+- Public keys: every Ed25519 public key a structure carries decodes to a point of order $`\ell`$, and a structure carrying any other key is invalid. The one exception is the null key, the 32 zero bytes, in two places only: as the signer of the Genesis inscriptions and as the only accredited key of the genesis channel ([Genesis Parameters](bedrock-genesis-block.md#genesis-parameters)).
 
 Use in the Logos Blockchain:
 
