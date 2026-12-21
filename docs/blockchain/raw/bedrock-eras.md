@@ -509,6 +509,10 @@ In every record, the number of slots of an epoch, `epoch_length` of [Era Boundar
 
 In every record, `replication_factor` is 0. Otherwise a core node's quota grows while no cover message is replicated.
 
+In every record, `num_blend_layers` is at least 1 and `message_frequency_per_round` is above 0. Otherwise $`C \cdot \beta_{max}`$ of [Core Quota](blend-protocol.md#core-quota) is 0, and the core quota $`Q_C`$ can be 0.
+
+In every record, `target_peering_degree` is at least 3 and at most 5. Below 3, a node opens no connection of its own. Above 5, nodes must open more connections than nodes can accept, and dials are refused.
+
 In every record, `verification_rate_per_second` is at most $`2^{63}-1`$, and $`r_1`$ of [Global Parameters](blend-protocol.md#global-parameters) is at least 1. Otherwise $`2V`$, from which $`r_1`$ and $`r_E`$ derive, does not fit 64 bits, or a node reads no message from a core connection.
 
 In every record, $`T_E \cdot \Delta_n`$ and $`T \cdot \Delta_n`$ are below $`2^{64}`$ seconds, and $`W`$ is below $`2^{64}`$ rounds, with $`T_E`$ and $`W`$ of [Global Parameters](blend-protocol.md#global-parameters), $`T`$ of [Transition Period](blend-protocol.md#transition-period), and a [round](blend-protocol.md#time) lasting $`\Delta_n`$. Otherwise the time a node gives an edge node to send its message, the transition period or the observation window does not fit 64 bits.
