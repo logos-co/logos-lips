@@ -36,9 +36,11 @@
 | 1.6.0 | Declarations are removed at `withdraw_at + 1`, one epoch after the node stops, making the last served epoch rewardable | 2026-09-03 |
 | 1.7.0 | [RFC] The `declaration_id` is the hash of the service and the `zk_id`; a declaration covers one service, a note backs one declaration per service, and a `nonce` carries the `created` epoch of its declaration | 2026-10-01 |
 | 1.8.0 | The minimum stake is one `MinStake` of `threshold` and the block number `timestamp`, matching the implementation | 2026-10-27 |
-| 1.9.0 | Support the private ledger of Mantle: a declaration consumes notes and creates its own service note under the `note_pk` it names in the SDP note set, the withdrawal consumes it with a ZkTransfer, releases its outputs when the declaration is removed and carries no `nonce`, and the active and withdraw messages are signed by the `provider_id` | 2026-11-06 |
-| 1.9.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
-| 1.10.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
+| 1.9.0 | The minimum stake and the service parameters are those of the era of a block's slot, and carry neither a `timestamp` nor an epoch; service-type bytes run from 0 without gaps ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
+| 1.10.0 | Support the private ledger of Mantle: a declaration consumes notes and creates its own service note under the `note_pk` it names in the SDP note set, the withdrawal consumes it with a ZkTransfer, releases its outputs when the declaration is removed and carries no `nonce`, and the active and withdraw messages are signed by the `provider_id` | 2026-11-06 |
+| 1.10.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
+| 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
+| 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
 
 # Introduction
 
@@ -94,18 +96,17 @@ class ServiceType(Enum):
 
 A declaration can be generated for any of the services above. Any declaration that is not one of the above must be rejected. The number of services might grow in the future.
 
-Each service type is assigned a one-byte discriminant, given by the enum value above. This byte is the canonical encoding of a `ServiceType` and is used wherever a `ServiceType` is serialized or hashed: the transaction wire form ([Mantle Transaction Encoding](bedrock-mantle-encoding.md)), the `declaration_id` preimage ([Declaration Storage](#declaration-storage)), and the reward `op_id` preimage ([Service Reward Distribution](bedrock-service-reward-distribution.md)).
+Each service type is assigned a one-byte discriminant, given by the enum value above. With $`N`$ service types, the discriminants are 0 to $`N-1`$, each used once, so a new service type takes the next byte. Otherwise the service parameters of an era's parameter record, an array indexed by this byte ([Era Parameters](bedrock-eras.md#era-parameters)), have an entry with no service type. This byte is the canonical encoding of a `ServiceType` and is used wherever a `ServiceType` is serialized or hashed: the transaction wire form ([Mantle Transaction Encoding](bedrock-mantle-encoding.md)), the `declaration_id` preimage ([Declaration Storage](#declaration-storage)), and the reward `op_id` preimage ([Service Reward Distribution](bedrock-service-reward-distribution.md)).
 
 ### Minimum Stake
 
-The minimum stake is a global value that defines the minimum stake a node must have to perform any service.
+The minimum stake defines the minimum stake a node must have to perform any service. It is an era parameter, the `min_stake` of the era's parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). The minimum stake in force for a block is that of the era of the block's slot ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
 
-The minimum stake is one `MinStake`, which holds the `threshold`, a [`TokenValue`](bedrock-mantle.md#notes), and the `timestamp`, a `BlockHeight`. A `BlockHeight` is a 64-bit unsigned integer. The `timestamp` exists only to match the deployment configuration of the implementation. No rule reads it.
+The minimum stake is one `MinStake`, which holds the `threshold`, a [`TokenValue`](bedrock-mantle.md#notes).
 
 ```python
 class MinStake:
     threshold: TokenValue
-    timestamp: BlockHeight
 ```
 
 For more information on how the minimum stake is calculated, please refer to the [\[Analysis\] Static Minimum Stake Estimation for Service Declaration Protocol](analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md).
@@ -115,19 +116,13 @@ For more information on how the minimum stake is calculated, please refer to the
 The service parameters structure defines the parameters set necessary for correctly handling interaction between the protocol and services. Each of the service types defined above must be mapped to a set of the following parameters:
 
 - `inactivity_period` defines the number of epochs after the epoch recorded in `active` for which the declaration remains active; after that, it is inactive and excluded from the service's participant set in the same way as a withdrawn declaration ([**Withdraw**](#withdraw)). A value of `2 + k` tolerates `k` consecutive missed reports ([Message Timing](#message-timing)). Any value below 2 excludes every declaration.
-- `epoch` defines the epoch number at which the parameter was set; it is an [`EpochNumber`](cryptarchia-protocol.md#epoch).
 
 ```python
 class ServiceParameters:
     inactivity_period: NumberOfEpochs
-    epoch: EpochNumber
 ```
 
-The `parameters` is a structure aggregating all defined `ServiceParameters` values.
-
-```python
-parameters: list[ServiceParameters]
-```
+The service parameters are an era parameter, the `service_params` of the era's parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). Those in force for a block are those of the era of the block's slot ([Era of Chain Data](bedrock-eras.md#era-of-chain-data)).
 
 ### Snapshots
 
@@ -265,17 +260,18 @@ An active message is valid only if its `nonce`:
 
 Two declarations with the same `declaration_id` never share a `created` epoch, because a declaration is removed no earlier than epoch `created + 3` ([**Withdraw**](#withdraw)). If they could, a message signed for the earlier declaration would be valid for the later one.
 
-The `declaration_id` (of a `DeclarationId` type) is the hash of the concatenation of `service` and `zk_id`:
+The `declaration_id` (of a `DeclarationId` type) is the hash of the concatenation of the tag `DECLARATION_ID_V1`, `service` and `zk_id`:
 
 ```python
-declaration_id = Hash(service||zk_id)
+declaration_id = Hash(b"DECLARATION_ID_V1"||service||zk_id)
 ```
 
 where:
 
+- `b"DECLARATION_ID_V1"` is the 17 ASCII bytes of the domain separation tag of the `declaration_id`;
 - `service` is the `ServiceType` production, one byte ([Service Types](#service-types));
 - `zk_id` is the `ZkId` production, 32 bytes ([Mantle Transaction Encoding](bedrock-mantle-encoding.md#sdp-operations));
-- `||` is byte concatenation, so the preimage is 33 bytes;
+- `||` is byte concatenation, so the preimage is 50 bytes;
 - `Hash` is BLAKE2b with a digest length of 32 bytes, unkeyed, without salt or personalization.
 
 The `declaration_id` is not stored as part of the `DeclarationInfo` but is used to index it. All `DeclarationInfo` entries are held in `declarations`, indexed by service and then by `declaration_id`.
@@ -481,11 +477,9 @@ class Locator(bytes):
 
 class MinStake:
     threshold: TokenValue # stake value
-    timestamp: BlockHeight # see SDP: Minimum Stake
 
 class ServiceParameters:
     inactivity_period: NumberOfEpochs # number of epochs
-    epoch: EpochNumber                # epoch number at which the Service Parameters were set
 
 class DeclarationInfo:
     service: ServiceType
@@ -548,7 +542,7 @@ txhash: hash                    # the txhash of the transaction we are validatin
 declaration: DeclarationMessage # the declaration we are validating
 proof: DeclarationProof
 
-min_stake: MinStake      # the (global) minimum stake setting
+min_stake: MinStake      # the minimum stake of the era of the block's slot
 ledger: Ledger           # the note sets
 providers: dict[ServiceType, dict[Ed25519PublicKey, DeclarationId]]
 declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
@@ -745,9 +739,9 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
       ledger.sets[SDP_SET].execute_spending([withdraw.service_note_nullifier])
       ```
 
-  3. Keep the outputs in the [`pending_withdrawals`](bedrock-mantle.md#ledger) of the ledger, with no input, until the first slot of epoch `withdraw_at + 1`, `EPOCH_LENGTH` being the number of slots of an epoch ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)).
+  3. Keep the outputs in the [`pending_withdrawals`](bedrock-mantle.md#ledger) of the ledger, with no input, until the first slot of epoch `withdraw_at + 1`, `first_slot_of_epoch` being that of [Era Boundaries](bedrock-eras.md#era-boundaries).
       ```python
-      ledger.pending_withdrawals.append(((declare_info.withdraw_at + 1) * EPOCH_LENGTH,
+      ledger.pending_withdrawals.append((first_slot_of_epoch(declare_info.withdraw_at + 1),
                                          SDP_SET,
                                          [],
                                          withdraw.outputs))
@@ -870,5 +864,4 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
 ```python
 class BlendNetworkServiceParameters:
     inactivity_period: 2
-    epoch: 0
 ```
