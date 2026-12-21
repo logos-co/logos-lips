@@ -13,7 +13,7 @@
 | v5 | Rewritten on the current mempool and era rules, with the reasoning moved from the PR description into this RFC document. The sender draws the expiry slot uniformly from `MIN_LIFETIME`, 191 s, to the lifetime it chooses, at most `TRANSACTION_TTL`, which stays. | 2026-11-27 |
 |  | Each origin of a transaction has its own lower bound, gossip drops a transaction that is too far ahead before relaying it, retirement and release follow the expiry slot, and Blend carries a transaction only while it is in range for submission. | 2026-11-27 |
 |  | Removed the fixed validity window, the rounded deadlines, the removal of `TRANSACTION_TTL` and the note-release rule. | 2026-11-27 |
-| v6 | Rebuilt on master's documents: `MIN_LIFETIME` is 195 s with `T_M` at 17 rounds, and the test vectors are recomputed. | 2026-12-21 |
+| v6 | Rebuilt on master's documents: `MIN_LIFETIME` is 187 s, with maturity at `T_M` and the direct broadcast taking `η`, and the test vectors are recomputed. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -25,7 +25,7 @@ Read the PR's Motivation first. The change builds on the Mempool and Bedrock Era
 | 2 | Critical | [Mantle Transaction Encoding](#encoding) | `ExpirySlot` as the second field of `MantleTx`, which changes every transaction's encoding and hash. |
 | 3 | Critical | **Start here** — [Mempool: the upper bound on gossip](#gossip-and-the-upper-bound) | the bound read by the slot clock; a message dropped before it is relayed or remembered; the one-round hold-back. |
 | 4 | High | [Mempool: the lower bound by origin](#admission-and-the-lower-bound) | `least` for each origin, and none on gossip. |
-| 5 | High | [Mempool: parameters and constraints](#parameters-and-constraints) | `MIN_LIFETIME` and its derivation; the changed constraints on `RETIREMENT_GRACE`, `BROADCAST_DELAY` and `TRANSACTION_TTL`. |
+| 5 | High | [Mempool: parameters and constraints](#parameters-and-constraints) | `MIN_LIFETIME` and its derivation; the changed constraints on `RETIREMENT_GRACE` and `TRANSACTION_TTL`. |
 | 6 | High | [Mempool: retirement, release and reorganisation](#retirement-release-and-reorganisation) | the expiry slot in place of the age-based time to live; which displaced transactions come back. |
 | 7 | High | [Mempool: the sender](#the-sender) | the draw, the bounds on `max_lifetime`, and when a transaction is dead. |
 | 8 | High | [Blend Protocol](#blend-protocol) | a data message carries a transaction only while it is in range for submission. |
@@ -49,25 +49,25 @@ The upper bound uses the `TRANSACTION_TTL` of the era of the expiry slot, so it 
 
 ## Lower bounds by origin
 
-A transaction that crossed the Blend network arrives with less time left than its sender gave it, so one lower bound cannot hold on every path. Each origin has its own: `MIN_LIFETIME` where the sender submits the transaction, `TRANSACTION_MATURITY` where it leaves the Blend network or is broadcast directly, and only that the expiry slot has not passed on gossip and re-insertion. At selection, the 22 s of maturity let a leader use only a transaction that every node has had time to receive.
+A transaction that crossed the Blend network arrives with less time left than its sender gave it, so one lower bound cannot hold on every path. Each origin has its own: `MIN_LIFETIME` where the sender submits the transaction, `T_M` where it leaves the Blend network or is broadcast directly, and only that the expiry slot has not passed on gossip and re-insertion. At selection, the 17 s of maturity let a leader use only a transaction that every node has had time to receive.
 
 A lower bound on gossip would split the nodes. The adversary hands the transaction to a target node in the last second that the bound allows. The target takes it. Its neighbours receive it a moment later and refuse it, and none of them can tell that the target was in time. On the reference code, with 30 honest nodes and 40 network graphs, a bound of `D` seconds on gossip, for `D` of 22 s or more, leaves the target the only node that can include the transaction for `D - 21` slots, and no other node can rebuild its block. Up to 21 s the bound has no effect. Used against every node at once, with 100 nodes of equal stake, a bound of 60 s let 14 % of the blocks won reach the chain that two thirds of the nodes hold, against 70 % without it.
 
 ## The minimum lifetime
 
-`MIN_LIFETIME` is the latest time at which a submitted transaction reaches every node, plus `TRANSACTION_MATURITY`, plus the slots in which five blocks are made on average. The latest delivery takes one round until the message is released, `T_M` until the Blend network's deadline passes and the sender broadcasts the transaction directly, and `BROADCAST_DELAY` for that broadcast to reach every node: 23 s. With 22 s of maturity and 150 slots of one second for five blocks at `f = 1/30`, `MIN_LIFETIME` is 195 s. Each second added to `T_M` adds two.
+`MIN_LIFETIME` is the latest time at which a submitted transaction reaches every node, plus the maturity `T_M`, plus the slots in which five blocks are made on average. The latest delivery takes one round until the message is released, `T_M` until the Blend network's deadline passes and the sender broadcasts the transaction directly, and `η` for that broadcast to reach every node: 20 s. With 17 s of maturity and 150 slots of one second for five blocks at `f = 1/30`, `MIN_LIFETIME` is 187 s. Each second added to `T_M` adds two.
 
-Five blocks make it unlikely that a transaction submitted with the minimum left expires before a block can include it. After the latest delivery this happens with probability 0.60 %, whatever `T_M` is, and after a typical delivery with 0.38 %. Counting one block instead gives 75 s and 35 %, three blocks 135 s and 4.6 %, seven blocks 255 s and 0.08 %.
+Five blocks make it unlikely that a transaction submitted with the minimum left expires before a block can include it. After the latest delivery this happens with probability 0.60 %, whatever `T_M` is, and after a typical delivery with 0.43 %. Counting one block instead gives 67 s and 35 %, three blocks 127 s and 4.6 %, seven blocks 247 s and 0.08 %.
 
 ## The draw
 
 An expiry slot at a fixed distance from submission names the round in which the message was made. In the timing model, the messages an observer cannot tell apart fall from about 9 to 1 when no other transaction travels, and from 45 to 5 at full load.
 
-The sender therefore draws the slot uniformly from `MIN_LIFETIME` to its `max_lifetime`. At the default hour, the slot gives away 0.0015 of the 3.04 bits of uncertainty about the round, 0.005 % of transactions expire unincluded after the latest delivery, the mean lifetime is 31.6 minutes, and 12 % of transactions have less than 10 minutes. At the shortest choice, `2 * MIN_LIFETIME`, the slot gives away 0.026 bits, and 0.091 % expire unincluded after the latest delivery. Drawing from the second half of the chosen lifetime instead gives away 0.0029 bits at the default hour, with a mean lifetime of 45 minutes. The model does not fill blocks, where short lifetimes cost more.
+The sender therefore draws the slot uniformly from `MIN_LIFETIME` to its `max_lifetime`. At the default hour, the slot gives away 0.0015 of the 3.04 bits of uncertainty about the round, 0.005 % of transactions expire unincluded after the latest delivery, the mean lifetime is 31.6 minutes, and 12 % of transactions have less than 10 minutes. At the shortest choice, `2 * MIN_LIFETIME`, the slot gives away 0.027 bits, and 0.095 % expire unincluded after the latest delivery. Drawing from the second half of the chosen lifetime instead gives away 0.0029 bits at the default hour, with a mean lifetime of 45 minutes. The model does not fill blocks, where short lifetimes cost more.
 
 ## The one-slot proposer tag
 
-A leader may include a transaction once it has held it for `TRANSACTION_MATURITY`, and each node counts from its own receipt. An adversary that hands a transaction to a target node a moment before every other node can give it an expiry slot that leaves one slot in which the target, and no other node, may include it. A block that carries the transaction then names its proposer, at one fee per identified block. Every node can still rebuild that block.
+A leader may include a transaction once it has held it for `T_M`, and each node counts from its own receipt. An adversary that hands a transaction to a target node a moment before every other node can give it an expiry slot that leaves one slot in which the target, and no other node, may include it. A block that carries the transaction then names its proposer, at one fee per identified block. Every node can still rebuild that block.
 
 The tag does not need expiry. A channel inscription is valid only in its sequencer's turn, and a turn may last a single slot, since Mantle sets no lower bound on `posting_timeframe`. On the reference code of the current mempool, the target's block carries such an inscription in its one slot and no other node's block ever does.
 
@@ -89,7 +89,7 @@ Every proof that can pay a fee signs the transaction hash, so only the signers c
 
 - The one-slot tag stays at one fee per identified block until block building prices it.
 - A node that discards a queued transaction because its expiry slot came too near tells the submitter nothing.
-- A sender whose quota allowance comes `w` seconds earlier than it assumed finds its expiry slot more than `TRANSACTION_TTL` ahead with probability `w/3406` at the default lifetime. It must then wait until the slot is in range, which shows the slot.
+- A sender whose quota allowance comes `w` seconds earlier than it assumed finds its expiry slot more than `TRANSACTION_TTL` ahead with probability `w/3414` at the default lifetime. It must then wait until the slot is in range, which shows the slot.
 - Outside this change, Mantle sets no lower bound on `posting_timeframe`, and the round-robin computation divides by it, although `0` stands for infinity.
 
 # Details
@@ -148,27 +148,24 @@ No block can include a transaction once the slot of the [Latest Immutable Block]
 [Parameters](../mempool.md#parameters) adds `MIN_LIFETIME`, and `TRANSACTION_TTL` and `RETIREMENT_GRACE` count to and from the expiry slot:
 
 ```diff
--TRANSACTION_TTL: uint64 = 60 * 60                     # seconds a transaction may stay pending before it is retired
--RETIREMENT_GRACE: uint64 = 10 * 60                    # seconds a transaction that no canonical block carries stays resolvable after its age reaches TRANSACTION_TTL
-+TRANSACTION_TTL: uint64 = 60 * 60                     # longest time, in seconds, that a transaction may have left until its expiry slot
-+RETIREMENT_GRACE: uint64 = 10 * 60                    # seconds a transaction that no canonical block carries stays resolvable after its expiry slot
- BROADCAST_DELAY: uint64 = 5                           # seconds a block proposal takes to reach every node once it leaves the Blend network
- TRANSACTION_MATURITY: uint64 = T_M + BROADCAST_DELAY  # seconds of age at which a transaction is mature
-+MIN_LIFETIME: uint64 = SLOT_LENGTH + 2 * TRANSACTION_MATURITY + 5 * f.den // f.num * SLOT_LENGTH  # shortest time, in seconds, that a transaction may have left until its expiry slot when its sender submits it
+-TRANSACTION_TTL: uint64 = 60 * 60            # seconds a transaction may stay pending before it is retired
+-RETIREMENT_GRACE: uint64 = 10 * 60           # seconds a transaction that no canonical block carries stays resolvable after its age reaches TRANSACTION_TTL
++TRANSACTION_TTL: uint64 = 60 * 60            # longest time, in seconds, that a transaction may have left until its expiry slot
++RETIREMENT_GRACE: uint64 = 10 * 60           # seconds a transaction that no canonical block carries stays resolvable after its expiry slot
++MIN_LIFETIME: uint64 = SLOT_LENGTH + 2 * T_M + η + 5 * f.den // f.num * SLOT_LENGTH  # shortest time, in seconds, that a transaction may have left until its expiry slot when its sender submits it
  # ... unchanged parameters elided
 ```
 
-- [Notation](../mempool.md#notation) adds `f`, the `slot_activation_coeff` of the era in force, and `SLOT_LENGTH`, the slot length of the era in force in seconds.
-- A submitted transaction reaches every node at the latest one round, plus `T_M`, plus `BROADCAST_DELAY` after its submission, when its sender broadcasts it directly. `MIN_LIFETIME` adds `TRANSACTION_MATURITY` and `⌊5/f⌋` slots, and is 195 s with `T_M` at 17 rounds of one second and `f` at 1/30.
+- [Notation](../mempool.md#notation) adds `f`, the `slot_activation_coeff` of the era in force, `SLOT_LENGTH`, the slot length of the era in force in seconds, and `η`, Blend's network absorption in seconds.
+- A submitted transaction reaches every node at the latest one round, plus `T_M`, plus `η` after its submission, when its sender broadcasts it directly. `MIN_LIFETIME` adds `T_M` and `⌊5/f⌋` slots, and is 187 s with `T_M` and `η` at 17 and 2 rounds of one second and `f` at 1/30.
 - The `TRANSACTION_TTL` of a transaction is that of the era of its expiry slot. `RETIREMENT_GRACE` is that of the era in force.
 
 The constraints change:
 
 | Constraint | Was | What breaks without it |
 | --- | --- | --- |
-| `RETIREMENT_GRACE` exceeds one round plus `TRANSACTION_MATURITY`. | It exceeded the gossip time, plus the time between two consecutive blocks, plus `TRANSACTION_MATURITY`. | A node can release a transaction before a proposal that selected it in its expiry slot arrives. |
-| `BROADCAST_DELAY` is not less than the time a block proposal or a transaction takes to reach every node by gossip. | A block proposal only. | A transaction submitted with `MIN_LIFETIME` left can mature later than `MIN_LIFETIME` counts. |
-| `TRANSACTION_TTL` is at least `2 * MIN_LIFETIME`. | `TRANSACTION_MATURITY` was less than `TRANSACTION_TTL`. | A sender can choose no `max_lifetime`. |
+| `RETIREMENT_GRACE` exceeds one round plus `T_M`. | It exceeded the gossip time, plus the time between two consecutive blocks, plus `T_M`. | A node can release a transaction before a proposal that selected it in its expiry slot arrives. |
+| `TRANSACTION_TTL` is at least `2 * MIN_LIFETIME`. | `T_M` was less than `TRANSACTION_TTL`. | A sender can choose no `max_lifetime`. |
 
 ### Admission and the lower bound
 
@@ -201,7 +198,7 @@ def expiry_in_range(expiry_slot: SlotNumber, least: uint64) -> bool:  # new
 | Origin | `least` |
 | --- | --- |
 | The Node API, or the node's own services | `MIN_LIFETIME` |
-| A data message, or a direct broadcast in its place | `TRANSACTION_MATURITY` |
+| A data message, or a direct broadcast in its place | `T_M` |
 | Gossip or re-insertion | `0` |
 
 A transaction broadcast directly in place of a data message is a local submission. An expiry slot is in range for submission while `expiry_in_range(expiry_slot, MIN_LIFETIME)` holds, and too near for submission once it is before `slot_of_time(now() + MIN_LIFETIME)`.
