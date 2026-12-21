@@ -525,6 +525,14 @@ In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 a
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
 
+In the `cryptarchia` section of every record:
+
+- `ema_smoothing_factor` is below `ema_smoothing_precision`. Otherwise their difference, which weights the claims in the reward retarget and is the divisor of `REWARD_TARGET_FLOOR`, is 0 or negative.
+- `damping_num` is at least 1. Otherwise the Blend difficulty ignores the load.
+- `slot_window` is at least 1. Otherwise no claim is within its acceptance window.
+- `minimum_difficulty` and `base_difficulty` are at least 1. Otherwise `REWARD_TARGET_CAP` or `BLEND_DIFFICULTY_BASE` is $`p`$, and a target must be below $`p`$ ([Puzzle Target](proof-of-work.md#puzzle-target)).
+- `REWARD_TARGET_CAP` is above `REWARD_TARGET_FLOOR` of [Parameters](proof-of-work.md#parameters). Otherwise every retarget returns `REWARD_TARGET_CAP`, and the reward target cannot move.
+
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
 
 In every record, the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` is below $`2^{64}`$. Otherwise the age at which a node discards a transaction retired for its age ([Expiry](mempool.md#expiry), [Effects of Retirement](mempool.md#effects-of-retirement)) does not fit a `uint64` number of seconds.
