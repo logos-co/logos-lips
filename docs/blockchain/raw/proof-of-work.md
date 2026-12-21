@@ -125,7 +125,7 @@ Validators must maintain the following state to process proof of work Operations
 pow_reward_pool: TokenValue      # Reserve the rewards are paid from
 epoch_pow_reward: TokenValue     # Reward per claim, fixed for the epoch
 difficulty_reward: PowTarget     # the reward threshold, retargeted every block
-pow_nullifiers: set[zkhash]      # Spent solutions, retained for the acceptance window
+pow_nullifiers: dict[zkhash, SlotNumber]  # Spent solutions, each with the slot of its claim's referenced block
 block_slots: dict[hash, SlotNumber]  # Slots of the recent blocks of the chain the validated block extends, for the window check
 ```
 
@@ -165,7 +165,7 @@ ledger: Ledger
 current_slot: SlotNumber           # slot of the block including this claim
 WINDOW: SlotNumber                 # the acceptance window, in slots
 difficulty_reward: PowTarget       # retargeted every block
-pow_nullifiers: set[zkhash]        # spent solutions, retained for WINDOW
+pow_nullifiers: dict[zkhash, SlotNumber]  # spent solutions, each with the slot of its claim's referenced block
 pow_reward_pool: TokenValue
 epoch_pow_reward: TokenValue
 ```
@@ -215,17 +215,18 @@ ledger.sets[LEDGER_SET].tx_commitment_buffer.append(derive_note_commitment(outpu
 ```python
 claim: ClaimPowRewardOp
 puzzle_ticket: zkhash              # computed in validation step 3
+referenced_slot: SlotNumber        # block.slot of validation step 2
 output_note: Note                  # constructed in validation step 5
 
 ledger: Ledger
 pow_reward_pool: TokenValue
 epoch_pow_reward: TokenValue       # fixed for the epoch
-pow_nullifiers: set[zkhash]
+pow_nullifiers: dict[zkhash, SlotNumber]
 ```
 
   *Execute*
 
-  1. Add `puzzle_ticket` to the `pow_nullifiers` set. The entry is retained until the claim's referenced block leaves the [acceptance window](#acceptance-window).
+  1. Add `puzzle_ticket` to `pow_nullifiers`, with `referenced_slot`. The entry is retained until the claim's referenced block leaves the [acceptance window](#acceptance-window).
   2. Insert the output note into the ledger note set:
       ```python
       ledger.sets[LEDGER_SET].execute_adding([derive_note_commitment(output_note)])
