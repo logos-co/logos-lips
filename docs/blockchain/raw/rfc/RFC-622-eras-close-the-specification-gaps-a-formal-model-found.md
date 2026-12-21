@@ -9,6 +9,7 @@
 | v1 | Initial RFC | 2026-12-21 |
 | v2 | Corrected the Discussion of recent roots, the Blend reward after an epoch with no block and the bounds on the Blend difficulty. Moved the claim transaction into the record rules of Details, and stated in Implementation where the node differs. | 2026-12-21 |
 | v3 | Moved the Blend reward after an epoch with no block from the open questions to Details, following the node. Added the Service Reward Distribution Protocol to the Affected Specifications. | 2026-12-21 |
+| v4 | Named the paying block in Blend's Reward Calculation and in SDP Epoch Finalization, and stated when an unpaid share returns to the reserve. Added the Service Declaration Protocol to the Affected Specifications. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -124,8 +125,10 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 ## 6. Blend reward after an epoch with no block
 
 - [Block Rewards](../block-rewards.md#deterministic-implementation): the first block of an epoch pays the Blend reward of the epoch before the epoch of its parent. When the parent is in the previous epoch, this is the epoch before the previous one, as before.
-- The [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) distributes the rewards of epoch $`N`$ in the block that follows the last block of epoch $`N+1`$, in place of the first block of epoch $`N+2`$. [Rewarding Distribution Logic](../blend-protocol.md#rewarding-distribution-logic) names the same block.
-- When epoch $`N+1`$ holds no block, no block pays the reward of epoch $`N`$. Its share returns to `rewards_reserve` under the existing rule for a reward that is not calculated.
+- The [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) distributes the rewards of epoch $`N`$ in the block that follows the last block of epoch $`N+1`$, in place of the first block of epoch $`N+2`$. [Rewarding Distribution Logic](../blend-protocol.md#rewarding-distribution-logic) and [SDP Epoch Finalization](../bedrock-service-declaration-protocol.md#sdp-epoch-finalization) name the same block.
+- Step 4 of [Reward Calculation](../blend-protocol.md#reward-calculation) takes $`I`$ from [Service Reward Calculation](../bedrock-service-reward-distribution.md#service-reward-calculation), in place of naming a block.
+- When epoch $`N+1`$ holds no block, no block pays the reward of epoch $`N`$. Its share moves into `blend_rewards_closed` at the next first block of an epoch, and returns to `rewards_reserve` at the one after, where no reward is calculated.
+- The summaries in [Overview Cryptoeconomics](../overview-cryptoeconomics.md), the Overview diagram of the Service Reward Distribution Protocol and the timelines of the Service Declaration Protocol show every epoch holding a block, and are unchanged.
 
 ## 7. Blend providers and clocks
 
@@ -207,6 +210,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 | [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.13.0 |
 | [Block Rewards](../block-rewards.md) | Modified | Revision 1.5.0 |
 | [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) | Modified | Revision 1.7.0 |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.13.0 |
 | [Proof of Work](../proof-of-work.md) | Modified | Revision 1.5.0 |
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.7.0 |
 | [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.4.1 |
