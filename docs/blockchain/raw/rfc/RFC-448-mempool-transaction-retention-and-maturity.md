@@ -26,7 +26,7 @@
 |  | `release_due` runs after a retirement for inapplicability, expiry or an expired claim rather than before, so a claim retired at its deadline is released in the same step. | 2026-11-03 |
 |  | A fork switch re-admits a displaced transaction only while its age is below `TRANSACTION_TTL`, the age at which expiry retires it. | 2026-11-09 |
 |  | Master merged: block building keeps the size check of an inapplicable transaction and the era functions of admission, the era-change retirement runs beside release, and the Mempool row becomes 1.4.0. | 2026-12-02 |
-|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. $`T_M`$ is 17 rounds on master, so `TRANSACTION_MATURITY` is 22 seconds. | 2026-12-21 |
+|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. $`T_M`$ is 17 rounds on master, so `TRANSACTION_MATURITY` is 22 seconds. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -212,7 +212,7 @@ Notation gains the Blend value that maturity reads, the Cryptarchia value that r
  | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
 +| $`k`$ | security parameter | From [Constants](cryptarchia-protocol.md#constants). |
 +| `SLOT_LENGTH` | slot length | The length of a slot in seconds, from [Constants](cryptarchia-protocol.md#constants). |
-+| `genesis_time` | genesis time | The time at which slot 0 starts, from [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). |
++| `start_time` | start time | The time at which slot 0 starts, from [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). |
 +| $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 ```
 
@@ -265,7 +265,7 @@ Only a mature transaction can then be found inapplicable, so [Inapplicability](.
      highest_slot: Optional[SlotNumber]  # highest slot of a block added since the node started
 ```
 
-A `Timestamp` now counts from the Unix epoch, the clock of `genesis_time`, so that a fork switch can compare `now()` with the start of a slot:
+A `Timestamp` now counts from the Unix epoch, the clock of `start_time`, so that a fork switch can compare `now()` with the start of a slot:
 
 ```diff
 -A `Timestamp` is a time in seconds, as an unsigned 64-bit integer, and `now()` is the node's current time as a `Timestamp`.
@@ -306,7 +306,7 @@ A fork switch takes the displaced transactions out of `included` before it re-ad
 +                continue
 +            mempool.included.discard(key)
 +            # A transaction is at least as old as the start of the slot of a block that carries it.
-+            admitted = mempool.admitted_at.get(key, genesis_time + block.header.slot * SLOT_LENGTH)
++            admitted = mempool.admitted_at.get(key, start_time + block.header.slot * SLOT_LENGTH)
 +            if now() - admitted >= TRANSACTION_TTL:
 +                continue
 +            admit(mempool, encode_signed_mantle_tx(tx))
@@ -410,7 +410,7 @@ The status endpoint reports a retained transaction as retained rather than unkno
 - [ ]  Preserve the admission time when a retained transaction is admitted again, on the reorganisation path too, and use the current time for a displaced transaction this node holds no admission time for
 - [ ]  Re-admit a displaced transaction on a fork switch only if its age is below `TRANSACTION_TTL`, measured from the start of the displaced block's slot when the node holds no admission time
 - [ ]  Do not broadcast a transaction that a fork switch re-admits
-- [ ]  Keep admission times in seconds since the Unix epoch, the clock of `genesis_time`
+- [ ]  Keep admission times in seconds since the Unix epoch, the clock of `start_time`
 - [ ]  Insert a re-admitted transaction at the position its admission time gives it, which the current `IndexMap` cannot express, and keep TTL eviction correct across that insertion
 - [ ]  Persist the pending and retained hashes, `included`, their bodies and every admission time, and rebuild `by_prefix` from every recovered hash
 - [ ]  Report `retained` from the mempool status endpoint, and serve the body of any retained transaction from the transaction endpoint

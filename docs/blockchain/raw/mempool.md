@@ -251,7 +251,7 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
 | $`k`$ | security parameter | From [Constants](cryptarchia-protocol.md#constants). |
 | `SLOT_LENGTH` | slot length | The length of a slot in seconds, from [Constants](cryptarchia-protocol.md#constants). |
-| `genesis_time` | genesis time | The time at which slot 0 starts, from [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). |
+| `start_time` | start time | The time at which slot 0 starts, from [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). |
 | $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 
 ## Parameters
@@ -372,7 +372,7 @@ def reorganise(mempool, displaced: list[Block], adopted: list[Block]) -> None:
                 continue
             mempool.included.discard(key)
             # A transaction is at least as old as the start of the slot of a block that carries it.
-            admitted = mempool.admitted_at.get(key, genesis_time + block.header.slot * SLOT_LENGTH)
+            admitted = mempool.admitted_at.get(key, start_time + block.header.slot * SLOT_LENGTH)
             if now() - admitted >= TRANSACTION_TTL:
                 continue
             admit(mempool, encode_signed_mantle_tx(tx))
