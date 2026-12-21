@@ -24,6 +24,7 @@
 | 1.2.0 | Follows the private ledger of Mantle: `gas_profile` holds no `channel_transfer` or `leader_claim`, `block_rewards` holds the parameters of [Block Rewards](block-rewards.md#parameters) and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md`, `cryptarchia-protocol.md` and `cryptarchia-bootstr-sync.md` | 2026-12-11 |
 | 1.2.1 | The number of slots of an epoch times `max_transactions_size` is below $`2^{64}`$, so that the usage of an epoch of [Storage Markets](storage-markets.md#state-variables) fits a `uint64` | 2026-12-15 |
 | 1.3.0 | Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts ([Readiness](#readiness), [Schedule Fingerprint](#schedule-fingerprint)). | 2026-12-15 |
+| 1.4.0 | The fields of the `mempool` section meet the constraints of [Mempool](mempool.md#parameters), in place of a lower bound of 1. | 2026-12-21 |
 
 # Introduction
 
@@ -518,7 +519,7 @@ In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 a
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
 
-In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
+In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` meet the constraints of [Parameters](mempool.md#parameters).
 
 Every era after the first keeps its uncle reference window within the finalization window of the era before it: $`\lfloor W_n \cdot f_n^{-1} \rfloor \le s_{n-1}/5`$, with $`W_n`$, $`f_n`$ and $`s_{n-1}`$ the $`W`$, $`f`$ and $`s`$ of [Constants](cryptarchia-protocol.md#constants) of the era indicated. This adds to the bound of [Uncle Selection](cryptarchia-protocol.md#uncle-selection) within each era. Otherwise, while the latest immutable block still lies in era $`n-1`$, a block of era $`n`$ can reference an uncle whose parent lies below the latest immutable block.
 

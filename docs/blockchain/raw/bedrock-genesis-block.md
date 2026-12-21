@@ -41,6 +41,7 @@
 | 1.5.2 | The `epoch_nonce` of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce | 2026-12-01 |
 | 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
 | 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
+| 1.7.0 | Set the `expiry_slot` of the Genesis Mantle Transaction to 0, the Genesis slot. | 2026-12-21 |
 
 # Introduction
 
@@ -232,6 +233,7 @@ The inscription of the Genesis Parameters, the distribution inscription and the 
 ```python
 GENESIS_MANTLE_TX = MantleTx(
     fork_digest=bytes(32),
+    expiry_slot=0,
     ops=[GENESIS_INSCRIPTION, DISTRIBUTION_INSCRIPTION] + SERVICE_DECLARATIONS,
 )
 ```
@@ -334,6 +336,7 @@ SERVICE_DECLARATIONS = BLEND_DECLARATIONS
 # build the genesis Mantle Transaction
 GENESIS_MANTLE_TX = MantleTx(
     fork_digest=bytes(32),
+    expiry_slot=0,
     ops=[GENESIS_INSCRIPTION, DISTRIBUTION_INSCRIPTION] + SERVICE_DECLARATIONS,
 )
 
