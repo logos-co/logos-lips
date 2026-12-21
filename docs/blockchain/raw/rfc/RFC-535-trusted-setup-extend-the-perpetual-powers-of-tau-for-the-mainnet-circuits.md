@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-12 |
 | v2 | Proof of knowledge as snarkjs encodes it, with the hash it binds to; group membership checks of a contribution; a rejected contribution | 2026-12-02 |
+| v3 | Merged master: the scope is the three circuits of Mantle 2.x, without the ZkProgramSpend, and the STF circuits of ZK channels take the place of the program circuits outside the ceremony; the largest circuit is the ZkTransfer; the private ledger and its circuits have landed, so the Mantle links carry anchors | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -31,11 +32,11 @@ The revision takes the third, with the first as the fallback if the responses ca
 
 ## Degree
 
-The largest circuit, the ZkProgramSpend, has 91,629 constraints, under $`2^{17} = 131,072`$. The audit of the circuits is not finished, and a constraint added past that bound would force a second Phase 1. $`2^{18}`$ leaves the room, at twice the file size, 300 MB instead of 150 MB, and twice the contribution time, both negligible. A universal setup, which would let the circuits change without a new Phase 2, was not pursued: Groth16 leaves the Logos Blockchain with its post-quantum migration, and the PPoT at degree $`2^{28}`$ stays available for any proof system that needs it.
+The largest circuit, the ZkTransfer, has 64,615 constraints, 921 under $`2^{16} = 65,536`$. The audit of the circuits is not finished, and a constraint added past the bound of the chosen degree would force a second Phase 1. $`2^{18}`$ leaves four times the room, at twice the file size, 300 MB instead of 150 MB, and twice the contribution time, both negligible. A universal setup, which would let the circuits change without a new Phase 2, was not pursued: Groth16 leaves the Logos Blockchain with its post-quantum migration, and the PPoT at degree $`2^{28}`$ stays available for any proof system that needs it.
 
 ## Dependencies
 
-The four circuits and their constraint counts are those of the private ledger of Mantle, logos-lips PRs #480 and #481 and logos-blockchain-circuits PR #73, under review. The specification links the Mantle document without anchors to their sections until those PRs land, and the counts will move with the audit. The RLN row of the Scope table is a `TODO (author)` for the Zerokit team: the frozen circuit and version, its constraint count, its specification and the verifier of its Phase 2.
+The three circuits are those of the private ledger of Mantle, logos-lips PR #480 and logos-blockchain-circuits PR #73, both merged. Their constraint counts were taken while PR #73 was under review, and will move with the audit. The RLN row of the Scope table is a `TODO (author)` for the Zerokit team: the frozen circuit and version, its constraint count, its specification and the verifier of its Phase 2.
 
 ## Compatibility
 
@@ -66,7 +67,7 @@ replacing the $n + 1$ elements in $`\mathbb{G}_1`$ and $m + 1 = 2$ in $`\mathbb{
 
 ## 3. Scope and degree
 
-A new Scope section lists the five circuits of the ceremony, the four of the Logos Blockchain with their constraint counts and the RLN circuit of Zerokit, fixes the degree $`n = 2^{18}`$, and excludes the program circuits registered with `PROGRAM_REGISTER`, whose authors run their own Phase 2 on the same Phase 1.
+A new Scope section lists the four circuits of the ceremony, the three of the Logos Blockchain with their constraint counts and the RLN circuit of Zerokit, fixes the degree $`n = 2^{18}`$, and excludes the STF circuits of ZK channels, whose authors run their own Phase 2.
 
 ## 4. Phase 1 extends the Perpetual Powers of Tau
 
@@ -109,9 +110,9 @@ The CRS gives Groth16 no post-quantum soundness, the secrecy of the ceremony pro
 
 - [ ] Have the Zerokit team fill in the RLN row of the Scope table (frozen circuit and version, constraint count, specification, Phase 2 verifier) and agree the dates
 - [ ] Obtain the PPoT responses, import and verify the chain at degree $`2^{28}`$, truncate to $`2^{18}`$, publish the first challenge with its hash
-- [ ] Ship the ceremony software as a Logos module with reproducible builds, contributing to Phase 1 and to the Phase 2 of the five circuits in one session, checking the curve and the subgroup of every point it reads and naming the version of snarkjs it wraps
+- [ ] Ship the ceremony software as a Logos module with reproducible builds, contributing to Phase 1 and to the Phase 2 of the four circuits in one session, checking the curve and the subgroup of every point it reads and naming the version of snarkjs it wraps
 - [ ] Run Phase 1, apply the beacon, prepare for Phase 2, publish the final `.ptau` and pin its hash in the specification
-- [ ] Freeze the four circuits after the audit and publish the hash of each R1CS
+- [ ] Freeze the three circuits after the audit and publish the hash of each R1CS
 - [ ] Run Phase 2 for each circuit, apply the beacon, export the verification keys and pin their hashes in the node
 - [ ] Publish the whole transcript and verify it with the published software from the first challenge to the last key
 - [ ] Verify the implementation matches this specification

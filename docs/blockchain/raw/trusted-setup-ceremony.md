@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2025-09-04 |
 | 1.0.1 | Renamed Nomos to Logos Blockchain. Removed mentions of DA. | 2026-04-23 |
-| 1.1.0 | Described the two phases as snarkjs runs them: $\alpha$ and $\beta$ belong to Phase 1, Phase 2 contributes to $\delta$ alone and $\gamma = 1$. Gave the Phase 1 accumulator its full shape. Fixed the scope to the four mainnet circuits and the RLN circuit, with a Phase 1 of degree $2^{18}$ extended from the Perpetual Powers of Tau. Added the random beacon, the freeze rule, the participant software and transcript requirements, the post-quantum note. Replaced the Annex pseudocode with the command flow. Separated the base field from the scalar field. Stated the proof of knowledge as snarkjs encodes it, the group membership checks of a contribution and the handling of a rejected contribution. | 2026-11-12 |
+| 1.1.0 | Described the two phases as snarkjs runs them: $\alpha$ and $\beta$ belong to Phase 1, Phase 2 contributes to $\delta$ alone and $\gamma = 1$. Gave the Phase 1 accumulator its full shape. Fixed the scope to the three mainnet circuits and the RLN circuit, with a Phase 1 of degree $2^{18}$ extended from the Perpetual Powers of Tau. Added the random beacon, the freeze rule, the participant software and transcript requirements, the post-quantum note. Replaced the Annex pseudocode with the command flow. Separated the base field from the scalar field. Stated the proof of knowledge as snarkjs encodes it, the group membership checks of a contribution and the handling of a rejected contribution. | 2026-11-12 |
 
 # Introduction
 
@@ -52,23 +52,22 @@ Let $N$ be the number of participants of a phase. The output stays sound against
 
 ## Curve and fields
 
-The circuits are over BN254, whose scalar field $`\mathbb{F}_r`$ is the field of `zkhash` and of every circuit signal, $r$ being the modulus `p` of the [Mantle specification](bedrock-v1.1-mantle-specification.md#arithmetic). The curve points lie over the base field $`\mathbb{F}_q`$ and its extensions. $`\mathbb{G}_1`$ and $`\mathbb{G}_2`$ are subgroups of order $r$ of the curve points, written additively, and $`\mathbb{G}_T`$ is the subgroup of order $r$ of the multiplicative group of $`\mathbb{F}_{q^{12}}`$, with the pairing $`e: \mathbb{G}_1 \times \mathbb{G}_2 \to \mathbb{G}_T`$ and the fixed generators $`G_1`$, $`G_2`$. $`[x]_1 = x \cdot G_1`$ and $`[x]_2 = x \cdot G_2`$ denote the encodings of a scalar $x$. BN254 gives about 100 bits of security against the best known discrete logarithm attacks, less than its 128-bit design target. The Logos Blockchain accepts this for the proving time, the proof size and the tooling of the curve (circom, snarkjs, rapidsnark), and leaves Groth16 with its post-quantum migration ([Post-quantum note](#post-quantum-note)).
+The circuits are over BN254, whose scalar field $`\mathbb{F}_r`$ is the field of `zkhash` and of every circuit signal, $r$ being the modulus `p` of the [Mantle specification](bedrock-mantle.md#arithmetic). The curve points lie over the base field $`\mathbb{F}_q`$ and its extensions. $`\mathbb{G}_1`$ and $`\mathbb{G}_2`$ are subgroups of order $r$ of the curve points, written additively, and $`\mathbb{G}_T`$ is the subgroup of order $r$ of the multiplicative group of $`\mathbb{F}_{q^{12}}`$, with the pairing $`e: \mathbb{G}_1 \times \mathbb{G}_2 \to \mathbb{G}_T`$ and the fixed generators $`G_1`$, $`G_2`$. $`[x]_1 = x \cdot G_1`$ and $`[x]_2 = x \cdot G_2`$ denote the encodings of a scalar $x$. BN254 gives about 100 bits of security against the best known discrete logarithm attacks, less than its 128-bit design target. The Logos Blockchain accepts this for the proving time, the proof size and the tooling of the curve (circom, snarkjs, rapidsnark), and leaves Groth16 with its post-quantum migration ([Post-quantum note](#post-quantum-note)).
 
 # Scope
 
-The ceremony covers the four circuits of the Logos Blockchain mainnet and the RLN circuit of Zerokit, all Groth16 over BN254, compiled with circom and proven with snarkjs or rapidsnark:
+The ceremony covers the three circuits of the Logos Blockchain mainnet and the RLN circuit of Zerokit, all Groth16 over BN254, compiled with circom and proven with snarkjs or rapidsnark:
 
 | Circuit | Specification | Constraints |
 | --- | --- | --- |
-| ZkTransfer | [Mantle](bedrock-v1.1-mantle-specification.md), Zero Knowledge Transfer Proof | 64,615 |
-| ZkProgramSpend | [Mantle](bedrock-v1.1-mantle-specification.md), Zero Knowledge Program Spend Proof | 91,629 |
+| ZkTransfer | [Mantle](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) | 64,615 |
 | Proof of Leadership | [Cryptarchia - Proof of Leadership](cryptarchia-proof-of-leadership.md) | 51,863 |
 | Proof of Quota | [Proof of Quota](proof-of-quota.md) | 47,215 |
 | RLN | Zerokit | > **TODO (author):** to be filled in by the Zerokit team |
 
-The constraint counts are those of the circuits under review and move until the circuits are frozen ([Freezing the circuits](#freezing-the-circuits)). The RLN row is the Zerokit team's to complete: the circuit and the version it freezes for the ceremony, its constraint count, where it is specified, and who verifies its Phase 2. Phase 1 has degree $`n = 2^{18}`$: the largest circuit takes under half of it, which leaves room for the fixes of the audit without a second Phase 1.
+The constraint counts are those of the circuits under review and move until the circuits are frozen ([Freezing the circuits](#freezing-the-circuits)). The RLN row is the Zerokit team's to complete: the circuit and the version it freezes for the ceremony, its constraint count, where it is specified, and who verifies its Phase 2. Phase 1 has degree $`n = 2^{18}`$: the largest circuit takes under a quarter of it, which leaves room for the fixes of the audit without a second Phase 1.
 
-The program circuits that users register with the `PROGRAM_REGISTER` Operation of [Mantle](bedrock-v1.1-mantle-specification.md) are not part of the ceremony. Their authors derive their keys from the same Phase 1 and run their own Phase 2, and the ledger only checks a registered verification key against the proofs that name it.
+The STF circuits of ZK channels, whose verification keys a `ZK_CHANNEL_CREATE` Operation or a step sets ([STF Verification Key](bedrock-mantle-zk-channels.md#stf-verification-key)), are not part of the ceremony. Their authors run their own Phase 2, which can start from the same Phase 1, and the ledger only checks an STF proof against the key of its ZK channel.
 
 # Protocol
 
