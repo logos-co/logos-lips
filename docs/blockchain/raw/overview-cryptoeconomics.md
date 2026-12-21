@@ -183,7 +183,7 @@ def get_blend_reward(e: epoch): # rewards for the epoch e
     return blend_rewards
 ```
 
-For each block, the leader reward is 40% of the block reward, what the Blend share `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) leaves, rounded down, plus the Execution market tips of the block. The rounding remainder goes to the Blend reward, so the two shares add up to the block reward:
+For each block, the leader reward is 40% of the block reward, what the Blend share `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) leaves, rounded down, plus the Execution market tips of the block. `get_execution_market_tips(b)` is the sum of the `tx_priority_tip` that step 3 of [Validation](bedrock-mantle.md#validation) derives for each Mantle Transaction of `b`. The rounding remainder goes to the Blend reward, so the two shares add up to the block reward:
 
 ```python
 def leader_share(b: block) -> TokenValue: # 40% of the rewards of the block b, rounded down
