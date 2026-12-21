@@ -17,6 +17,7 @@
 |  | Renamed the document from `RFC-504-cryptarchia-sync-send-block-download-requests-to-one-peer-at-a-time.md`. | 2026-12-08 |
 | v7 | Master merged: the revision row becomes 1.5.0, and links follow the document's new name `cryptarchia-bootstr-sync.md`. | 2026-12-21 |
 | v8 | A response is used only once its first block is valid, and a first item `"NoMoreBlock"` fails. The node closes the other peer's stream once it uses a response. When the used peer fails part-way, the request ends, and the next request starts from the last valid block. A block already in the local tree is skipped. | 2026-12-21 |
+| v9 | A download ends when a response adds no block to the local tree, so a known block followed by an invalid one, an error or silence no longer repeats the request. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -63,7 +64,7 @@ Choosing a peer that keeps timing out after every other peer would save the dela
 
 A peer is chosen by its first valid block, not by its first item. A fast peer that answers with no block, or with an invalid one, fails like a silent peer, and the request moves on to the next peer.
 
-Once a response is used, the node closes the other peer's stream, so at most one batch crosses the network after the first block. If the used peer then sends an invalid block, fails or times out, the request ends, and `download_blocks` sends the next request from the last valid block. That costs one round trip per part-way failure. A request that ends this way has delivered at least one valid block.
+Once a response is used, the node closes the other peer's stream, so at most one batch crosses the network after the first block. If the used peer then sends an invalid block, fails or times out, the request ends, and `download_blocks` sends the next request from the last valid block. That costs one round trip per part-way failure. A request that ends this way has delivered at least one valid block. The download goes on only if that response added a block to the local tree. Otherwise a peer that answers with a known block and then fails would be asked the same request again and again.
 
 ## What the rule does not defend against
 
@@ -124,9 +125,10 @@ A timeout during the stream ends that response. `download_blocks` then sends the
 
 ## 3. After the first block
 
-`download_blocks` in [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks) skips a block already in the local tree, and sends the next request when the used peer fails part-way instead of ending the download:
+`download_blocks` in [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks) skips a block already in the local tree, sends the next request when the used peer fails part-way instead of ending the download, and ends the download when a response adds no block to the local tree:
 
 ```diff
+-        num_received = 0
 -        for block in resp.blocks():
 -            num_received += 1
 -            latest_downloaded = block
@@ -138,13 +140,14 @@ A timeout during the stream ends that response. `download_blocks` then sends the
 -                    return
 -            except:
 -                return
++        num_added = 0
 +        try:
 +            for block in resp.blocks():
 +                # Skip a block already in the local tree.
 +                if not local_tree.has(block.id):
 +                    # Run the chain maintenance defined in the Cryptarchia spec.
 +                    local_tree.on_block(block)
-+                num_received += 1
++                    num_added += 1
 +                latest_downloaded = block
 +                # Early stop if the target has been reached.
 +                if block == req.target_block:
@@ -153,6 +156,12 @@ A timeout during the stream ends that response. `download_blocks` then sends the
 +            # The used peer sent an invalid block, failed or timed out:
 +            # send the next request from the last valid block.
 +            pass
+
+-        # Stop if the response contained no block.
+-        if num_received == 0:
++        # Stop if the response added no block to the local tree.
++        if num_added == 0:
+             return
 ```
 
 ## 4. The response timeout
@@ -167,16 +176,16 @@ A timeout during the stream ends that response. `download_blocks` then sends the
 ## Chores
 
 - The paragraph on the duplicate traffic of sending one request to many peers is removed, with the sending it describes.
-- The comments in `download_blocks` say the request goes to the selected peers two at a time, that `None` means every selected peer failed, and that the guard stops on a response with no valid block.
+- The comments in `download_blocks` say the request goes to the selected peers two at a time, and that `None` means every selected peer failed.
 - Revision History: row 1.5.0.
 
 # Implementation
 
 - [ ] Send a download request to two peers at a time in `request_blocks_from_peers` (`services/chain/chain-network/src/network/adapters/libp2p.rs`), in place of `select_ok` over every selected peer. Send it to the next peer each time a peer cannot be reached, returns a `Failure` reply, an error or `NoMoreBlock` as its first item, returns an invalid first block, or does not send its first block within `T_resp`. Close the other stream once a response is used.
 - [ ] Put the selected peers in one random list. Today `choose_peers_to_request_blocks` returns the discovered peers, then the connected ones.
-- [ ] When the used peer sends an invalid block, fails or times out after its first block, end the request and send the next one from the last valid block. Skip a block already in the local tree.
+- [ ] When the used peer sends an invalid block, fails or times out after its first block, end the request and send the next one from the last valid block. Skip a block already in the local tree. End the download when a response adds no block to the tree.
 - [ ] Check that `peer_response_timeout` (5 seconds, `libp2p/src/config/mod.rs`) bounds the first item and each later block of a download, and that a timeout during the stream ends the response without ending the download.
-- [ ] Add tests: when the first two peers answer, no third peer receives the request; one silent peer among the first two delays nothing; when both are silent, the next two receive the request after `T_resp`; a peer that rejects passes the request on at once; a peer whose first block is invalid passes the request on, and its blocks are not applied; a part-way failure leads to a next request from the last valid block; the request fails when every peer fails; the list mixes connected and discovered peers.
+- [ ] Add tests: when the first two peers answer, no third peer receives the request; one silent peer among the first two delays nothing; when both are silent, the next two receive the request after `T_resp`; a peer that rejects passes the request on at once; a peer whose first block is invalid passes the request on, and its blocks are not applied; a part-way failure leads to a next request from the last valid block; a known block followed by an invalid block, an error or silence ends the download; the request fails when every peer fails; the list mixes connected and discovered peers.
 - [ ] Verify the implementation matches this specification.
 
 # Affected Specifications

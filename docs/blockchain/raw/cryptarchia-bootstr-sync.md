@@ -325,14 +325,14 @@ def download_blocks(local_tree: Tree, target_block: BlockId):
             # Every selected peer failed.
             return
 
-        num_received = 0
+        num_added = 0
         try:
             for block in resp.blocks():
                 # Skip a block already in the local tree.
                 if not local_tree.has(block.id):
                     # Run the chain maintenance defined in the Cryptarchia spec.
                     local_tree.on_block(block)
-                num_received += 1
+                    num_added += 1
                 latest_downloaded = block
                 # Early stop if the target has been reached.
                 if block == req.target_block:
@@ -342,8 +342,8 @@ def download_blocks(local_tree: Tree, target_block: BlockId):
             # send the next request from the last valid block.
             pass
 
-        # Stop if the response contained no valid block.
-        if num_received == 0:
+        # Stop if the response added no block to the local tree.
+        if num_added == 0:
             return
 ```
 
