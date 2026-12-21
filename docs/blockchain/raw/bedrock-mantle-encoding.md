@@ -155,7 +155,7 @@ SDPDeclare    = ServiceType Locators ProviderId ZkId NotePk NoteStakePk Inputs C
 ServiceType   = Byte          ; 0 = BN
 Locators      = LocatorCount *Locator
 LocatorCount  = Byte          ; Max 8
-Locator       = 2Byte *BYTE   ; Max 329 bytes, multiaddr binary form
+Locator       = UINT16 *BYTE  ; Max 329 bytes, multiaddr binary form
 ProviderId    = Ed25519PublicKey
 ZkId          = ZkPublicKey
 NotePk        = ZkPublicKey
