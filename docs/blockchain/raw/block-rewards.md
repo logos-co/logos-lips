@@ -309,7 +309,17 @@ def block_reward(total_stake: TokenValue, pooled_fees_window: list[TokenValue],
     return TokenValue(release), TokenValue(payout)
 ```
 
-`block_reward` uses the constants of the era of the block's slot. They derive from $`S_{cap}`$ and the `block_rewards` parameters of the era ([Era Parameters](bedrock-eras.md#era-parameters)), with $`\Delta_t`$ the `slot_duration_in_seconds` of the era over its `slot_activation_coeff` $`f`$, in years of 365 days: `STAKE_TARGET` is $`D_{0,target}`$, `A_SCALE` is $`D_{0,target} \cdot I_{max} / \alpha_d`$, `FEE_AVG_NUMERATOR` is $`\alpha_a \cdot D_{0,target} / (\alpha_d \cdot D_{1,target} \cdot \Delta_t \cdot T)`$ and `MIN_EMISSION_OFFSET` is $`D_{0,target} \cdot I_{min} / \alpha_d`$, each rounded down, `FEE_WINDOW` is $`T`$, `RELEASE_NUMERATOR` over `RELEASE_DENOMINATOR` is $`I_{max} \cdot S_{cap} \cdot \Delta_t`$ in lowest terms, and `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` is `blend_share`. `total_stake` is the inferred total stake $`D`$ of the epoch of the block's slot ([Epoch State](cryptarchia-protocol.md#epoch-state)).
+`block_reward` uses the constants of the era of the block's slot. They derive from $`S_{cap}`$ and the `block_rewards` parameters of the era ([Era Parameters](bedrock-eras.md#era-parameters)), with $`\Delta_t`$ the `slot_duration_in_seconds` of the era over its `slot_activation_coeff` $`f`$, in years of 365 days. `STAKE_TARGET`, `A_SCALE`, `FEE_AVG_NUMERATOR` and `MIN_EMISSION_OFFSET` are each computed from the exact $`D_{0,target}`$ and rounded down once.
+
+- `STAKE_TARGET` is $`D_{0,target}`$.
+- `A_SCALE` is $`D_{0,target} \cdot I_{max} / \alpha_d`$.
+- `FEE_AVG_NUMERATOR` is $`\alpha_a \cdot D_{0,target} / (\alpha_d \cdot D_{1,target} \cdot \Delta_t \cdot T)`$.
+- `MIN_EMISSION_OFFSET` is $`D_{0,target} \cdot I_{min} / \alpha_d`$.
+- `FEE_WINDOW` is $`T`$.
+- `RELEASE_NUMERATOR` over `RELEASE_DENOMINATOR` is $`I_{max} \cdot S_{cap} \cdot \Delta_t`$ in lowest terms.
+- `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` is `blend_share`.
+
+`total_stake` is the inferred total stake $`D`$ of the epoch of the block's slot ([Epoch State](cryptarchia-protocol.md#epoch-state)).
 
 `get_block_rewards(b)` is `release + payout`, the sum of the two values `block_reward` returns in the update of the block `b` above, once the pooled fees of `b` have entered the window.
 
