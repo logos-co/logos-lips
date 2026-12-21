@@ -218,7 +218,7 @@ A node handles data from more than one era. A syncing node downloads old blocks,
 A node interprets each piece of chain data under one era:
 
 - a block or proposal, and everything it carries: the era of its slot;
-- a transaction, when parsing it: the era whose fork digest it carries;
+- a transaction, when parsing it: the era whose fork digest it carries, except for `MAX_OPERATION_DATA_SIZE`;
 - an active message, when verifying it: the era of the epoch it is for;
 - the acceptance window of a reward claim: the era of the slot of the block it references;
 - a comparison of two chains: the era of the slot of their common ancestor.
@@ -628,7 +628,7 @@ Eras begin in increasing order, so the first era that has not begun at slot `sl`
 
 ## Era of Chain Data
 
-A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message, which is verified as [Era Migration](#era-migration) specifies, and the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references. `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
+A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries except for `MAX_OPERATION_DATA_SIZE`, an active message, which is verified as [Era Migration](#era-migration) specifies, and the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references. `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
 
 Every transaction begins with its fork digest ([Mantle Transaction](bedrock-mantle.md#mantle-transaction)), in the same encoding in every era. Otherwise a node cannot parse a transaction before it knows the transaction's era. The `MAX_OPERATION_DATA_SIZE` that parsing checks ([Channel Operations](bedrock-mantle-encoding.md#channel-operations)) is that of the era that validates the transaction: the era of the slot of the block that carries it, or the era in force when the mempool admits it. A transaction that arrives on the [mempool topic](mempool.md#dissemination) of an era, or in a Blend data message on a connection of an era, must also meet that era's `MAX_OPERATION_DATA_SIZE`. A transaction is valid under era `n` only if `accepts_fork_digest` holds for `n` and the transaction's `fork_digest`:
 
