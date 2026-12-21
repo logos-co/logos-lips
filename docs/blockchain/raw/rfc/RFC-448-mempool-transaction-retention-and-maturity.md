@@ -26,7 +26,7 @@
 |  | `release_due` runs after a retirement for inapplicability, expiry or an expired claim rather than before, so a claim retired at its deadline is released in the same step. | 2026-11-03 |
 |  | A fork switch re-admits a displaced transaction only while its age is below `TRANSACTION_TTL`, the age at which expiry retires it. | 2026-11-09 |
 |  | Master merged: block building keeps the size check of an inapplicable transaction and the era functions of admission, the era-change retirement runs beside release, and the Mempool row becomes 1.4.0. | 2026-12-02 |
-|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. A transaction matures at $`T_M`$, which counts the broadcast on master, so `TRANSACTION_MATURITY` and `BROADCAST_DELAY` are removed. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). A fork switch reads the start of a slot from the era boundaries, and the unused `k` row is removed. | 2026-12-21 |
+|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. A transaction matures at $`T_M`$, which counts the broadcast on master, so `TRANSACTION_MATURITY` and `BROADCAST_DELAY` are removed. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). A fork switch reads the start of a slot from the era boundaries, and the unused `k` row is removed. A duplicate is a transaction that fails the fifth check of Transaction Admission. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -244,7 +244,7 @@ Only a mature transaction can then be found inapplicable, so [Inapplicability](.
 -    by_prefix: Map[bytes, Set[TxHash]]  # pending and retired hashes, keyed by reference prefix
 +    admitted_at: Map[TxHash, Timestamp] # admission time
 +    by_prefix: Map[bytes, Set[TxHash]]  # pending and retained hashes, keyed by reference prefix
-     highest_slot: Optional[SlotNumber]  # highest slot of a block added since the node started
+     highest_slot: SlotNumber            # highest slot in the block tree
 ```
 
 A `Timestamp` now counts from the Unix epoch, the clock of `start_time`, so that a fork switch can compare `now()` with the start of a slot:
@@ -312,7 +312,7 @@ A transaction that a fork switch re-admits is not broadcast, and a duplicate it 
 
 ```diff
 -A transaction that is already pending is a duplicate. It is dropped if it came by gossip, and broadcast again otherwise, and a local client is answered as success.
-+A transaction that fails the fourth check is a duplicate. It is broadcast again if it came by local submission, and dropped otherwise, and a local client is answered as success.
++A transaction that fails the fifth check is a duplicate. It is broadcast again if it came by local submission, and dropped otherwise, and a local client is answered as success.
 ```
 
 ## Admission preserves the admission time
@@ -352,7 +352,7 @@ A restart must not release a transaction early. Every retained transaction, `inc
 ```
 
 ```diff
- def recover(saved) -> Mempool:
+ def recover(saved, block_tree) -> Mempool:
      by_prefix = defaultdict(set)
 -    for key in list(saved.pending) + list(saved.retired):
 +    for key in saved.bodies:
@@ -360,7 +360,7 @@ A restart must not release a transaction early. Every retained transaction, `inc
 -    return Mempool(pending=saved.pending, retired=saved.retired, bodies=saved.bodies,
 +    return Mempool(pending=saved.pending, included=saved.included, bodies=saved.bodies,
                     admitted_at=saved.admitted_at, by_prefix=by_prefix,
-                    highest_slot=None)
+                    highest_slot=max(block.header.slot for block in block_tree))
 ```
 
 The status endpoint reports a retained transaction as retained rather than unknown, and the transaction endpoint serves the body of every retained transaction:
