@@ -208,8 +208,8 @@ Commitments and nullifiers are defined in [Note Commitment and Nullifier](bedroc
 
 ```schema
 OpsProofs = *OpProof ; 1. Lenth must equal OpCount
-                     ; 2. OpProof variant is derived from the corresponding Op.
-                     ;    That is, type(OpProofs[i]) == ProofFor(Op[i])
+                     ; 2. OpProof variant is the one specified for the corresponding Op, in the section
+                     ;    that the Opcodes table of Mantle links to
 
 OpProof   = Ed25519SigProof /
             ZkTransferProof /
@@ -271,7 +271,7 @@ A `G1Point` holds the coordinate `x` of the point as 32 little-endian bytes. A `
 - Bit 7 is set when `y` is the larger of `y` and `-y`. Elements of the base field compare as integers, and elements of its quadratic extension by `c1`, then by `c0`.
 - Bit 6 flags the point at infinity, which has no encoding: a decoder MUST reject a point with bit 6 set.
 
-A decoder MUST also reject a coordinate not less than the modulus $`q`$ of the base field of BN254, so that a point has a single encoding.
+A decoder MUST also reject a coordinate not less than the modulus $`q`$ = 0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd47 of the base field of BN254, so that a point has a single encoding.
 
 `IC` has exactly 9 points, since every STF proof has eight public inputs ([STF Verification Key](bedrock-mantle-zk-channels.md#stf-verification-key)), so every `Groth16VerificationKey` has the same length and no other length can be encoded.
 
