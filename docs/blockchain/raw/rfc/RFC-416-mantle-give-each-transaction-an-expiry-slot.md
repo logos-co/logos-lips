@@ -13,6 +13,7 @@
 | v5 | Rewritten on the current mempool and era rules, with the reasoning moved from the PR description into this RFC document. The sender draws the expiry slot uniformly from `MIN_LIFETIME`, 191 s, to the lifetime it chooses, at most `TRANSACTION_TTL`, which stays. | 2026-11-27 |
 |  | Each origin of a transaction has its own lower bound, gossip drops a transaction that is too far ahead before relaying it, retirement and release follow the expiry slot, and Blend carries a transaction only while it is in range for submission. | 2026-11-27 |
 |  | Removed the fixed validity window, the rounded deadlines, the removal of `TRANSACTION_TTL` and the note-release rule. | 2026-11-27 |
+| v6 | Rebuilt on master's documents: `MIN_LIFETIME` is 195 s with `T_M` at 17 rounds, `slot_start` follows the era boundaries, and the test vectors are recomputed. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -48,21 +49,21 @@ The upper bound uses the `TRANSACTION_TTL` of the era of the expiry slot, so it 
 
 ## Lower bounds by origin
 
-A transaction that crossed the Blend network arrives with less time left than its sender gave it, so one lower bound cannot hold on every path. Each origin has its own: `MIN_LIFETIME` where the sender submits the transaction, `TRANSACTION_MATURITY` where it leaves the Blend network or is broadcast directly, and only that the expiry slot has not passed on gossip and re-insertion. At selection, the 20 s of maturity let a leader use only a transaction that every node has had time to receive.
+A transaction that crossed the Blend network arrives with less time left than its sender gave it, so one lower bound cannot hold on every path. Each origin has its own: `MIN_LIFETIME` where the sender submits the transaction, `TRANSACTION_MATURITY` where it leaves the Blend network or is broadcast directly, and only that the expiry slot has not passed on gossip and re-insertion. At selection, the 22 s of maturity let a leader use only a transaction that every node has had time to receive.
 
-A lower bound on gossip would split the nodes. The adversary hands the transaction to a target node in the last second that the bound allows. The target takes it. Its neighbours receive it a moment later and refuse it, and none of them can tell that the target was in time. On the reference code, with 30 honest nodes and 40 network graphs, a bound of `D` seconds on gossip, for `D` of 20 s or more, leaves the target the only node that can include the transaction for `D - 19` slots, and no other node can rebuild its block. Up to 14 s the bound has no effect. Used against every node at once, with 100 nodes of equal stake, a bound of 60 s let 14 % of the blocks won reach the chain that two thirds of the nodes hold, against 70 % without it.
+A lower bound on gossip would split the nodes. The adversary hands the transaction to a target node in the last second that the bound allows. The target takes it. Its neighbours receive it a moment later and refuse it, and none of them can tell that the target was in time. On the reference code, with 30 honest nodes and 40 network graphs, a bound of `D` seconds on gossip, for `D` of 22 s or more, leaves the target the only node that can include the transaction for `D - 21` slots, and no other node can rebuild its block. Up to 14 s the bound has no effect. Used against every node at once, with 100 nodes of equal stake, a bound of 60 s let 14 % of the blocks won reach the chain that two thirds of the nodes hold, against 70 % without it.
 
 ## The minimum lifetime
 
-`MIN_LIFETIME` is the latest time at which a submitted transaction reaches every node, plus `TRANSACTION_MATURITY`, plus the slots in which five blocks are made on average. The latest delivery takes one round until the message is released, `T_M` until the Blend network's deadline passes and the sender broadcasts the transaction directly, and `BROADCAST_DELAY` for that broadcast to reach every node: 21 s. With 20 s of maturity and 150 slots of one second for five blocks at `f = 1/30`, `MIN_LIFETIME` is 191 s. Each second added to `T_M` adds two.
+`MIN_LIFETIME` is the latest time at which a submitted transaction reaches every node, plus `TRANSACTION_MATURITY`, plus the slots in which five blocks are made on average. The latest delivery takes one round until the message is released, `T_M` until the Blend network's deadline passes and the sender broadcasts the transaction directly, and `BROADCAST_DELAY` for that broadcast to reach every node: 23 s. With 22 s of maturity and 150 slots of one second for five blocks at `f = 1/30`, `MIN_LIFETIME` is 195 s. Each second added to `T_M` adds two.
 
-Five blocks make it unlikely that a transaction submitted with the minimum left expires before a block can include it. After the latest delivery this happens with probability 0.60 %, whatever `T_M` is, and after a typical delivery with 0.41 %. Counting one block instead gives 71 s and 35 %, three blocks 131 s and 4.6 %, seven blocks 251 s and 0.08 %.
+Five blocks make it unlikely that a transaction submitted with the minimum left expires before a block can include it. After the latest delivery this happens with probability 0.60 %, whatever `T_M` is, and after a typical delivery with 0.38 %. Counting one block instead gives 75 s and 35 %, three blocks 135 s and 4.6 %, seven blocks 255 s and 0.08 %.
 
 ## The draw
 
 An expiry slot at a fixed distance from submission names the round in which the message was made. In the timing model, the messages an observer cannot tell apart fall from about 9 to 1 when no other transaction travels, and from 45 to 5 at full load.
 
-The sender therefore draws the slot uniformly from `MIN_LIFETIME` to its `max_lifetime`. At the default hour, the slot gives away 0.0015 of the 3.04 bits of uncertainty about the round, 0.005 % of transactions expire unincluded after the latest delivery, the mean lifetime is 31.6 minutes, and 12 % of transactions have less than 10 minutes. At the shortest choice, `2 * MIN_LIFETIME`, the slot gives away 0.027 bits, and 0.093 % expire unincluded after the latest delivery. Drawing from the second half of the chosen lifetime instead gives away 0.0029 bits at the default hour, with a mean lifetime of 45 minutes. The model does not fill blocks, where short lifetimes cost more.
+The sender therefore draws the slot uniformly from `MIN_LIFETIME` to its `max_lifetime`. At the default hour, the slot gives away 0.0015 of the 3.04 bits of uncertainty about the round, 0.005 % of transactions expire unincluded after the latest delivery, the mean lifetime is 31.6 minutes, and 12 % of transactions have less than 10 minutes. At the shortest choice, `2 * MIN_LIFETIME`, the slot gives away 0.026 bits, and 0.091 % expire unincluded after the latest delivery. Drawing from the second half of the chosen lifetime instead gives away 0.0029 bits at the default hour, with a mean lifetime of 45 minutes. The model does not fill blocks, where short lifetimes cost more.
 
 ## The one-slot proposer tag
 
@@ -88,7 +89,7 @@ Every proof that can pay a fee signs the transaction hash, so only the signers c
 
 - The one-slot tag stays at one fee per identified block until block building prices it.
 - A node that discards a queued transaction because its expiry slot came too near tells the submitter nothing.
-- A sender whose quota allowance comes `w` seconds earlier than it assumed finds its expiry slot more than `TRANSACTION_TTL` ahead with probability `w/3410` at the default lifetime. It must then wait until the slot is in range, which shows the slot.
+- A sender whose quota allowance comes `w` seconds earlier than it assumed finds its expiry slot more than `TRANSACTION_TTL` ahead with probability `w/3406` at the default lifetime. It must then wait until the slot is in range, which shows the slot.
 - Outside this change, Mantle sets no lower bound on `posting_timeframe`, and the round-robin computation divides by it, although `0` stands for infinity.
 
 # Details
@@ -104,7 +105,7 @@ Every proof that can pay a fee signs the transaction hash, so only the signers c
      ops: list[Op]
 ```
 
-[Validation](../bedrock-v1.1-mantle-specification.md#validation) takes the slot of the block that includes the transaction, and adds rule 5:
+[Validation](../bedrock-mantle.md#validation) takes the slot of the block that includes the transaction, and adds rule 5:
 
 ```python
 block_slot: SlotNumber  # new: slot of the block that includes the transaction
@@ -115,7 +116,7 @@ assert block_slot <= signed_tx.tx.expiry_slot
 
 ## Encoding
 
-[Mantle Tx](../mantle-transaction-encoding.md#mantle-tx) encodes the expiry slot after the fork digest:
+[Mantle Tx](../bedrock-mantle-encoding.md#mantle-tx) encodes the expiry slot after the fork digest:
 
 ```diff
 -MantleTx   = ForkDigest OpCount *Op
@@ -140,7 +141,7 @@ def draw_expiry_slot(submission: Timestamp, max_lifetime: uint64 = TRANSACTION_T
 - `max_lifetime` is the longest time after `submission` for which the sender lets a block include the transaction. It is at least `2 * MIN_LIFETIME` and at most `TRANSACTION_TTL`.
 - `uniform(a, b)` draws a slot uniformly from `a` to `b`, both included. `slot_of_time` is that of [Era Boundaries](../bedrock-eras.md#era-boundaries).
 
-No block can include a transaction once the slot of the [Latest Immutable Block](../cryptarchia-v1-protocol.md#latest-immutable-block) is after its expiry slot. Until then, a sender that replaces the transaction must spend one of the transaction's notes in the replacement.
+No block can include a transaction once the slot of the [Latest Immutable Block](../cryptarchia-protocol.md#latest-immutable-block) is after its expiry slot. Until then, a sender that replaces the transaction must spend one of the transaction's notes in the replacement.
 
 ### Parameters and constraints
 
@@ -158,7 +159,7 @@ No block can include a transaction once the slot of the [Latest Immutable Block]
 ```
 
 - [Notation](../mempool.md#notation) adds `f`, the `slot_activation_coeff` of the era in force, and `SLOT_LENGTH`, the slot length of the era in force in seconds.
-- A submitted transaction reaches every node at the latest one round, plus `T_M`, plus `BROADCAST_DELAY` after its submission, when its sender broadcasts it directly. `MIN_LIFETIME` adds `TRANSACTION_MATURITY` and `⌊5/f⌋` slots, and is 191 s with `T_M` at 15 rounds of one second and `f` at 1/30.
+- A submitted transaction reaches every node at the latest one round, plus `T_M`, plus `BROADCAST_DELAY` after its submission, when its sender broadcasts it directly. `MIN_LIFETIME` adds `TRANSACTION_MATURITY` and `⌊5/f⌋` slots, and is 195 s with `T_M` at 17 rounds of one second and `f` at 1/30.
 - The `TRANSACTION_TTL` of a transaction is that of the era of its expiry slot. `RETIREMENT_GRACE` is that of the era in force.
 
 The constraints change:
@@ -264,7 +265,7 @@ The [Genesis Mantle Transaction](../bedrock-genesis-block.md#genesis-mantle-tran
  GENESIS_MANTLE_TX = MantleTx(
      fork_digest=bytes(32),
 +    expiry_slot=0,
-     ops=[STAKE_DISTRIBUTION, GENESIS_INSCRIPTION] + SERVICE_DECLARATIONS,
+     ops=[GENESIS_INSCRIPTION, DISTRIBUTION_INSCRIPTION] + SERVICE_DECLARATIONS,
  )
 ```
 
@@ -274,14 +275,13 @@ The [Genesis Mantle Transaction](../bedrock-genesis-block.md#genesis-mantle-tran
 
 ## Test vectors
 
-Both transaction-hash vectors of Mantle's [Test Vectors](../bedrock-v1.1-mantle-specification.md#test-vectors) encode the expiry slot `0x0102030405060708`. Cryptarchia's [Test Vectors](../cryptarchia-v1-protocol.md#test-vectors) are recomputed from them: the eleven leaves, the Merkle root, both body roots and the block ID. A script reproduced the 19 values published before the change before computing the new ones, and two further independent scripts agree on them.
+Both transaction-hash vectors of Mantle's [Test Vectors](../bedrock-mantle.md#test-vectors) encode the expiry slot `0x0102030405060708`. Cryptarchia's [Test Vectors](../cryptarchia-protocol.md#test-vectors) are recomputed from them: the thirteen leaves, the Merkle root, both body roots and the block ID. A script reproduced the 21 values published before the change before computing the new ones.
 
 ## Chores
 
-- Every `MantleTx` in Mantle's examples and in the atomic transfer example of the Cross-Channel Messaging template sets `expiry_slot`. The template's note on coordination failure asks the sequencers to finish before the expiry slot.
-- Mantle's [Message Ordering](../bedrock-v1.1-mantle-specification.md#message-ordering) says that honest channel messages are re-included in a new transaction when the one that carried them has expired, and that the inscriptions a sequencer keeps posting do not invalidate a pending reconfiguration.
-- The Mempool's Introduction, Overview and Protocol describe the expiry slot, its admission sequence diagram lists the expiry check, and its unused notation row for `k` is removed.
-- Revision rows: Mantle 1.21.0, Mantle Transaction Encoding 1.13.0, Mempool 1.3.0, Blend Protocol 1.10.0, Bedrock Genesis Block 1.4.0, Cryptarchia Protocol 1.4.1, Bedrock Eras 1.2.0, and the Cross-Channel Messaging template 1.2.2.
+- Mantle Channels' [Message Ordering](../bedrock-mantle-channels.md#message-ordering) says that honest channel messages are re-included in a new transaction when the one that carried them has expired, and that the inscriptions a sequencer keeps posting do not invalidate a pending reconfiguration.
+- The Mempool's Introduction, Overview and Protocol describe the expiry slot, its admission sequence diagram lists the expiry check, and its unused notation rows for `k` and `start_time` are removed. `SLOT_LENGTH` is the slot length of the era in force, and `slot_start` follows the [Era Boundaries](../bedrock-eras.md#era-boundaries).
+- Revision rows: Mantle 2.2.0, Mantle Transaction Encoding 2.3.0, Mantle Channels 1.1.2, Mempool 1.6.0, Blend Protocol 1.13.0, Bedrock Genesis Block 1.7.0, Cryptarchia Protocol 1.6.1 and Bedrock Eras 1.4.0.
 
 # Implementation
 
@@ -299,11 +299,11 @@ Both transaction-hash vectors of Mantle's [Test Vectors](../bedrock-v1.1-mantle-
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Mantle](../bedrock-v1.1-mantle-specification.md) | Modified | `expiry_slot`, Validation rule 5, examples, test vectors |
-| [Mantle Transaction Encoding](../mantle-transaction-encoding.md) | Modified | `ExpirySlot` |
+| [Mantle](../bedrock-mantle.md) | Modified | `expiry_slot`, Validation rule 5, test vectors |
+| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | `ExpirySlot` |
+| [Mantle Channels](../bedrock-mantle-channels.md) | Modified | re-inclusion of an expired transaction's channel messages |
 | [Mempool](../mempool.md) | Modified | the draw, the lower bound by origin, the upper bound on gossip, retirement and release by expiry slot |
 | [Blend Protocol](../blend-protocol.md) | Modified | a data message carries a transaction only while it is in range for submission |
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | `expiry_slot` of 0 |
-| [Cryptarchia Protocol](../cryptarchia-v1-protocol.md) | Modified | block test vectors |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | block test vectors |
 | [Bedrock Eras](../bedrock-eras.md) | Modified | the mempool fields meet the Mempool constraints |
-| [\[Template\] Cross-Channel Messaging](../template-cross-channel-messaging.md) | Modified | `expiry_slot` in the atomic transfer example |
