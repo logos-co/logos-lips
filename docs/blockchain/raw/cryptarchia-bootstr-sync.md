@@ -388,7 +388,7 @@ DownloadBlocksFailure  = %x02 DownloadBlocksFailureReason
 DownloadBlocksFailureReason = %x00 Hash32 / %x01 / %x02
 ```
 
-- A `Message` must take exactly `FrameLength` bytes. A receiver knows from the stream which of the three messages to decode.
+- A `Message` must take exactly `FrameLength` bytes, and is at most 16 MiB, $`2^{24}`$ bytes. A receiver knows from the stream which of the three messages to decode.
 - `AdditionalBlocks` lists its block IDs in strictly increasing order, comparing their bytes lexicographically. A responder rejects a request whose list is out of order or repeats an ID.
 - A receiver reads `FrameLength` first. If it exceeds the largest encoding of the message the receiver expects, the receiver rejects the frame without reading the rest.
 

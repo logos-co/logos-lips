@@ -501,9 +501,9 @@ In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$
 
 In every record, `max_transactions` is at least 1. Otherwise no block can carry a transaction.
 
-In every record, the largest [Block Proposal](bedrock-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and the `TRANSFER` that spends its note fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
+In every record, the largest [Block Proposal](bedrock-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and one `TRANSFER` that spends its note into one output fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
 
-In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
+In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a [synchronization message](cryptarchia-bootstr-sync.md#message-encoding). Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
 
 In every record, the number of slots of an epoch, `epoch_length` of [Era Boundaries](#era-boundaries), times `max_transactions_size` is below $`2^{64}`$. Otherwise the storage gas of an epoch can exceed the `uint64` Timeframe Usage of [State Variables](storage-markets.md#state-variables).
 
