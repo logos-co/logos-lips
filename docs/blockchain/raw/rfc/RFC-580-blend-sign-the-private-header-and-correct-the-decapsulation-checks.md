@@ -12,6 +12,7 @@
 | v4 | Master merged: the Message Encapsulation row becomes 1.6.0. | 2026-12-14 |
 | v5 | Notation no longer states its own signature verification rule: signatures are verified as the EdDSA section of Common Cryptographic Components states for every node, which accepts a key of mixed order. The dummy key nullifier is drawn with `FiniteField` modulo $`p`$, as Mantle writes it, in place of `modular_bytes` and a `FIELD_MODULUS` no other document names. | 2026-12-15 |
 | v6 | Master merged: the Blend Protocol row becomes 1.13.0, relaying check 6 keeps master's wording, which an earlier merge had reverted, and the proof of selection step that master reworded in Processing is still removed. | 2026-12-21 |
+| v7 | EdDSA verification in Common Cryptographic Components refuses a public key not of order $`\ell`$, so a key of mixed order no longer verifies anywhere, in Blend or in any other signature. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -20,8 +21,9 @@ Read the PR's Motivation first; it states the two defects being closed.
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Message Encapsulation](../message-encapsulation.md#message-decapsulation) | the order of the checks in decapsulation step 3, and that every later step runs at the last hop |
-| 2 | High | [Blend Protocol](../blend-protocol.md) | the signature over the private header in three places, and the checks removed from Processing because decapsulation performs them |
-| 3 | Medium | [Message Formatting](../message-formatting.md) | the byte order of the two signature fields only |
+| 2 | High | [Common Cryptographic Components](../common-cryptographic-components.md#eddsa) | check 2 of EdDSA verification, which now requires a public key of order $`\ell`$; it applies to every signature, not only Blend's |
+| 3 | High | [Blend Protocol](../blend-protocol.md) | the signature over the private header in three places, and the checks removed from Processing because decapsulation performs them |
+| 4 | Medium | [Message Formatting](../message-formatting.md) | the byte order of the two signature fields only |
 
 # Discussion
 
@@ -41,11 +43,26 @@ Encapsulation step 5.1.1 stated the innermost blending header's dummy proof of q
 
 Zeros would also decode and are shorter to state, but the field is encrypted only in transit: the last hop decrypts it, so a constant would let that node tell a sender built from this specification from one built on the implementation. That partitions senders by implementation, and the sender is the party this document hides. The rule states reduction rather than a uniform draw because that is what the implementation does, and because reduction and rejection sampling give different distributions — about 29% of residues are a fifth more likely under reduction — so stating the property rather than the method would leave a weaker form of the same distinguisher. The 81% is measured; preferring this over zeros is a judgment about that distinguisher.
 
+## Why a public key must be of prime order
+
+Whoever knows the secret key of a key $`K`$ of order $`\ell`$ can also sign under $`K + T`$ for each of the seven points $`T`$ of small order other than the neutral element, after as many attempts at the nonce, on average, as the order of $`T`$. Each of these keys has its own 32-byte encoding and gives a node the same X25519 shared key as $`K`$. Refusing every key not of order $`\ell`$ refuses all seven. The rule is stated in Common Cryptographic Components rather than in Blend, so that every signature applies the same check. A node that applied it alone would refuse transactions that every other node accepts. $`-K`$ also gives the same shared key and is of order $`\ell`$, so this rule does not refuse it.
+
 ## Compatibility
 
-No field is added and none changes size. A node that verifies the signature over the payload alone and a node that verifies it over the private header and the payload cannot accept each other's messages, so this is a breaking change to the authenticated bytes. Bedrock is pre-genesis, so no migration path is required.
+No field is added and none changes size. A node that verifies the signature over the payload alone and a node that verifies it over the private header and the payload cannot accept each other's messages, so this is a breaking change to the authenticated bytes. A node that refuses a key of mixed order and one that accepts it also disagree on every signature under such a key, in transactions as well as in Blend. Bedrock is pre-genesis, so no migration path is required.
 
 # Details
+
+## EdDSA verification refuses a public key not of prime order
+
+[Common Cryptographic Components](../common-cryptographic-components.md#eddsa) defines a point of order $`\ell`$, and check 2 of verification requires the public key to be one:
+
+```diff
+-  2. $`\underline{A}`$ and $`\underline{R}`$ decode to points $`A`$ and $`R`$, neither of small order;
++  2. $`\underline{A}`$ decodes to a point $`A`$ of order $`\ell`$, and $`\underline{R}`$ to a point $`R`$ not of small order;
+```
+
+The sentence that let a key of mixed order pass is removed, and the implementation note adds the torsion check of $`A`$ to `verify_strict`. The security consideration on small-order keys now covers every key not of order $`\ell`$.
 
 ## The sender's public header signature covers the private header
 
@@ -121,6 +138,8 @@ The reference code slices the message at `PublicHeader.SIZE`, which no class def
 - [ ]  Add a test that a message is not discarded at its final hop
 - [ ]  Add a test that a message signed over the payload alone is refused at the first hop
 - [ ]  Add or extend test vectors that exercise the change
+- [ ]  Refuse an Ed25519 public key that is not torsion-free, in the key type beside the small-order check and in signature verification
+- [ ]  Add a test that a key of mixed order is refused, including one under which `verify_strict` accepts a signature
 - [ ]  Verify the implementation matches this specification
 
 # Affected Specifications
@@ -130,3 +149,4 @@ The reference code slices the message at `PublicHeader.SIZE`, which no class def
 | [Message Encapsulation](../message-encapsulation.md) | Modified | The signature's scope and the state it covers, the decapsulation check order and the steps the last hop runs, the private header's length rule, the last flag's domain, the dummy proof of quota, and the public header's length |
 | [Blend Protocol](../blend-protocol.md) | Modified | The signature over the private header in the message structure and in the relaying check, which public header a blending token reads, and the removal of three checks that decapsulation performs |
 | [Message Formatting](../message-formatting.md) | Modified | The byte order of the public header and blending header signature fields |
+| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | EdDSA verification requires a public key of order $`\ell`$ |

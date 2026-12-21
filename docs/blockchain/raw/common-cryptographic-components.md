@@ -31,6 +31,7 @@
 | 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
 | 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
 | 1.4.2 | Poseidon2: width 3, with rate 1 and capacity 2; the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-03 |
+| 1.5.0 | EdDSA verification refuses a public key not of order `ℓ`, so a key of mixed order no longer verifies | 2026-12-21 |
 
 # Introduction
 
@@ -207,12 +208,12 @@ Technical Details:
 - Security Level: Approximately 128 bits.
 - Operations: Efficient scalar multiplications with Montgomery ladder for constant-time execution.
 - Point Encoding: with $`p = 2^{255} - 19`$ and $`d = -121665/121666`$, the canonical encoding of a point $`(x, y)`$, $`x, y \in [0, p)`$, is the 32-byte little-endian encoding of $`y`$ with bit 255 set to the least significant bit of $`x`$. Decoding 32 bytes takes bit 255 as $`x_0`$ and the integer of the other 255 bits, reduced modulo $`p`$, as $`y`$. It fails when $`(y^2 - 1)/(d y^2 + 1)`$ is not a square modulo $`p`$, and otherwise takes as $`x`$ the square root whose least significant bit is $`x_0`$ when one exists, and $`0`$ when the only square root is $`0`$. Decoding thus accepts the non-canonical encodings, $`y \geq p`$ or $`x = 0`$ with $`x_0 = 1`$; accepting them is harmless, since verification hashes a public key as its 32 bytes and accepts only the canonical encoding of $`R`$.
-- Verification: $`B`$ is the base point of Ed25519 ([RFC 8032 §5.1](https://datatracker.ietf.org/doc/html/rfc8032#section-5.1)) and $`\ell = 2^{252} + 27742317777372353535851937790883648493`$ its prime order; a point $`P`$ is of small order when $`[8]P`$ is the neutral element (order 1, 2, 4 or 8). A signature $`\underline{R} \| \underline{S}`$ on a message $`M`$ under the public key $`\underline{A}`$ is valid if and only if:
+- Verification: $`B`$ is the base point of Ed25519 ([RFC 8032 §5.1](https://datatracker.ietf.org/doc/html/rfc8032#section-5.1)) and $`\ell = 2^{252} + 27742317777372353535851937790883648493`$ its prime order; a point $`P`$ is of small order when $`[8]P`$ is the neutral element (order 1, 2, 4 or 8), and of order $`\ell`$ when $`[\ell]P`$ is the neutral element and $`P`$ is not. A signature $`\underline{R} \| \underline{S}`$ on a message $`M`$ under the public key $`\underline{A}`$ is valid if and only if:
   1. $`S < \ell`$;
-  2. $`\underline{A}`$ and $`\underline{R}`$ decode to points $`A`$ and $`R`$, neither of small order;
+  2. $`\underline{A}`$ decodes to a point $`A`$ of order $`\ell`$, and $`\underline{R}`$ to a point $`R`$ not of small order;
   3. the canonical encoding of $`[S]B - [k]A`$ equals $`\underline{R}`$ byte for byte, where $`k`$ is the digest $`\text{SHA-512}(\underline{R} \| \underline{A} \| M)`$ read as a 512-bit little-endian integer and reduced modulo $`\ell`$.
 
-  So $`\underline{R}`$ is the canonical encoding of $`R`$, and $`[S]B = R + [k]A`$ holds without the cofactor, with $`k`$ reduced modulo $`\ell`$. A point of mixed order, a point of order $`\ell`$ plus a point of small order other than the neutral element, passes check 2: under these checks it signs only for whoever knows the discrete logarithm of its order-$`\ell`$ part, so verification needs no prime-order check. This rule is `VerifyingKey::verify_strict` of `ed25519-dalek` 2, without its `legacy_compatibility` feature, on the point decoding of `curve25519-dalek` 4. Ed25519 implementations differ on the reduction of $`k`$, on the encodings they accept and on points of small and mixed order ([Taming the many EdDSAs](https://eprint.iacr.org/2020/1244)), and a signature that some nodes accept and others reject splits the chain, so every node applies exactly these checks.
+  So $`\underline{R}`$ is the canonical encoding of $`R`$, and $`[S]B = R + [k]A`$ holds without the cofactor, with $`k`$ reduced modulo $`\ell`$. This rule is `VerifyingKey::verify_strict` of `ed25519-dalek` 2, without its `legacy_compatibility` feature, on the point decoding of `curve25519-dalek` 4, with $`A`$ also torsion-free (`EdwardsPoint::is_torsion_free`). Ed25519 implementations differ on the reduction of $`k`$, on the encodings they accept and on points of small and mixed order ([Taming the many EdDSAs](https://eprint.iacr.org/2020/1244)), and a signature that some nodes accept and others reject splits the chain, so every node applies exactly these checks.
 
 Use in the Logos Blockchain:
 
@@ -227,7 +228,7 @@ Security Considerations:
 
 - Standard security assumptions: discrete logarithm hardness on Curve25519.
 - Resistant to timing and side-channel attacks due to uniform implementation characteristics.
-- Small-order public keys are rejected because anyone can produce a signature under them without knowing a secret key. Honestly generated keys are never of small order. Such a key may still appear where no signature is verified, e.g. the all-zero null key of the Genesis inscription.
+- Public keys not of order $`\ell`$ are rejected. Anyone can produce a signature under a key of small order without knowing a secret key, and whoever knows the secret key of a key $`A`$ of order $`\ell`$ can also sign under $`A`$ plus any point of small order. Honestly generated keys are always of order $`\ell`$. A key of small order may still appear where no signature is verified, e.g. the all-zero null key of the Genesis inscription.
 - Requiring $`S < \ell`$ and the canonical encoding of $`R`$ leaves each valid signature a single valid encoding, so nobody can re-encode a valid signature into another valid one.
 
 ## References
