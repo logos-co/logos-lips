@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-21 |
 | v2 | Corrected the Discussion of recent roots, the Blend reward after an epoch with no block and the bounds on the Blend difficulty. Moved the claim transaction into the record rules of Details, and stated in Implementation where the node differs. | 2026-12-21 |
+| v3 | Moved the Blend reward after an epoch with no block from the open questions to Details, following the node. Added the Service Reward Distribution Protocol to the Affected Specifications. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -20,12 +21,13 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | 3 | Critical | [Proof decoding](#3-proof-decoding), [Mantle Transaction Encoding](#affected-specifications) | the two rejections that now apply to every `Groth16Proof` |
 | 4 | Critical | [Full note set trees](#4-full-note-set-trees), [Mantle](#affected-specifications) | a block that adds to a full tree is invalid |
 | 5 | Critical | [Step 1 of Block Execution](#5-step-1-of-block-execution), [Block Construction](#affected-specifications) | step 1 runs only at the first block of an epoch |
-| 6 | High | [Blend providers and clocks](#6-blend-providers-and-clocks), [Blend Protocol](#affected-specifications) | the provider set that the active-message checks read, and how long it is kept |
-| 7 | High | [Chain data across eras](#7-chain-data-across-eras), [Bedrock Eras](#affected-specifications) | the era of the operation data limit; delays in rounds of the previous era |
-| 8 | High | [Minimum emission rate](#8-minimum-emission-rate), [Block Rewards](#affected-specifications) | the offset inside the clamp; four constants rounded down once |
-| 9 | Medium | [Proof-of-work state](#9-proof-of-work-state), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket |
-| 10 | Medium | [Genesis block](#10-genesis-block), [Bedrock Genesis Block](#affected-specifications) | the recomputed example inscription |
-| 11 | Low | [Message size and block tips](#11-message-size-and-block-tips), [Chores](#chores) | skim |
+| 6 | Critical | [Blend reward after an epoch with no block](#6-blend-reward-after-an-epoch-with-no-block), [Block Rewards](#affected-specifications) | the epoch paid when the parent lies two or more epochs back |
+| 7 | High | [Blend providers and clocks](#7-blend-providers-and-clocks), [Blend Protocol](#affected-specifications) | the provider set that the active-message checks read, and how long it is kept |
+| 8 | High | [Chain data across eras](#8-chain-data-across-eras), [Bedrock Eras](#affected-specifications) | the era of the operation data limit; delays in rounds of the previous era |
+| 9 | High | [Minimum emission rate](#9-minimum-emission-rate), [Block Rewards](#affected-specifications) | the offset inside the clamp; four constants rounded down once |
+| 10 | Medium | [Proof-of-work state](#10-proof-of-work-state), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket |
+| 11 | Medium | [Genesis block](#11-genesis-block), [Bedrock Genesis Block](#affected-specifications) | the recomputed example inscription |
+| 12 | Low | [Message size and block tips](#12-message-size-and-block-tips), [Chores](#chores) | skim |
 
 # Discussion
 
@@ -42,14 +44,9 @@ As integers, the new comparisons keep the same roots recent as the old ones. The
 Each of these needs a decision before this RFC leaves draft. A decision adds to this change.
 
 1. **Minimum SDP stake.** No document gives `min_stake.threshold` a reference value. The node ships 1 LEPTA in one era schedule and $`10^9`$ LEPTA in another. The stake analysis gives 0.001% of the supply at launch, which is $`10^{14}`$ LEPTA if that supply is $`S_{cap}`$. Should the specification state that value, the node's, or none?
-2. **Blend reward after an epoch with no block.** When the parent of the first block of an epoch lies two or more epochs back, the text does not say which Blend reward that block pays. The two readings:
-    - The node pays the reward of epoch $`N`$, where $`N+1`$ is the epoch of the parent. The share of epoch $`N+1`$ returns to `rewards_reserve` unpaid, because its activity would be attested in epoch $`N+2`$, which holds no block. Stating this changes the formal model.
-    - The formal model pays no Blend reward at such a block, and returns `blend_rewards_closed` to `rewards_reserve`. Stating this changes the node, and drops rewards that the chain has already attested.
-
-    Which reading should the text state?
-3. **Bounds on the Blend difficulty.** The node refuses a record whose `BLEND_DIFFICULTY_BASE` is below $`2^{16}`$, since a smaller base can drive the difficulty to 0. It also refuses a damping denominator above 4, since the update raises the base to that power. The specification states neither bound. [Puzzle Target](../proof-of-work.md#puzzle-target) also states that every intermediate fits in 512 bits, and the Blend radicand does not under either bound: at the reference base it takes 726 bits at a denominator of 3. The node computes the radicand in unbounded integers. Three choices are open: the bound on the base, the bound on the denominator, and either a bound on the radicand or unbounded integers for it.
-4. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
-5. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
+2. **Bounds on the Blend difficulty.** The node refuses a record whose `BLEND_DIFFICULTY_BASE` is below $`2^{16}`$, since a smaller base can drive the difficulty to 0. It also refuses a damping denominator above 4, since the update raises the base to that power. The specification states neither bound. [Puzzle Target](../proof-of-work.md#puzzle-target) also states that every intermediate fits in 512 bits, and the Blend radicand does not under either bound: at the reference base it takes 726 bits at a denominator of 3. The node computes the radicand in unbounded integers. Three choices are open: the bound on the base, the bound on the denominator, and either a bound on the radicand or unbounded integers for it.
+3. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
+4. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
 
 ## Findings outside this change
 
@@ -124,21 +121,27 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 1. the reward distribution, which pays the Blend rewards and removes the withdrawn declarations;
 2. the epoch PoW reward, and the update of the storage price and its usage EMA.
 
-## 6. Blend providers and clocks
+## 6. Blend reward after an epoch with no block
+
+- [Block Rewards](../block-rewards.md#deterministic-implementation): the first block of an epoch pays the Blend reward of the epoch before the epoch of its parent. When the parent is in the previous epoch, this is the epoch before the previous one, as before.
+- The [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) distributes the rewards of epoch $`N`$ in the block that follows the last block of epoch $`N+1`$, in place of the first block of epoch $`N+2`$. [Rewarding Distribution Logic](../blend-protocol.md#rewarding-distribution-logic) names the same block.
+- When epoch $`N+1`$ holds no block, no block pays the reward of epoch $`N`$. Its share returns to `rewards_reserve` under the existing rule for a reward that is not calculated.
+
+## 7. Blend providers and clocks
 
 [Blend Protocol](../blend-protocol.md):
 
 - At the first block of epoch $`e+1`$, the ledger takes $`\mathcal N = \text{SDP}(e)`$ from the [Active Set](../bedrock-service-declaration-protocol.md#active-set) of epoch $`e`$. It keeps $`\mathcal N`$ until the last block of epoch $`e+1`$. The checks of an [Active Message](../blend-protocol.md#active-message) read $`\mathcal N`$ and the values derived from it.
 - The clock difference $`T_C`$ between nodes is below one round of every era ([Transition Period](../blend-protocol.md#transition-period)).
 
-## 7. Chain data across eras
+## 8. Chain data across eras
 
 [Bedrock Eras](../bedrock-eras.md#era-of-chain-data):
 
 - A transaction is parsed under the era whose fork digest it carries, except for `MAX_OPERATION_DATA_SIZE`. The list of eras and the paragraph of exceptions now say so, as the paragraph after them already did.
 - During the [Era Transition Period](../bedrock-eras.md#era-transition-period), a node counts the delay of a Blend message of the previous era in rounds of that era.
 
-## 8. Minimum emission rate
+## 9. Minimum emission rate
 
 [Deterministic Implementation](../block-rewards.md#deterministic-implementation):
 
@@ -155,7 +158,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 +        A_SCALE)
 ```
 
-## 9. Proof-of-work state
+## 10. Proof-of-work state
 
 [Proof of Work](../proof-of-work.md):
 
@@ -167,7 +170,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 +pow_nullifiers: dict[zkhash, SlotNumber]  # Spent solutions, each with the slot of its claim's referenced block
 ```
 
-## 10. Genesis block
+## 11. Genesis block
 
 [Bedrock Genesis Block](../bedrock-genesis-block.md):
 
@@ -176,7 +179,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 - `pooled_fees_window` starts with $`T`$ zeros, $`T`$ being the look-back window of the era of Genesis.
 - Both examples set `POW_REWARD_POOL = 50_000_000_000_000_000`, the five thousandths of $`S_{cap}`$ that the document specifies. The example inscription is recomputed.
 
-## 11. Message size and block tips
+## 12. Message size and block tips
 
 - [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md#message-encoding): a `Message` is at most 16 MiB, $`2^{24}`$ bytes. The rule of Bedrock Eras on the largest block links to it in place of repeating the size.
 - [Overview Cryptoeconomics](../overview-cryptoeconomics.md): `get_execution_market_tips(b)` is the sum of the `tx_priority_tip` that step 3 of [Validation](../bedrock-mantle.md#validation) derives for each Mantle Transaction of `b`.
@@ -190,7 +193,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 # Implementation
 
-- [ ] No implementation required: the node at master `1c138b09c` computes what each changed rule states, and refuses every record and schedule that the new rules refuse. It is stricter in two places: the start time of an era, since its date type ends at the year 9999, and the two bounds of [open question 3](#open-questions). The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero
+- [ ] No implementation required: the node at master `1c138b09c` computes what each changed rule states, and refuses every record and schedule that the new rules refuse. It is stricter in two places: the start time of an era, since its date type ends at the year 9999, and the two bounds of [open question 2](#open-questions). The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
@@ -203,6 +206,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 | [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.11.0 |
 | [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.13.0 |
 | [Block Rewards](../block-rewards.md) | Modified | Revision 1.5.0 |
+| [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) | Modified | Revision 1.7.0 |
 | [Proof of Work](../proof-of-work.md) | Modified | Revision 1.5.0 |
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.7.0 |
 | [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.4.1 |
