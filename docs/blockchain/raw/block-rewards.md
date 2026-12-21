@@ -292,9 +292,8 @@ def block_reward(total_stake: TokenValue, pooled_fees_window: list[TokenValue],
                  reserve: TokenValue) -> tuple[TokenValue, TokenValue]:
     # pooled_fees_window holds the pooled fees of the last 120 blocks, this block last,
     # 0 for the blocks before the first one. Returns the reserve release and the pool
-    # payout of the block, whose sum is the block reward. Intermediates are int128:
-    # the pooled fees of a block never exceed the maximum supply of 10**19, so every
-    # product stays below 2**127.
+    # payout of the block, whose sum is the block reward. Intermediates are int128,
+    # within which the record rules of Era Parameters (bedrock-eras.md) keep every step.
     stake: int128 = total_stake
     sum_fees: int128 = sum(pooled_fees_window)
 
