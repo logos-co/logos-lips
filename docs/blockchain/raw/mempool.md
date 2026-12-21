@@ -120,7 +120,7 @@ A transaction arrives by local submission, from a client, the node itself or the
 
 A local submission is decoded and passes `preverify` before its size is checked.
 
-`highest_slot` is the highest slot in the block tree that [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance) keeps. A claim's deadline passes when `highest_slot` is more than `CLAIM_GRACE` slots past the end of its [Acceptance Window](proof-of-work.md#acceptance-window). A claim that names a block the node does not hold has no deadline. A transaction that is already pending is a duplicate. It is dropped if it came by gossip, and broadcast again otherwise, and a local client is answered as success. [Transaction Admission](#transaction-admission) specifies the procedure.
+`highest_slot` is the highest slot in the block tree that [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance) keeps. A claim's deadline passes when `highest_slot` is more than `CLAIM_GRACE` slots past the end of its [Acceptance Window](proof-of-work.md#acceptance-window). A claim that names a block the node does not hold has no deadline. A transaction that fails the fifth check is a duplicate. It is broadcast again if it came by local submission, and dropped otherwise, and a local client is answered as success. [Transaction Admission](#transaction-admission) specifies the procedure.
 
 ## Gossip
 
