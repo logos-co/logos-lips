@@ -26,6 +26,11 @@
 | 1.0.2 | Clarification of the Poseidon2 function Add test values | 2026-05-07 |
 | 1.1.0 | [RFC] Replace the BLAKE2b-Based PRNG with ChaCha20 (ChaCha20Rng) | 2026-08-28 |
 | 1.2.0 | Strict EdDSA verification: reject small-order public keys and small-order `R` | 2026-09-22 |
+| 1.3.0 | Removed the ZkSignature scheme, no longer used by any Operation. The three-element nullifier uses the hash function mode | 2026-10-07 |
+| 1.3.1 | Links to Mantle point to `bedrock-mantle.md` | 2026-11-25 |
+| 1.4.0 | The nullifier key derivation `zkhash(NF_KDF_V1, spending_sk)` uses the compression mode, and the note nullifier hashes the nullifier key `nf_sk` | 2026-11-25 |
+| 1.4.1 | EdDSA: point encoding and decoding, and the complete verification rule: `S < ℓ`, no small-order `A` or `R`, `k` reduced modulo `ℓ`, `R` compared by its canonical encoding | 2026-12-01 |
+| 1.4.2 | Poseidon2: width 3, with rate 1 and capacity 2; the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes | 2026-12-03 |
 
 # Introduction
 
@@ -41,7 +46,7 @@ The primitives span multiple domains:
 
 - Hash functions (Poseidon2, BLAKE2b) serve as the base layer for commitments, nullifier derivation, Merkle trees, signature key derivation and general purpose hashing.
 - The stream cipher (ChaCha20) provides deterministic pseudorandom byte generation and keystream encryption.
-- Signature schemes (EdDSA, ZkSignature) authenticate messages and participants, with ZkSignature designed specifically for ownership verification within zero-knowledge circuits.
+- Signature schemes (EdDSA) authenticate messages and participants.
 - Proof systems (Groth16) enable succinct and verifiable computation. Groth16 is used in hand-written circuits.
 
 Each primitive is chosen for its suitability in a particular context, balancing efficiency, cryptographic strength, and developer usability.
@@ -54,7 +59,6 @@ The table below summarizes the recommended component for each context:
 | General Hashing | [BLAKE2b](#blake2bgeneral-purpose-hashing) |
 | PRNG & Keystreams | [ChaCha20](#chacha20-based-prng-construction) |
 | General Signatures | [EdDSA](#eddsa) |
-| ZK Signatures | [ZkSignature](#zksignature-zero-knowledge-signature) (see [Mantle - Zero Knowledge Signature Scheme (ZkSignature)](bedrock-v1.1-mantle-specification.md)) |
 | Proof System (SNARK) | [Groth16](#groth16-zk-snark) |
 
 # 1. Hash Functions
@@ -139,25 +143,34 @@ Technical Details:
 
 Use in the Logos Blockchain:
 
-Used as the hash function and compression function for all hand-written zero-knowledge circuits (e.g., note IDs, membership proofs) in the Logos Blockchain. For these protocols, the Logos Blockchain relies on the BN254 elliptic curve, so the $`\mathbb{F}_p`$ elements are taken from the prime field corresponding to BN254. The parameters of the Poseidon2 permutation are the following in the Logos Blockchain:
+Used as the hash function and compression function for all hand-written zero-knowledge circuits (e.g., note commitments, membership proofs) in the Logos Blockchain. For these protocols, the Logos Blockchain relies on the BN254 elliptic curve, so the $`\mathbb{F}_p`$ elements are taken from the prime field corresponding to BN254. The parameters of the Poseidon2 permutation are the following in the Logos Blockchain:
 
+- The width = 3, the number of field elements of the state.
 - The rate = 1.
-- The capacity = 3.
+- The capacity = 2.
 - 8 external rounds and 56 internal rounds.
 - The rounds constants are derived following the original Poseidon paper following their [implementation referenced in the paper](https://extgit.isec.tugraz.at/krypto/hadeshash/-/blob/master/code/generate_params_poseidon.sage?ref_type=heads).
 - The state of the sponge is initialized with three 0s.
+- The S-box is $`x \mapsto x^5`$.
+- The rounds run in this order: 4 external rounds, then the 56 internal rounds, then 4 external rounds. An external round applies the S-box to the three elements, an internal round to the first element only.
+- The external linear layer is the matrix $`M_E`$ and the internal one the matrix $`M_I`$, and $`M_E`$ is applied once to the state before the first round:
+
+  $$
+  M_E = \begin{pmatrix} 2 & 1 & 1 \\ 1 & 2 & 1 \\ 1 & 1 & 2 \end{pmatrix}, \qquad
+  M_I = \begin{pmatrix} 2 & 1 & 1 \\ 1 & 2 & 1 \\ 1 & 1 & 3 \end{pmatrix}
+  $$
 
 We provide test values in [Poseidon2 Test Values](#poseidon2-test-values).
 
-We use the 10* padding rule for the hash mode of Poseidon2. Since our rate is 1, this means a single field element with value 1 is appended to the input before absorption.
+We use the 10* padding rule for the hash mode of Poseidon2. Since our rate is 1, this means a single field element with value 1 is appended to the input before absorption. The hash mode starts from the state $`(0, 0, 0)`$ and, for each element of the padded input in order, adds the element to the first element of the state and applies the permutation. The output is the first element of the final state.
 
-We modified the compression mode compared to the Poseidon2 paper: to compress two elements (with rate=1), we compute zkhash(a,b) instead of zkhash(a,b) + a.
+The compression mode takes two elements $a$ and $b$, applies the permutation once to the state $`(a, b, 0)`$ and outputs the first element of the result. It has no padding and no feed-forward: compared to the Poseidon2 paper, the output is not added to $a$.
 
 Throughout the Logos Blockchain specifications, Poseidon2 is referred to as zkhash.
 
-In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, we can interpret 32 bytes as an $`\mathbb{F}_p`$ element provided the resulting number is smaller than $p$.
+In the Logos Blockchain, bytes and $`\mathbb{F}_p`$ elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an $`\mathbb{F}_p`$ element to bytes, we interpret the little-endian unsigned representation of the $`\mathbb{F}_p`$ number as 32 bytes. Conversely, a byte string of at most 32 bytes converts to an $`\mathbb{F}_p`$ element by reading it as a little-endian unsigned integer and reducing it modulo $p$. A field element encoded in a transaction or a message is a different case: its 32 bytes must encode a number smaller than $p$.
 
-> We use Poseidon2 in hash function mode everywhere except in: Merkle proofs, public key derivation, nullifier derivation and reward voucher derivation where we use the modified compression mode.
+> We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the [nullifier key](bedrock-mantle.md#keys) derivation `zkhash(NF_KDF_V1, spending_sk)` and the Proof of Quota key nullifier `zkhash(KEY_NULLIFIER_V1, selection_randomness)`, where we use the modified compression mode. The [note nullifier](bedrock-mantle.md#note-commitment-and-nullifier) `zkhash(NOTE_NF_V1, commitment, nf_sk)` hashes three elements and uses the hash function mode.
 
 Rationale for Use:
 
@@ -189,11 +202,17 @@ Technical Details:
 
 - Curve: Twisted Edwards curve Edwards25519 (it is birationally equivalent to Curve25519):
   $`(x,y) \in \big(\mathbb{Z}/(2^{255}-19) \mathbb{Z}\big)^2`$ such that $`-x^2 + y^2 = 1 - (121665/121666)x^2y^2`$.
-- Signature Size: 64 bytes.
-- Public Key Size: 32 bytes.
+- Signature Size: 64 bytes: the 32-byte encoding $`\underline{R}`$ of a point $`R`$, then the 32-byte little-endian encoding $`\underline{S}`$ of an integer $`S`$.
+- Public Key Size: 32 bytes: the encoding $`\underline{A}`$ of a point $`A`$.
 - Security Level: Approximately 128 bits.
 - Operations: Efficient scalar multiplications with Montgomery ladder for constant-time execution.
-- Verification: a signature $`(R, S)`$ on a message $`M`$ under the public key $`A`$ is valid only if $`S < \ell`$, neither $`A`$ nor $`R`$ is a point of small order (order 1, 2, 4 or 8), and $`[S]B = R + [k]A`$ with $`k = \text{SHA-512}(R \| A \| M)`$. This is the cofactorless equation of [RFC 8032 §5.1.7](https://datatracker.ietf.org/doc/html/rfc8032#section-5.1.7) with the small-order checks added (`verify_strict` in `ed25519-dalek`).
+- Point Encoding: with $`p = 2^{255} - 19`$ and $`d = -121665/121666`$, the canonical encoding of a point $`(x, y)`$, $`x, y \in [0, p)`$, is the 32-byte little-endian encoding of $`y`$ with bit 255 set to the least significant bit of $`x`$. Decoding 32 bytes takes bit 255 as $`x_0`$ and the integer of the other 255 bits, reduced modulo $`p`$, as $`y`$. It fails when $`(y^2 - 1)/(d y^2 + 1)`$ is not a square modulo $`p`$, and otherwise takes as $`x`$ the square root whose least significant bit is $`x_0`$ when one exists, and $`0`$ when the only square root is $`0`$. Decoding thus accepts the non-canonical encodings, $`y \geq p`$ or $`x = 0`$ with $`x_0 = 1`$; accepting them is harmless, since verification hashes a public key as its 32 bytes and accepts only the canonical encoding of $`R`$.
+- Verification: $`B`$ is the base point of Ed25519 ([RFC 8032 §5.1](https://datatracker.ietf.org/doc/html/rfc8032#section-5.1)) and $`\ell = 2^{252} + 27742317777372353535851937790883648493`$ its prime order; a point $`P`$ is of small order when $`[8]P`$ is the neutral element (order 1, 2, 4 or 8). A signature $`\underline{R} \| \underline{S}`$ on a message $`M`$ under the public key $`\underline{A}`$ is valid if and only if:
+  1. $`S < \ell`$;
+  2. $`\underline{A}`$ and $`\underline{R}`$ decode to points $`A`$ and $`R`$, neither of small order;
+  3. the canonical encoding of $`[S]B - [k]A`$ equals $`\underline{R}`$ byte for byte, where $`k`$ is the digest $`\text{SHA-512}(\underline{R} \| \underline{A} \| M)`$ read as a 512-bit little-endian integer and reduced modulo $`\ell`$.
+
+  So $`\underline{R}`$ is the canonical encoding of $`R`$, and $`[S]B = R + [k]A`$ holds without the cofactor, with $`k`$ reduced modulo $`\ell`$. A point of mixed order, a point of order $`\ell`$ plus a point of small order other than the neutral element, passes check 2: under these checks it signs only for whoever knows the discrete logarithm of its order-$`\ell`$ part, so verification needs no prime-order check. This rule is `VerifyingKey::verify_strict` of `ed25519-dalek` 2, without its `legacy_compatibility` feature, on the point decoding of `curve25519-dalek` 4. Ed25519 implementations differ on the reduction of $`k`$, on the encodings they accept and on points of small and mixed order ([Taming the many EdDSAs](https://eprint.iacr.org/2020/1244)), and a signature that some nodes accept and others reject splits the chain, so every node applies exactly these checks.
 
 Use in the Logos Blockchain:
 
@@ -209,59 +228,14 @@ Security Considerations:
 - Standard security assumptions: discrete logarithm hardness on Curve25519.
 - Resistant to timing and side-channel attacks due to uniform implementation characteristics.
 - Small-order public keys are rejected because anyone can produce a signature under them without knowing a secret key. Honestly generated keys are never of small order. Such a key may still appear where no signature is verified, e.g. the all-zero null key of the Genesis inscription.
-
-## [ZkSignature (Zero-Knowledge Signature)](bedrock-v1.1-mantle-specification.md)
-
-Description:
-
-The ZkSignature scheme enables a prover to demonstrate cryptographic knowledge of a secret key corresponding to a publicly available key, without revealing the secret key itself. Specifically designed for efficient verification within zero-knowledge circuits, it provides both authentication and privacy, binding proofs securely to particular messages.
-
-Technical Details:
-
-Public Parameters:
-
-- Public Key:
-    A cryptographic commitment derived from the secret key using a secure collision-resistant hash function. This public key acts as a verifier’s reference to authenticate the prover without disclosing secrets.
-- Message Hash:
-    A cryptographic hash of the specific message intended to be signed. Binding the proof directly to this hash ensures that the signature is valid only for this exact message, providing protection against replay attacks and unauthorized reuse.
-
-Private Parameters (Witness):
-
-- Secret Key:
-    A securely generated secret scalar value that must remain confidential. The secret key serves as the prover’s private witness input within the zero-knowledge circuit.
-
-Security Level:
-
-The security level of a ZKSignature depends on the concrete instantiations of its underlying primitives—namely the hash function, the zero-knowledge proof system, and the elliptic curve used. Since different instantiations may offer varying security guarantees and may be evaluated under different metrics (e.g., soundness, knowledge extraction, or cryptanalytic resistance), we do not commit to a fixed bit-level security.
-
-The zk-circuit enforcing the validity of ZkSignature imposes the following conditions through arithmetic constraints:
-
-- Key Ownership Constraint:
-    The prover must demonstrate that they possess the secret key corresponding precisely to the provided public key. Within the circuit, this is validated by recomputing the public key using the secret key and the specified cryptographic hash function, then checking equivalence with the given public key.
-- Message Binding Constraint:
-    The signature is explicitly tied to a particular message by embedding its cryptographic hash into the circuit constraints. As a result, the zk-proof validity inherently ensures the prover’s knowledge of the secret key specifically with respect to this message.
-
-Use in the Logos Blockchain:
-
-ZkSignature is used to sign every object that are linked at some point to a hand-written circuit and if the signature is included in a bigger circuit.
-
-Rationale for Use:
-
-- Critically, the proof generation is fast, allowing rapid transaction processing and state updates in the Logos Blockchain without bottlenecks, which is essential for scalable systems.
-- Allows anonymous and secure verification of message ownership within zero-knowledge circuits.
-- Efficiently verifiable with minimal constraints in zk-SNARK circuits, ensuring performance in cryptographic operations.
-
-Security Considerations:
-
-- Dependent on the security properties (collision resistance and preimage resistance) of the default [hash function](#poseidon2-zk-friendly-hash-function) for zk-circuits utilized for key derivation and verification.
-- Robust against signature forgery, replay attacks, and impersonation, assuming the correct implementation of constraints and binding to the specific message hash.
+- Requiring $`S < \ell`$ and the canonical encoding of $`R`$ leaves each valid signature a single valid encoding, so nobody can re-encode a valid signature into another valid one.
 
 ## References
 
 - IETF RFC for EdDSA: [https://datatracker.ietf.org/doc/html/rfc8032](https://datatracker.ietf.org/doc/html/rfc8032)
 - EdDSA original paper: High-speed high-security signatures. Daniel J. Bernstein, Niels Duif, Tanja Lange, Peter Schwabe, Bo-Yin Yang.  [https://eprint.iacr.org/2011/368](https://eprint.iacr.org/2011/368)
 - Curve25519: [https://iacr.org/archive/pkc2006/39580209/39580209.pdf](https://iacr.org/archive/pkc2006/39580209/39580209.pdf)
-- ZkSignature: [Mantle - Zero Knowledge Signature Scheme (ZkSignature)](bedrock-v1.1-mantle-specification.md)​
+- Taming the many EdDSAs. Konstantinos Chalkias, François Garillot, Valeria Nikolaenko. [https://eprint.iacr.org/2020/1244](https://eprint.iacr.org/2020/1244)
 
 # 3. Proof Systems
 
@@ -271,7 +245,7 @@ Description: Groth16 is a succinct zero-knowledge proof system that allows provi
 
 Technical Details:
 
-- Proof Size: Approximately 192 bytes per proof (128 bytes if compressed).
+- Proof Size: 128 bytes per proof with compressed points over BN254 (256 bytes uncompressed).
 - Verification Complexity: Efficient pairing checks (typically ~3 pairing operations).
 - Trusted Setup: Required.
 - Curve Family: Pairing-friendly elliptic curves (e.g., BN254 or BLS12-381).
@@ -310,13 +284,13 @@ Security Considerations:
 | [2,1] | 0x26418d3cada2e7ad9e17b50731f6de916c80fc0ef88ea3ea6520dafbd37f4d7b |
 | [1,0,0] | 0x129e88e8d9ae077e2e750222bc131da8b2268ad957cbf83d2b9beed6b9eed7c2 |
 | [0,0,1] | 0x2a29cf254d2376ef660166c0647bcbed3decee8b3903eadeebecf304cd404dd0 |
-| [0,1,0,1] | 0x793b1db3204a1bbb8cd7d06dac0b8ef98ae2664aa1ed57fccd37baf01682d3d |
+| [0,1,0,1] | 0x0793b1db3204a1bbb8cd7d06dac0b8ef98ae2664aa1ed57fccd37baf01682d3d |
 
 ### Compression Mode
 
 | Input | Output |
 | --- | --- |
 | [0,0] | 0x2ed1da00b14d635bd35b88ab49390d5c13c90da7e9e3a5f1ea69cd87a0aa3e82 |
-| [1,0] | 0x63c4e8cac9a858304f0035b069255b069288c2af698ececf362cd8ec8c96665 |
+| [1,0] | 0x063c4e8cac9a858304f0035b069255b069288c2af698ececf362cd8ec8c96665 |
 | [0,1] | 0x222816f2669279d4c256ed2f196e8b0d54df83d35d61811bac36ea4e858483fc |
 | [1,1] | 0x277530b5f2b87dfe4535f43bb1998eda77736b4b05d15d983503566743c88031 |
