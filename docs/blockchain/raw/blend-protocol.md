@@ -1133,6 +1133,8 @@ The ledger accepts an active message included in a block of epoch $`e+1`$ only w
 6. The Hamming distance between the blending token $`t`$ these fields form and the next epoch randomness $`R_{e+1}`$ is at most the [Activity Threshold](#activity-threshold) $`{\mathcal A}_{\epsilon}`$, as defined in [Activity Proof](#activity-proof).
 7. The ledger has accepted no other active message for epoch $`e`$ with the same `provider_id`.
 
+At the first block of epoch $`e+1`$, the ledger takes $`\mathcal N = \text{SDP}(e)`$ from the [Active Set](bedrock-service-declaration-protocol.md#active-set) of epoch $`e`$. It keeps $`\mathcal N`$ until the last block of epoch $`e+1`$, and the checks above read $`\mathcal N`$ and the values derived from it.
+
 Checks 4 to 6 make the activity proof $`\pi_{A}^{l,t,e}`$ of the message true, so a message that attests no service neither sets the `active` field of its declaration ([Active](bedrock-service-declaration-protocol.md#active)) nor enters the reward. For epoch $`e`$, the ledger keeps the `provider_id` of every accepted active message, which check 7 reads, and the Hamming distance of its blending token, which the [Reward Calculation](#reward-calculation) reads.
 
 ### Reward Calculation
