@@ -9,6 +9,7 @@
 | v1 | Initial RFC | 2026-12-08 |
 | v2 | Added `kem_key` to the `DeclarationInfo` of Mantle and to the declarations of the Genesis Block, added a test vector of the layer key, allowed an implementation to keep the expanded decapsulation key, and stated what a change of `kem_key` costs a node | 2026-12-10 |
 | v3 | Rejected an X25519 public key of small order in the encapsulation key check and in decapsulation, stated in Message Formatting that a layer leaves a ciphertext unencrypted at position 1 only, added the length check to the decapsulation pseudocode and a test of ciphertext visibility, took the computation cost from the node code, gave the read rate in Mbit/s, removed the Raspberry Pi 5 measurement task, and set the Genesis Block revision to 1.4.0 | 2026-12-14 |
+| v4 | Merged the base, which now carries master: `kem_key` follows `zk_id` in the `SDP_DECLARE` of the private ledger, whose validation and `DeclarationInfo` are in the Service Declaration Protocol; the layer key is written with the Hash of Common Cryptographic Components; the sizes follow `Max_Payload_Length` = 17760 (22243 bytes, 22.1 Mbit/s); the Cryptarchia vectors that hash the `SDPDeclare` encoding are regenerated and the header key stream vector takes the layer key; `derive_x25519` is removed with the two keys that used it; removed the repeated sentence of decapsulation step 1; recorded MLKEM1024-P384 as the alternative that was measured and deferred | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -18,10 +19,10 @@ Read the PR's Motivation first. This RFC builds on [#578](https://github.com/log
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here**: [Message Encapsulation](#affected-specifications): [the ciphertext in the blending header](#1-the-ciphertext-in-the-blending-header-message-encapsulation-message-formatting) | The key stream of a layer skips the ciphertext of the blending header at position 1. Check that a ciphertext is readable at its own layer only, that the reconstructed blending headers still match what the sender signed, and that the signatures cover the ciphertext. |
 | 2 | Critical | **Start here**: [Message Encapsulation](#affected-specifications): [the layer key](#2-the-layer-key-message-encapsulation) | The key is a hash of the X-Wing shared secret and the one-time key of the layer. Check that binding and whether anything else must enter the hash. |
-| 3 | High | [Service Declaration Protocol, Mantle, Mantle Transaction Encoding, Genesis Block](#affected-specifications): [`kem_key` in the declaration](#3-kem_key-in-the-declaration-service-declaration-protocol-mantle-mantle-transaction-encoding) | A new field of `SDP_DECLARE` with a validity rule. Check that a key a sender cannot encapsulate to cannot enter the node set, and check the regenerated vectors. |
+| 3 | High | [Service Declaration Protocol, Mantle, Mantle Transaction Encoding, Cryptarchia Protocol, Genesis Block](#affected-specifications): [`kem_key` in the declaration](#3-kem_key-in-the-declaration-service-declaration-protocol-mantle-mantle-transaction-encoding) | A new field of `SDP_DECLARE` with a validity rule. Check that a key a sender cannot encapsulate to cannot enter the node set, and check the regenerated vectors. |
 | 4 | High | [Common Cryptographic Components](#affected-specifications): [X-Wing](#4-x-wing-common-cryptographic-components) | The construction is an Internet-Draft, fixed at revision 11. The key check also rejects an X25519 public key of small order, which the draft does not. See [Why X-Wing](#why-x-wing-and-not-a-combiner-of-our-own). |
 | 5 | Medium | [Key Types and Generation](#affected-specifications): [node keys](#5-node-keys-key-types-and-generation) | Two key types are removed and one is added. No key is derived from `provider_id` any more. |
-| 6 | Low | [Blend Protocol](#affected-specifications): [sizes](#6-sizes-blend-protocol) | 4483 / 22673 / ≈24.6%, 22.5 Mbit/s, 0.18 s. Arithmetic check. |
+| 6 | Low | [Blend Protocol](#affected-specifications): [sizes](#6-sizes-blend-protocol) | 4483 / 22243 / ≈25.2%, 22.1 Mbit/s, 0.18 s. Arithmetic check. |
 
 # Discussion
 
@@ -32,6 +33,12 @@ X-Wing is X25519 and ML-KEM-768 with fixed parameters and one combiner. It has a
 X-Wing also ends the conversion of Ed25519 keys to X25519. The decryption key of a node is no longer derived from its `provider_id`, and the one-time key of a layer only signs.
 
 X-Wing is an Internet-Draft: revision 11 of September 2026, in the Independent Submission stream, with Informational as its intended status. Common Cryptographic Components fixes revision 11, so a later revision changes nothing here until that document names it. The draft marks its test vectors as due for replacement.
+
+## MLKEM1024-P384
+
+Review proposed MLKEM1024-P384 of [draft-irtf-cfrg-concrete-hybrid-kems-03](https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/03/) in place of X-Wing: ML-KEM-1024 with P-384, combined as X-Wing combines its two secrets. Its key and its ciphertext are 1665 bytes each, so a message would be 23878 bytes. In the node, a decapsulation attempt takes 193 µs on AWS-LC and 924 µs on the RustCrypto crates ([research#30](https://github.com/logos-blockchain/research/pull/30), section 4), against 55 µs and 126 µs for X-Wing.
+
+This RFC keeps X-Wing for now. On the RustCrypto crates the attempt is about five times slower than on AWS-LC, so the node would depend on AWS-LC for this path. The change would replace the KEM section, the two sizes and the key check, and nothing else in the design. A change of KEM after launch is a new era and a new declaration for every node ([Compatibility](#compatibility)), so the choice is settled before mainnet.
 
 ## Why the ciphertext sits in the blending header
 
@@ -70,7 +77,7 @@ Two points follow from the design and need no assumption on the KEM:
 
 ## Cost
 
-**Message size.** Each layer adds 1120 bytes. An encapsulated message grows from 19313 to 22673 bytes, 17.4% more. A node that reads its 124 messages in a round reads 22.5 Mbit/s in place of 19.2 Mbit/s. An edge node sends its message in 0.18 s over a 1 Mbit/s link in place of 0.15 s, so $`T_E`$ stays one round.
+**Message size.** Each layer adds 1120 bytes. An encapsulated message grows from 18883 to 22243 bytes, 17.8% more. A node that reads its 124 messages in a round reads 22.1 Mbit/s in place of 18.7 Mbit/s. An edge node sends its message in 0.18 s over a 1 Mbit/s link in place of 0.15 s, so $`T_E`$ stays one round.
 
 **Computation.** Every core node attempts to decapsulate every message it relays, because it learns whether it is the receiver from the proof of selection. The decapsulation key is a 32-byte seed, and expanding it includes an ML-KEM-768 key generation, so a node keeps the expanded keys in memory and does not expand the seed for each message. Measured in the `blend/message` crate of the node on an Apple M3 ([research#30](https://github.com/logos-blockchain/research/pull/30), section 4), a node that is not the receiver spends 56 µs on the attempt today. With X-Wing it spends 55 µs on AWS-LC, 126 µs on the RustCrypto crates with the expanded keys held, and 188 µs on the `x-wing` crate, which expands the seed for each decapsulation. The RustCrypto figures use `ml-kem` 0.3.4. The check of the public header comes first, does not change, and takes 1.64 ms. At 124 novel messages in a round the attempt takes 7 ms of each second today and 7, 16 or 23 ms with X-Wing, next to 203 ms for the public header.
 
@@ -134,7 +141,7 @@ Decapsulation reads the ciphertext before it derives the key. The length check o
 +    shared_key = layer_key(shared_secret, public_header.signing_public_key)
 ```
 
-A message whose ciphertext `Decapsulate` rejects (§4) is discarded. A node that the layer was not encapsulated to derives another key, and the message fails the checks of step 3, as it does today.
+A message whose ciphertext `Decapsulate` rejects (§4) is discarded.
 
 A reconstructable blending header gains a fifth pseudo-random field of $`|\mathbf c|`$ bytes, $`r_{i,5} = \text{CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|5))_{|\mathbf c|}`$, placed last. A reconstructable blending header never reaches position 1, so its last field is never read as a ciphertext.
 
@@ -146,11 +153,11 @@ The shared key of layer $`i`$ between the sender $`n`$ and the node $`m`$ was $`
 
 - the sender computes $`(z, \mathbf c^{n,m}_{i}) = \text{Encapsulate}(P^{m})`$, with $`P^{m}`$ the `kem_key` of the node;
 - the node computes $`z = \text{Decapsulate}(\mathbf c^{n,m}_{i}, p^{m})`$;
-- both derive $`\kappa^{n,m}_{i} = H_{\mathbf K}(z | K^{n}_{i})`$, with $`H_{\mathbf K}`$ the domain-separated hash under `b"BlendLayerKey"`.
+- both derive $`\kappa^{n,m}_{i} = H_{\mathbf K}(z | K^{n}_{i})`$, with $`H_{\mathbf K}`$ the Hash of Common Cryptographic Components with the domain separation tag `b"BlendLayerKey"`.
 
 ```python
 def layer_key(shared_secret: bytes, signing_public_key: Ed25519PublicKey) -> SharedKey:
-    return hashds(b"BlendLayerKey", shared_secret + signing_public_key)
+    return Blake2b.hash256(b"BlendLayerKey" + shared_secret + signing_public_key)
 ```
 
 `derive_shared_keys` takes the KEM keys of the selected nodes and returns the ciphertexts with the shared keys.
@@ -167,31 +174,31 @@ def layer_key(shared_secret: bytes, signing_public_key: Ed25519PublicKey) -> Sha
 
 Every use of the shared key after its derivation is unchanged: the payload key stream, the header key stream and the reconstructable blending headers.
 
-The appendix gains a test vector of `layer_key`, with the shared secret of the first test vector of the X-Wing draft.
+The appendix gains a test vector of `layer_key`, with the shared secret of the first test vector of the X-Wing draft. The Header Key Stream vector takes that layer key as its shared key: the key stream of the reconstructed blending header is the bytes $`[4227,~5636)`$ of the 5636-byte key stream.
 
 ## 3. `kem_key` in the declaration (Service Declaration Protocol, Mantle, Mantle Transaction Encoding)
 
-A declaration carries `kem_key`, the X-Wing encapsulation key of the validator, 1216 bytes. `DeclarationInfo` stores a copy, in the Service Declaration Protocol and in Mantle. The declarations of the Genesis Mantle Transaction carry the field as every declaration does.
+A declaration carries `kem_key`, the X-Wing encapsulation key of the validator, 1216 bytes. `DeclarationInfo` stores a copy. The declarations of the Genesis Mantle Transaction carry the field as every declaration does.
 
 ```diff
  class DeclarationMessage:
      # ... unchanged fields elided
      zk_id: ZkPublicKey
 +    kem_key: KemKey
-     service_note_id: NoteId
+     note_pk: ZkPublicKey
 ```
 
 ```diff
--SDPDeclare    = ServiceType Locators ProviderId ZkId ServiceNoteId
-+SDPDeclare    = ServiceType Locators ProviderId ZkId KemKey ServiceNoteId
+-SDPDeclare    = ServiceType Locators ProviderId ZkId NotePk NoteStakePk Inputs CommitmentRoot Value
++SDPDeclare    = ServiceType Locators ProviderId ZkId KemKey NotePk NoteStakePk Inputs CommitmentRoot Value
 +KemKey        = 1216BYTE      ; X-Wing encapsulation key
 ```
 
-A declaration is valid only if its `kem_key` passes the encapsulation key check of X-Wing (§4). A sender selects nodes without regard to their keys, so it cannot avoid a node whose key it cannot encapsulate to. `SDP_DECLARE` validation gains the check as step 4.
+A declaration is valid only if its `kem_key` passes the encapsulation key check of X-Wing (§4). A sender selects nodes without regard to their keys, so it cannot avoid a node whose key it cannot encapsulate to. `SDP_DECLARE` validation gains the check as step 3.
 
 The key has no uniqueness rule. A node that declares the key of another node gives that node the layers sent to itself.
 
-The `SDP_DECLARE` row of the Operation Id vectors and the transaction with one of each operation are regenerated, with the encapsulation key of the first test vector of the X-Wing draft as `kem_key`. The two hash computations reproduce the vectors published before the change.
+The `SDP_DECLARE` row of the Operation Id vectors and the transaction with one of each operation are regenerated, with the encapsulation key of the first test vector of the X-Wing draft as `kem_key`. The `SDPDeclare` leaf, the transaction Merkle root, the two body roots and the block ID of the Cryptarchia Protocol follow from them. The computations reproduce every vector published before the change.
 
 ## 4. X-Wing (Common Cryptographic Components)
 
@@ -205,15 +212,15 @@ A new section, Key Encapsulation Mechanisms, defines X-Wing by reference to revi
 
 ## 5. Node keys (Key Types and Generation)
 
-- The Non-ephemeral Encryption Key and the Ephemeral Encryption Key are removed.
+- The Non-ephemeral Encryption Key and the Ephemeral Encryption Key are removed, and `derive_x25519` with them.
 - The Non-ephemeral KEM Key (NKK) is added: an X-Wing key pair, generated independently of the Non-ephemeral Signing Key. Its encapsulation key is the `kem_key` of the declaration.
 - The Non-ephemeral Signing Key authenticates the node on the network level and derives no other key.
 
 ## 6. Sizes (Blend Protocol)
 
-- A hop takes 1409 bytes in place of 289, and the encapsulation of 3 hops 4483 bytes in place of 1123: ≈ 24.6% of `Max_Payload_Length` in place of ≈ 6.2%.
-- An encapsulated message is 22673 bytes in place of 19313.
-- The two figures computed from that size follow: 22.5 Mbit/s read in a round, and 0.18 s for one message over a 1 Mbit/s link. `T_E` stays one round.
+- A hop takes 1409 bytes in place of 289, and the encapsulation of 3 hops 4483 bytes in place of 1123: ≈ 25.2% of `Max_Payload_Length` in place of ≈ 6.3%.
+- An encapsulated message is 22243 bytes in place of 18883.
+- The two figures computed from that size follow: 22.1 Mbit/s read in a round, and 0.18 s for one message over a 1 Mbit/s link. `T_E` stays one round.
 
 # Implementation
 
@@ -223,19 +230,20 @@ A new section, Key Encapsulation Mechanisms, defines X-Wing by reference to revi
 - [ ]  Add `kem_ciphertext` to the blending header, mask the header key stream at position 1, and derive the layer key under `BlendLayerKey`.
 - [ ]  Remove the conversion of Ed25519 keys to X25519 from the message path.
 - [ ]  Measure `SDP_DECLARE` with the key check and update `EXECUTION_SDP_DECLARE_GAS` if it moves.
-- [ ]  Add tests: a round trip for every number of layers up to $`\beta_{max}`$; a node that is not the receiver fails; an altered ciphertext fails the relay check; at every hop, the ciphertexts of the layers still to come do not appear in the message; a declaration with a key that fails the check is rejected, for the ML-KEM-768 part and for each X25519 point of small order; a ciphertext with an X25519 point of small order fails decapsulation; the `SDP_DECLARE` vectors and the layer key vector of the specification.
+- [ ]  Add tests: a round trip for every number of layers up to $`\beta_{max}`$; a node that is not the receiver fails; an altered ciphertext fails the relay check; at every hop, the ciphertexts of the layers still to come do not appear in the message; a declaration with a key that fails the check is rejected, for the ML-KEM-768 part and for each X25519 point of small order; a ciphertext with an X25519 point of small order fails decapsulation; the `SDP_DECLARE` vectors, the layer key vector and the header key stream vector of the specification.
 - [ ]  Verify the implementation matches this specification.
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | Revision 1.6.0: layer key and its test vector, ciphertext in the blending header, key stream |
+| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | Revision 1.7.0: layer key and its test vector, ciphertext in the blending header, key stream |
 | [Message Formatting](../message-formatting.md) | Modified | Revision 1.3.0: `kem_ciphertext` field |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.11.0: blending header field and sizes |
-| [Key Types and Generation](../key-types-and-generation.md) | Modified | Revision 1.2.0: NKK in place of NEK and EEK |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.10.0: `kem_key` and its check |
-| [Mantle Transaction Encoding](../mantle-transaction-encoding.md) | Modified | Revision 1.13.0: `KemKey` in `SDPDeclare` |
-| [Mantle](../bedrock-v1.1-mantle-specification.md) | Modified | Revision 1.21.0: `SDP_DECLARE` payload, validation, `DeclarationInfo` and vectors |
-| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | Revision 1.3.0: X-Wing |
-| [Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.4.0: `kem_key` in the Blend declarations |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.14.0: blending header field and sizes |
+| [Key Types and Generation](../key-types-and-generation.md) | Modified | Revision 1.2.0: NKK in place of NEK and EEK, `derive_x25519` removed |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.13.0: `kem_key`, its check, `SDP_DECLARE` validation and `DeclarationInfo` |
+| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.3.0: `KemKey` in `SDPDeclare` |
+| [Mantle](../bedrock-mantle.md) | Modified | Revision 2.1.2: `SDP_DECLARE` vectors |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.6.1: vectors that hash the `SDPDeclare` encoding |
+| [Common Cryptographic Components](../common-cryptographic-components.md) | Modified | Revision 1.6.0: X-Wing |
+| [Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.7.0: `kem_key` in the Blend declarations |
