@@ -43,7 +43,7 @@ The time to live was each node's own: an hour from the moment the transaction re
 
 Both bounds are therefore read against the slot clock, and gossip applies the upper bound before it does anything else. A node drops a message whose transaction is too far ahead one round from now, and neither relays the message nor remembers its identity. It holds back a message that comes into range within one round, which covers the largest clock difference between honest nodes.
 
-A network model ran each rule 700 times, with clock offsets, restarts, three encodings of one transaction and era boundaries. Checking the upper bound at admission, after the relay as today's order has it, ended 242 runs with a proposal that some node could not resolve, or with nodes disagreeing about the transaction for up to 3,580 s. Under the draft no run ended so, and nodes disagreed for at most 2 s.
+A network model ran each rule 700 times, with clock offsets, restarts, three encodings of one transaction and era boundaries. Checking the upper bound at admission, after the relay as today's order has it, ended 243 runs with a proposal that some node could not resolve, or with nodes disagreeing about the transaction for up to 3,585 s. Under the draft no run ended so, and nodes disagreed for at most 2 s.
 
 The upper bound uses the `TRANSACTION_TTL` of the era of the expiry slot, so it does not jump at an era boundary. In the same model, a control that uses the era in force fails at the boundary.
 
@@ -51,7 +51,7 @@ The upper bound uses the `TRANSACTION_TTL` of the era of the expiry slot, so it 
 
 A transaction that crossed the Blend network arrives with less time left than its sender gave it, so one lower bound cannot hold on every path. Each origin has its own: `MIN_LIFETIME` where the sender submits the transaction, `T_M` where it leaves the Blend network or is broadcast directly, and only that the expiry slot has not passed on gossip and re-insertion. At selection, the 17 s of maturity let a leader use only a transaction that every node has had time to receive.
 
-A lower bound on gossip would split the nodes. The adversary hands the transaction to a target node in the last second that the bound allows. The target takes it. Its neighbours receive it a moment later and refuse it, and none of them can tell that the target was in time. On the reference code, with 30 honest nodes and 40 network graphs, a bound of `D` seconds on gossip, for `D` of 22 s or more, leaves the target the only node that can include the transaction for `D - 21` slots, and no other node can rebuild its block. Up to 21 s the bound has no effect. Used against every node at once, with 100 nodes of equal stake, a bound of 60 s let 14 % of the blocks won reach the chain that two thirds of the nodes hold, against 70 % without it.
+A lower bound on gossip would split the nodes. The adversary hands the transaction to a target node in the last second that the bound allows. The target takes it. Its neighbours receive it a moment later and refuse it, and none of them can tell that the target was in time. On the reference code, with 30 honest nodes and 40 network graphs, a bound of `D` seconds on gossip, for `D` of 17 s or more, leaves the target the only node that can include the transaction for `D - 16` slots, and no other node can rebuild its block. Up to 16 s the bound has no effect. Used against every node at once, with 100 nodes of equal stake, a bound of 60 s let 14 % of the blocks won reach the chain that two thirds of the nodes hold, against 70 % without it.
 
 ## The minimum lifetime
 
@@ -276,8 +276,8 @@ Both transaction-hash vectors of Mantle's [Test Vectors](../bedrock-mantle.md#te
 
 ## Chores
 
-- Mantle Channels' [Message Ordering](../bedrock-mantle-channels.md#message-ordering) says that honest channel messages are re-included in a new transaction when the one that carried them has expired, and that the inscriptions a sequencer keeps posting do not invalidate a pending reconfiguration.
-- The Mempool's Introduction, Overview and Protocol describe the expiry slot, its admission sequence diagram lists the expiry check, and its unused notation row for `k` is removed.
+- Mantle Channels' [Message Ordering](../bedrock-mantle-channels.md#message-ordering) says that honest channel messages are re-included in a new transaction when the one that carried them has expired.
+- The Mempool's Introduction, Overview and Protocol describe the expiry slot, and its admission sequence diagram lists the expiry check.
 - Revision rows: Mantle 2.2.0, Mantle Transaction Encoding 2.3.0, Mantle Channels 1.1.2, Mempool 1.6.0, Blend Protocol 1.13.0, Bedrock Genesis Block 1.7.0, Cryptarchia Protocol 1.6.1 and Bedrock Eras 1.4.0.
 
 # Implementation
