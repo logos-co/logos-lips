@@ -469,6 +469,8 @@ NOTE_SET_DEPTH = 40  # depth of the commitment MMR and of the nullifier IMT of e
 ROOT_WINDOW = 1024   # number of blocks a commitment MMR root stays recent for the Operations
 ```
 
+A block is invalid if, outside its transactions, it appends a commitment to a full commitment MMR or inserts a nullifier into a full nullifier IMT.
+
 ```python
 class NoteSet:
     commitments: list[(MerkleRoot, int)]        # the peaks of the commitment MMR
