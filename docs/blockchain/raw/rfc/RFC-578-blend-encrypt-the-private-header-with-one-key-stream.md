@@ -8,8 +8,9 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-01 |
 | v2 | Reduced to the key stream change. The signature's scope and byte order, the decapsulation check order, the dummy proof of quota, the reference pseudocode corrections and the findings raised while reviewing moved to the two follow-up RFCs stacked on this one | 2026-12-02 |
-
 | v3 | Master merged: the private header is sliced from `PublicHeader.SIZE`, and the revision row becomes 1.4.0. | 2026-12-02 |
+| v4 | Master merged: the revision row becomes 1.5.0. | 2026-12-14 |
+| v5 | The Appendix gains a header key stream test vector | 2026-12-14 |
 
 ## Reviewer Orientation
 
@@ -18,6 +19,7 @@ Read the PR's Motivation first; it states the attack being closed.
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here** — [Message Encapsulation](../message-encapsulation.md) | the reconstructable pre-encryption in [Message Initialization](../message-encapsulation.md#message-initialization) step 4, checked against the Appendix tables: an error there surfaces as a signature failure several hops later, and each table must equal the one a layer below it |
+| 2 | Medium | [Message Encapsulation](../message-encapsulation.md), Appendix test vector | recompute $`\kappa`$ from the two seeds with `derive_x25519`, then the $`289`$ bytes: the BLAKE2b-256 digest of `b"BlendHeader"` followed by $`\kappa`$ seeds ChaCha20, the nonce is zero, and the slice is the bytes $`[867,~1156)`$ |
 
 # Discussion
 
@@ -128,6 +130,12 @@ Position $`\beta_{max}-i+1`$ holds the blending header built from the $`i`$-th s
 
 The example is rewritten as one table per header state, each row giving a blending header's contents and the key streams applied to it, with the positions. The previous nested $`E`$ chains carried no position and so no longer state the operation. Each decapsulation table is the encapsulation table of the layer below it.
 
+## The header key stream test vector
+
+The Appendix states one slice of the key stream: position $`\beta_{max}+1`$ of a $`\beta_{max}=3`$ stream. It is the last position, so an offset error moves it furthest. A generator restarted for each blending header returns the bytes of position $`1`$ instead. A single stateful generator that advances by whole 32-bit words returns the bytes $`[876,~1165)`$, which differ from the specified slice in $`288`$ of its $`289`$ bytes. Both round-trip against themselves, so no round-trip test separates them from the specified stream.
+
+The vector starts from two Ed25519 seeds and states $`\kappa`$ on the way, so a mismatch shows whether the key derivation or the key stream is wrong. The value is cross-checked against the node, against a standard-library implementation of the primitives checked against RFC 8032 and RFC 7748, and against libsodium's Ed25519 to X25519 conversion.
+
 ## Chores
 
 These are lines the change rewrites, so they could not be left as they were:
@@ -147,11 +155,11 @@ These are lines the change rewrites, so they could not be left as they were:
 - [ ]  Take the key stream bytes at the specified offsets. A single stateful ChaCha20 generator filled one blending header at a time advances by whole 32-bit words, which places the positions at multiples of 292 rather than 289 bytes; it round-trips against itself, so only a test vector catches it, and the last position then runs 9 bytes past a correctly sized buffer, which a length assertion catches
 - [ ]  Add a test that a message encapsulated `h` times decapsulates for every `h` from 1 to `ENCAPSULATION_COUNT`, asserting the layer signature verifies at every hop
 - [ ]  Add a test that the exclusive-or of two received blending headers never equals the exclusive-or of the corresponding released ones
-- [ ]  Add or extend test vectors that exercise the change
+- [ ]  Check the key stream against the test vector in the Appendix
 - [ ]  Verify the implementation matches this specification
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Message Encapsulation](../message-encapsulation.md) | Modified | The private header's encryption, the key stream of a position, the reconstructable pre-encryption, the reference cipher, and the Appendix example |
+| [Message Encapsulation](../message-encapsulation.md) | Modified | The private header's encryption, the key stream of a position, the reconstructable pre-encryption, the reference cipher, and the Appendix example and test vector |
