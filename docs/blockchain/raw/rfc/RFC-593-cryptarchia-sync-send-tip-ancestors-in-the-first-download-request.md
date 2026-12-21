@@ -7,10 +7,11 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-08 |
+| v2 | Master merged: the revision row becomes 1.5.0, and links follow the documents' new names `cryptarchia-bootstr-sync.md` and `cryptarchia-protocol.md`. | 2026-12-21 |
 
 ## Reviewer Orientation
 
-Single-document change. Read [Downloading Blocks](../cryptarchia-v1-bootstr-sync.md#downloading-blocks) from the paragraph on `KnownBlocks` to the paragraph after `download_blocks`. Focus on which blocks the first request lists, [change 1](#1-the-first-request-lists-ancestors-of-the-local-tip).
+Single-document change. Read [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks) from the paragraph on `KnownBlocks` to the paragraph after `download_blocks`. Focus on which blocks the first request lists, [change 1](#1-the-first-request-lists-ancestors-of-the-local-tip).
 
 # Discussion
 
@@ -41,7 +42,7 @@ Forks deeper than 16 blocks still start at the latest immutable block. Is that a
 
 ### Blocks sent again are skipped
 
-#536 states that the download aborts at the first block sent again. [Chain Maintenance](../cryptarchia-v1-protocol.md#chain-maintenance) ignores a block already in the block tree, and the node skips it (`DoNotProcessBlock::AlreadyApplied`). Sending blocks again costs bandwidth but does not fail the download, so the specification needs no change for it.
+#536 states that the download aborts at the first block sent again. [Chain Maintenance](../cryptarchia-protocol.md#chain-maintenance) ignores a block already in the block tree, and the node skips it (`DoNotProcessBlock::AlreadyApplied`). Sending blocks again costs bandwidth but does not fail the download, so the specification needs no change for it.
 
 ### Compatibility
 
@@ -51,7 +52,7 @@ Only what a requester sends changes. A responder already accepts up to five addi
 
 ## 1. The first request lists ancestors of the local tip
 
-In [Downloading Blocks](../cryptarchia-v1-bootstr-sync.md#downloading-blocks), `download_blocks` fills `additional_blocks` on the first request of a download from a new function, `tip_ancestors`:
+In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), `download_blocks` fills `additional_blocks` on the first request of a download from a new function, `tip_ancestors`:
 
 ```diff
                  latest_immutable_block=local_tree.latest_immutable_block().id,
@@ -83,7 +84,7 @@ The sentence "The requesting node can include any block it believes could assist
 
 ## Chores
 
-- Revision History: row 1.2.0.
+- Revision History: row 1.5.0.
 
 # Implementation
 
@@ -95,4 +96,4 @@ The sentence "The requesting node can include any block it believes could assist
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-v1-bootstr-sync.md) | Modified | 1.2.0 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.5.0 |
