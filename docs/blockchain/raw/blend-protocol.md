@@ -1168,7 +1168,7 @@ The rewards are distributed according to [Service Reward Distribution Protocol](
 
 1. To receive a reward, a node must send an Active Message as described in the [Active Message](bedrock-service-declaration-protocol.md#active-message), where the `metadata` field is encoded as defined in [Active Message](#active-message). The node must point to a single declaration (`declaration_id`) and use a single provider identity (`provider_id`) for constructing the Active Message. Any reuse of the `provider_id` must make the Active Message invalid.
 2. The Active Message must not be released before the epoch transition period of epoch $`e+1`$ has elapsed ([Transition Period](#transition-period)).
-3. When the following epoch begins ($`e+2`$) Mantle distributes rewards ([Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)). This delay is required to calculate the partition of rewards as defined in the above section.
+3. Mantle distributes the rewards in the block that follows the last block of epoch $`e+1`$ ([Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)). This delay is required to calculate the partition of rewards as defined in the above section.
 4. If a node does not send the Active Message on time, then it will not receive a reward.
 
 # Analysis
