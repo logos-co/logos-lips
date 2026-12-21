@@ -53,6 +53,7 @@
 | 1.10.1 | Updated `Max_Payload_Length` to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
 | 1.11.0 | The activity lottery hashes the selection randomness $`\rho`$ of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-16 |
 | 1.12.0 | The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases. | 2026-12-18 |
+| 1.13.0 | A data message carries a transaction only while the transaction's expiry slot is in range for submission ([Expiry Slot](mempool.md#expiry-slot)). | 2026-12-21 |
 
 # Introduction
 
@@ -360,7 +361,7 @@ Generation of a message is triggered by any of the following events:
 
 1. A core or edge node won a consensus lottery and has a proof of leadership, which entitles the node to emit a data message. The payload of the message is a block proposal.
 2. A cover message is released at random by the core node, as described in [Cover Message Schedule](#cover-message-schedule) section. The payload of the message contains random data.
-3. A node has a Mantle transaction to submit and holds an unused quota allowance. The payload of the message is the transaction.
+3. A node has a Mantle transaction to submit whose expiry slot is in range for submission, and holds an unused quota allowance. The payload of the message is the transaction.
 
 When this happens, a number of messages (limited by the [Quota](#quota)) are generated as follows:
 
@@ -888,8 +889,10 @@ Every encapsulated message must be formatted according to the following document
 Generation of a message is triggered by any of the following events:
 
 1. A core or edge node won a consensus lottery and has a proof of leadership, which entails a node to emit a data message. The payload of the message is a block proposal.
-2. A node has a Mantle transaction to submit and holds an unused quota allowance. The payload of the message is the transaction.
+2. A node has a Mantle transaction to submit whose expiry slot is in range for submission ([Expiry Slot](mempool.md#expiry-slot)), and holds an unused quota allowance. The payload of the message is the transaction.
 3. A [Cover Message Schedule](#cover-message-schedule). The payload of the message contains random data.
+
+A node discards a transaction to submit once its expiry slot is too near for submission.
 
 When this happens, a number of messages (limited by the [Quota](#quota)) are generated as follows:
 
