@@ -41,6 +41,7 @@
 | 1.10.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
 | 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
+| 1.13.0 | Added the `kem_key` to the declaration, and its check | 2026-12-21 |
 
 # Introduction
 
@@ -171,6 +172,7 @@ We define the following set of identifiers which are used for service-specific c
 
 - `provider_id`: used to sign the SDP messages and to establish secure links between validators; it is `Ed25519PublicKey`.
 - `zk_id`: the `ZkPublicKey` the validator proves in the [Proof of Quota](proof-of-quota.md); a one-time random key, not proven by the declaration. It holds no funds: the rewards of the validator go to the keys of its service note.
+- `kem_key`: used by a service to encrypt to the validator; it is an [X-Wing](common-cryptographic-components.md#x-wing) encapsulation key, 1216 bytes.
 
 ### **Locators**
 
@@ -194,6 +196,7 @@ class DeclarationMessage:
     locators: list[Locator]
     provider_id: Ed25519PublicKey
     zk_id: ZkPublicKey
+    kem_key: KemKey
     note_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     inputs: list[NoteNullifier]
@@ -209,7 +212,7 @@ Where:
 
 - `service_type` is the service declared;
 - `locators` are the addresses of the validator ([Locators](#locators));
-- `provider_id` and `zk_id` are the identifiers of the validator ([Identifiers](#identifiers));
+- `provider_id`, `zk_id` and `kem_key` are the identifiers of the validator ([Identifiers](#identifiers)). The `kem_key` must pass the encapsulation key check of [X-Wing](common-cryptographic-components.md#x-wing): a sender selects nodes without regard to their keys, and cannot encapsulate to a key that fails the check;
 - `note_pk` is the public key the service note and the rewards of the validator are created under. No check reads it and no proof covers its secret, so, as for the outputs of a Transfer, the wallet is responsible for it: a `note_pk` whose secret nobody holds locks the stake and the rewards for good;
 - `note_stake_pk` is the [staking key](bedrock-mantle.md#keys) of the service note and of the rewards. Both keys can belong to a cold wallet, so the node keeps online only what serving and leading need ([Wallet Technical Standard](wallet-technical-standard.md#staking-keys));
 - `inputs` are the [`NoteNullifier`](bedrock-mantle.md#note-commitment-and-nullifier) of the notes the declaration consumes, proven by a [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) against `commitment_root`;
@@ -227,6 +230,7 @@ class DeclarationInfo:
     service_note: NoteCommitment
     locators: list[Locator]
     zk_id: ZkPublicKey
+    kem_key: KemKey
     note_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     created: EpochNumber
@@ -242,6 +246,7 @@ Where:
 - `service_note` is the `NoteCommitment` of the service note created by the declaration in the SDP note set, whose value meets the minimum stake threshold;
 - `locators` is a copy of the `locators` from the `DeclarationMessage`;
 - `zk_id` is the `ZkPublicKey` the validator proves in the Proof of Quota;
+- `kem_key` is a copy of the `kem_key` from the `DeclarationMessage`;
 - `note_pk` and `note_stake_pk` are copies of those of the `DeclarationMessage`, the keys the rewards of the validator are created under;
 - `created` is the epoch of the block that contained the declaration;
 - `active` is the epoch of the block that contained the latest accepted active message, initialised to `created + 2` ([Message Timing](#message-timing));
@@ -386,6 +391,7 @@ The declaration message is considered valid when all of the following are met:
 - The `zk_id` and the `provider_id` are each unbound in the `service_type` of the message ([Identifier Uniqueness](#identifier-uniqueness)).
 - The sender holds the private key corresponding to the `provider_id`.
 - The `locators` list is non-empty and not longer than 8 entries.
+- The `kem_key` passes the encapsulation key check of [X-Wing](common-cryptographic-components.md#x-wing).
 
 If all of the above conditions are fulfilled, then the declaration is stored on the ledger under its service and `declaration_id`; otherwise, the message is discarded.
 
@@ -487,6 +493,7 @@ class DeclarationInfo:
     service_note: NoteCommitment            # the note of the SDP note set staked by the declaration
     locators: list[Locator]
     zk_id: ZkPublicKey
+    kem_key: KemKey
     note_pk: ZkPublicKey        # the public key of the service note and of the rewards
     note_stake_pk: ZkPublicKey  # the staking key of the service note and of the rewards
     created: EpochNumber
@@ -508,6 +515,7 @@ class DeclarationMessage:
     locators: list[Locator]
     provider_id: Ed25519PublicKey
     zk_id: ZkPublicKey
+    kem_key: KemKey
     note_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     inputs: list[NoteNullifier]
@@ -567,13 +575,18 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
       assert len(declaration.locators) <= 8
       ```
 
-  3. Ensure the inputs are spendable and the value is sufficient for joining the service.
+  3. Ensure the `kem_key` passes the encapsulation key check of [X-Wing](common-cryptographic-components.md#x-wing).
+      ```python
+      assert XWing.CheckEncapsulationKey(declaration.kem_key)
+      ```
+
+  4. Ensure the inputs are spendable and the value is sufficient for joining the service.
       ```python
       ledger.sets[LEDGER_SET].assert_spendable(declaration.inputs)
       assert declaration.amount >= min_stake.threshold
       ```
 
-  4. Ensure ownership over the inputs and `provider_id`.
+  5. Ensure ownership over the inputs and `provider_id`.
       ```python
       assert ledger.sets[LEDGER_SET].verify_transfer(declaration.inputs,
                                                      [], # no outputs
@@ -629,6 +642,7 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
           service_note=derive_note_commitment(service_note),
           locators=declaration.locators,
           zk_id=declaration.zk_id,
+          kem_key=declaration.kem_key,
           note_pk=declaration.note_pk,
           note_stake_pk=declaration.note_stake_pk,
           created=current_epoch,

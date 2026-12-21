@@ -32,6 +32,7 @@
 | 1.1.2 | Updated the derived `Max_Payload_Length` to 17750 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers | 2026-10-14 |
 | 1.1.3 | Updated the derived `Max_Payload_Length` to 17760 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
 | 1.2.0 | Stated the byte order of the public header and blending header signature fields: the private header followed by the payload. | 2026-12-21 |
+| 1.3.0 | Added the `kem_ciphertext` field to the blending header ([Message Encapsulation Mechanism](message-encapsulation.md)). | 2026-12-21 |
 
 # Introduction
 
@@ -96,6 +97,7 @@ class BlendingHeader:
     signature: Signature,
     proof_of_selection: ProofOfSelection
     is_last: byte
+    kem_ciphertext: KemCiphertext
 ```
 
 Where:
@@ -105,6 +107,7 @@ Where:
 - `signature` is $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature over the bytes of the private header $`\mathbf h`$ followed by the bytes of the $`l`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by public key $`K^{n}_{l}`$.
 - `proof_of_selection` is $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming valid proof of quota $`\pi^{K^{n}_{l}}_{Q}`$.
 - `is_last` is $`\Omega`$, a flag that indicates that this is the last encapsulation.
+- `kem_ciphertext` is $`\mathbf c`$, the X-Wing ciphertext of the layer the `proof_of_selection` belongs to, 1120 bytes. The key stream of a layer leaves unencrypted the ciphertext at position $`1`$ only, which is the ciphertext of that layer ([$`\mathbf S(k)`$ in Message Encapsulation](message-encapsulation.md#notation)).
 
 ### Payload
 

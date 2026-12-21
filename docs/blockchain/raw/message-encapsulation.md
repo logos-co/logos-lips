@@ -37,6 +37,7 @@
 | 1.5.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-21 |
 | 1.6.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-21 |
 | 1.6.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-21 |
+| 1.7.0 | Derived the shared key of a layer from an X-Wing encapsulation to the KEM key of the node, in place of X25519 between keys converted from Ed25519, carried the ciphertext as the last field of the blending header, and added a test vector of the layer key | 2026-12-21 |
 
 # Introduction
 
@@ -83,13 +84,22 @@ This document outlines the cryptographic notation, data structures, and algorith
 
   For more information about proof of quota please refer to [Proof of Quota](blend-protocol.md#proof-of-quota).
 
-- $`P^n`$ is a public key of the node $`n`$, which is globally accessible using the Service Declaration Protocol (SDP). We are using this notation to distinguish the origin of the key, hence the following simplified notation.
+- $`P^n`$ is the KEM key of the node $`n`$, an [X-Wing](common-cryptographic-components.md#x-wing) encapsulation key, which is globally accessible using the Service Declaration Protocol (SDP) as `kem_key`. $`p^n`$ is its decapsulation key.
+  ```python
+  KEM_KEY_SIZE = 1216
+  KEM_CIPHERTEXT_SIZE = 1120
+
+  KemKey = bytes  # KEM_KEY_SIZE
+  KemDecapsulationKey = bytes  # 32 bytes
+  KemCiphertext = bytes  # KEM_CIPHERTEXT_SIZE
+  ```
+
   For more information about Service Declaration Protocol please refer to [Service Declaration Protocol](bedrock-service-declaration-protocol.md).
 
 - $`\mathcal{N} = \text{SDP}(e)`$ is the set of nodes globally accessible using the SDP, indexed in the order of the [list of core nodes](blend-protocol.md#notation).
 
 - $`N =|\mathcal{N}|`$ is the number of nodes globally accessible using the SDP.
-- $`\kappa^{n,m}_{i} = k^{n}_{i} \cdot P^{m} = p^{m} \cdot K^{n}_{i}`$, is a shared key calculated between node $`n`$ and node $`m`$ using the $`i`$-th key of the node $`n`$, $`P^{m}`$ is the public key of the node $`m`$ retrieved from the SDP protocol and $`p^m`$ is its corresponding private key.
+- $`\mathbf c^{n,m}_{i}`$ is the X-Wing ciphertext of the $`i`$-th layer and $`\kappa^{n,m}_{i}`$ is the shared key of that layer, between node $`n`$ and node $`m`$. The node $`n`$ computes $`(z, \mathbf c^{n,m}_{i}) = \text{Encapsulate}(P^{m})`$, the node $`m`$ computes $`z = \text{Decapsulate}(\mathbf c^{n,m}_{i}, p^{m})`$, and both derive $`\kappa^{n,m}_{i} = H_{\mathbf K}(z | K^{n}_{i})`$. $`z`$ is the 32-byte shared secret of X-Wing, and $`|\mathbf c|`$ is `KEM_CIPHERTEXT_SIZE`.
   ```python
   SharedKey = bytes  # KEY_SIZE
   ```
@@ -111,6 +121,12 @@ This document outlines the cryptographic notation, data structures, and algorith
 - $`H_\mathbf{P}()`$ is [Hash](common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with the domain separation tag `b"BlendPayload"`, dedicated to the payload encryption operations.
 
 - $`H_\mathbf{R}()`$ is [Hash](common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with the domain separation tag `b"BlendRandom"`, dedicated to the randomization of a private header.
+
+- $`H_\mathbf{K}()`$ is [Hash](common-cryptographic-components.md#blake2bgeneral-purpose-hashing) with the domain separation tag `b"BlendLayerKey"`, dedicated to the derivation of the shared key of a layer.
+  ```python
+  def layer_key(shared_secret: bytes, signing_public_key: Ed25519PublicKey) -> SharedKey:
+      return Blake2b.hash256(b"BlendLayerKey" + shared_secret + signing_public_key)
+  ```
 
 - $`\beta_{max}`$ is the maximal number of blending headers in the private header ([Global Parameters](blend-protocol.md#global-parameters)).
   ```python
@@ -139,12 +155,16 @@ This document outlines the cryptographic notation, data structures, and algorith
   ```
 
 - $`\text {CSPRBG}(k)_{[a,b)}`$ is the bytes $`a`$ to $`b-1`$ of the generator output, counting from zero.
-- $`\mathbf s_j(k) = \text {CSPRBG}(k)_{[(j-1)\cdot|\mathbf b|,~ j\cdot|\mathbf b|)}`$ is the key stream of the blending header at position $`j`$, for $`j \in \{ 1,...,\beta_{max}+1 \}`$. Positions $`1`$ to $`\beta_{max}`$ are the blending headers of a private header, and position $`\beta_{max}+1`$ is a blending header reconstructed during decapsulation. One key stream of $`(\beta_{max}+1) \cdot |\mathbf b|`$ bytes covers all of them, of which the private header is the first $`|\mathbf h| = \beta_{max} \cdot |\mathbf b|`$.
+- $`\mathbf S(k)`$ is the key stream of a layer over the blending headers: $`\text {CSPRBG}(k)`$ with the bytes $`[|\mathbf b|-|\mathbf c|,~ |\mathbf b|)`$ replaced by zeros. These bytes are the ciphertext of the blending header at position $`1`$. The layer does not encrypt it, because the node reads it to derive the key.
+- $`\mathbf s_j(k) = \mathbf S(k)_{[(j-1)\cdot|\mathbf b|,~ j\cdot|\mathbf b|)}`$ is the key stream of the blending header at position $`j`$, for $`j \in \{ 1,...,\beta_{max}+1 \}`$. Positions $`1`$ to $`\beta_{max}`$ are the blending headers of a private header, and position $`\beta_{max}+1`$ is a blending header reconstructed during decapsulation. One key stream of $`(\beta_{max}+1) \cdot |\mathbf b|`$ bytes covers all of them, of which the private header is the first $`|\mathbf h| = \beta_{max} \cdot |\mathbf b|`$.
   ```python
   def header_keystream(shared_key: bytes) -> bytes:
-      return pseudo_random(
+      stream = pseudo_random(
           b"BlendHeader", shared_key, BlendingHeader.SIZE * (ENCAPSULATION_COUNT + 1)
       )
+      # The layer does not encrypt the ciphertext of the blending header at position 1.
+      start = BlendingHeader.SIZE - KEM_CIPHERTEXT_SIZE
+      return stream[:start] + bytes(KEM_CIPHERTEXT_SIZE) + stream[BlendingHeader.SIZE :]
 
   def keystream_at(stream: bytes, position: int) -> bytes:
       assert 1 <= position <= ENCAPSULATION_COUNT + 1
@@ -202,6 +222,7 @@ class Message:
     3. $`\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)`$, a signature over the $`|\mathbf h|`$ bytes of the private header followed by the bytes of the $`l`$-th encapsulation of the payload $`\mathbf P`$, in that order, that can be verified by public key $`K^{n}_{l}`$.
     4. $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming public key $`K^{n}_{l+1}`$.
     5. $`\Omega`$, a flag that indicates that this is the last blending header. It is $`0`$ or $`1`$.
+    6. $`\mathbf c^{n,m_{l+1}}_{l+1}`$, the X-Wing ciphertext of the layer of the key $`K^{n}_{l+1}`$, for the node $`m_{l+1}`$. The key stream of that layer does not encrypt it at position $`1`$ ([Notation](#notation)).
 
     ```python
     EncryptedBlendingHeader = bytes
@@ -213,8 +234,12 @@ class Message:
         signature: Signature
         proof_of_selection: ProofOfSelection
         is_last: bool  # 1 byte
+        kem_ciphertext: KemCiphertext
 
-        SIZE = KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE + PROOF_OF_SELECTION_SIZE + 1
+        SIZE = (
+            KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE + PROOF_OF_SELECTION_SIZE + 1
+            + KEM_CIPHERTEXT_SIZE
+        )
     ```
 
 3. $`\mathbf P`$ is a payload.
@@ -238,10 +263,10 @@ class Message:
 
 ## **Keys and Proof Generation**
 
-For simplicity of the presentation, we do not distinguish between signing and encryption keys. However, in practice, such a distinction is necessary, that is:
+A message uses two kinds of keys:
 
 - The $`\mathbf K^n_h`$ contains Ephemeral Signing Keys (ESK) that are part of the PoQ generation and are used for message signing; these are included in the public and private headers.
-- Shared secret keys used for encryption of messages are generated from an Ephemeral Encryption Key (sender), which is derived from the ESK, and from a Non-ephemeral Encryption Key (NEK) (receiver), which is derived from a Non-ephemeral Signing Key (NSK) retrieved from the SDP protocol. Both are derived with `derive_x25519`, as defined in [X25519 Key Derivation](key-types-and-generation.md#x25519-key-derivation).
+- The shared key of a layer is derived from an X-Wing encapsulation to the Non-ephemeral KEM Key (NKK) of the receiver, retrieved from the SDP protocol, and from the ESK of the layer.
 
 For more information, look at [Key Types and Generation](key-types-and-generation.md).
 
@@ -294,30 +319,32 @@ The first step is to generate a set of keys alongside all necessary proofs that 
     ```
 
 3. Generate proofs of selection $`\pi^{K^{n}_i,l_i}_{S}`$ for $`i \in \{1,…,h\}`$, which proves that the public key $`K^{n}_i`$ correctly maps to the index $`l_i`$ from the set of nodes $`\mathcal{N}`$.
-4. For $`i \in \{1,…,h\}`$, retrieve public keys $`\mathcal P = \{ {P^{l_1},..., P^{l_h}} \}`$ for all $`h`$ selected nodes using the SDP protocol (defined as `provider_id` in [Identifiers](bedrock-service-declaration-protocol.md#identifiers)).
+4. For $`i \in \{1,…,h\}`$, retrieve KEM keys $`\mathcal P = \{ {P^{l_1},..., P^{l_h}} \}`$ for all $`h`$ selected nodes using the SDP protocol (defined as `kem_key` in [Identifiers](bedrock-service-declaration-protocol.md#identifiers)).
     ```python
-    def blend_node_signing_public_keys(selected_nodes: List[Node]) -> List[Ed25519PublicKey]:
-        return [node.signing_public_key for node in selected_nodes]
+    def blend_node_kem_keys(selected_nodes: List[Node]) -> List[KemKey]:
+        return [node.kem_key for node in selected_nodes]
     ```
 
-5. For $`i \in \{1,…,h\}`$, calculate shared keys from a set of public keys of selected nodes $`\kappa^{n,i}_{i} = k^{n}_{i} \cdot P^{l_i}`$.
+5. For $`i \in \{1,…,h\}`$, encapsulate to the KEM key of the selected node and derive the shared key: $`(z_i, \mathbf c^{n,l_i}_{i}) = \text{Encapsulate}(P^{l_i})`$ and $`\kappa^{n,l_i}_{i} = H_{\mathbf K}(z_i | K^{n}_{i})`$.
     ```python
-    def derive_shared_keys(key_collection: List[KeyPair], blend_node_signing_public_keys: List[Ed25519PublicKey]) -> List[SharedKey]:
-        assert len(key_collection) == len(blend_node_signing_public_keys)
+    def derive_shared_keys(
+        key_collection: List[KeyPair], blend_node_kem_keys: List[KemKey]
+    ) -> tuple[List[SharedKey], List[KemCiphertext]]:
+        assert len(key_collection) == len(blend_node_kem_keys)
         assert len(key_collection) <= ENCAPSULATION_COUNT
 
         shared_keys = []
-        for (keypair, blend_node_signing_public_key) in zip(key_collection, blend_node_signing_public_keys):
-            encryption_private_key = keypair.signing_private_key.derive_x25519()
-            blend_node_encryption_public_key = blend_node_signing_public_key.derive_x25519()
-            shared_key = diffie_hellman(encryption_private_key, blend_node_encryption_public_key)
-            shared_keys.append(shared_key)
-        return shared_keys
+        kem_ciphertexts = []
+        for (keypair, kem_key) in zip(key_collection, blend_node_kem_keys):
+            shared_secret, kem_ciphertext = XWing.Encapsulate(kem_key)
+            shared_keys.append(layer_key(shared_secret, keypair.signing_public_key))
+            kem_ciphertexts.append(kem_ciphertext)
+        return shared_keys, kem_ciphertexts
     ```
 
 In step 2 of the algorithm above, the sender constructs a blending path from nodes sampled at random but in a verifiable manner. The nodes are selected deterministically (and randomly) by the key value. The *key to node* mapping is proven in step 3.
 
-The node selection proof $`\pi^{K^n_i,l_i}_{S}`$ is constructed in such a way that it proves only the fact that the key $`K^n_i`$ used for the encryption maps correctly to the node index $`l_i`$ from the stable set of nodes $`\mathcal{N}`$. This proof should be considered a private proof intended only for the recipient blend node.
+The node selection proof $`\pi^{K^n_i,l_i}_{S}`$ is constructed in such a way that it proves only the fact that the key $`K^n_i`$ of the layer maps correctly to the node index $`l_i`$ from the stable set of nodes $`\mathcal{N}`$. This proof should be considered a private proof intended only for the recipient blend node.
 
 This mechanism intends to limit the possibility of “double spending” the emission token. This restricts the sender's ability to use the same emission token twice, first for constructing and emitting a message and then for claiming a reward for it.
 
@@ -343,7 +370,8 @@ The second step is to create an empty message $`\mathbf M`$ and fill the private
     3. $`r_{i,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|3))_{|\sigma|}`$
     4. $`r_{i,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|4))_{|\pi_{S}|}`$
     5. $`\Omega=0`$
-    6. $`\mathbf{b}_q = \{ r_{i,1}, r_{i,2}, r_{i,3}, r_{i,4}, \Omega\}`$.
+    6. $`r_{i,5}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|5))_{|\mathbf c|}`$
+    7. $`\mathbf{b}_q = \{ r_{i,1}, r_{i,2}, r_{i,3}, r_{i,4}, \Omega, r_{i,5}\}`$.
 
     ```python
     def fill_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKey]) -> PrivateHeader:
@@ -356,8 +384,9 @@ The second step is to create an empty message $`\mathbf M`$ and fill the private
             r2 = pseudo_random(b"BlendInitialization", shared_key + b"\x02", PROOF_OF_QUOTA_SIZE)
             r3 = pseudo_random(b"BlendInitialization", shared_key + b"\x03", SIGNATURE_SIZE)
             r4 = pseudo_random(b"BlendInitialization", shared_key + b"\x04", PROOF_OF_SELECTION_SIZE)
+            r5 = pseudo_random(b"BlendInitialization", shared_key + b"\x05", KEM_CIPHERTEXT_SIZE)
             is_last = False
-            pseudo_random_blending_headers.append(r1 + r2 + r3 + r4 + bytes([is_last]))
+            pseudo_random_blending_headers.append(r1 + r2 + r3 + r4 + bytes([is_last]) + r5)
 
         # Replace the last `len(shared_keys)` blending headers. Position
         # `ENCAPSULATION_COUNT - i + 1` holds the one built from the i-th shared key,
@@ -435,11 +464,11 @@ For $`i \in \{ 1,…,h \}`$ do the following:
     
         $`\Omega = 0`$
     
-    3. $`\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}`$.
+    3. $`\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega, \mathbf c^{n,l_i}_i \}`$.
 
 6. Using shared key $`\kappa^{n,l_i}_i`$, encrypt the private header with one key stream:
 
-    $`\mathbf{h}_{E_{i}} = E_{H_{\mathbf b}(\kappa^{n,l_i}_i)}(\mathbf{h}_i) = \mathbf{h}_i \oplus \text {CSPRBG}(H_{\mathbf b}(\kappa^{n,l_i}_i))_{[0,~ |\mathbf h|)}`$.
+    $`\mathbf{h}_{E_{i}} = \mathbf{h}_i \oplus \mathbf S(H_{\mathbf b}(\kappa^{n,l_i}_i))_{[0,~ |\mathbf h|)}`$.
 
 Fill in the public header: $`\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf h_{E_h}|\mathbf P_h) \}`$.
 
@@ -450,6 +479,7 @@ def encapsulate(
         private_header: PrivateHeader,
         payload: Payload,
         shared_keys: List[SharedKey],
+        kem_ciphertexts: List[KemCiphertext],
         key_collection: List[KeyPair],
         list_of_pos: List[ProofOfSelection]
 ) -> bytes:
@@ -463,7 +493,9 @@ def encapsulate(
         KEY_NULLIFIER_SIZE, "little"
     ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
     is_first_selected = True
-    for shared_key, keypair, proof_of_selection in zip(shared_keys, key_collection, list_of_pos):
+    for shared_key, kem_ciphertext, keypair, proof_of_selection in zip(
+        shared_keys, kem_ciphertexts, key_collection, list_of_pos
+    ):
         private_header, payload = encapsulate_private_part(
             private_header,
             payload,
@@ -471,6 +503,7 @@ def encapsulate(
             prev_keypair.signing_private_key,
             prev_keypair.proof_of_quota,
             proof_of_selection,
+            kem_ciphertext,
             # The first encapsulation is for the last decapsulation.
             is_last=is_first_selected,
         )
@@ -495,6 +528,7 @@ def encapsulate_private_part(
     signing_private_key: Ed25519PrivateKey,
     proof_of_quota: ProofOfQuota,
     proof_of_selection: ProofOfSelection,
+    kem_ciphertext: KemCiphertext,
     is_last: bool
 ) -> tuple[PrivateHeader, EncryptedPayload]:
     # Step 2: Calculate a signature on `private_header + payload`.
@@ -512,7 +546,8 @@ def encapsulate_private_part(
         proof_of_quota,
         signature,
         proof_of_selection,
-        is_last
+        is_last,
+        kem_ciphertext
     )
     private_header.insert(0, blending_header.bytes())
     # Step 6: Encrypt the private header with one key stream.
@@ -536,13 +571,15 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -> by
 
 If a message $`\mathbf M`$ is received by the node and its public header is correct - that is, it was verified according to the relay logic defined here: [Relaying](blend-protocol.md#relaying) - then the node $`l`$ executes the following logic:
 
-1. Calculate the shared secret. Using the key $`K^{n}_l \in \mathbf H`$ from the public header of the message $`\mathbf M`$ and the private key $`p^l`$ of the node $`l`$ calculate:
+1. If fewer than $`|\mathbf h|`$ bytes follow the public header, discard the message. Otherwise calculate the shared key. Read the ciphertext $`\mathbf c`$, the last $`|\mathbf c|`$ bytes of the blending header $`\mathbf b_1`$. Using $`\mathbf c`$, the decapsulation key $`p^l`$ of the node $`l`$ and the key $`K^{n}_l \in \mathbf H`$ from the public header of the message $`\mathbf M`$ calculate:
 
-    $`\kappa^{n,l}_l = K^{n}_l \cdot p^l`$.
+    $`z = \text{Decapsulate}(\mathbf c, p^l)`$ and $`\kappa^{n,l}_l = H_{\mathbf K}(z | K^{n}_l)`$.
 
-2. If fewer than $`|\mathbf h|`$ bytes follow the public header, discard the message. Otherwise decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
+    If $`\text{Decapsulate}`$ fails ([X-Wing](common-cryptographic-components.md#x-wing)), discard the message.
 
-    $`\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}`$.
+2. Decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
+
+    $`\mathbf{h} = \mathbf{h} \oplus \mathbf S(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}`$.
 
 3. Verify the header:
     1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. Every condition of the [Proof of Selection](blend-protocol.md#proof-of-selection) is verified, including the one that ties it to the proof of quota of the public header.
@@ -564,7 +601,8 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
     3. $`r_{l,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|3))_{|\sigma|}`$
     4. $`r_{l,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|4))_{|\pi_{S}|}`$
     5. $`\Omega=0`$
-    6. $`b = \{ r_{l,1}, r_{l,2}, r_{l,3}, r_{l,4}, \Omega \}`$.
+    6. $`r_{l,5}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|5))_{|\mathbf c|}`$
+    7. $`b = \{ r_{l,1}, r_{l,2}, r_{l,3}, r_{l,4}, \Omega, r_{l,5} \}`$.
 
 7. Encrypt the blending header with the key stream of position $`\beta_{max}+1`$:
 
@@ -589,19 +627,20 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 ```python
 def decapsulate(
     message: bytes,
-    signing_private_key: Ed25519PrivateKey
+    kem_decapsulation_key: KemDecapsulationKey
 ) -> tuple[BlendingHeader, bytes]:
     # Step 1: Derive the shared key.
-    encryption_private_key = signing_private_key.derive_x25519()
     public_header = PublicHeader.from_bytes(message[: PublicHeader.SIZE])
     private_part = message[PublicHeader.SIZE :]
-    shared_key = diffie_hellman(
-        encryption_private_key,
-        public_header.signing_public_key.derive_x25519()
-    )
+    private_header_bytes = private_part[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
+    assert len(private_header_bytes) == BlendingHeader.SIZE * ENCAPSULATION_COUNT
+    kem_ciphertext = private_header_bytes[
+        BlendingHeader.SIZE - KEM_CIPHERTEXT_SIZE : BlendingHeader.SIZE
+    ]
+    shared_secret = XWing.Decapsulate(kem_ciphertext, kem_decapsulation_key)
+    shared_key = layer_key(shared_secret, public_header.signing_public_key)
 
     # Step 2: Decrypt the private header with one key stream.
-    private_header_bytes = private_part[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
     stream = header_keystream(shared_key)
     decrypted = decrypt(
         private_header_bytes, stream[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
@@ -634,11 +673,12 @@ def decapsulate(
     r2 = pseudo_random(b"BlendInitialization", shared_key + b"\x02", PROOF_OF_QUOTA_SIZE)
     r3 = pseudo_random(b"BlendInitialization", shared_key + b"\x03", SIGNATURE_SIZE)
     r4 = pseudo_random(b"BlendInitialization", shared_key + b"\x04", PROOF_OF_SELECTION_SIZE)
+    r5 = pseudo_random(b"BlendInitialization", shared_key + b"\x05", KEM_CIPHERTEXT_SIZE)
     is_last = False
 
     # Step 7: Encrypt the new blending header with the key stream of the position it takes.
     encrypted_new_blending_header = encrypt(
-        r1 + r2 + r3 + r4 + bytes([is_last]),
+        r1 + r2 + r3 + r4 + bytes([is_last]) + r5,
         keystream_at(stream, ENCAPSULATION_COUNT + 1),
     )
 
@@ -668,8 +708,8 @@ def decapsulate(
 This example follows one message with $`\beta_{max}=4`$ and $`h=3`$, so $`\beta_{max}+1=5`$ and $`\mathbf s_{5}`$ is the key stream of a reconstructed blending header. Three abbreviations keep the tables narrow:
 
 - $`\mathbf s_j(\kappa_x)`$ is $`\mathbf s_j(H_{\mathbf b}(\kappa^{n,l_x}_x))`$, the key stream of position $`j`$ under the shared key of node $`l_x`$.
-- $`\mathbf B_i = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}`$ is the blending header layer $`i`$ inserts.
-- $`\mathbf R_i = \{ r_{i,1}, r_{i,2} ,r_{i,3}, r_{i,4}, \Omega \}`$ is the reconstructable blending header built from $`\kappa^{n,l_i}_i`$.
+- $`\mathbf B_i = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega, \mathbf c^{n,l_i}_i \}`$ is the blending header layer $`i`$ inserts.
+- $`\mathbf R_i = \{ r_{i,1}, r_{i,2} ,r_{i,3}, r_{i,4}, \Omega, r_{i,5} \}`$ is the reconstructable blending header built from $`\kappa^{n,l_i}_i`$.
 
 ### **Initialization**
 
@@ -766,10 +806,20 @@ The last table is the state of step 4, which is $`\mathbf h_{E_0}`$. Each hop's 
 
 ## Test Vectors
 
+### Layer Key
+
+`shared_secret` is the shared secret of the first test vector of the [X-Wing](common-cryptographic-components.md#x-wing) Internet-Draft, Appendix C.
+
+| Name | Value |
+| --- | --- |
+| `shared_secret` | 0xd2df0522128f09dd8e2c92b1e905c793d8f57a54c3da25861f10bf4ca613e384 |
+| `signing_public_key` | 0xd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a |
+| `layer_key(shared_secret, signing_public_key)` | 0x6fd77dda66773c7401a1668f3a746527b0042a0b01b4c01c1cb368e09ee42b98 |
+
 ### Header Key Stream
 
-The ESK seed of the sender is 32 bytes of `0x01`, and the NSK seed of the node is 32 bytes of `0x02`. With the keys derived by `derive_x25519` ([X25519 Key Derivation](key-types-and-generation.md#x25519-key-derivation)), the shared key $`\kappa`$ is `4181d7302557342bdb6d061c4b1eebea828ecb625c3368b7111680793307220b`. With $`\beta_{max} = 3`$, the key stream of the reconstructed blending header, $`\mathbf s_{\beta_{max}+1}(H_\mathbf{b}(\kappa))`$, is the bytes $`[867,~1156)`$ of the $`1156`$-byte key stream:
+With the layer key above as the shared key $`\kappa`$ and $`\beta_{max} = 3`$, the key stream of the reconstructed blending header, $`\mathbf s_{\beta_{max}+1}(H_\mathbf{b}(\kappa))`$, is the bytes $`[4227,~5636)`$ of the $`5636`$-byte key stream:
 
 ```text
-5e1c463a22c57f2de58c582ccf7803fca0329ea69f50ad2a929da5fa6527ae65e11de89e17e308fcb72ce6335e26a6bc7508e35035b65e63f8b3b63e3ade84c9c716b6331b621e799ab06a52c69b940ea15df3cb25ec7316c1a3a6ccadab5d2707613567897208dd60df7d04dda56fd05b56df2c7ecb8192218f4b5eed2fa48e22a8caae7b37fb622e81330d74c84e3d9aae877e149f7bda9ddc989dfdffaaabb0ecb27a9cd4b678919c3291fec2223de5164b63f928d314367099d000b6d4830f1625097dc8ce63bb5cb7c76698af5187c36a3a90fe8f2862088b7a0477805824dce79861dc29964469051ed31bfce822b63903666423b1aab1f2a9b582d70e8599158915325f28c7a45caa8df2e9fb8d019d672be7873f31bc380181efd866b3
+99a052b8ce3e092701bf41353b724b67e0642389da01565239d986b3ea4d52e72804a11b9e06752c9cd2a2394f4645cc18dc0854c222de92a4a4c32c3b41ecfe679ee39fbbd3f5f313219f9cbc810b1d231283ab72985b19e9dfa2dec5ac3367bc8065dda4f164bdf0a24a8a45a43af8f0f127cebb7f350cea28133850b954dea648aaea32a7de8508b3b482ac4a467539b7464ec9d27d3c520ed11ac90d5d2e9cadda3c65681003c0de88c1e541158d7cccc32a906b05fbb0460d28402b22b7ef78eba2b82c051984c5e7fdbf285599372c4c7da1d59c5f44796d690a4fa4be4a5bc1b2626e6aa2c9a36d74e77c8af51c00e6d84a5b1a19922c60c53f3ba9cfe82e93cab47a391a0a14e339111906ae1353f81aa6c797543b4c736b48f72f7499067ae5ffa00b2bc617488e06eb906c776e1dfd91d83ee7ea81f79b9af347d26d1de739bf7e83fec1156c2bb7af93dc2949fc985d4162a0896f6d36fa5b8e3ab2d894922ec1dfcd4a839e0acfe4f70c7d8f5a25ac0c1a3fd9cf717de0bfb4da098df44f1797d7d52e86f807cde5be2ceef1962e520af11c59d186dd8be82e797408fdcb016ba5d54c74d7ff877ed6e04b0b59fb16d12faa7bcc9ebe9d5000540a9355fffe1ad7f59f2e2997ca72dbdc1b7f9c964ad225220d27f0a19800b54e2b7786af2062c111117e1b0678b2654952910eb91777394fe06aa55fcdb2350229cac112f5f89ee3f0bbae87fd1106fa23acf3a39265f654313a0034e4958c88a699bffb30f71ec80e0495d5bfaee6b747a3d7f7c2dea38704e7c2a7eab1a4bc549a933029dc55c7edeeba7218c0fbd705786b0a852ea53067ae634c82fcd5a143405009929185d9994e24890049705aff5a399df9d036afb2559a4e980db0e549f0b9d9b378c70c4f25208d5b1cdeb896f7df13b0b04d10b5e17deab426751699cb97c66fc4fb0bd7e89bdb51ee770fc98461f34fffc8bbf3534314ac151f55c27d2cf3680acd7e11129138bbe9a50795ef04c917de2ada49e63c6ac5f23a093f8651f460503db439c5a31d22358187f02a92693edaaae4d33415ad5a1568c2388a39092aa16db6c81ba7fe6277acc546eed22030d36f5b5142392297bebd71310fb0d05c55f0e0ba27e6450a9468c8373d5fcaebce03c7a035a1a3217c7a3c433d90d42db873294a4896559f3d7462548b3155c901d548c104cec38f33af123725ca07e97f6cf12e1a48da5a900f3f0649bb5945fc3c425e44efc3c81ddba7453476d64425a90c7e4105ef06db3ac6368574f454ec0f43b7b7c1d3457fde429ddd0e24ce3683619bf6b3820d55fdd39cb5e4beeef77ed9ee1fd08209320f318732b0cc393f08bda7461f2a5639f9660463f59d29d484c03fafd8227c6bdca0680de257c8eaf78d374d666457baade05fb4f808aa40b6fb9e331895909cef442727f6f2cfc4f5913fca0aca54b6d3110b08651ee168428a83ca239b0549f9fa9d5578c784e0c9887bf3bb91b549b50d1724f9e611c77d1e55fa9b1a4fdcb66b94fae5946f8f3f0451df90c7dfa016e3efa59bdb1aa71c9054440ed8976e65f9fa9ae62b3a28d4425ffcb5fa10f202df3ad2309b9297838ecceb84a61cfef8135048a706c1169b81543c1c0b24a3ba195dd7d49843cdcc77726c9bd55281927f3a5da780b9f453d27322fb3571c32ea6e321d5fb1c28e416f2856aa3fbd4f3367361f93fa6f939283f9918d09739933153dd0ed929a91eee847842e71264afb422c0ebcad90c55a7dc8bc1021d8ea793d54844718ef4d882f5c94e5e23fafa7d2ef218650505bd3a6e2aac6b33831723be1f05be9f228219df69c944551a372477361d7d307eec5bc105d7874bbd8c9deb1a9d66391690be157054c36a03cf259a70782f79785fbf8599906c2dedbfa61db06efa1f8410ae48b7a8daa38e271244b00ec8452b391167943b033f082424d97cbf357348d7bbce30ed30c7eecdbab4
 ```
