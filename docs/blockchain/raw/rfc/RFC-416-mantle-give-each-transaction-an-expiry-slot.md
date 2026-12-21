@@ -43,7 +43,7 @@ The time to live was each node's own: an hour from the moment the transaction re
 
 Both bounds are therefore read against the slot clock, and gossip applies the upper bound before it does anything else. A node drops a message whose transaction is too far ahead one round from now, and neither relays the message nor remembers its identity. It holds back a message that comes into range within one round, which covers the largest clock difference between honest nodes.
 
-A network model ran each rule 700 times, with clock offsets, restarts, three encodings of one transaction and era boundaries. Checking the upper bound at admission, after the relay as today's order has it, ended 242 runs with a proposal that some node could not resolve, or with nodes disagreeing about the transaction for up to 3,582 s. Under the draft no run ended so, and nodes disagreed for at most 2 s.
+A network model ran each rule 700 times, with clock offsets, restarts, three encodings of one transaction and era boundaries. Checking the upper bound at admission, after the relay as today's order has it, ended 242 runs with a proposal that some node could not resolve, or with nodes disagreeing about the transaction for up to 3,580 s. Under the draft no run ended so, and nodes disagreed for at most 2 s.
 
 The upper bound uses the `TRANSACTION_TTL` of the era of the expiry slot, so it does not jump at an era boundary. In the same model, a control that uses the era in force fails at the boundary.
 
