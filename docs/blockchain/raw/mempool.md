@@ -48,7 +48,7 @@ Every transaction names its expiry slot, the last slot whose block may include i
 
 A transaction reaches a node from a local client, out of the Blend network, by gossip from another node, or back from a block that a fork switch removed from the chain. The node checks only that the transaction is well formed, that the era in force accepts its fork digest, that its expiry slot is neither too near nor too far ahead, and that a reward claim it carries has not expired. It does not consult the ledger, so its mempool can hold transactions that will never apply.
 
-An expiry slot is too far if it comes more than an hour ahead, which is the time to live. It is too near if it has passed, if it comes less than 195 seconds ahead when the sender submits the transaction, or less than twenty seconds ahead when the transaction leaves the Blend network.
+An expiry slot is too far if it comes more than an hour ahead, which is the time to live. It is too near if it has passed, if it comes less than 187 seconds ahead when the sender submits the transaction, or less than 17 seconds ahead when the transaction leaves the Blend network.
 
 Take a miner whose reward claim leaves the Blend network at node A in slot 12. The claim names the block of slot 10, its transaction expires at slot 40, and node B leads slot 16. In this example a transaction matures two slots after a node admits it.
 
@@ -114,7 +114,7 @@ A transaction that a fork switch puts back keeps the time it first arrived, and 
 
 A sender must be able to bound the time during which a block may include its transaction, without showing when it made the transaction. Every transaction therefore names its **expiry slot**, the last slot whose block may include it ([Validation](bedrock-mantle.md#validation)). Its sender draws that slot at random.
 
-The sender chooses the longest time for which it lets a block include the transaction, at most `TRANSACTION_TTL`, the time to live. The expiry slot is **in range** at a node while it is not before the current slot and comes at most `TRANSACTION_TTL` ahead. It must also come at least `MIN_LIFETIME` ahead when the sender submits the transaction, and at least `TRANSACTION_MATURITY` ahead when the transaction leaves the Blend network. `TRANSACTION_MATURITY` is the transaction maturity that [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) assumes. `MIN_LIFETIME` is the longest time a submitted transaction takes to reach every node, plus `TRANSACTION_MATURITY`, plus the time in which five blocks are made on average. The sender draws the expiry slot uniformly between `MIN_LIFETIME` and its longest time after submission. [Expiry Slot](#expiry-slot) specifies the draw and the range.
+The sender chooses the longest time for which it lets a block include the transaction, at most `TRANSACTION_TTL`, the time to live. The expiry slot is **in range** at a node while it is not before the current slot and comes at most `TRANSACTION_TTL` ahead. It must also come at least `MIN_LIFETIME` ahead when the sender submits the transaction, and at least $`T_M`$ ahead when the transaction leaves the Blend network. $`T_M`$ is the transaction maturity that [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) assumes. `MIN_LIFETIME` is the longest time a submitted transaction takes to reach every node, plus $`T_M`$, plus the time in which five blocks are made on average. The sender draws the expiry slot uniformly between `MIN_LIFETIME` and its longest time after submission. [Expiry Slot](#expiry-slot) specifies the draw and the range.
 
 ## Admission Pipeline
 
@@ -144,7 +144,7 @@ A node neither relays nor remembers a message whose transaction expires more tha
 
 A leader must fill its block with transactions that apply on its chain and that every validator holds. The mempool offers it only mature transactions, and block building finds the ones that apply.
 
-A pending transaction is **mature** once its age reaches `TRANSACTION_MATURITY`. The leader passes over the mature transactions in admission order and applies each one that succeeds, repeating until a pass applies nothing new. It stops early at the first transaction that would take the block's Execution Gas past `G_max`. A mature transaction is **inapplicable** if its encoding is larger than `MAX_BLOCK_SIZE`, if its own Execution Gas exceeds `G_max`, or if no pass applies it and the leader did not stop early. The leader then fills the block in the order it applied the transactions, up to `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE`. A transaction that applies but does not fit stays pending. [Block Building View](#block-building-view) specifies both steps.
+A pending transaction is **mature** once its age reaches $`T_M`$. The leader passes over the mature transactions in admission order and applies each one that succeeds, repeating until a pass applies nothing new. It stops early at the first transaction that would take the block's Execution Gas past `G_max`. A mature transaction is **inapplicable** if its encoding is larger than `MAX_BLOCK_SIZE`, if its own Execution Gas exceeds `G_max`, or if no pass applies it and the leader did not stop early. The leader then fills the block in the order it applied the transactions, up to `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE`. A transaction that applies but does not fit stays pending. [Block Building View](#block-building-view) specifies both steps.
 
 ## Proposal References
 
@@ -182,7 +182,7 @@ stateDiagram-v2
     state "pending" as p {
         state "immature" as im
         state "mature" as ma
-        im --> ma: TRANSACTION_MATURITY<br/>passes
+        im --> ma: T_M passes
     }
     state "retained" as r {
         state "in included" as inc
@@ -262,21 +262,20 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 | `G_max` | maximum Execution Gas per block | The limit on a block's total Execution Gas, $`G_{\max}`$ in the [Notation](execution-market.md#notation) of Execution Market. |
 | `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
 | $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
+| $`\eta`$ | network absorption | The network absorption of [Global Parameters](blend-protocol.md#global-parameters), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 | $`f`$ | slot activation coefficient | The `slot_activation_coeff` of the era in force ([Era Parameters](bedrock-eras.md#era-parameters)), $`1/30`$ in [Constants](cryptarchia-protocol.md#constants). Its parts are `f.num` and `f.den`. |
 | `SLOT_LENGTH` | slot length | `slot_length(n)` of [Era Boundaries](bedrock-eras.md#era-boundaries), in seconds, with `n` the era in force. A round lasts one slot ([Time](blend-protocol.md#time)). |
 
 ## Parameters
 
 ```python
-TRANSACTION_TTL: uint64 = 60 * 60                     # longest time, in seconds, that a transaction may have left until its expiry slot
-RETIREMENT_GRACE: uint64 = 10 * 60                    # seconds a transaction that no canonical block carries stays resolvable after its expiry slot
-BROADCAST_DELAY: uint64 = 5                           # seconds a block proposal takes to reach every node once it leaves the Blend network
-TRANSACTION_MATURITY: uint64 = T_M + BROADCAST_DELAY  # seconds of age at which a transaction is mature
-MIN_LIFETIME: uint64 = SLOT_LENGTH + 2 * TRANSACTION_MATURITY + 5 * f.den // f.num * SLOT_LENGTH  # shortest time, in seconds, that a transaction may have left until its expiry slot when its sender submits it
-CLAIM_GRACE: uint64 = 2 * WINDOW                      # slots a node keeps a claim after its acceptance window closes
-SEEN_TTL: uint64 = 24 * 60 * 60                       # seconds a node remembers a message identity on the mempool topic
-BROADCAST_RETRIES: uint64 = 3                         # retries of a broadcast that finds no peer on the mempool topic
-BROADCAST_BACKOFF: uint64 = 5                         # base, in seconds, of the wait before each retry
+TRANSACTION_TTL: uint64 = 60 * 60            # longest time, in seconds, that a transaction may have left until its expiry slot
+RETIREMENT_GRACE: uint64 = 10 * 60           # seconds a transaction that no canonical block carries stays resolvable after its expiry slot
+MIN_LIFETIME: uint64 = SLOT_LENGTH + 2 * T_M + η + 5 * f.den // f.num * SLOT_LENGTH  # shortest time, in seconds, that a transaction may have left until its expiry slot when its sender submits it
+CLAIM_GRACE: uint64 = 2 * WINDOW             # slots a node keeps a claim after its acceptance window closes
+SEEN_TTL: uint64 = 24 * 60 * 60              # seconds a node remembers a message identity on the mempool topic
+BROADCAST_RETRIES: uint64 = 3                # retries of a broadcast that finds no peer on the mempool topic
+BROADCAST_BACKOFF: uint64 = 5                # base, in seconds, of the wait before each retry
 ```
 
 `TRANSACTION_TTL` and `RETIREMENT_GRACE` are era parameters, the `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` of the parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). The `TRANSACTION_TTL` of a transaction is that of the era of its expiry slot, and `RETIREMENT_GRACE` is that of the era in force.
@@ -285,19 +284,17 @@ BROADCAST_BACKOFF: uint64 = 5                         # base, in seconds, of the
 
 The wait before retry `i`, counting from `0`, is `BROADCAST_BACKOFF ** i` seconds. With `BROADCAST_BACKOFF` at 5, the retries follow the first attempt by 1, 6 and 31 seconds.
 
-A submitted transaction reaches every node at the latest one round, plus $`T_M`$, plus `BROADCAST_DELAY` after its submission, when its sender broadcasts it directly ([Direct Broadcast](blend-protocol.md#direct-broadcast)). `MIN_LIFETIME` adds `TRANSACTION_MATURITY` and $`\lfloor 5/f \rfloor`$ slots, in which five blocks are made on average.
+A submitted transaction reaches every node at the latest one round, plus $`T_M`$, plus $`\eta`$ after its submission, when its sender broadcasts it directly ([Direct Broadcast](blend-protocol.md#direct-broadcast)). `MIN_LIFETIME` adds $`T_M`$ and $`\lfloor 5/f \rfloor`$ slots, in which five blocks are made on average.
 
-With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ at 17 rounds of one second and `BROADCAST_DELAY` at 5 seconds, `TRANSACTION_MATURITY` is 22 seconds. With $`f`$ at $`1/30`$, `MIN_LIFETIME` is $`1 + 2 \cdot 22 + 150 = 195`$ seconds.
+With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ and $`\eta`$ at 17 and 2 rounds of one second and $`f`$ at $`1/30`$, `MIN_LIFETIME` is $`1 + 17 + 2 + 17 + 150 = 187`$ seconds.
 
-`RETIREMENT_GRACE` must exceed one round plus `TRANSACTION_MATURITY`. Otherwise a node can release a transaction before a proposal that selected it in its expiry slot arrives.
-
-`BROADCAST_DELAY` must not be less than the time a block proposal or a transaction takes to reach every node by gossip. Otherwise a mature transaction has had less time to spread than the proposal carrying it takes to arrive, or a transaction submitted with `MIN_LIFETIME` left can mature later than `MIN_LIFETIME` counts.
+`RETIREMENT_GRACE` must exceed one round plus $`T_M`$. Otherwise a node can release a transaction before a proposal that selected it in its expiry slot arrives.
 
 `TRANSACTION_TTL` must be at least `2 * MIN_LIFETIME`. Otherwise a sender can choose no `max_lifetime` ([Expiry Slot](#expiry-slot)).
 
-`TRANSACTION_MATURITY` must be shorter than `WINDOW` slots. Otherwise a claim never matures while a block may still include it, and no claim is ever selected.
+$`T_M`$ must be shorter than `WINDOW` slots. Otherwise a claim never matures while a block may still include it, and no claim is ever selected.
 
-`CLAIM_GRACE` slots must last longer than `TRANSACTION_MATURITY`. Otherwise a node can release a claim before a proposal that selected it in the last slot of its acceptance window arrives.
+`CLAIM_GRACE` slots must last longer than $`T_M`$. Otherwise a node can release a claim before a proposal that selected it in the last slot of its acceptance window arrives.
 
 ## Mempool State
 
@@ -344,7 +341,7 @@ No block can include a transaction once the slot of the [Latest Immutable Block]
 | Origin | `least` |
 | --- | --- |
 | The [Node API](#node-api), or the node's own services | `MIN_LIFETIME` |
-| A data message ([Message Lifecycle](blend-protocol.md#message-lifecycle)), or a direct broadcast in its place ([Direct Broadcast](blend-protocol.md#direct-broadcast)) | `TRANSACTION_MATURITY` |
+| A data message ([Message Lifecycle](blend-protocol.md#message-lifecycle)), or a direct broadcast in its place ([Direct Broadcast](blend-protocol.md#direct-broadcast)) | $`T_M`$ |
 | Gossip or re-insertion | `0` |
 
 An expiry slot is in range for submission while `expiry_in_range(expiry_slot, MIN_LIFETIME)` holds, and too near for submission once it is before `slot_of_time(now() + MIN_LIFETIME)`.
@@ -446,7 +443,7 @@ A broadcast that finds no connected peer subscribed to the topic sends nothing a
 
 ## Block Building View
 
-A pending transaction is mature once its age reaches `TRANSACTION_MATURITY`.
+A pending transaction is mature once its age reaches $`T_M`$.
 
 The mempool supplies the bodies of every mature transaction in admission order.
 
@@ -455,7 +452,7 @@ def applicability(mempool, parent_state, header) -> tuple[list[SignedMantleTx], 
     state = apply_header(parent_state, header)       # the working state
     applied = []
     remaining = [key for key in mempool.pending       # the mature ones, in admission order
-                 if now() - mempool.admitted_at[key] >= TRANSACTION_MATURITY]
+                 if now() - mempool.admitted_at[key] >= T_M]
     over_limit, gas = [], 0                          # gas: the Execution Gas applied so far
     progress = True
     while progress:

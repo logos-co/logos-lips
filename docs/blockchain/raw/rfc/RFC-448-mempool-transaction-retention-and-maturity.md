@@ -26,7 +26,7 @@
 |  | `release_due` runs after a retirement for inapplicability, expiry or an expired claim rather than before, so a claim retired at its deadline is released in the same step. | 2026-11-03 |
 |  | A fork switch re-admits a displaced transaction only while its age is below `TRANSACTION_TTL`, the age at which expiry retires it. | 2026-11-09 |
 |  | Master merged: block building keeps the size check of an inapplicable transaction and the era functions of admission, the era-change retirement runs beside release, and the Mempool row becomes 1.4.0. | 2026-12-02 |
-|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. $`T_M`$ is 17 rounds on master, so `TRANSACTION_MATURITY` is 22 seconds. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). A fork switch reads the start of a slot from the era boundaries. | 2026-12-21 |
+|  | Master merged: the Mempool row becomes 1.5.0, and master's `RETIREMENT_GRACE` constraint gives way to this RFC's. A transaction matures at $`T_M`$, which counts the broadcast on master, so `TRANSACTION_MATURITY` and `BROADCAST_DELAY` are removed. `genesis_time` becomes `start_time`, the name of [Genesis Parameters](../bedrock-genesis-block.md#genesis-parameters). A fork switch reads the start of a slot from the era boundaries. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -62,13 +62,13 @@ The specification counted `RETIREMENT_GRACE` from retirement, which comes at dif
 
 Counting from the admission time also stops re-admission from extending the grace. Admission keeps the time of a retained transaction, so one admitted again by gossip or by local submission is released at the same age as before. Counted from retirement, each re-admission followed by expiry at the next block would have started the grace again.
 
-`RETIREMENT_GRACE` keeps its ten minutes and its bound. The bound in [Parameters](../mempool.md#parameters) takes the worst case of a validator that retires its copy for its age at the moment it expires, and so releases it when its age reaches `TRANSACTION_TTL` plus `RETIREMENT_GRACE`. That is now when `release_due` releases every copy that no canonical block carries. The bound reads `TRANSACTION_MATURITY` for the time a block proposal takes to reach every node, which is the time maturity is set to.
+`RETIREMENT_GRACE` keeps its ten minutes and its bound. The bound in [Parameters](../mempool.md#parameters) takes the worst case of a validator that retires its copy for its age at the moment it expires, and so releases it when its age reaches `TRANSACTION_TTL` plus `RETIREMENT_GRACE`. That is now when `release_due` releases every copy that no canonical block carries. The bound reads $`T_M`$ for the time a block proposal takes to reach every node, which is the time maturity is set to.
 
 ## Why block building waits for maturity
 
 The young end has the mirror problem. [Block Proposal Reconstruction](../bedrock-block-construction.md#block-proposal-reconstruction) assumes transaction maturity: a proposal references only transactions that have had enough time to reach every node. The mempool offered a transaction to block building the moment it was admitted, so nothing made the assumption hold.
 
-Maturity is a light form of confirmation. It carries no evidence that another node holds the transaction, only that enough time has passed for it to have spread: the time a proposal itself takes to cross the Blend network and reach every node. A leader that selects a mature transaction adds it to the proposal knowing that every node has had at least the proposal's own transit time to receive it, so reconstruction will most likely succeed at every validator. The cost is that no transaction is selectable for its first 22 seconds.
+Maturity is a light form of confirmation. It carries no evidence that another node holds the transaction, only that enough time has passed for it to have spread: the time a proposal itself takes to cross the Blend network and reach every node. A leader that selects a mature transaction adds it to the proposal knowing that every node has had at least the proposal's own transit time to receive it, so reconstruction will most likely succeed at every validator. The cost is that no transaction is selectable for its first 17 seconds.
 
 The gate sits before applicability rather than at selection. Selecting the mature subset of the applicable sequence could include a transaction that spends an output an immature one creates, and the block would be invalid. Retirement for inapplicability is narrowed to mature transactions for the same reason: an immature transaction is not passed over, so it has not failed to apply.
 
@@ -168,42 +168,28 @@ Release, a new section after [Retirement](../mempool.md#retirement), discards a 
 
 Retirement and release both measure a transaction's age from its `admitted_at` entry. A transaction is therefore selectable until its age reaches `TRANSACTION_TTL`, and resolvable for `RETIREMENT_GRACE` more unless it is in `included`. An included transaction is released when its block becomes immutable, and a retained claim as soon as it expires. `release_due` runs before an admission, as `prune` did, and after a retirement for inapplicability, expiry or an expired claim, so that a claim retired at its deadline is released in the same step. `release_block` follows `include` on the same block because a fork switch can adopt a block that is immutable as soon as it enters the canonical chain, and releasing it first would leave its transactions in `included` for good.
 
-The constraints on `CLAIM_GRACE` and `RETIREMENT_GRACE` now guard the release, and read the time a proposal takes to reach every node from `TRANSACTION_MATURITY`:
+The constraints on `CLAIM_GRACE` and `RETIREMENT_GRACE` now guard the release, and read the time a proposal takes to reach every node from $`T_M`$:
 
 ```diff
 -`CLAIM_GRACE` must exceed the time, in slots, that a block proposal takes to reach every node. Otherwise a node can retire a claim before a proposal that selected it in the last slot of its acceptance window arrives.
-+`CLAIM_GRACE` slots must last longer than `TRANSACTION_MATURITY`. Otherwise a node can release a claim before a proposal that selected it in the last slot of its acceptance window arrives.
++`CLAIM_GRACE` slots must last longer than $`T_M`$. Otherwise a node can release a claim before a proposal that selected it in the last slot of its acceptance window arrives.
 ```
 
 ```diff
 -`RETIREMENT_GRACE` must exceed the time a transaction takes to reach every node by gossip, plus the time between two consecutive blocks, plus the time a block proposal takes to reach every node. Otherwise a node can discard a transaction that it retired for its age before a proposal that selected it arrives.
-+`RETIREMENT_GRACE` must exceed the time a transaction takes to reach every node by gossip, plus the time between two consecutive blocks, plus `TRANSACTION_MATURITY`. Otherwise a node can release an expired transaction before a proposal that selected it arrives.
++`RETIREMENT_GRACE` must exceed the time a transaction takes to reach every node by gossip, plus the time between two consecutive blocks, plus $`T_M`$. Otherwise a node can release an expired transaction before a proposal that selected it arrives.
 ```
 
 ## The constants and their constraints
 
-Parameters gains `BROADCAST_DELAY` and `TRANSACTION_MATURITY`, and `RETIREMENT_GRACE` counts from `TRANSACTION_TTL`. The comment of `CLAIM_GRACE` is reworded, and the others move only to stay aligned:
+In Parameters, `RETIREMENT_GRACE` counts from `TRANSACTION_TTL`, and the comment of `CLAIM_GRACE` is reworded:
 
 ```diff
--TRANSACTION_TTL: uint64 = 60 * 60            # seconds a transaction may stay pending before it is retired
+ TRANSACTION_TTL: uint64 = 60 * 60            # seconds a transaction may stay pending before it is retired
 -RETIREMENT_GRACE: uint64 = 10 * 60           # seconds a retired transaction stays resolvable before it is discarded
 -CLAIM_GRACE: uint64 = 2 * WINDOW             # slots a claim stays pending after its acceptance window closes
--SEEN_TTL: uint64 = 24 * 60 * 60              # seconds a node remembers a message identity on the mempool topic
--BROADCAST_RETRIES: uint64 = 3                # retries of a broadcast that finds no peer on the mempool topic
--BROADCAST_BACKOFF: uint64 = 5                # base, in seconds, of the wait before each retry
-+TRANSACTION_TTL: uint64 = 60 * 60                     # seconds a transaction may stay pending before it is retired
-+RETIREMENT_GRACE: uint64 = 10 * 60                    # seconds a transaction that no canonical block carries stays resolvable after its age reaches TRANSACTION_TTL
-+BROADCAST_DELAY: uint64 = 5                           # seconds a block proposal takes to reach every node once it leaves the Blend network
-+TRANSACTION_MATURITY: uint64 = T_M + BROADCAST_DELAY  # seconds of age at which a transaction is mature
-+CLAIM_GRACE: uint64 = 2 * WINDOW                      # slots a node keeps a claim after its acceptance window closes
-+SEEN_TTL: uint64 = 24 * 60 * 60                       # seconds a node remembers a message identity on the mempool topic
-+BROADCAST_RETRIES: uint64 = 3                         # retries of a broadcast that finds no peer on the mempool topic
-+BROADCAST_BACKOFF: uint64 = 5                         # base, in seconds, of the wait before each retry
-```
-
-```diff
--With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots.
-+With `WINDOW` at 300 slots, `CLAIM_GRACE` is 600 slots. With $`T_M`$ at 17 rounds of one second and `BROADCAST_DELAY` at 5 seconds, `TRANSACTION_MATURITY` is 22 seconds.
++RETIREMENT_GRACE: uint64 = 10 * 60           # seconds a transaction that no canonical block carries stays resolvable after its age reaches TRANSACTION_TTL
++CLAIM_GRACE: uint64 = 2 * WINDOW             # slots a node keeps a claim after its acceptance window closes
 ```
 
 Notation gains the Blend value that maturity reads and the Cryptarchia value that release reads:
@@ -214,20 +200,19 @@ Notation gains the Blend value that maturity reads and the Cryptarchia value tha
 +| $`T_M`$ | message traversal time | The message traversal time of [Transition Period](blend-protocol.md#transition-period), converted from rounds to seconds by the length of a round given in [Time](blend-protocol.md#time). |
 ```
 
-Maturity reads Blend's message traversal time $`T_M`$, 17 rounds of one second, instead of fixing a value of its own, so it follows the Blend parameters. 5 seconds is a gossip broadcast at one second a hop: with a peering degree of 8 it covers up to 32 768 nodes, and a larger network needs a larger `BROADCAST_DELAY`.
+Maturity reads Blend's message traversal time $`T_M`$ instead of fixing a value of its own, so it follows the Blend parameters.
 
-This RFC adds three constraints after the Parameters block, each with what breaks when it is violated:
+This RFC adds two constraints after the Parameters block, each with what breaks when it is violated:
 
-- `BROADCAST_DELAY` must not be less than the time a block proposal takes to reach every node by gossip. Otherwise a mature transaction has had less time to spread than the proposal carrying it takes to arrive.
-- `TRANSACTION_MATURITY` must be less than `TRANSACTION_TTL`. Otherwise a transaction is retired before it is mature, and nothing is ever selected.
-- `TRANSACTION_MATURITY` must be shorter than `WINDOW` slots. Otherwise a claim never matures while a block may still include it, and no claim is ever selected.
+- $`T_M`$ must be less than `TRANSACTION_TTL`. Otherwise a transaction is retired before it is mature, and nothing is ever selected.
+- $`T_M`$ must be shorter than `WINDOW` slots. Otherwise a claim never matures while a block may still include it, and no claim is ever selected.
 
 ## The maturity gate
 
 Block building sees a transaction only once it is mature:
 
 ```diff
-+A pending transaction is mature once its age reaches `TRANSACTION_MATURITY`.
++A pending transaction is mature once its age reaches $`T_M`$.
 +
 -The mempool supplies the bodies of every pending transaction in admission order.
 +The mempool supplies the bodies of every mature transaction in admission order.
@@ -240,7 +225,7 @@ Applicability passes over the mature transactions only:
 -    applied, remaining = [], list(mempool.pending)   # remaining in admission order
 +    applied = []
 +    remaining = [key for key in mempool.pending       # the mature ones, in admission order
-+                 if now() - mempool.admitted_at[key] >= TRANSACTION_MATURITY]
++                 if now() - mempool.admitted_at[key] >= T_M]
 ```
 
 Only a mature transaction can then be found inapplicable, so [Inapplicability](../mempool.md#inapplicability) retires a mature transaction only. Selection is unchanged.
@@ -414,11 +399,11 @@ The status endpoint reports a retained transaction as retained rather than unkno
 - [ ]  Insert a re-admitted transaction at the position its admission time gives it, which the current `IndexMap` cannot express, and keep TTL eviction correct across that insertion
 - [ ]  Persist the pending and retained hashes, `included`, their bodies and every admission time, and rebuild `by_prefix` from every recovered hash
 - [ ]  Report `retained` from the mempool status endpoint, and serve the body of any retained transaction from the transaction endpoint
-- [ ]  Add or extend tests / test vectors: a transaction younger than `TRANSACTION_MATURITY` is neither selected nor retired for inapplicability, a proposal selecting a transaction just under `TRANSACTION_TTL` reconstructs after the Blend transit, a released transaction does not resolve, an inapplicable transaction resolves until its age reaches `TRANSACTION_TTL` plus `RETIREMENT_GRACE`, re-gossiping a retained transaction does not extend its life, a competing proposal referencing a transaction this node already included reconstructs, an included transaction is released when its block becomes immutable and not before, a transaction of a canonical block that the mempool never held is not kept, a retained claim is released at its deadline and a pending one once it is retired, a fork switch re-admits a displaced transaction at its original admission time and position, a fork switch does not re-admit a displaced transaction admitted `TRANSACTION_TTL` or more ago, nor one learned only from a block whose slot started `TRANSACTION_TTL` or more ago, and a restart keeps `included` and every admission time
+- [ ]  Add or extend tests / test vectors: a transaction younger than $`T_M`$ is neither selected nor retired for inapplicability, a proposal selecting a transaction just under `TRANSACTION_TTL` reconstructs after the Blend transit, a released transaction does not resolve, an inapplicable transaction resolves until its age reaches `TRANSACTION_TTL` plus `RETIREMENT_GRACE`, re-gossiping a retained transaction does not extend its life, a competing proposal referencing a transaction this node already included reconstructs, an included transaction is released when its block becomes immutable and not before, a transaction of a canonical block that the mempool never held is not kept, a retained claim is released at its deadline and a pending one once it is retired, a fork switch re-admits a displaced transaction at its original admission time and position, a fork switch does not re-admit a displaced transaction admitted `TRANSACTION_TTL` or more ago, nor one learned only from a block whose slot started `TRANSACTION_TTL` or more ago, and a restart keeps `included` and every admission time
 - [ ]  Verify the implementation matches this specification
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Mempool](../mempool.md) | Modified | Block building waits for `TRANSACTION_MATURITY`; release replaces pruning, at immutability for an included transaction and at `RETIREMENT_GRACE` past `TRANSACTION_TTL` for any other; a re-admitted transaction keeps its admission time and position and is not broadcast, and a fork switch re-admits only one whose age is below `TRANSACTION_TTL`, measured from its block's slot when no admission time is held; a restart keeps `included` and every admission time; a retained claim is released as soon as it expires; the document does not yet exist on master |
+| [Mempool](../mempool.md) | Modified | Block building waits for $`T_M`$; release replaces pruning, at immutability for an included transaction and at `RETIREMENT_GRACE` past `TRANSACTION_TTL` for any other; a re-admitted transaction keeps its admission time and position and is not broadcast, and a fork switch re-admits only one whose age is below `TRANSACTION_TTL`, measured from its block's slot when no admission time is held; a restart keeps `included` and every admission time; a retained claim is released as soon as it expires; the document does not yet exist on master |
