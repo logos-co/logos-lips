@@ -169,7 +169,7 @@ These parameters are encoded in the Genesis block as an inscription sent to the 
 CHAIN_ID = "logos-blockchain-mainnet"
 START_TIME = 1767640835  # 2026-01-05T19:20:35Z
 EPOCH_NONCE = "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567800"
-POW_REWARD_POOL = 300_000_000_000
+POW_REWARD_POOL = 50_000_000_000_000_000
 CONSENSUS_EXCLUDED_KEYS = []  # ZkPublicKey values
 
 chain_id_enc = CHAIN_ID.encode("utf-8")
@@ -185,7 +185,7 @@ inscription = (chain_id_len + chain_id_enc + start_time + epoch_nonce
                + pow_reward_pool + consensus_excluded_keys)
 
 # >>> inscription.hex()
-# '186c6f676f732d626c6f636b636861696e2d6d61696e6e6574030f5c69abcdef1234567890abcdef1234567890abcdef1234567890abcdef123456780000b864d94500000000000000'
+# '186c6f676f732d626c6f636b636861696e2d6d61696e6e6574030f5c69abcdef1234567890abcdef1234567890abcdef1234567890abcdef12345678000000c52ebca2b10000000000'
 
 GENESIS_INSCRIPTION = Inscribe(
     channel=bytes(32),
@@ -279,7 +279,7 @@ STAKE_DISTRIBUTION = [
 CHAIN_ID = "logos-blockchain-mainnet"
 START_TIME = 1767640835  # 2026-01-05T19:20:35Z
 EPOCH_NONCE = "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567800"
-POW_REWARD_POOL = 300_000_000_000
+POW_REWARD_POOL = 50_000_000_000_000_000
 CONSENSUS_EXCLUDED_KEYS = []  # ZkPublicKey values
 
 chain_id_enc = CHAIN_ID.encode("utf-8")
