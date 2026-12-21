@@ -27,6 +27,7 @@
 | v19 | Split the submission in two, as the template now requires: Motivation, Proposal and the Status tracker stay in the PR description, and every other section moves to this document. Retitled to the `[RFC] <Subsystem>: <Title>` form. Rebuilt Details, Implementation and Affected Specifications from the current diff: the index cache and rehash bound get their own entry (§5), the annex entry describes the four paragraphs the annex now has, and the Blend Protocol row reads 1.3.2. Added Chores. Corrected four Discussion sentences: two cited a search-strategy description the spec no longer has, and two gave the hash input without the tag. | 2026-12-01 |
 |  | Applied the review of 2026-12-01. One name, reference, replaces short transaction ID, short ID and short-ID in the spec and in this document: `short_id` becomes `reference`, `SHORT_ID_LENGTH` becomes `REFERENCE_LENGTH`, `short_id_index` becomes `reference_index`, the tag `SHORTID_V1` becomes `REFERENCE_V1`, and the annex is retitled **Why the reference is 8 bytes**. A slice replaces `prefix(...)`, and the sentences repeating that `hash` is Blake2b and that the digest is truncated are removed from the spec. The sentence on the derived key no longer says "wire". Removed the em-dashes from the spec lines this RFC changes. | 2026-12-01 |
 |  | Merged master. Renumbered the revision rows behind master's: Blend Protocol 1.3.2 → 1.8.2, Payload Formatting 1.1.2 → 1.2.1. Tracked the two Blend traffic figures that master has since computed from the encapsulated message size, 19318 → 11126 bytes. Recorded that the bound on a transaction carried over Blend falls with `Max_Body_Length`, a rule master added after this RFC was written. | 2026-12-01 |
+|  | Ported onto master's 274-byte header, which has no `leader_key` and no signature: the reference key takes `parent_block`, `slot` and `entropy_contribution`. Reference resolution, the index and the rehash bound move into Mempool, which master made the home of resolution. The maximum proposal is 9,565 bytes. | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -34,14 +35,14 @@ Read the PR's Motivation and Proposal first.
 
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
-| 1 | Critical | **Start here** — [Block Construction](#affected-specifications): [keyed references and key derivation](#1-keyed-references-block-construction) | A reference becomes 8 bytes of a keyed, truncated Blake2b instead of a 16-byte hash prefix. Confirm the key is derived only from **signed** header fields, that excluding `body_root` breaks the selection↔key circularity and excluding the Groth16 `proof` prevents grinding by re-randomisation, and that the proposal carries no key material. |
-| 2 | Critical | **Start here** — [Block Construction](#affected-specifications): [reconstruction under ambiguity](#3-bounded-ambiguity-reconstruction-block-construction) | Resolution may now branch. Verify the per-reference candidate sets are genuinely disjoint, that `MAX_RECONSTRUCTION_COMBINATIONS` is checked **before** the search, and that at most one assignment can reproduce `body_root` — all three of which rest on the new [mempool-uniqueness rule](#why-a-mempool-must-be-unique-by-transaction-hash). |
+| 1 | Critical | **Start here** — [Block Construction](#affected-specifications): [keyed references and key derivation](#1-keyed-references-block-construction) | A reference becomes 8 bytes of a keyed, truncated Blake2b instead of a 16-byte hash prefix. Confirm the key is derived only from header fields that `block_id` covers, that excluding `body_root` breaks the selection↔key circularity and excluding the Groth16 `proof` prevents grinding by re-randomisation, and that the proposal carries no key material. |
+| 2 | Critical | **Start here** — [Mempool](#affected-specifications): [reconstruction under ambiguity](#3-bounded-ambiguity-reconstruction-mempool) | Resolution may now branch. Verify the per-reference candidate sets are genuinely disjoint, that `MAX_RECONSTRUCTION_COMBINATIONS` is checked **before** the search, and that at most one assignment can reproduce `body_root` — all three of which rest on [mempool uniqueness](#why-a-mempool-must-be-unique-by-transaction-hash). |
 | 3 | High | [Block Construction](#affected-specifications): [security argument](#6-security-argument-block-construction-annex) | The whole case for 8 bytes rests on the key being unknowable before broadcast. Check the before/after-broadcast split, the claim that the birthday shortcut does not apply post-broadcast, and the leader-self-grinding argument. |
-| 4 | High | [Block Construction](#affected-specifications): [the rehash bound](#5-index-cache-and-rehash-bound-block-construction) | A leader can mint distinct reference keys within its own slot. Check that `entropy_contribution` is the right invariant to bound the rehash on — that it cannot be varied without a fresh lottery win — and that bounding there costs an honest proposer nothing. Check also what a validator does with a second key for one pair, and when it may drop an index. |
+| 4 | High | [Mempool](#affected-specifications): [the rehash bound](#5-index-cache-and-rehash-bound-mempool) | A leader can mint distinct reference keys within its own slot. Check that `entropy_contribution` is the right invariant to bound the rehash on — that it cannot be varied without a fresh lottery win — and that bounding there costs an honest proposer nothing. Check also what a validator does with a second key for one pair, and when it may drop an index. |
 | 5 | Medium | [Block Construction](#affected-specifications): [builder collision pre-check](#2-builder-side-collision-pre-check-block-construction) | A MUST (duplicate references in the selection) and a SHOULD (collisions against the builder's own mempool). Confirm the MUST is what licenses the decoder to treat a duplicate reference as tampering. |
 | 6 | Medium | [Block Construction](#affected-specifications): [decode-time duplicate rejection](#4-decode-time-rejection-of-duplicate-references-block-construction) | New rejection rule. Confirm it is classified as condemning the *copy*, not the block. |
-| 7 | High | [Payload Formatting](#affected-specifications): [transaction bound](#effect-on-transactions-carried-over-blend) | A transaction carried over the Blend network must fit `Max_Body_Length`, which falls from 18192 to 10000 bytes. Check that 10000 bytes is enough for the transactions Blend must carry. |
-| 8 | Low | [Payload Formatting](#affected-specifications), [Message Formatting](#affected-specifications), [Blend Protocol](#affected-specifications) | [Derived sizes](#7-derived-sizes) only: 10000 / 10003 / ≈11.2%. Arithmetic check. |
+| 7 | High | [Payload Formatting](#affected-specifications): [transaction bound](#effect-on-transactions-carried-over-blend) | A transaction carried over the Blend network must fit `Max_Body_Length`, which falls from 17757 to 9565 bytes. Check that 9565 bytes is enough for the transactions Blend must carry. |
+| 8 | Low | [Payload Formatting](#affected-specifications), [Message Formatting](#affected-specifications), [Message Encapsulation](#affected-specifications), [Blend Protocol](#affected-specifications) | [Derived sizes](#7-derived-sizes) only: 9565 / 9568 / ≈11.7%. Arithmetic check. |
 
 # Discussion
 
@@ -49,13 +50,13 @@ The design has three parameters that could each have gone differently: the **len
 
 ## Why 64 bits, and not BIP-152's 48
 
-BIP-152 uses 48-bit short IDs. Adopting that here would save a further 2,048 bytes per proposal — ~18% of the wire message, on **every** proposal, since Blend pads all of them to `Max_Body_Length`. It was analysed and rejected. The sizes:
+BIP-152 uses 48-bit short IDs. Adopting that here would save a further 2,048 bytes per proposal — ~19% of the wire message, on **every** proposal, since Blend pads all of them to `Max_Body_Length`. It was analysed and rejected. The sizes:
 
 | reference | proposal max | `Max_Payload_Length` | wire message | Blend overhead | vs. full-hash |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **8 B (chosen)** | 10,000 | 10,003 | 11,126 | 11.2% | 3.46× |
-| 7 B | 8,976 | 8,979 | 10,102 | 12.5% | 3.85× |
-| 6 B | 7,952 | 7,955 | 9,078 | 14.1% | 4.35× |
+| **8 B (chosen)** | 9,565 | 9,568 | 10,691 | 11.7% | 3.57× |
+| 7 B | 8,541 | 8,544 | 9,667 | 13.1% | 4.00× |
+| 6 B | 7,517 | 7,520 | 8,643 | 14.9% | 4.54× |
 
 **Before broadcast, both sizes are safe** — that is what keying buys, and it does not depend on the reference length. Nothing can be ground against an unknown key, and pre-planting transactions to meet a future key needs 2^b/N residents for one expected hit: 2³⁸ at 6 bytes, 2⁵⁴ at 8. Dead either way.
 
@@ -116,7 +117,7 @@ The intuitive objection is that an attacker need not aim at a particular referen
 
 At M = 2³² the mempool holds a colliding pair with probability ≈ ½, yet the chance any such pair touches a reference is ≈ 2⁻²². One expected ambiguity needs M = 2⁶⁴/N = **2⁵⁴** resident transactions — the same 2⁵⁴ as the targeted grind, which is not a coincidence: both are cross-collisions between the attacker's set and the referenced set, and neither side can usefully be made to collide with itself.
 
-**What a flood does cost is volume, not collisions** — and this is a genuine cost the keyed design introduces. Reconstruction rehashes the entire mempool once per proposal, so the work is linear in M whether or not a collision is found. Inflating a validator's mempool tenfold multiplies it tenfold: on validator-class hardware, a measured 0.66 s per proposal at M = 10⁶ becomes 6.6 s at 10⁷ single-core, or 2.4 s across four cores. No cryptographic work is required, and the full-hash layout this replaces had no rehash at all. Three things bound it, all outside this RFC: mempool admission control and fees limit M, the rehash parallelises near-perfectly across cores, and it runs only after signature and PoL verification so it sits behind a valid proposal.
+**What a flood does cost is volume, not collisions** — and this is a genuine cost the keyed design introduces. Reconstruction rehashes the entire mempool once per proposal, so the work is linear in M whether or not a collision is found. Inflating a validator's mempool tenfold multiplies it tenfold: on validator-class hardware, a measured 0.66 s per proposal at M = 10⁶ becomes 6.6 s at 10⁷ single-core, or 2.4 s across four cores. No cryptographic work is required, and the full-hash layout this replaces had no rehash at all. Three things bound it, all outside this RFC: mempool admission control and fees limit M, the rehash parallelises near-perfectly across cores, and it runs only after PoL verification so it sits behind a valid proposal.
 
 **Honest-case cost, for completeness.** Chance ambiguity per validator per proposal is ≈ N·M/2^b: 2⁻³⁴ at 8 bytes against 2⁻¹⁸ at 6 bytes. Cryptarchia's slot length is 1 s and *f* = 1/30, so a proposal arrives every ~30 s; across a 10,000-validator network that is 1.05·10¹⁰ reconstructions a year, giving **≈0.6 occurrences per year at 8 bytes and ≈38,000 at 6**. (An earlier revision of this PR quoted 5 and 360,000, having assumed one proposal every few seconds.) Both are harmless — each is one reference with two candidates, settled by two `body_root` checks.
 
@@ -150,7 +151,7 @@ Two details of the Blake2b construction are normative rather than incidental, be
 - **The key is prefixed to the message, not passed to Blake2b's native keyed mode.** The prefix form fits the 12-byte tag, the 16-byte key and the 32-byte hash into a single 128-byte block; the native keyed mode spends an extra whole block on the padded key, which is why `Blake2bMac-8` costs almost exactly twice `trunc8` in the table. Prefixing is sound here because Blake2b is not length-extendable and both operands are fixed-length, so no two `(key, hash)` pairs share a preimage.
 - **The digest is computed in full and truncated**, which is *not* the same function as a Blake2b configured to emit 8 bytes — the digest length is bound into Blake2b's parameter block. Interoperability requires saying which is meant.
 
-- **The digest length is the one the block layer already fixes.** The spec writes `reference` and `reference_key` in terms of `hash`, which [Hash](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/bedrock-v1.1-block-construction.md#hash) fixes at Blake2b with a 256-bit output, so no second parameterisation enters the construction. The benchmark above was run against Blake2b-512 truncated, over the 48 bytes of `key ‖ txhash` without the `REFERENCE_V1` tag. The spec's input is 60 bytes, still one compression block, so the timing is expected to carry over; it has not been measured again with the tag. The **test vectors do not** carry over: the benchmark crate and any implementation vectors must be regenerated with the tag at the 256-bit length.
+- **The digest length is the one the block layer already fixes.** The spec writes `reference` and `reference_key` in terms of `hash`, which [Hash](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/bedrock-block-construction.md#hash) fixes at Blake2b with a 256-bit output, so no second parameterisation enters the construction. The benchmark above was run against Blake2b-512 truncated, over the 48 bytes of `key ‖ txhash` without the `REFERENCE_V1` tag. The spec's input is 60 bytes, still one compression block, so the timing is expected to carry over; it has not been measured again with the tag. The **test vectors do not** carry over: the benchmark crate and any implementation vectors must be regenerated with the tag at the 256-bit length.
 
 The wire encoding follows: a reference is the leading 8 digest bytes carried verbatim (`8BYTE`), so no integer conversion or byte-order rule is needed.
 
@@ -210,7 +211,7 @@ The two rightmost columns move very differently, which is the useful result. Tol
 
 So the cap is **not a meaningful security dial**, and an earlier revision of this PR was wrong to call it one. Every value in the range is out of reach — 2⁵⁶ transaction hashes inside a 1.5 s window is as infeasible as 2⁵⁸ — so no attainable choice makes an adversary's task harder in a way that matters. What the cap decides is how much honest ambiguity a validator tolerates and how much work it does before giving up: both performance questions, which is why it is set from the budget.
 
-**Meeting the budget at that bound depends on the search strategy**, which the spec leaves to implementations ([Details §3](#3-bounded-ambiguity-reconstruction-block-construction)). Keeping the Merkle tree between assignments costs one leaf path per combination; rebuilding it each time costs **2.5 s single-core — two and a half budgets** — and fits only when threaded. Neither choice affects which proposals are accepted: every strategy reaches the same verdict against the same `body_root`, and a validator too slow to finish fails locally and provisionally, exactly as one missing a transaction does.
+**Meeting the budget at that bound depends on the search strategy**, which the spec leaves to implementations ([Details §3](#3-bounded-ambiguity-reconstruction-mempool)). Keeping the Merkle tree between assignments costs one leaf path per combination; rebuilding it each time costs **2.5 s single-core — two and a half budgets** — and fits only when threaded. Neither choice affects which proposals are accepted: every strategy reaches the same verdict against the same `body_root`, and a validator too slow to finish fails locally and provisionally, exactly as one missing a transaction does.
 
 **The budget constrains mempool size far more tightly than it constrains the cap**, which is the more useful half of the result. Across four cores, exhausting the bound costs ~10 ms while rehashing the mempool costs 240 ms at M = 10⁶ and consumes the whole budget near **M = 4·10⁶**. Mempool size dominates by roughly 25:1, so a node under pressure recovers the budget by threading, by a faster reference function, or by bounding M — not by lowering the cap, which is not where the time goes.
 
@@ -229,7 +230,7 @@ if product(len(c) for c in candidates) > MAX_RECONSTRUCTION_COMBINATIONS:
 
 8,193 re-randomised copies of a single *referenced* transaction push the product past the cap, and the validator declines to reconstruct a perfectly genuine proposal before trying anything. The cost to the attacker is a few group operations per copy: no grinding, no 2⁵⁴, nothing the length of the reference defends against. Repeated across validators it is a censorship attack on whatever block references that transaction.
 
-The fix is one sentence in **Reference Resolution**: a mempool holds at most one transaction per `mantle_txhash`. This is what any implementation would do anyway — it is the natural dedup key, and admitting the same transaction twice is pointless for the second submitter — but the reconstruction argument depends on it, so it is stated where it is needed rather than assumed. With it, a candidate set can only be enlarged by a genuine reference collision, which is what the rest of this section prices.
+Master's Mempool already rules this out: it keys `bodies` by `mantle_txhash`, and admission returns `Duplicate` for a hash it holds. So no new rule is needed. With it, a candidate set can only be enlarged by a genuine reference collision, which is what the rest of this section prices.
 
 ## Held in reserve: SipHash-2-4
 
@@ -241,15 +242,15 @@ The Pi 5 measurement tempers what it would buy, sharply. Two thirds of Phase A i
 
 Two omissions from the preimage are load-bearing.
 
-**`body_root`, because including it would be circular**: `body_root` commits to the transaction selection, the selection depends on the references, and the references depend on the key. Restricting the preimage to fields fixed before selection begins breaks the loop while keeping every input inside the signed header.
+**`body_root`, because including it would be circular**: `body_root` commits to the transaction selection, the selection depends on the references, and the references depend on the key. Restricting the preimage to fields fixed before selection begins breaks the loop while keeping every input inside the header that `block_id` covers.
 
 **The Groth16 `proof`, because including it would make the key grindable.** An earlier revision of this PR absorbed the whole `proof_of_leadership`. Review established — by re-randomising the test vector at `zk/circuits/resources/tests/pol/` and confirming `lb_groth16::groth16_verify` still accepts it, all nine public inputs unchanged — that Groth16 proofs are re-randomisable: from a valid (A, B, C) one derives another valid proof of the same statement with no witness and no re-proving. A leader could therefore mint unlimited distinct keys for one slot at roughly 0.5 ms each, and unlimited `block_id` values with them, each obliging every validator to repeat a rehash costing **652 ms on a Pi 5** (810 ms for a complete reconstruction) — an amplification of about 1300× per validator, across the whole network. The claim that "each distinct `block_id` triggers at most one rehash" was true but bounded nothing.
 
-The key now takes **`leader_key` and `entropy_contribution`**, which are *public inputs* to the proof of leadership. Altering either changes the statement and so demands a genuinely fresh proof, where re-randomisation is by definition the operation that leaves the statement alone. All three properties the design needs survive: both fields sit in the signed header, both are unknowable before broadcast, and both are fixed before selection.
+The key takes **`entropy_contribution`**, beside `parent_block` and `slot`. It is an output of the proof of leadership, derived in-circuit from the winning note, the slot and the staking secret key, so it cannot change without a genuinely fresh proof, where re-randomisation is by definition the operation that leaves the statement alone. All three properties the design needs hold: every field is covered by `block_id`, `entropy_contribution` is unknowable before broadcast, and every field is fixed before selection. Master's header has no `leader_key`, which an earlier revision also absorbed.
 
-**The equivocation picture is better than before the fix, but not as good as an earlier revision of this PR claimed.** That revision said every variant a leader mints within its slot shares a key, so a validator could cache the reference index against the key and pay one rehash per leader. Review of the merged text found this false. The key is one per (`parent_block`, `slot`, `leader_key`), and a leader controls two of those three: it can build on any parent in its block tree, and it can prove leadership again under a fresh one-time `leader_key` — a public input, so a genuinely fresh Groth16 proof, but one it can precompute because it knows its winning slots in advance. Every such variant carries a distinct key and no cache reaches across them.
+**Equivocation still yields several keys.** The key is one per (`parent_block`, `slot`, `entropy_contribution`), and a leader can build on any parent in its block tree, so every parent it chooses gives a distinct key that no cache reaches across.
 
-What the cache does cover is still worth having: **every field of the key preimage is signed**, so a third party tampering with a copy cannot change its key. All tampered copies of one proposal — the cheap attack, since `references` is unauthenticated — share an index between them. Phase C of the reconstruction benchmark measures the sharing rather than assuming it, with the reuse asserted *correct* (every variant must still resolve to its own committed assignment from the single index) and not merely faster:
+What the cache does cover is still worth having: **`block_id` covers every field of the key preimage**, so a third party tampering with a copy cannot change its key. All tampered copies of one proposal — the cheap attack, since `references` is unauthenticated — share an index between them. Phase C of the reconstruction benchmark measures the sharing rather than assuming it, with the reuse asserted *correct* (every variant must still resolve to its own committed assignment from the single index) and not merely faster:
 
 | variants | Pi 5 rebuilt, 1-core | Pi 5 rebuilt, 4-core | Pi 5 **shared**, 1-core | Pi 5 **shared**, 4-core |
 | ---: | ---: | ---: | ---: | ---: |
@@ -260,15 +261,15 @@ What the cache does cover is still worth having: **every field of the key preima
 
 Linear against flat. Sixteen copies cost **13 seconds** rebuilt and 0.82 s shared, a factor of 15.9. (M4 Pro, for reference: 2415 ms against 154 ms at E = 16.)
 
-**`MAX_RECONSTRUCTIONS_PER_SLOT = 3` is withdrawn, and a tighter bound replaces it.** It bounded the wrong thing — reconstructions rather than rehashes — at a value its own measurements do not support: three *differently keyed* variants cost 2431 ms single-core and 1131 ms across four cores, over the one-second budget on any core count, and no cache reduces them. The invariant a leader cannot vary is `entropy_contribution`: it is derived in-circuit as hash(`NONCE_CONTRIB_V1` ‖ *sl* ‖ *noteID* ‖ *sk*), so it is fixed by the winning note and the slot, identical in every proposal one lottery win can produce, and it sits in the signed header where a validator reads it before spending anything. The spec now requires a validator to **rehash its mempool at most once per (`slot`, `entropy_contribution`) pair**. A second reference key under one value can only come from that leader equivocating, so this costs an honest proposer nothing, and it makes the rehash work of a slot proportional to the lottery wins in it — which the difficulty already controls — rather than to the proposals received.
+**`MAX_RECONSTRUCTIONS_PER_SLOT = 3` is withdrawn, and a tighter bound replaces it.** It bounded the wrong thing — reconstructions rather than rehashes — at a value its own measurements do not support: three *differently keyed* variants cost 2431 ms single-core and 1131 ms across four cores, over the one-second budget on any core count, and no cache reduces them. The invariant a leader cannot vary is `entropy_contribution`: it is derived in-circuit as hash(`NONCE_CONTRIB_V1` ‖ *sl* ‖ *noteID* ‖ *sk*), so it is fixed by the winning note and the slot, identical in every proposal one lottery win can produce, and it sits in the header where a validator reads it before spending anything. The spec now requires a validator to **rehash its mempool at most once per (`slot`, `entropy_contribution`) pair**. A second reference key under one value can only come from that leader equivocating, so this costs an honest proposer nothing, and it makes the rehash work of a slot proportional to the lottery wins in it — which the difficulty already controls — rather than to the proposals received.
 
 A leader can know its own winning slots in advance and therefore its own future keys, and could grind collisions under them at birthday cost. This is harmless: a key is used only by its own proposal, so the only block such a leader can make unreconstructible is its own, which achieves exactly what not proposing achieves. `MAX_RECONSTRUCTION_COMBINATIONS` is what keeps this a self-inflicted denial of service rather than a validator-CPU attack, by capping the search a malicious leader can impose.
 
 ## Effect on transactions carried over Blend
 
-Payload Formatting 1.2.0 requires a transaction carried over the Blend network to fit `Max_Body_Length` once encoded, and the Blend Protocol does not send one that does not fit. This RFC lowers `Max_Body_Length` from 18192 to 10000 bytes, so the largest transaction a node can send over Blend shrinks by the same amount. Master added the rule after this RFC was written.
+Payload Formatting 1.2.0 requires a transaction carried over the Blend network to fit `Max_Body_Length` once encoded, and the Blend Protocol does not send one that does not fit. This RFC lowers `Max_Body_Length` from 17757 to 9565 bytes, so the largest transaction a node can send over Blend shrinks by the same amount. Master added the rule after this RFC was written.
 
-> **TODO (author):** state whether 10000 bytes is enough for the transactions Blend must carry, or decouple the transaction bound from the proposal size.
+> **TODO (author):** state whether 9565 bytes is enough for the transactions Blend must carry, or decouple the transaction bound from the proposal size.
 
 # Details
 
@@ -285,21 +286,19 @@ Payload Formatting 1.2.0 requires a transaction carried over the Blend network t
 +REFERENCE_KEY_LENGTH = 16             # bytes retained for the key
 +
 +def reference_key(header) -> bytes:                       # REFERENCE_KEY_LENGTH bytes
-+    pol = header.proof_of_leadership
 +    return hash(b"REFKEY_V1",
 +                encode(header.parent_block),              # 32 bytes
 +                encode(header.slot),                      # UINT64, little-endian
-+                encode(pol.leader_key),                   # 32 bytes
-+                encode(pol.entropy_contribution)          # 32 bytes
++                encode(header.proof_of_leadership.entropy_contribution)  # 32 bytes
 +                )[:REFERENCE_KEY_LENGTH]
 +
-+def reference(key: bytes, tx) -> bytes:                   # key is REFERENCE_KEY_LENGTH bytes
-+    return hash(b"REFERENCE_V1", key, mantle_txhash(tx))[:REFERENCE_LENGTH]
++def reference(key: bytes, tx_hash: bytes) -> bytes:       # key is REFERENCE_KEY_LENGTH bytes
++    return hash(b"REFERENCE_V1", key, tx_hash)[:REFERENCE_LENGTH]
 ```
 
-Both functions slice the 32-byte digest of `hash`. The tag and the key are prefixed to the hash input. Blake2b's native keyed mode must not be used.
+`reference` takes `mantle_txhash(tx)`, so Mempool evaluates it over the hashes it keys `bodies` by. Both functions slice the 32-byte digest of `hash`. The tag and the key are prefixed to the hash input. Blake2b's native keyed mode must not be used.
 
-The key is not carried in the proposal. Every node computes it from the header, and `signature` and `block_id` cover every field of its preimage.
+The key is not carried in the proposal. Every node computes it from the header, and `block_id` covers every field of its preimage.
 
 A reference is the leading `REFERENCE_LENGTH` digest bytes, carried as a byte string. Only the width of the terminal changes:
 
@@ -312,13 +311,13 @@ The **Hash** section gains one sentence: throughout the document, `hash` is Blak
 
 ## 2. Builder-side collision pre-check (Block Construction)
 
-Construction step 3 now derives the key and the references. The note that no collision avoidance is needed at selection time is removed.
+Construction step 3 now derives the key and the references. The note that no collision avoidance is needed at selection time is removed. Step 1 sets `entropy_contribution`, which master set in step 6, because the key needs it before selection. The leader computes it before proving.
 
 ```diff
 -references: list[bytes] = [prefix(mantle_txhash(tx), REFERENCE_PREFIX_LENGTH)
 -                           for tx in mempool_transactions]
 +key = reference_key(header)      # its preimage fields are all set by step 1
-+references: list[bytes] = [reference(key, tx) for tx in mempool_transactions]
++references: list[bytes] = [reference(key, mantle_txhash(tx)) for tx in mempool_transactions]
 ```
 
 Two rules attach:
@@ -326,66 +325,50 @@ Two rules attach:
 - **MUST**: the selection contains no two transactions with the same reference. On a duplicate, the builder drops or replaces one of the pair, restores the sequence validity that step 2 requires, and recomputes `references`. Under an honest key this fires with probability ≈ N²/2⁶⁵, which is 2⁻⁴⁵ at `MAX_BLOCK_TXS`. The rule is what lets the decoder in §4 treat a duplicate as tampering.
 - **SHOULD**: the builder avoids selecting a transaction whose reference collides with that of any other transaction in its own mempool. §3 resolves the collisions that remain.
 
-## 3. Bounded-ambiguity reconstruction (Block Construction)
+## 3. Bounded-ambiguity reconstruction (Mempool)
 
-**Reference Resolution** is rewritten. Resolution begins with the rehash: the validator computes the reference of every mempool transaction under the proposal's key and indexes the mempool by the result.
+Mempool's **Reference Resolution** is rewritten, and `MAX_RECONSTRUCTION_COMBINATIONS = 8192` joins its Parameters. Resolution begins with the rehash: `reference_index` computes the reference of every held transaction under the proposal's key and indexes the hashes by the result. `resolve` then forms one candidate set per entry of `references`.
 
-```python
-MAX_RECONSTRUCTION_COMBINATIONS = 8192
-
-def reference_index(key, mempool):               # cached per key; see Binding of the reference list
-    index = {}                                   # reference -> local transactions
-    for tx in mempool:
-        index.setdefault(reference(key, tx), []).append(tx)
-    return index
-
-def resolve_candidates(proposal, mempool):
-    index = reference_index(reference_key(proposal.header), mempool)
-    return [index.get(r, []) for r in proposal.references]
-```
-
-Each entry of `references` then has one candidate, none (the transaction is absent locally), or several (two local transactions with the same reference). A bounded search resolves the last case:
+Each entry has one candidate, none (the transaction is absent locally), or several (two local transactions with the same reference). A bounded search resolves the last case:
 
 ```python
-def reconstruct(proposal, candidates):
-    if any(len(c) == 0 for c in candidates):
-        return None            # missing transaction: not reconstructible here
-    if product(len(c) for c in candidates) > MAX_RECONSTRUCTION_COMBINATIONS:
-        return None            # ambiguity beyond the bound: not reconstructible here
-    for assignment in cartesian_product(candidates):
-        if body_root(proposal.uncle_headers, assignment) == proposal.header.body_root:
-            return assignment  # the committed selection; unique, see below
-    return None                # no assignment matches: corrupted or malformed
+if any(len(c) == 0 for c in candidates):
+    return None                        # a transaction is missing
+if product(len(c) for c in candidates) > MAX_RECONSTRUCTION_COMBINATIONS:
+    return None                        # ambiguity beyond the bound
+for assignment in cartesian_product(candidates):
+    if body_root(proposal.uncle_headers, assignment) == proposal.header.body_root:
+        return [mempool.bodies[tx_hash] for tx_hash in assignment]
+return None                            # no assignment matches
 ```
 
-The spec states four properties:
+The spec states three properties:
 
-- **A mempool must hold at most one transaction per `mantle_txhash`.** Which received encoding it keeps is not constrained. See [Why a mempool must be unique by transaction hash](#why-a-mempool-must-be-unique-by-transaction-hash).
 - **Candidate sets are disjoint.** The entries of `references` are pairwise distinct (§4), and a transaction has exactly one reference under a key, so the search is an independent choice per entry.
 - **At most one assignment can match.** Two assignments differ in at least one full transaction hash and `body_root` binds them all, so the order of enumeration does not matter.
 - **The bound is checked before the search.** The product runs over up to `MAX_BLOCK_TXS` factors and must not overflow: stop multiplying as soon as the bound is exceeded.
 
+Candidate sets hold hashes, and Mempool holds one body per hash, so re-randomised copies of one transaction cannot fill a set. See [Why a mempool must be unique by transaction hash](#why-a-mempool-must-be-unique-by-transaction-hash).
+
 The search strategy is left to implementations. It changes no verdict. The measurements are in [What reconstruction costs, end to end](#what-reconstruction-costs-end-to-end).
 
-Three outcomes are properties of the validator and not of the block: a reference with no local candidate, a combination count above the bound, and a rehash bound already spent (§5). The validator rejects the proposal, does not build on it, and must not record the outcome as a verdict on `block_id`.
+Block Construction's **Reference Resolution** links to Mempool. It states that three outcomes are properties of the validator and not of the block: a reference with no local candidate, a combination count above the bound, and a rehash bound already spent (§5). The validator rejects the proposal, does not build on it, and must not record the outcome as a verdict on `block_id`. Reconstruction steps 8 and 9 name the reference key and the bounded search.
 
 ## 4. Decode-time rejection of duplicate references (Block Construction)
 
 A decoder must reject a `references` list that contains the same entry twice, alongside the existing `MAX_BLOCK_TXS` bound. The MUST of §2 guarantees that an honest proposal carries no duplicate. Validation step 1 gains the rule: the entries must be pairwise distinct. Like every check on bytes outside the header, a failure discards the received copy and records nothing against `block_id`.
 
-## 5. Index cache and rehash bound (Block Construction)
+## 5. Index cache and rehash bound (Mempool)
 
-**Binding of the reference list** gains a third rule:
+Mempool's `by_prefix` is replaced by `indexes`: per (`slot`, `entropy_contribution`) pair, the reference key the node rehashed under and the resulting index.
 
-- A validator must cache the reference index against the reference key and reuse it for every copy that carries that key.
-- A validator must not rehash its mempool more than once per (`slot`, `entropy_contribution`) pair.
-- A proposal whose key differs from the one already indexed for its pair is treated as a failure to reconstruct.
-- A transaction admitted to the mempool while an index is held is added to that index, at one `reference` evaluation.
-- A validator may discard an index once it has accepted a copy that carries its key. A validator that discards it earlier treats later copies under that key as arriving with the rehash bound spent.
+- A node rehashes its mempool at most once per (`slot`, `entropy_contribution`) pair, and reuses the index for every copy under that key.
+- A proposal whose key differs from the one indexed for its pair does not resolve.
+- Admission adds a transaction to every held index, and `prune` removes a discarded one, at one `reference` evaluation each.
+- A node may set an index to `None` at any time. Later proposals under its key then do not resolve, so a node should do so only once a copy carrying that key has been accepted.
+- `indexes` is not persisted. Recovery starts with none.
 
-The second existing rule is strengthened: reconstruction **must** follow signature and proof-of-leadership verification, where the text said "should".
-
-**Block Proposal Validation** follows. Step 4 names the reference key and the bounded search. The closing paragraph gains one rule: steps 5 and 6 run only after `header.body_root` has confirmed their operands, and their failures are judged as for a block received in full through chain synchronisation.
+Block Construction's **Binding of the reference list** is strengthened: reconstruction begins with a rehash, so it **must** follow proof-of-leadership verification, where the text said "should".
 
 ## 6. Security argument (Block Construction, Annex)
 
@@ -400,39 +383,36 @@ The benchmark figures, the propagation window, the flood argument, the cap analy
 
 ## 7. Derived sizes
 
-- **Block Construction**: `References` is `2 + 8n` bytes, at most 8,194. `Proposal` is 364 to 10,000 bytes.
-- **Payload Formatting**: `Max_Body_Length` 18192 → 10000. A transaction carried over the Blend network must fit `Max_Body_Length`, so that bound falls with it. See [Effect on transactions carried over Blend](#effect-on-transactions-carried-over-blend).
-- **Message Formatting**: no formula change. `Max_Payload_Length = Max_Body_Length + 3` gives 10003.
-- **Blend Protocol**: encapsulation overhead recomputed against `Max_Payload_Length`: `1123 / 10003 ≈ 11.2%` (was ≈ 6.2% over 18195 bytes). Informational. The two receiver traffic figures computed from the encapsulated message follow: 124 messages of 11126 bytes are 1.4 MB/s (was 2.4 MB/s at 19318 bytes), and one message takes 0.09 s over a 1 Mbit/s link (was 0.15 s). `T_E` stays one round.
-
-## Chores
-
-- Message Formatting: removed the sentence that explains why `Max_Payload_Length` is stated as a derived value.
-- Block Construction: the size comment of `Block.uncle_headers` uses the notation of `Proposal`, `1 + u * 361`.
-- Block Construction, Payload Formatting: the lines this RFC changes no longer use em-dashes.
+- **Block Construction**: `References` is `2 + 8n` bytes, at most 8,194. `Proposal` is 277 to 9,565 bytes.
+- **Payload Formatting**: `Max_Body_Length` 17757 → 9565. A transaction carried over the Blend network must fit `Max_Body_Length`, so that bound falls with it. See [Effect on transactions carried over Blend](#effect-on-transactions-carried-over-blend).
+- **Message Formatting**: no formula change. `Max_Payload_Length = Max_Body_Length + 3` gives 9568.
+- **Message Encapsulation**: `PAYLOAD_BODY_SIZE` is 9565.
+- **Blend Protocol**: encapsulation overhead recomputed against `Max_Payload_Length`: `1123 / 9568 ≈ 11.7%` (was ≈ 6.3% over 17760 bytes). The two receiver traffic figures computed from the encapsulated message follow: 124 messages of 10691 bytes are 1.33 MB/s (was 2.34 MB/s at 18883 bytes), and one message takes 0.09 s over a 1 Mbit/s link (was 0.15 s). `T_E` stays one round.
 
 # Implementation
 
-- [ ]  Add a keyed reference helper over the **existing** `Hasher`: `reference(key, tx) = hash("REFERENCE_V1" ‖ key ‖ mantle_txhash(tx))[..8]`, where `hash` is the block layer's Blake2b at its 256-bit output length, and `REFERENCE_LENGTH = 8`. Replaces `REFERENCE_PREFIX_BYTES` and the prefix helper. No new dependency; do **not** use Blake2b's keyed (MAC) mode, and truncate the full digest rather than configuring an 8-byte output — both are different functions.
-- [ ]  Implement `reference_key`: `hash("REFKEY_V1", parent_block, slot, encode(leader_key), encode(entropy_contribution))`, first 16 bytes. Assert the preimage excludes both `body_root` **and** the Groth16 `proof` — including the proof would make the key grindable by re-randomisation.
-- [ ]  Enforce that the mempool holds at most one entry per `mantle_txhash`, and add a test that a re-randomised duplicate of an admitted transaction is rejected at admission rather than reaching a candidate set.
-- [ ]  Cache the reference index against the reference key, and bound the mempool rehash at **one per (`slot`, `entropy_contribution`) pair**. Tampered copies of one proposal share a key and must reuse the index; a second key under one `entropy_contribution` is equivocation and must not buy a second rehash. (Replaces `MAX_RECONSTRUCTIONS_PER_SLOT`, which bounded reconstructions rather than rehashes and did not fit the budget at its own value.)
-- [ ]  Maintain a held index: add each transaction admitted to the mempool while the index is held, keep the index until a copy under its key is accepted, and treat copies under a key whose index was dropped earlier as arriving with the rehash bound spent.
+- [ ]  Add a keyed reference helper over the **existing** `Hasher`: `reference(key, tx_hash) = hash("REFERENCE_V1" ‖ key ‖ tx_hash)[..8]`, where `hash` is the block layer's Blake2b at its 256-bit output length, and `REFERENCE_LENGTH = 8`. Replaces `REFERENCE_PREFIX_BYTES` and the prefix helper. No new dependency; do **not** use Blake2b's keyed (MAC) mode, and truncate the full digest rather than configuring an 8-byte output — both are different functions.
+- [ ]  Implement `reference_key`: `hash("REFKEY_V1", parent_block, slot, encode(entropy_contribution))`, first 16 bytes. Assert the preimage excludes both `body_root` **and** the Groth16 `proof` — including the proof would make the key grindable by re-randomisation.
+- [ ]  Add a test that a re-randomised duplicate of an admitted transaction does not enlarge a candidate set.
+- [ ]  Replace `by_prefix` with the per-pair reference index, and bound the mempool rehash at **one per (`slot`, `entropy_contribution`) pair**. Tampered copies of one proposal share a key and must reuse the index; a second key under one `entropy_contribution` is equivocation and must not buy a second rehash. (Replaces `MAX_RECONSTRUCTIONS_PER_SLOT`, which bounded reconstructions rather than rehashes and did not fit the budget at its own value.)
+- [ ]  Maintain a held index: add each transaction admitted to the mempool while the index is held and remove each one pruned, keep the index until a copy under its key is accepted, and treat copies under a key whose index was dropped as not resolving.
 - [ ]  Change the proposal reference type to an 8-byte array and update the canonical encoding to emit/parse it as `8BYTE` (verbatim digest bytes; an internal `u64` map key is an implementation choice, not a wire concern).
-- [ ]  Proposal construction: derive the key before transaction selection, compute references during selection, enforce the duplicate-free MUST, and apply the own-mempool-collision SHOULD.
+- [ ]  Proposal construction: compute `entropy_contribution` and derive the key before transaction selection, compute references during selection, enforce the duplicate-free MUST, and apply the own-mempool-collision SHOULD.
 - [ ]  Reference resolution: build the per-proposal reference index over the mempool, form candidate sets, enforce `MAX_RECONSTRUCTION_COMBINATIONS = 8192` **before** enumerating — computing the product without overflow, over up to `MAX_BLOCK_TXS` factors — and verify assignments against `body_root`, with incremental Merkle recomputation if the budget requires it.
 - [ ]  Classify cap-exceeded, missing-transaction and rehash-bound-spent failures as local and provisional — no verdict recorded against `block_id` — consistent with the existing reconstruction-failure handling.
 - [ ]  Reject duplicate references at decode time, on every ingress path, before allocation or mempool lookup.
-- [ ]  Update `Max_Body_Length` to 10000; confirm `Max_Payload_Length` derives to 10003 with no separate constant.
+- [ ]  Update `Max_Body_Length` to 9565; confirm `Max_Payload_Length` derives to 9568 with no separate constant.
 - [ ]  Regenerate the reference test vectors with the `REFERENCE_V1` tag at the 256-bit digest length; the benchmark crate was run against Blake2b-512 truncated over `key ‖ txhash`, and its outputs do not carry over.
 - [ ]  Add or extend tests / test vectors: key-derivation vectors; reference vectors (including one pinning prefix-keying against MAC mode, and truncation against an 8-byte-configured digest); codec round-trip for `8BYTE` references; rejection of duplicate references and of over-large counts; **a proposal with a forced two-candidate reference**; **a proposal that breaches `MAX_RECONSTRUCTION_COMBINATIONS`**. The last two will not occur in production at 8 bytes (≈0.6 network-wide per year), so they must be constructed deliberately.
-- [ ]  Verify the implementation matches this specification (proposal size = 364..10,000 bytes; key derived, never carried; reconstruction accepts iff some assignment reproduces `body_root` within the bound).
+- [ ]  Verify the implementation matches this specification (proposal size = 277..9,565 bytes; key derived, never carried; reconstruction accepts iff some assignment reproduces `body_root` within the bound).
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Block Construction, Validation and Execution](../bedrock-v1.1-block-construction.md) | Modified | Revision 1.4.0: keyed references, key derivation, builder pre-check, bounded reconstruction, index cache and rehash bound, duplicate rejection, annex |
-| [Payload Formatting](../payload-formatting.md) | Modified | Revision 1.2.1: `Max_Body_Length` 18192 → 10000 |
-| [Message Formatting](../message-formatting.md) | Modified | Revision 1.0.3: derived value 10003, no formula change |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.8.2: encapsulation overhead ≈ 11.2%, receiver traffic figures |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.11.0: keyed references, key derivation, builder pre-check, duplicate rejection, sizes, annex |
+| [Mempool](../mempool.md) | Modified | Revision 1.5.0: reference index per (`slot`, `entropy_contribution`), bounded reconstruction, `MAX_RECONSTRUCTION_COMBINATIONS` |
+| [Payload Formatting](../payload-formatting.md) | Modified | Revision 1.2.5: `Max_Body_Length` 17757 → 9565 |
+| [Message Formatting](../message-formatting.md) | Modified | Revision 1.1.4: derived value 9568, no formula change |
+| [Message Encapsulation](../message-encapsulation.md) | Modified | Revision 1.4.4: `PAYLOAD_BODY_SIZE` 9565 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.12.1: encapsulation overhead ≈ 11.7%, receiver traffic figures |

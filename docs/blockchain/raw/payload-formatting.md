@@ -32,6 +32,7 @@
 | 1.2.2 | Updated `Max_Body_Length` to 18187 bytes, following the removal of the `bedrock_version` header field, and took it from the maximum proposal of the era the message is sent under ([Bedrock Eras](bedrock-eras.md)). | 2026-11-02 |
 | 1.2.3 | Updated `Max_Body_Length` to 17747 bytes, following both the removal of the `bedrock_version` header field and that of the leader key and of the signatures from block proposals. Links to Block Construction point to `bedrock-block-construction.md` | 2026-11-25 |
 | 1.2.4 | Updated `Max_Body_Length` to 17757 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
+| 1.2.5 | Updated `Max_Body_Length` to 9565 bytes, following the 8-byte keyed references ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-21 |
 
 # Introduction
 
@@ -79,7 +80,7 @@ We define the `body_length` as uint16 (encoded as little-endian). Therefore, the
 
 ## Body
 
-The `Max_Body_Length` parameter defines the maximum length of the `body`. The maximal length of a raw data message is the maximum size of a [Block Proposal](bedrock-block-construction.md#block-proposal) in the era the message is sent under ([Network Protocol Identity](bedrock-eras.md#network-protocol-identity)), reached when the proposal carries `MAX_UNCLES` uncle headers and references `MAX_BLOCK_TXS` transactions. `Max_Body_Length` is that size: 17757 bytes at `MAX_UNCLES = 4` and `MAX_BLOCK_TXS = 1024`. Because the padding below fixes every `body` to this length, the variable size of a proposal (which depends on the number of referenced uncles and transactions) is not observable on the wire, which is what preserves the indistinguishability of proposals required by the [Blend Protocol](blend-protocol.md).
+The `Max_Body_Length` parameter defines the maximum length of the `body`. The maximal length of a raw data message is the maximum size of a [Block Proposal](bedrock-block-construction.md#block-proposal) in the era the message is sent under ([Network Protocol Identity](bedrock-eras.md#network-protocol-identity)), reached when the proposal carries `MAX_UNCLES` uncle headers and references `MAX_BLOCK_TXS` transactions. `Max_Body_Length` is that size: 9565 bytes at `MAX_UNCLES = 4` and `MAX_BLOCK_TXS = 1024`. Because the padding below fixes every `body` to this length, the variable size of a proposal (which depends on the number of referenced uncles and transactions) is not observable on the wire, which is what preserves the indistinguishability of proposals required by the [Blend Protocol](blend-protocol.md).
 
 A transaction carried over the Blend network must fit into `Max_Body_Length` once encoded.
 
