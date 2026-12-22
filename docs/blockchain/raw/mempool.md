@@ -29,6 +29,7 @@
 | 1.2.0 | A transaction is decoded under the era its fork digest names, admitted only when the era in force accepts that digest, applied under the era of the block's slot, and retired when the era in force stops accepting its digest or a block of the block's era cannot carry it ([Bedrock Eras](bedrock-eras.md)). | 2026-12-02 |
 | 1.3.0 | `TRANSACTION_TTL` is an era parameter in place of a node setting, and expiry cannot be disabled; `RETIREMENT_GRACE` is an era parameter too, and must outlast the propagation of a selected transaction. | 2026-12-02 |
 | 1.4.0 | Follows the private ledger of Mantle: `preverify` checks no output value, which a commitment hides, and no `CHANNEL_TRANSFER` or `transfer_threshold`, but checks that a `ZK_CHANNEL_DEPOSIT` and each transfer of a `ZK_CHANNEL_PROVE` has an input, and block building checks no signature of a reward claim. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md` and `cryptarchia-protocol.md` | 2026-12-11 |
+| 1.5.0 | References are keyed by the proposal's header: a node resolves them against a reference index it builds once per (`slot`, `entropy_contribution`) pair, and resolves a reference with several candidates by a bounded combination search. | 2026-12-21 |
 
 # Introduction
 
@@ -134,7 +135,7 @@ The leader passes over the pending transactions in admission order and applies e
 
 A block proposal carries a short reference to each of its transactions instead of the transaction itself. Every validator rebuilds the proposal from its own mempool.
 
-A **reference** is a prefix of the transaction's hash. It resolves only when exactly one transaction the mempool holds carries that prefix. [Block Construction, Validation and Execution](bedrock-block-construction.md) specifies what an unresolved reference means for the proposal, and [Reference Resolution](#reference-resolution) specifies the procedure.
+A **reference** is a keyed hash of the transaction's hash, under a key derived from the proposal's header. It resolves to the transactions the mempool holds whose reference under that key matches, and `body_root` decides among several. [Block Construction, Validation and Execution](bedrock-block-construction.md) specifies what an unresolved reference means for the proposal, and [Reference Resolution](#reference-resolution) specifies the procedure.
 
 ## Retirement Reasons
 
@@ -179,7 +180,7 @@ sequenceDiagram
 3. Node A broadcasts it, since it arrived by local submission ([Dissemination](#dissemination)).
 4. Node B relays it to its mesh neighbours, then admits it ([Dissemination](#dissemination)).
 5. Node B leads a slot. It applies its pending transactions and selects this one into its block ([Block Building View](#block-building-view)).
-6. Node B's proposal references the transaction by a prefix of its hash ([References](bedrock-block-construction.md#references)).
+6. Node B's proposal references the transaction by a keyed hash of its hash ([References](bedrock-block-construction.md#references)).
 7. Node A resolves the reference from its mempool ([Reference Resolution](#reference-resolution)).
 8. The block enters node A's canonical chain, and node A retires the transaction ([Inclusion in a Canonical Block](#inclusion-in-a-canonical-block)).
 9. The block enters node B's canonical chain, and node B retires the transaction ([Inclusion in a Canonical Block](#inclusion-in-a-canonical-block)).
@@ -192,7 +193,7 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 - `retired`, the retirement time of each retired transaction the node still holds, which changes on [Retirement](#retirement), on [Transaction Admission](#transaction-admission) and as [Effects of Retirement](#effects-of-retirement) specifies;
 - `bodies`, the body of each pending or retired transaction, which changes on [Transaction Admission](#transaction-admission) and as [Effects of Retirement](#effects-of-retirement) specifies;
 - `admitted_at`, the admission time of each pending transaction, which changes with `pending`;
-- `by_prefix`, the pending and retired hashes keyed by their reference prefix, which changes with `bodies`;
+- `indexes`, for each (`slot`, `entropy_contribution`) pair of a proposal the node has resolved, the reference key it rehashed its mempool under and the resulting reference index, which changes on [Reference Resolution](#reference-resolution), on [Transaction Admission](#transaction-admission) and as [Effects of Retirement](#effects-of-retirement) specifies;
 - `highest_slot`, the highest slot in the block tree, which rises when Chain Maintenance adds a block of a higher slot.
 
 [Persistence and Recovery](#persistence-and-recovery) specifies what the node persists and rebuilds. Local clients read the pending set through the [Node API](#node-api).
@@ -207,7 +208,8 @@ A node keeps these values for its mempool, defined in [Mempool State](#mempool-s
 | `MAX_BLOCK_SIZE` | maximum block size | From [Constants](cryptarchia-protocol.md#constants). |
 | `MAX_BLOCK_TXS` | maximum block transactions | From [Constants](cryptarchia-protocol.md#constants). |
 | `G_max` | maximum Execution Gas per block | The limit on a block's total Execution Gas, $`G_{\max}`$ in the [Notation](execution-market.md#notation) of Execution Market. |
-| `REFERENCE_PREFIX_LENGTH` | reference prefix length | The length of a reference in bytes, from [References](bedrock-block-construction.md#references). |
+| `reference_key`, `reference` | reference key and reference | The functions of [References](bedrock-block-construction.md#references). |
+| `body_root` | body root | The commitment to the carried uncle headers and the transaction hashes, as step 3 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) computes it. |
 
 ## Parameters
 
@@ -218,6 +220,7 @@ CLAIM_GRACE: uint64 = 2 * WINDOW             # slots a claim stays pending after
 SEEN_TTL: uint64 = 24 * 60 * 60              # seconds a node remembers a message identity on the mempool topic
 BROADCAST_RETRIES: uint64 = 3                # retries of a broadcast that finds no peer on the mempool topic
 BROADCAST_BACKOFF: uint64 = 5                # base, in seconds, of the wait before each retry
+MAX_RECONSTRUCTION_COMBINATIONS: uint64 = 8192  # assignments of candidates a node tries for one proposal
 ```
 
 `TRANSACTION_TTL` and `RETIREMENT_GRACE` are era parameters, the `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` of the parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). Those in force are those of the era in force.
@@ -241,15 +244,20 @@ class Mempool:
     retired: Map[TxHash, Timestamp]     # retirement time, per retired transaction still held
     bodies: Map[TxHash, SignedMantleTx] # transaction bodies
     admitted_at: Map[TxHash, Timestamp] # admission time, per pending transaction
-    by_prefix: Map[bytes, Set[TxHash]]  # pending and retired hashes, keyed by reference prefix
+    indexes: Map[Tuple[SlotNumber, FieldElement], ReferenceIndex]  # per (slot, entropy_contribution)
     highest_slot: SlotNumber            # highest slot in the block tree
+
+@dataclass
+class ReferenceIndex:
+    key: bytes                                       # the reference key rehashed under
+    by_reference: Optional[Map[bytes, Set[TxHash]]]  # pending and retired hashes, keyed by reference; None once discarded
 ```
 
 A transaction `tx` is keyed by `mantle_txhash(tx)`, the [Mantle Transaction Hash](bedrock-mantle.md#mantle-transaction-hash) of `tx.tx`.
 
 An `OrderedSet` iterates in insertion order. A `Timestamp` is a time in seconds, as an unsigned 64-bit integer, and `now()` is the node's current time as a `Timestamp`. A transaction's age is `now()` minus its `admitted_at` entry.
 
-`by_prefix` maps `prefix(hash, REFERENCE_PREFIX_LENGTH)` to the pending and retired hashes carrying that prefix, where `prefix` is defined in [References](bedrock-block-construction.md#references). A prefix that no such hash carries maps to an empty set.
+`by_reference` maps `reference(key, hash)` to the pending and retired hashes with that reference. A reference that no such hash has maps to an empty set.
 
 `highest_slot` is the highest slot of any block that [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance) has added to the node's block tree.
 
@@ -283,7 +291,9 @@ def admit(mempool, encoded: bytes) -> Result:
     mempool.bodies[key] = tx
     mempool.admitted_at[key] = now()
     mempool.pending.add(key)
-    mempool.by_prefix[prefix(key, REFERENCE_PREFIX_LENGTH)].add(key)
+    for index in mempool.indexes.values():
+        if index.by_reference is not None:
+            index.by_reference[reference(index.key, key)].add(key)
     return Accept(key)
 ```
 
@@ -397,20 +407,49 @@ def selection(applied: list[SignedMantleTx]) -> list[SignedMantleTx]:
 
 ## Reference Resolution
 
-A block proposal carries a `REFERENCE_PREFIX_LENGTH`-byte prefix of each transaction hash, as defined in [References](bedrock-block-construction.md#references). A validator resolves each reference against the mempool.
+A block proposal carries a reference of each transaction it selects, under the reference key of its header ([References](bedrock-block-construction.md#references)). A validator resolves the references against the mempool.
 
 ```python
-def resolve(mempool, reference) -> Optional[SignedMantleTx]:
-    matches = mempool.by_prefix.get(reference, set())
-    if len(matches) != 1:
+def reference_index(mempool, header) -> Optional[Map[bytes, Set[TxHash]]]:
+    pair = (header.slot, header.proof_of_leadership.entropy_contribution)
+    key = reference_key(header)
+    held = mempool.indexes.get(pair)
+    if held is None:
+        by_reference = defaultdict(set)
+        for tx_hash in mempool.bodies:
+            by_reference[reference(key, tx_hash)].add(tx_hash)
+        mempool.indexes[pair] = ReferenceIndex(key, by_reference)
+        return by_reference
+    if held.key != key or held.by_reference is None:
+        return None                        # the rehash bound of the pair is spent
+    return held.by_reference
+
+def resolve(mempool, proposal) -> Optional[list[SignedMantleTx]]:
+    by_reference = reference_index(mempool, proposal.header)
+    if by_reference is None:
         return None
-    (key,) = matches
-    return mempool.bodies[key]
+    candidates = [by_reference.get(r, set()) for r in proposal.references]
+    if any(len(c) == 0 for c in candidates):
+        return None                        # a transaction is missing
+    if product(len(c) for c in candidates) > MAX_RECONSTRUCTION_COMBINATIONS:
+        return None                        # ambiguity beyond the bound
+    for assignment in cartesian_product(candidates):
+        if body_root(proposal.uncle_headers, assignment) == proposal.header.body_root:
+            return [mempool.bodies[tx_hash] for tx_hash in assignment]
+    return None                            # no assignment matches
 ```
 
-A node must not choose among several matches.
+`product` multiplies its arguments, and `cartesian_product` yields every list that takes one hash from each candidate set, in the order of `references`.
 
-Resolution reads the proposal, `by_prefix` and `bodies`, and nothing else.
+A node rehashes its mempool at most once per (`slot`, `entropy_contribution`) pair. A proposal whose key differs from the one indexed for its pair does not resolve.
+
+The product runs over up to `MAX_BLOCK_TXS` factors and must be evaluated so that it cannot overflow: stop multiplying as soon as the bound is exceeded.
+
+The entries of `references` are pairwise distinct, and a transaction has one reference under a key, so the candidate sets of different references are disjoint. At most one assignment reproduces `header.body_root`, since two assignments differ in at least one full transaction hash ([Why `body_root` alone binds the reference list](bedrock-block-construction.md#why-body_root-alone-binds-the-reference-list)). The order in which assignments are tried therefore does not matter.
+
+A node may set the `by_reference` of a pair to `None` at any time. Later proposals under its key then do not resolve, so a node should do so only once a copy carrying that key has been accepted.
+
+Resolution reads the proposal, `indexes` and `bodies`, and changes only `indexes`.
 
 How a validator uses the result, and what a failure to resolve establishes about the block, are specified in [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) and [Block Proposal Validation](bedrock-block-construction.md#block-proposal-validation).
 
@@ -466,7 +505,9 @@ def prune(mempool) -> None:
     for key, retired_at in list(mempool.retired.items()):
         if now() - retired_at >= RETIREMENT_GRACE:
             del mempool.retired[key]
-            mempool.by_prefix[prefix(key, REFERENCE_PREFIX_LENGTH)].discard(key)
+            for index in mempool.indexes.values():
+                if index.by_reference is not None:
+                    index.by_reference[reference(index.key, key)].discard(key)
             del mempool.bodies[key]
 ```
 
@@ -476,15 +517,12 @@ A node retires a transaction by running `retire`. It runs `prune` before it admi
 
 A node persists the pending hashes with their admission timestamps, the retired hashes with their retirement times, and the bodies of both.
 
-A node does not persist `by_prefix` or `highest_slot`. It rebuilds them on recovery:
+A node does not persist `indexes` or `highest_slot`. It rebuilds them on recovery:
 
 ```python
 def recover(saved, block_tree) -> Mempool:
-    by_prefix = defaultdict(set)
-    for key in list(saved.pending) + list(saved.retired):
-        by_prefix[prefix(key, REFERENCE_PREFIX_LENGTH)].add(key)
     return Mempool(pending=saved.pending, retired=saved.retired, bodies=saved.bodies,
-                   admitted_at=saved.admitted_at, by_prefix=by_prefix,
+                   admitted_at=saved.admitted_at, indexes={},
                    highest_slot=max(block.header.slot for block in block_tree))
 ```
 
