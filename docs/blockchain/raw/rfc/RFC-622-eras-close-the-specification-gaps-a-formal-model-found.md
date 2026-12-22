@@ -13,6 +13,7 @@
 | v5 | Named the paying block in the Introduction and the Overview of Block Rewards. | 2026-12-21 |
 | v6 | Moved the minimum SDP stake from the open questions to Details: a reference value of 100,000 LOGOS, marked as subject to change. | 2026-12-22 |
 | v7 | Added the node's two bounds on the Blend difficulty to the record rules of Details, and narrowed open question 1 to the size of the Blend radicand. | 2026-12-22 |
+| v8 | Made the declarations of the Genesis examples stake the minimum stake, and noted the supply of the analysis's worked example. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -38,7 +39,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 
 ## Compatibility
 
-No change alters an encoding or what the node does. One example value changes: the `POW_REWARD_POOL` of the Genesis examples, which the node already uses. Every record of the reference schedule meets the new rules.
+No change alters an encoding or what the node does. Two values of the Genesis examples change: `POW_REWARD_POOL`, which the node already uses, and the `amount` of each declaration, which now reads the minimum stake. Every record of the reference schedule meets the new rules.
 
 ## Recent roots
 
@@ -56,6 +57,7 @@ Each of these needs a decision before this RFC leaves draft. A decision adds to 
 
 - [Transition Period](../blend-protocol.md#transition-period) says that $`\eta = 2`$ defines the network absorption of one hop. [Notation](../blend-protocol.md#notation) defines $`\eta`$ as the maximum time a message sent by a node takes to reach every node.
 - [Block Rewards](../block-rewards.md#deterministic-implementation) still writes the window of pooled fees as 120 blocks in three places, where Genesis now fills it with $`T`$ zeros. `FEE_WINDOW` is $`T`$, which is 120 at the reference.
+- The [analysis](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) that [Minimum Stake](../bedrock-service-declaration-protocol.md#minimum-stake) links to works its example at a maximum supply of 100,000,000 LOGOS, where [Block Rewards](../block-rewards.md#parameters) sets $`S_{cap}`$ at 10 billion LOGOS. At that supply its formula gives 1,000 LOGOS.
 
 # Details
 
@@ -185,6 +187,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 - The two Genesis inscriptions carry no mini-block.
 - Every byte of a placeholder proof is zero.
 - `pooled_fees_window` starts with $`T`$ zeros, $`T`$ being the look-back window of the era of Genesis.
+- Each example declaration sets `amount` to `min_stake.threshold` of the era of the Genesis slot, in place of 1000, which the reference minimum stake refuses.
 - Both examples set `POW_REWARD_POOL = 50_000_000_000_000_000`, the five thousandths of $`S_{cap}`$ that the document specifies. The example inscription is recomputed.
 
 ## 12. Minimum stake
