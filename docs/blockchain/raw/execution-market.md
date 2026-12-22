@@ -190,7 +190,7 @@ $$
 The integer base fee is obtained by rounding this quantity upwards, while the smoothed average $`G_\text{avg}[s]`$ is rounded downwards:
 
 $$
-b_\text{exec}[s+1] = \left\lceil b_\text{exec}[s] \cdot \frac{(\phi_d - \phi_n) \cdot G_\text{target} + \phi_n \cdot G_\text{avg}[s]}{\phi_d \cdot G_\text{target}} \right\rceil,\qquad G_\text{avg}[s] = \left\lfloor \frac{(q_d - q_n) \cdot G[s] + q_n \cdot G_\text{avg}[s-1]}{q_d} \right\rfloor
+b_\text{exec}[s+1] = \min\left(\left\lceil b_\text{exec}[s] \cdot \frac{(\phi_d - \phi_n) \cdot G_\text{target} + \phi_n \cdot G_\text{avg}[s]}{\phi_d \cdot G_\text{target}} \right\rceil,\ \texttt{UINT64\_MAX}\right),\qquad G_\text{avg}[s] = \left\lfloor \frac{(q_d - q_n) \cdot G[s] + q_n \cdot G_\text{avg}[s-1]}{q_d} \right\rfloor
 $$
 
 And so we propose the following code reference:
@@ -216,7 +216,7 @@ def update_base_fee(base_fee: int, g_avg: int) -> int:
     return min(ceil_div(numerator, FEE_RATE_DENOMINATOR * G_TARGET), UINT64_MAX)
 ```
 
-The base fee update caps the base fee at [`UINT64_MAX`](bedrock-mantle.md#arithmetic).
+The update computes in unbounded integers rather than in the fixed-width types of [Arithmetic](bedrock-mantle.md#arithmetic), and caps the base fee at `UINT64_MAX`.
 
 The two rounding directions are not interchangeable. The base fee is multiplied by a factor smaller than one whenever the smoothed average is below the target, so rounding it downwards would make 0 an absorbing state: a base fee of 1 would be mapped to 0 by the first downward update, and every subsequent update would keep it at 0, making execution permanently free. With upward rounding, an update lowers the base fee $`b_{\mathrm{exec}}[s]`$ by at most $`\lfloor \phi \cdot b_{\mathrm{exec}}[s] \rfloor`$. A base fee of $`\lceil 1/\phi \rceil - 1`$ or less is therefore never lowered, and a higher base fee never falls below $`\lceil 1/\phi \rceil - 1`$. At $`\phi = 1/8`$ this floor is 7. The smoothed average is a measurement rather than a price and is not subject to this failure mode, as it is additive and recovers from 0 as soon as demand resumes. Rounding it upwards would instead pin it at 1 once it has been positive, reporting residual demand on an idle network.
 

@@ -7,11 +7,11 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-18 |
-| v2 | Rebuilt on master, with the cap on the base fee only. | 2026-12-22 |
+| v2 | Rebuilt on master, with the cap on the base fee only. Arithmetic names the update as an exception. | 2026-12-22 |
 
 ## Reviewer Orientation
 
-Single-document change, in the reference code of the base fee update. Read the PR's Motivation first, then check that the cap applies to the base fee and not to the average, in the [Execution Market](#execution-market).
+Two-document change. Read the PR's Motivation first, then check that the cap applies to the base fee and not to the average, in the [Execution Market](#execution-market), and that [Mantle](#mantle) names the update as an exception to its bounds.
 
 # Discussion
 
@@ -31,7 +31,11 @@ No deployed network has reached a base fee near `UINT64_MAX`, so the change need
 
 ## Execution Market
 
-`update_base_fee` in the [integer reference code](../execution-market.md) returns `min(ceil_div(numerator, FEE_RATE_DENOMINATOR * G_TARGET), UINT64_MAX)`. The code defines `UINT64_MAX` as [Arithmetic](../bedrock-mantle.md#arithmetic) does, and a sentence under the code states the cap. The Execution Market revision is 1.5.0.
+`update_base_fee` in the [integer reference code](../execution-market.md) returns `min(ceil_div(numerator, FEE_RATE_DENOMINATOR * G_TARGET), UINT64_MAX)`. The code defines `UINT64_MAX` as [Arithmetic](../bedrock-mantle.md#arithmetic) does. The integer formula of the base fee takes the same minimum. A sentence under the code states that the update computes in unbounded integers and caps the base fee. The Execution Market revision is 1.5.0.
+
+## Mantle
+
+[Arithmetic](../bedrock-mantle.md#arithmetic) names the base fee update of the execution market as an exception to its bounds, beside the proof of work difficulty updates, and links its [Base Fee Update Rule](../execution-market.md#base-fee-update-rule). The Mantle revision is 2.1.2.
 
 # Implementation
 
@@ -43,3 +47,4 @@ No deployed network has reached a base fee near `UINT64_MAX`, so the change need
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Execution Market](../execution-market.md) | Modified | Revision 1.5.0 |
+| [Mantle](../bedrock-mantle.md) | Modified | Revision 2.1.2 |
