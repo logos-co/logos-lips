@@ -35,7 +35,7 @@ No deployed network has reached a base fee near `UINT64_MAX`, so the change need
 
 ## Mantle
 
-[Arithmetic](../bedrock-mantle.md#arithmetic) names the base fee update of the execution market as an exception to its bounds, beside the proof of work difficulty updates, and links its [Base Fee Update Rule](../execution-market.md#base-fee-update-rule). The Mantle revision is 2.1.2.
+[Arithmetic](../bedrock-mantle.md#arithmetic) names the base fee update of the execution market as an exception to its bounds, beside the proof of work difficulty updates, and links its [Base Fee Update Rule](../execution-market.md#base-fee-update-rule). The Mantle revision is 2.1.3.
 
 # Implementation
 
@@ -47,4 +47,4 @@ No deployed network has reached a base fee near `UINT64_MAX`, so the change need
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Execution Market](../execution-market.md) | Modified | Revision 1.5.0 |
-| [Mantle](../bedrock-mantle.md) | Modified | Revision 2.1.2 |
+| [Mantle](../bedrock-mantle.md) | Modified | Revision 2.1.3 |

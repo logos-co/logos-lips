@@ -54,7 +54,8 @@
 | 2.0.1 | The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as `bedrock-mantle.md`, links to Block Construction point to `bedrock-block-construction.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 2.1.0 | A note carries a staking key, `stake_public_key`, hashed in its commitment, and a note whose staking key is `0` cannot lead. The Keys section derives the nullifier key `nf_sk` from the spending secret key and the public key from `nf_sk`, the nullifier hashes `nf_sk`, and the ZkTransfer proves the spending secret key; `PK0` and `NF_SK0` are the keys of the spending secret key `0`. The Opcodes table lists `ZK_CHANNEL_CREATE`, which creates a ZK channel with its parent and its configuration, `ZK_CHANNEL_INSCRIBE`, `ZK_CHANNEL_DEPOSIT` and `ZK_CHANNEL_PROVE` at `0x40` to `0x43`, specified in Mantle ZK Channels: the excess value of `ZK_CHANNEL_DEPOSIT` pays fees, the ZkTransfers of `ZK_CHANNEL_PROVE` are bound to the `op_id` of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the `mantle_txhash`. `EXECUTION_ZK_CHANNEL_KEY_GAS` and `EXECUTION_ZK_CHANNEL_PROOF_GAS` are not part of `gas_profile`. Validation reads the channels of both kinds, `CHANNEL` and `ZK_CHANNEL`, from one map, `channels: dict[ChannelId, ChannelState]`. The Ledger table gives every channel, the genesis channel included, a note set from index `2` on, in creation order. The test vectors cover the ZK channel Operations, a `ZK_CHANNEL_CREATE` with its parent and a `ZK_CHANNEL_PROVE` with the id of its inscription, its STF slot and a next configuration, each verification key with nine `ic` points, and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
 | 2.1.1 | The [Declaration Id](#declaration-id) test vector hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)) | 2026-12-15 |
-| 2.1.2 | [Arithmetic](#arithmetic) names the base fee update of the execution market as an exception to its bounds | 2026-12-22 |
+| 2.1.2 | The keys of a note are named `spend_sk`, `nf_sk` and `spend_pk`, and `stake_sk` and `stake_pk`: the `Note` fields `public_key` and `stake_public_key` become `spend_pk` and `stake_pk`, the ZkTransfer witness takes `inputs_spend_sk` and `outputs_spend_pk`, and a declaration names `note_spend_pk`. No encoding, hash or rule changes | 2026-12-16 |
+| 2.1.3 | [Arithmetic](#arithmetic) names the base fee update of the execution market as an exception to its bounds | 2026-12-22 |
 
 # Introduction
 
@@ -375,20 +376,20 @@ Notes are composed of four fields representing their value, their holder and the
 class Note:
     value: TokenValue   # uint64
     nonce: NoteNonce	# to avoid two notes having the same commitment
-    public_key: ZkPublicKey # 32 bytes, the holder, whose nullifier key derives the nullifier
-    stake_public_key: ZkPublicKey  # 32 bytes, the staking key, whose secret the Proof of Leadership takes
+    spend_pk: ZkPublicKey # 32 bytes, the holder, whose nullifier key derives the nullifier
+    stake_pk: ZkPublicKey  # 32 bytes, the staking key, whose secret the Proof of Leadership takes
 ```
 
 `MerkleRoot`, `NoteCommitment`, `NoteNullifier` and `NoteNonce` are `zkhash` values, elements of $`\mathbb{F}_p`$. A `NoteCommitment` hashes the fields of a note and identifies it without revealing them, and a `NoteNullifier` hashes the commitment and the nullifier key of the holder and is published when the note is spent.
 
 ### Keys
 
-The holder of a note keeps three secrets. Its spending secret key `spending_sk` derives its nullifier key `nf_sk`, which derives the `public_key` of the note, and its staking secret key `staking_sk` derives the staking key `stake_public_key` of the note:
+The holder of a note keeps three secrets. Its spending secret key `spend_sk` derives its nullifier key `nf_sk`, which derives the `spend_pk` of the note, and its staking secret key `stake_sk` derives the staking key `stake_pk` of the note:
 
 ```python
-nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), spending_sk)
-public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
-stake_public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), staking_sk)
+nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), spend_sk)
+spend_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
+stake_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), stake_sk)
 ```
 
 These derivations use the compression mode of Poseidon2 ([Common Cryptographic Components](common-cryptographic-components.md)), each over a single field element.
@@ -402,8 +403,8 @@ PK0 = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), NF_SK0)
 
 Anyone can spend a note `PK0` holds, such as the notes of a [ZK channel](bedrock-mantle-zk-channels.md) that chooses a key every prover knows. `NF_SK0` is public, so `PK0` should never be the staking key of such a note: anyone could lead with it, taking `NF_SK0` as nullifier key and as staking secret key.
 
-- **Spending.** A [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) proves `spending_sk`, from which it derives `nf_sk`, then the `public_key` and the nullifier of the note. Spending a note takes `spending_sk`, and no other secret.
-- **Leading.** A [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) proves the `public_key` from `nf_sk`, which ties the nullifier it shows unspent to the note, and the `stake_public_key` from `staking_sk`, which derives the lottery ticket. The nullifier key sits between the spending secret key and the public key so that this proof never takes `spending_sk`.
+- **Spending.** A [ZkTransfer](#zero-knowledge-transfer-proof-zktransfer) proves `spend_sk`, from which it derives `nf_sk`, then the `spend_pk` and the nullifier of the note. Spending a note takes `spend_sk`, and no other secret.
+- **Leading.** A [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) proves the `spend_pk` from `nf_sk`, which ties the nullifier it shows unspent to the note, and the `stake_pk` from `stake_sk`, which derives the lottery ticket. The nullifier key sits between the spending secret key and the public key so that this proof never takes `spend_sk`.
 
 No secret key is known whose public key is `0`, so a note whose staking key is `0` cannot lead. How a wallet chooses these keys, for cold staking and for a cold service declaration, is recommended in the [Wallet Technical Standard](wallet-technical-standard.md#staking-keys).
 
@@ -419,13 +420,13 @@ def derive_op_id(payload) -> Hash:
     h.update(op_bytes)
     return h.digest()
 
-def derive_note_nonce(op_id: Hash, output_number: int, value: TokenValue, public_key: ZkPublicKey) -> NoteNonce:
+def derive_note_nonce(op_id: Hash, output_number: int, value: TokenValue, spend_pk: ZkPublicKey) -> NoteNonce:
     return zkhash(
         FiniteField(b"NOTE_NONCE_V1", byte_order="little", modulus= p),
         FiniteField(op_id, byte_order="little", modulus= p),
         FiniteField(output_number, byte_order="little", modulus= p),
         FiniteField(value, byte_order="little", modulus= p),
-        public_key
+        spend_pk
     )
     
 def derive_note_commitment(note: Note) -> NoteCommitment:
@@ -433,8 +434,8 @@ def derive_note_commitment(note: Note) -> NoteCommitment:
         FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p),
         FiniteField(note.value, byte_order="little", modulus= p),
         note.nonce,
-        note.public_key,
-        note.stake_public_key
+        note.spend_pk,
+        note.stake_pk
     )
 	
 def derive_note_nullifier(note_commitment: NoteCommitment, nf_sk: ZkSecretKey) -> NoteNullifier:
@@ -451,7 +452,7 @@ These note commitments and nullifiers uniquely define notes in the system. Nodes
 
 ### Service notes
 
-Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's `note_pk` and `note_stake_pk` in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.
+Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's `note_spend_pk` and `note_stake_pk` in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.
 
 ## Ledger
 
@@ -706,26 +707,26 @@ The prover knows a witness:
 
 ```python
 class ZkTransferWitness:
-    inputs_spending_sk: list[ZkSecretKey]  # (len = 4) the spending secret key of each input
+    inputs_spend_sk: list[ZkSecretKey]     # (len = 4) the spending secret key of each input
     inputs_stake_pk: list[ZkPublicKey]     # the staking key of each input note
     inputs_nonce: list[zkhash]             # the nonce of each input note
     inputs_value: list[TokenValue]         # the value of each input note
     inputs_selectors: list[list[boolean]]  # (len = 4 x NOTE_SET_DEPTH) the Merkle path direction of each input
     inputs_path: list[list[zkhash]]        # (len = 4 x NOTE_SET_DEPTH) the Merkle path of each input
-    outputs_pk: list[ZkPublicKey]          # (len = 8) the public key of each output note
+    outputs_spend_pk: list[ZkPublicKey]    # (len = 8) the public key of each output note
     outputs_stake_pk: list[ZkPublicKey]    # the staking key of each output note
     outputs_nonce: list[zkhash]            # the nonce of each output note
     outputs_value: list[TokenValue]        # the value of each output note
 ```
 
-Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and `inputs_commitment` are the nullifier keys, public keys and commitments the circuit derives for the inputs:
+Such that the following constraints hold, where `inputs_nf_sk`, `inputs_spend_pk` and `inputs_commitment` are the nullifier keys, public keys and commitments the circuit derives for the inputs:
 
 - Each nullifier key is derived from the corresponding spending secret key, and each public key from the nullifier key ([Keys](#keys)).
   ```python
   assert all(
-      inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), inputs_spending_sk[i])
-      and inputs_pk[i] == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), inputs_nf_sk[i])
-      for i in range(len(inputs_spending_sk))
+      inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), inputs_spend_sk[i])
+      and inputs_spend_pk[i] == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), inputs_nf_sk[i])
+      for i in range(len(inputs_spend_sk))
   )
   ```
   
@@ -733,8 +734,8 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
   ```python
   assert all(
       inputs_active[i] * (1 - inputs_active[i]) == 0
-      and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], inputs_pk[i], inputs_stake_pk[i])
-      for i in range(len(inputs_spending_sk))
+      and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], inputs_spend_pk[i], inputs_stake_pk[i])
+      for i in range(len(inputs_spend_sk))
   )
   ```
   
@@ -743,7 +744,7 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
   assert all(
       inputs[i] == zkhash(FiniteField(b"NOTE_NF_V1", byte_order="little", modulus= p), inputs_commitment[i], inputs_nf_sk[i])
       if inputs_active[i] else inputs_value[i] == 0
-      for i in range(len(inputs_spending_sk))
+      for i in range(len(inputs_spend_sk))
   )
   ```
   
@@ -751,8 +752,8 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
   ```python
   assert all(
       inputs[i] != inputs[j]
-      for i in range(len(inputs_spending_sk))
-      for j in range(i + 1, len(inputs_spending_sk))
+      for i in range(len(inputs_spend_sk))
+      for j in range(i + 1, len(inputs_spend_sk))
       if inputs_active[i] and inputs_active[j]
   )
   ```
@@ -761,13 +762,13 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
   ```python
   assert all(
       inputs_selectors[i][j] * (1 - inputs_selectors[i][j]) == 0
-      for i in range(len(inputs_spending_sk))
+      for i in range(len(inputs_spend_sk))
       for j in range(len(inputs_selectors[i]))
   )
   assert all(
       path_root(inputs_commitment[i], inputs_path[i], inputs_selectors[i]) == tx_commitment_root
       or not inputs_active[i]
-      for i in range(len(inputs_spending_sk))
+      for i in range(len(inputs_spend_sk))
   )
   ```
 
@@ -775,9 +776,9 @@ Such that the following constraints hold, where `inputs_nf_sk`, `inputs_pk` and 
   ```python
   assert all(
       outputs_active[i] * (1 - outputs_active[i]) == 0
-      and (outputs[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), outputs_value[i], outputs_nonce[i], outputs_pk[i], outputs_stake_pk[i])
+      and (outputs[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), outputs_value[i], outputs_nonce[i], outputs_spend_pk[i], outputs_stake_pk[i])
            if outputs_active[i] else outputs_value[i] == 0)
-      for i in range(len(outputs_pk))
+      for i in range(len(outputs_spend_pk))
   )
   ```
   
