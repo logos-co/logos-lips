@@ -25,7 +25,7 @@
 | 1.2.1 | The number of slots of an epoch times `max_transactions_size` is below $`2^{64}`$, so that the usage of an epoch of [Storage Markets](storage-markets.md#state-variables) fits a `uint64` | 2026-12-15 |
 | 1.3.0 | Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts ([Readiness](#readiness), [Schedule Fingerprint](#schedule-fingerprint)). | 2026-12-15 |
 | 1.4.0 | Encoded `target_peering_degree`, `verification_rate_per_second` and `core_handshake_deadline_in_rounds` as `UINT64`, which changes every era digest and fork digest. A record keeps the values [Blend](blend-protocol.md) derives from it within 64 bits and its quotas within the 20 bits of the [Proof of Quota](proof-of-quota.md#public-values), and keeps the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` below $`2^{64}`$. | 2026-12-21 |
-| 1.5.0 | Bounded the proof-of-work and Blend parameters of a record and the first slot and start time of every era, and excepted `MAX_OPERATION_DATA_SIZE` from the era a transaction is parsed under. | 2026-12-21 |
+| 1.5.0 | Bounded the proof-of-work and Blend parameters of a record and the first slot and start time of every era, and excepted `MAX_OPERATION_DATA_SIZE` from the era a transaction is parsed under. | 2026-12-22 |
 
 # Introduction
 
@@ -534,8 +534,10 @@ In the `cryptarchia` section of every record:
 
 - `ema_smoothing_factor` is below `ema_smoothing_precision`. Otherwise their difference, which weights the claims in the reward retarget and is the divisor of `REWARD_TARGET_FLOOR`, is 0 or negative.
 - `damping_num` is at least 1. Otherwise the Blend difficulty ignores the load.
+- `BLEND_DAMPING_DEN` of [Parameters](proof-of-work.md#parameters), `damping_num` plus `damping_den_offset`, is at most 4. Otherwise [Blend Difficulty](proof-of-work.md#blend-difficulty) can raise `BLEND_DIFFICULTY_BASE` to a power near $`2^{33}`$, which no node can compute.
 - `slot_window` is at least 1. Otherwise no claim is within its acceptance window.
 - `minimum_difficulty` and `base_difficulty` are at least 1. Otherwise `REWARD_TARGET_CAP` or `BLEND_DIFFICULTY_BASE` is $`p`$, and a target must be below $`p`$ ([Puzzle Target](proof-of-work.md#puzzle-target)).
+- `BLEND_DIFFICULTY_BASE` is at least $`2^{16}`$. A load ratio is below $`2^{16}`$, since `max_transactions` is a `UINT16` and `target_transactions_per_block` is at least 1. Otherwise a load ratio above the base gives a target of 0 before the clamp of [Blend Difficulty](proof-of-work.md#blend-difficulty), and a run of such epochs can drive the Blend difficulty to 0, where the clamp keeps it.
 - `REWARD_TARGET_CAP` is above `REWARD_TARGET_FLOOR` of [Parameters](proof-of-work.md#parameters). Otherwise every retarget returns `REWARD_TARGET_CAP`, and the reward target cannot move.
 
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
