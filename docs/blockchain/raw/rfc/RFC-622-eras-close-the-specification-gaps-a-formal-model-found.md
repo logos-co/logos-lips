@@ -12,6 +12,7 @@
 | v4 | Made Blend's Reward Calculation read its income from the Service Reward Distribution Protocol, named the paying block in SDP Epoch Finalization, and stated when an unpaid share returns to the reserve. Added the Service Declaration Protocol to the Affected Specifications. | 2026-12-21 |
 | v5 | Named the paying block in the Introduction and the Overview of Block Rewards. | 2026-12-21 |
 | v6 | Moved the minimum SDP stake from the open questions to Details: a reference value of 100,000 LOGOS, marked as subject to change. | 2026-12-22 |
+| v7 | Added the node's two bounds on the Blend difficulty to the record rules of Details, and narrowed open question 1 to the size of the Blend radicand. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -47,7 +48,7 @@ As integers, the new comparisons keep the same roots recent as the old ones. The
 
 Each of these needs a decision before this RFC leaves draft. A decision adds to this change.
 
-1. **Bounds on the Blend difficulty.** The node refuses a record whose `BLEND_DIFFICULTY_BASE` is below $`2^{16}`$, since a smaller base can drive the difficulty to 0. It also refuses a damping denominator above 4, since the update raises the base to that power. The specification states neither bound. [Puzzle Target](../proof-of-work.md#puzzle-target) also states that every intermediate fits in 512 bits, and the Blend radicand does not under either bound: at the reference base it takes 726 bits at a denominator of 3. The node computes the radicand in unbounded integers. Three choices are open: the bound on the base, the bound on the denominator, and either a bound on the radicand or unbounded integers for it.
+1. **Size of the Blend radicand.** [Puzzle Target](../proof-of-work.md#puzzle-target) states that every intermediate fits in 512 bits. The radicand of [Blend Difficulty](../proof-of-work.md#blend-difficulty) does not under the record rules: at the reference base it takes 726 bits at a denominator of 3. The node computes the radicand in unbounded integers. The text could bound the radicand, or compute it in unbounded integers.
 2. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
 3. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
 
@@ -89,8 +90,10 @@ A recent root records `replaced_at`, the height of the block at whose end it sto
 - In the `cryptarchia` section of every record:
   - `ema_smoothing_factor` is below `ema_smoothing_precision`;
   - `damping_num` is at least 1;
+  - `BLEND_DAMPING_DEN`, `damping_num` plus `damping_den_offset`, is at most 4;
   - `slot_window` is at least 1;
   - `minimum_difficulty` and `base_difficulty` are at least 1;
+  - `BLEND_DIFFICULTY_BASE` is at least $`2^{16}`$;
   - `REWARD_TARGET_CAP` is above `REWARD_TARGET_FLOOR`.
 - In every record, `num_blend_layers` is at least 1 and `message_frequency_per_round` is above 0.
 - In every record, `target_peering_degree` is at least 3 and at most 5.
@@ -202,7 +205,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 # Implementation
 
-- [ ] No implementation required: the node at master `1c138b09c` computes what each changed rule states, and refuses every record and schedule that the new rules refuse. It is stricter in two places: the start time of an era, since its date type ends at the year 9999, and the two bounds of [open question 1](#open-questions). The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
+- [ ] No implementation required: the node at master `1c138b09c` computes what each changed rule states, and refuses every record and schedule that the new rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
