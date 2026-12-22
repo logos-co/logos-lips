@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-16 |
+| v2 | Synced with master: the Block Construction row becomes 1.10.1. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -101,7 +102,7 @@ Nothing a node computes or sends changes: the renamed fields are witness, payloa
 ## 4. Other documents
 
 - [Mantle ZK Channels](../bedrock-mantle-zk-channels.md): the deposit note sets `spend_pk=PK0` and `stake_pk=0`. Revision 1.0.1.
-- [Block Construction](../bedrock-block-construction.md): the leader reward note is created under `reward_spend_pk` and `reward_stake_pk`. Revision 1.9.1.
+- [Block Construction](../bedrock-block-construction.md): the leader reward note is created under `reward_spend_pk` and `reward_stake_pk`. Revision 1.10.1.
 - [Genesis Block](../bedrock-genesis-block.md): the initial notes are created under `spend_pk`, and the Genesis declarations name `note_spend_pk = NOTE_SPEND_PK_0`. Revision 1.6.1.
 - [Proof of Work](../proof-of-work.md): `ClaimPowRewardOp.spend_pk` is the key the reward note is paid to. Revision 1.4.2.
 - [Wallet Technical Standard](../wallet-technical-standard.md): the Keys and Staking Keys sections use the new names. Revision 1.3.1.
@@ -125,7 +126,7 @@ Nothing a node computes or sends changes: the renamed fields are witness, payloa
 | [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.2.3 |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | Revision 1.3.1 |
 | [Proof of Quota](../proof-of-quota.md) | Modified | Revision 1.5.1 |
-| [Block Construction](../bedrock-block-construction.md) | Modified | Revision 1.9.1 |
+| [Block Construction](../bedrock-block-construction.md) | Modified | Revision 1.10.1 |
 | [Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.6.1 |
 | [Proof of Work](../proof-of-work.md) | Modified | Revision 1.4.2 |
 | [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.12.1 |
