@@ -15,6 +15,7 @@
 | v7 | Added the node's two bounds on the Blend difficulty to the record rules of Details, and narrowed open question 1 to the size of the Blend radicand. | 2026-12-22 |
 | v8 | Made the declarations of the Genesis examples stake the minimum stake, and noted the supply of the analysis's worked example. | 2026-12-22 |
 | v9 | Merged master, whose revision 1.5.0 of Bedrock Eras made this change its revision 1.6.0. | 2026-12-22 |
+| v10 | Moved the size of the Blend radicand from the open questions to Details: integers of any size, as the node computes it. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -31,7 +32,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | 7 | High | [Blend providers and clocks](#7-blend-providers-and-clocks), [Blend Protocol](#affected-specifications) | the provider set that the active-message checks read, and how long it is kept |
 | 8 | High | [Chain data across eras](#8-chain-data-across-eras), [Bedrock Eras](#affected-specifications) | the era of the operation data limit; delays in rounds of the previous era |
 | 9 | High | [Minimum emission rate](#9-minimum-emission-rate), [Block Rewards](#affected-specifications) | the offset inside the clamp; four constants rounded down once |
-| 10 | Medium | [Proof-of-work state](#10-proof-of-work-state), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket |
+| 10 | Medium | [Proof-of-work state and arithmetic](#10-proof-of-work-state-and-arithmetic), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket; the radicand in integers of any size |
 | 11 | Medium | [Genesis block](#11-genesis-block), [Bedrock Genesis Block](#affected-specifications) | the recomputed example inscription |
 | 12 | Medium | [Minimum stake](#12-minimum-stake), [Service Declaration Protocol](#affected-specifications) | the reference value, marked as subject to change |
 | 13 | Low | [Message size and block tips](#13-message-size-and-block-tips), [Chores](#chores) | skim |
@@ -50,9 +51,8 @@ As integers, the new comparisons keep the same roots recent as the old ones. The
 
 Each of these needs a decision before this RFC leaves draft. A decision adds to this change.
 
-1. **Size of the Blend radicand.** [Puzzle Target](../proof-of-work.md#puzzle-target) states that every intermediate fits in 512 bits. The radicand of [Blend Difficulty](../proof-of-work.md#blend-difficulty) does not under the record rules: at the reference base it takes 726 bits at a denominator of 3. The node computes the radicand in unbounded integers. The text could bound the radicand, or compute it in unbounded integers.
-2. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
-3. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
+1. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
+2. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
 
 ## Findings outside this change
 
@@ -169,12 +169,13 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 +        A_SCALE)
 ```
 
-## 10. Proof-of-work state
+## 10. Proof-of-work state and arithmetic
 
 [Proof of Work](../proof-of-work.md):
 
 - `REWARD_TARGET_FLOOR` is computed from the smoothing parameters, $`\max(1, \lceil F/(P-F) \rceil)`$, in place of the constant 9. It is 9 at the reference smoothing.
 - `pow_nullifiers` maps each spent ticket to the slot of its claim's referenced block, which the retention rule reads. Execution records that slot.
+- [Puzzle Target](../proof-of-work.md#puzzle-target): the Blend update computes its radicand in integers of any size. Every intermediate of the reward retarget still fits in 512 bits.
 
 ```diff
 -pow_nullifiers: set[zkhash]      # Spent solutions, retained for the acceptance window
