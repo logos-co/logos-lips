@@ -24,6 +24,10 @@
 | 1.2.0 | Follows the private ledger of Mantle: `gas_profile` holds no `channel_transfer` or `leader_claim`, `block_rewards` holds the parameters of [Block Rewards](block-rewards.md#parameters) and the Blend share, from which the constants of the integer block reward derive, and a reward claim is verified under the era of the block that carries it, its acceptance window under the era of the block it references. Links point to `bedrock-mantle.md`, `bedrock-block-construction.md`, `bedrock-mantle-encoding.md`, `proof-of-work.md`, `cryptarchia-protocol.md` and `cryptarchia-bootstr-sync.md` | 2026-12-11 |
 | 1.2.1 | The number of slots of an epoch times `max_transactions_size` is below $`2^{64}`$, so that the usage of an epoch of [Storage Markets](storage-markets.md#state-variables) fits a `uint64` | 2026-12-15 |
 | 1.3.0 | Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts ([Readiness](#readiness), [Schedule Fingerprint](#schedule-fingerprint)). | 2026-12-15 |
+| 1.4.0 | Encoded `target_peering_degree`, `verification_rate_per_second` and `core_handshake_deadline_in_rounds` as `UINT64`, which changes every era digest and fork digest. A record keeps the values [Blend](blend-protocol.md) derives from it within 64 bits and its quotas within the 20 bits of the [Proof of Quota](proof-of-quota.md#public-values), and keeps the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` below $`2^{64}`$. | 2026-12-21 |
+| 1.5.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-22 |
+| 1.6.0 | Every record meets the parameter rules of [Proof of Work](proof-of-work.md) and of the Blend core quota. | 2026-12-22 |
+| 1.7.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-22 |
 
 # Introduction
 
@@ -392,16 +396,16 @@ A field holds the value of its source constant under the rules of the era. The E
 | `blend` | `message_frequency_per_round` | `ratio` | $`F_C`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `replication_factor` | `UINT64` | $`R_C`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `maximum_release_delay_in_rounds` | `UINT64` | $`\Delta_{max}`$ of [Global Parameters](blend-protocol.md#global-parameters) |
-| `blend` | `target_peering_degree` | `UINT32` | $`\Phi_{CC}`$ of [Global Parameters](blend-protocol.md#global-parameters) |
-| `blend` | `verification_rate_per_second` | `UINT32` | $`V`$ of [Global Parameters](blend-protocol.md#global-parameters) |
+| `blend` | `target_peering_degree` | `UINT64` | $`\Phi_{CC}`$ of [Global Parameters](blend-protocol.md#global-parameters) |
+| `blend` | `verification_rate_per_second` | `UINT64` | $`V`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `edge_node_send_deadline_in_rounds` | `UINT64` | $`T_E`$ of [Global Parameters](blend-protocol.md#global-parameters) |
-| `blend` | `core_handshake_deadline_in_rounds` | `UINT128` | $`T_H`$ of [Global Parameters](blend-protocol.md#global-parameters) |
+| `blend` | `core_handshake_deadline_in_rounds` | `UINT64` | $`T_H`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `expected_deliveries_per_observation_window` | `UINT64` | $`\lambda`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `activity_threshold_sensitivity` | `UINT64` | $`\theta`$ of [Activity Threshold](blend-protocol.md#activity-threshold) |
 | `cryptarchia` | `epoch_config` | `phases` | The lengths of the three phases of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule), in multiples of $`\lfloor k/f \rfloor`$ |
 | `cryptarchia` | `security_param` | `UINT32` | $`k`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `slot_activation_coeff` | `ratio` | $`f`$ of [Constants](cryptarchia-protocol.md#constants) |
-| `cryptarchia` | `learning_rate` | `binary64` | `beta` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
+| `cryptarchia` | `learning_rate` | `ratio` | `beta` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
 | `cryptarchia` | `uncle_reference_window_in_block` | `UINT32` | $`W`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `max_uncles` | `UINT8` | `MAX_UNCLES` of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `max_transactions` | `UINT16` | `MAX_BLOCK_TXS` of [Constants](cryptarchia-protocol.md#constants) |
@@ -456,11 +460,6 @@ def ratio(r: Ratio) -> bytes:
     assert r.den != 0
     return uint(4)(r.num) + uint(4)(r.den)
 
-def binary64(x: float) -> bytes:
-    # Excluding negative zero leaves zero a single encoding.
-    assert math.isfinite(x) and x >= 0 and math.copysign(1.0, x) > 0
-    return struct.pack('<d', x)
-
 def phases(lengths: tuple[int, int, int]) -> bytes:
     return b"".join(uint(1)(x) for x in lengths)
 
@@ -473,8 +472,8 @@ def service_params(entries: list[ServiceParameters]) -> bytes:
 def min_stake(m: MinStake) -> bytes:
     return uint(8)(m.threshold)
 
-ENCODERS = {"UINT8": uint(1), "UINT16": uint(2), "UINT32": uint(4), "UINT64": uint(8), "UINT128": uint(16),
-            "ratio": ratio, "binary64": binary64, "phases": phases,
+ENCODERS = {"UINT8": uint(1), "UINT16": uint(2), "UINT32": uint(4), "UINT64": uint(8),
+            "ratio": ratio, "phases": phases,
             "service_params": service_params, "min_stake": min_stake}
 
 def encode(p: EraParameters) -> bytes:
@@ -488,13 +487,17 @@ def encode(p: EraParameters) -> bytes:
     return out
 ```
 
-`FIELDS` maps each section of the table above, in table order, to its rows, as pairs of a field and its encoding. A ratio's parts are `num` and `den`, encoded as the record gives them, without reduction. A `binary64` field is an IEEE 754 double-precision value. `service_params` is an array with one entry per [`ServiceType`](bedrock-service-declaration-protocol.md#service-types): the entry at index `i` holds the `inactivity_period` of the service type whose byte is `i`. `min_stake` has `threshold`. A record that `encode` rejects is invalid.
+`FIELDS` maps each section of the table above, in table order, to its rows, as pairs of a field and its encoding. A ratio's parts are `num` and `den`, encoded as the record gives them, without reduction. `service_params` is an array with one entry per [`ServiceType`](bedrock-service-declaration-protocol.md#service-types): the entry at index `i` holds the `inactivity_period` of the service type whose byte is `i`. `min_stake` has `threshold`. A record that `encode` rejects is invalid.
 
 In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise `epoch_length(n)` or $`\textbf{slot}(t)`$ divides by zero.
 
 In every record, each entry of `epoch_config` is at least 1. Otherwise `PERIOD` of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) or the epoch length $`L_n`$ can be 0, and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{epoch}(sl)`$ divides by zero.
 
-In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) take the logarithm of 0. It is also at least $`1/\text{PRECISION}`$, with `PRECISION` of [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm). Otherwise Total Stake Inference truncates $`f \cdot \text{PRECISION}`$ to 0.
+In every record, the sum of the entries of `epoch_config` times $`\lfloor k/f \rfloor`$ is below $`2^{64}`$. Otherwise `epoch_length(n)` does not fit the `uint64` it returns, and the bound [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) states on its intermediate values no longer holds.
+
+In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) take the logarithm of 0.
+
+In every record, `learning_rate` is above 0 and at most 2. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) never changes the estimate, or can fail the [Stability Condition](analysis-total-stake-inference.md#stability-condition) of its analysis, which holds for every learning rate up to 2.
 
 In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$ of [Fork Choice](fork-choice.md#definitions) is 0, and the density check of the bootstrap rule compares empty windows.
 
@@ -508,6 +511,12 @@ In every record, the number of slots of an epoch, `epoch_length` of [Era Boundar
 
 In every record, `replication_factor` is 0. Otherwise a core node's quota grows while no cover message is replicated.
 
+In every record, `verification_rate_per_second` is at most $`2^{63}-1`$, and $`r_1`$ of [Global Parameters](blend-protocol.md#global-parameters) is at least 1. Otherwise $`2V`$, from which $`r_1`$ and $`r_E`$ derive, does not fit 64 bits, or a node reads no message from a core connection.
+
+In every record, $`T_E \cdot \Delta_n`$ and $`T \cdot \Delta_n`$ are below $`2^{64}`$ seconds, and $`W`$ is below $`2^{64}`$ rounds, with $`T_E`$ and $`W`$ of [Global Parameters](blend-protocol.md#global-parameters), $`T`$ of [Transition Period](blend-protocol.md#transition-period), and a [round](blend-protocol.md#time) lasting $`\Delta_n`$. Otherwise the time a node gives an edge node to send its message, the transition period or the observation window does not fit 64 bits.
+
+In every record, the leadership quota $`Q_L`$ of [Leadership Quota](blend-protocol.md#leadership-quota) is at most $`2^{20}-1`$, and so is the core quota $`Q_C`$ of [Core Quota](blend-protocol.md#core-quota) at $`N`$ = `minimum_network_size`, the largest core quota of an epoch in which Blend runs ([Minimal Network Size](blend-protocol.md#minimal-network-size)). Otherwise a quota does not fit the 20 bits that the [Proof of Quota](proof-of-quota.md#public-values) gives it.
+
 In every record, `expected_deliveries_per_observation_window` is at least 1. Otherwise the observation window $`W`$ of [Global Parameters](blend-protocol.md#global-parameters) is 0 rounds.
 
 In every record, `max_gas_per_block` is at least 2. Otherwise $`G_{\mathrm{target}}`$ of [Notation](execution-market.md#notation) is 0, and the base fee update divides by zero. Each field of `gas_profile` is at most `max_gas_per_block`. Otherwise no block can include an Operation that costs that field or more.
@@ -518,7 +527,11 @@ In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 a
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
 
+In every record, the fields of `cryptarchia` meet the rules of [Parameters](proof-of-work.md#parameters) on `EMA_SMOOTHING_FACTOR`, `REWARD_TARGET_CAP`, `BLEND_DAMPING_NUM`, `BLEND_DAMPING_DEN` and `BLEND_DIFFICULTY_BASE`. `num_blend_layers` and `message_frequency_per_round` meet $`C \cdot \beta_{max} \gt 0`$ of [Core Quota](blend-protocol.md#core-quota).
+
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
+
+In every record, the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` is below $`2^{64}`$. Otherwise the age at which a node discards a transaction retired for its age ([Expiry](mempool.md#expiry), [Effects of Retirement](mempool.md#effects-of-retirement)) does not fit a `uint64` number of seconds.
 
 Every era after the first keeps its uncle reference window within the finalization window of the era before it: $`\lfloor W_n \cdot f_n^{-1} \rfloor \le s_{n-1}/5`$, with $`W_n`$, $`f_n`$ and $`s_{n-1}`$ the $`W`$, $`f`$ and $`s`$ of [Constants](cryptarchia-protocol.md#constants) of the era indicated. This adds to the bound of [Uncle Selection](cryptarchia-protocol.md#uncle-selection) within each era. Otherwise, while the latest immutable block still lies in era $`n-1`$, a block of era $`n`$ can reference an uncle whose parent lies below the latest immutable block.
 
@@ -574,6 +587,8 @@ def era_in_force() -> int:
 ```
 
 `SCHEDULE` is the era schedule of the node's network ([Parameters](#parameters)). `cryptarchia` and `time` are sections of the [parameter record](#era-parameters). A slot is an unsigned 64-bit integer, as the `slot` of a [Block Header](cryptarchia-protocol.md#block-header) is. A time is the number of whole seconds elapsed since the Unix epoch, an unsigned 64-bit integer. `start_time` is that of the [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). `slot_of_time(t)` is defined for `t` from `start_time_of_era(0)` on. `wallclock_time().to_slot()` of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) is `slot_of_time(wallclock_time())`.
+
+In every schedule, every era starts before slot $`2^{64}`$: for every era $`n`$, the sum over the eras before it of their number of epochs times their epoch length is below $`2^{64}`$. Otherwise `first_slot_of_era(n)` does not fit the `uint64` it returns, and era $`n`$ starts at a slot that the `slot` of a [Block Header](cryptarchia-protocol.md#block-header) cannot hold. An epoch whose first slot would be $`2^{64}`$ or more does not exist, so `first_slot_of_epoch` is defined only for epochs that start before it.
 
 ## Fork Digest
 
