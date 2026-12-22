@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-mantle.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/bedrock-mantle.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 </ul>
@@ -228,6 +229,7 @@
 <tr><td>2.0.1</td><td>The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as <code>bedrock-mantle.md</code>, links to Block Construction point to <code>bedrock-block-construction.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
 <tr><td>2.1.0</td><td>A note carries a staking key, <code>stake_public_key</code>, hashed in its commitment, and a note whose staking key is <code>0</code> cannot lead. The Keys section derives the nullifier key <code>nf_sk</code> from the spending secret key and the public key from <code>nf_sk</code>, the nullifier hashes <code>nf_sk</code>, and the ZkTransfer proves the spending secret key; <code>PK0</code> and <code>NF_SK0</code> are the keys of the spending secret key <code>0</code>. The Opcodes table lists <code>ZK_CHANNEL_CREATE</code>, which creates a ZK channel with its parent and its configuration, <code>ZK_CHANNEL_INSCRIBE</code>, <code>ZK_CHANNEL_DEPOSIT</code> and <code>ZK_CHANNEL_PROVE</code> at <code>0x40</code> to <code>0x43</code>, specified in Mantle ZK Channels: the excess value of <code>ZK_CHANNEL_DEPOSIT</code> pays fees, the ZkTransfers of <code>ZK_CHANNEL_PROVE</code> are bound to the <code>op_id</code> of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the <code>mantle_txhash</code>. <code>EXECUTION_ZK_CHANNEL_KEY_GAS</code> and <code>EXECUTION_ZK_CHANNEL_PROOF_GAS</code> are not part of <code>gas_profile</code>. Validation reads the channels of both kinds, <code>CHANNEL</code> and <code>ZK_CHANNEL</code>, from one map, <code>channels: dict[ChannelId, ChannelState]</code>. The Ledger table gives every channel, the genesis channel included, a note set from index <code>2</code> on, in creation order. The test vectors cover the ZK channel Operations, a <code>ZK_CHANNEL_CREATE</code> with its parent and a <code>ZK_CHANNEL_PROVE</code> with the id of its inscription, its STF slot and a next configuration, each verification key with nine <code>ic</code> points, and follow the encoding of <code>ChannelInscribe</code> and <code>SDPDeclare</code></td><td>2026-11-25</td></tr>
 <tr><td>2.1.1</td><td>The <a href="#declaration-id">Declaration Id</a> test vector hashes the domain separation tag <code>DECLARATION_ID_V1</code> before <code>service</code> and <code>zk_id</code> (<a href="bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>)</td><td>2026-12-15</td></tr>
+<tr><td>2.1.2</td><td>The keys of a note are named <code>spend_sk</code>, <code>nf_sk</code> and <code>spend_pk</code>, and <code>stake_sk</code> and <code>stake_pk</code>: the <code>Note</code> fields <code>public_key</code> and <code>stake_public_key</code> become <code>spend_pk</code> and <code>stake_pk</code>, the ZkTransfer witness takes <code>inputs_spend_sk</code> and <code>outputs_spend_pk</code>, and a declaration names <code>note_spend_pk</code>. No encoding, hash or rule changes</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -474,15 +476,15 @@ ledger: Ledger
 <pre><code class="language-python">class Note:
     value: TokenValue   # uint64
     nonce: NoteNonce	# to avoid two notes having the same commitment
-    public_key: ZkPublicKey # 32 bytes, the holder, whose nullifier key derives the nullifier
-    stake_public_key: ZkPublicKey  # 32 bytes, the staking key, whose secret the Proof of Leadership takes
+    spend_pk: ZkPublicKey # 32 bytes, the holder, whose nullifier key derives the nullifier
+    stake_pk: ZkPublicKey  # 32 bytes, the staking key, whose secret the Proof of Leadership takes
 </code></pre>
 <p><code>MerkleRoot</code>, <code>NoteCommitment</code>, <code>NoteNullifier</code> and <code>NoteNonce</code> are <code>zkhash</code> values, elements of <span class="math-inline" data-tex="\mathbb{F}_p"></span>. A <code>NoteCommitment</code> hashes the fields of a note and identifies it without revealing them, and a <code>NoteNullifier</code> hashes the commitment and the nullifier key of the holder and is published when the note is spent.</p>
 <h3 id="keys"><a class="header" href="#keys">Keys</a></h3>
-<p>The holder of a note keeps three secrets. Its spending secret key <code>spending_sk</code> derives its nullifier key <code>nf_sk</code>, which derives the <code>public_key</code> of the note, and its staking secret key <code>staking_sk</code> derives the staking key <code>stake_public_key</code> of the note:</p>
-<pre><code class="language-python">nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), spending_sk)
-public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
-stake_public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), staking_sk)
+<p>The holder of a note keeps three secrets. Its spending secret key <code>spend_sk</code> derives its nullifier key <code>nf_sk</code>, which derives the <code>spend_pk</code> of the note, and its staking secret key <code>stake_sk</code> derives the staking key <code>stake_pk</code> of the note:</p>
+<pre><code class="language-python">nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), spend_sk)
+spend_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
+stake_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), stake_sk)
 </code></pre>
 <p>These derivations use the compression mode of Poseidon2 (<a href="common-cryptographic-components.html">Common Cryptographic Components</a>), each over a single field element.</p>
 <p><code>PK0</code> and <code>NF_SK0</code> are the keys of the spending secret key <code>0</code>, which everyone knows:</p>
@@ -491,8 +493,8 @@ PK0 = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), NF_SK0)
 </code></pre>
 <p>Anyone can spend a note <code>PK0</code> holds, such as the notes of a <a href="bedrock-mantle-zk-channels.html">ZK channel</a> that chooses a key every prover knows. <code>NF_SK0</code> is public, so <code>PK0</code> should never be the staking key of such a note: anyone could lead with it, taking <code>NF_SK0</code> as nullifier key and as staking secret key.</p>
 <ul>
-<li><strong>Spending.</strong> A <a href="#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> proves <code>spending_sk</code>, from which it derives <code>nf_sk</code>, then the <code>public_key</code> and the nullifier of the note. Spending a note takes <code>spending_sk</code>, and no other secret.</li>
-<li><strong>Leading.</strong> A <a href="cryptarchia-proof-of-leadership.html#zero-knowledge-proof-statement">Proof of Leadership</a> proves the <code>public_key</code> from <code>nf_sk</code>, which ties the nullifier it shows unspent to the note, and the <code>stake_public_key</code> from <code>staking_sk</code>, which derives the lottery ticket. The nullifier key sits between the spending secret key and the public key so that this proof never takes <code>spending_sk</code>.</li>
+<li><strong>Spending.</strong> A <a href="#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> proves <code>spend_sk</code>, from which it derives <code>nf_sk</code>, then the <code>spend_pk</code> and the nullifier of the note. Spending a note takes <code>spend_sk</code>, and no other secret.</li>
+<li><strong>Leading.</strong> A <a href="cryptarchia-proof-of-leadership.html#zero-knowledge-proof-statement">Proof of Leadership</a> proves the <code>spend_pk</code> from <code>nf_sk</code>, which ties the nullifier it shows unspent to the note, and the <code>stake_pk</code> from <code>stake_sk</code>, which derives the lottery ticket. The nullifier key sits between the spending secret key and the public key so that this proof never takes <code>spend_sk</code>.</li>
 </ul>
 <p>No secret key is known whose public key is <code>0</code>, so a note whose staking key is <code>0</code> cannot lead. How a wallet chooses these keys, for cold staking and for a cold service declaration, is recommended in the <a href="wallet-technical-standard.html#staking-keys">Wallet Technical Standard</a>.</p>
 <h3 id="note-commitment-and-nullifier"><a class="header" href="#note-commitment-and-nullifier">Note Commitment and Nullifier</a></h3>
@@ -504,13 +506,13 @@ PK0 = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), NF_SK0)
     h.update(op_bytes)
     return h.digest()
 
-def derive_note_nonce(op_id: Hash, output_number: int, value: TokenValue, public_key: ZkPublicKey) -&gt; NoteNonce:
+def derive_note_nonce(op_id: Hash, output_number: int, value: TokenValue, spend_pk: ZkPublicKey) -&gt; NoteNonce:
     return zkhash(
         FiniteField(b"NOTE_NONCE_V1", byte_order="little", modulus= p),
         FiniteField(op_id, byte_order="little", modulus= p),
         FiniteField(output_number, byte_order="little", modulus= p),
         FiniteField(value, byte_order="little", modulus= p),
-        public_key
+        spend_pk
     )
     
 def derive_note_commitment(note: Note) -&gt; NoteCommitment:
@@ -518,8 +520,8 @@ def derive_note_commitment(note: Note) -&gt; NoteCommitment:
         FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p),
         FiniteField(note.value, byte_order="little", modulus= p),
         note.nonce,
-        note.public_key,
-        note.stake_public_key
+        note.spend_pk,
+        note.stake_pk
     )
 	
 def derive_note_nullifier(note_commitment: NoteCommitment, nf_sk: ZkSecretKey) -&gt; NoteNullifier:
@@ -532,7 +534,7 @@ def derive_note_nullifier(note_commitment: NoteCommitment, nf_sk: ZkSecretKey) -
 <p><code>op_id</code> is a classical 256-bit hash digest and must be reduced to a field element before being passed to the ZkHasher. We apply a direct modular reduction mod <code>p</code> (via <code>FiniteField(..., modulus=p)</code>). Since <span class="math-inline" data-tex="p \approx 2^{254}"></span>, the reduction is slightly non-uniform, values in <span class="math-inline" data-tex="[0, 2^{256} \mod p)"></span> appear one extra time, but this is inconsequential in practice: the collision probability remains around <span class="math-inline" data-tex="2^{-254}"></span>, and <code>NoteNonce</code> uniqueness is not derived from uniformity of <code>op_id</code> over <span class="math-inline" data-tex="𝔽_p"></span> but from the collision-resistance of the underlying hash and per-operation payload uniqueness.</p>
 <p>These note commitments and nullifiers uniquely define notes in the system. Nodes maintain each <a href="#ledger">note set</a> through an MMR for note commitments and an indexed merkle tree for note nullifiers.</p>
 <h3 id="service-notes"><a class="header" href="#service-notes">Service notes</a></h3>
-<p>Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's <code>note_pk</code> and <code>note_stake_pk</code> in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.</p>
+<p>Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's <code>note_spend_pk</code> and <code>note_stake_pk</code> in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.</p>
 <h2 id="ledger"><a class="header" href="#ledger">Ledger</a></h2>
 <p>The notes live in note sets, each with its own commitment MMR and nullifier IMT. A note belongs to one set from its creation until it is consumed, and is spent only by the Operations of that set:</p>
 <div class="table-wrapper"><table><thead><tr><th>Note set</th><th>Index</th><th>Notes</th><th>Spent by</th></tr></thead><tbody>
@@ -733,25 +735,25 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <p>The circuit fixes the order of the public signals of the proof: the outputs <code>inputs</code>, <code>outputs</code> and <code>excess_value</code> first, then <code>inputs_active</code>, <code>outputs_active</code>, <code>tx_commitment_root</code> and <code>msg</code>.</p>
 <p>The prover knows a witness:</p>
 <pre><code class="language-python">class ZkTransferWitness:
-    inputs_spending_sk: list[ZkSecretKey]  # (len = 4) the spending secret key of each input
+    inputs_spend_sk: list[ZkSecretKey]     # (len = 4) the spending secret key of each input
     inputs_stake_pk: list[ZkPublicKey]     # the staking key of each input note
     inputs_nonce: list[zkhash]             # the nonce of each input note
     inputs_value: list[TokenValue]         # the value of each input note
     inputs_selectors: list[list[boolean]]  # (len = 4 x NOTE_SET_DEPTH) the Merkle path direction of each input
     inputs_path: list[list[zkhash]]        # (len = 4 x NOTE_SET_DEPTH) the Merkle path of each input
-    outputs_pk: list[ZkPublicKey]          # (len = 8) the public key of each output note
+    outputs_spend_pk: list[ZkPublicKey]    # (len = 8) the public key of each output note
     outputs_stake_pk: list[ZkPublicKey]    # the staking key of each output note
     outputs_nonce: list[zkhash]            # the nonce of each output note
     outputs_value: list[TokenValue]        # the value of each output note
 </code></pre>
-<p>Such that the following constraints hold, where <code>inputs_nf_sk</code>, <code>inputs_pk</code> and <code>inputs_commitment</code> are the nullifier keys, public keys and commitments the circuit derives for the inputs:</p>
+<p>Such that the following constraints hold, where <code>inputs_nf_sk</code>, <code>inputs_spend_pk</code> and <code>inputs_commitment</code> are the nullifier keys, public keys and commitments the circuit derives for the inputs:</p>
 <ul>
 <li>
 <p>Each nullifier key is derived from the corresponding spending secret key, and each public key from the nullifier key (<a href="#keys">Keys</a>).</p>
 <pre><code class="language-python">assert all(
-    inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), inputs_spending_sk[i])
-    and inputs_pk[i] == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), inputs_nf_sk[i])
-    for i in range(len(inputs_spending_sk))
+    inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), inputs_spend_sk[i])
+    and inputs_spend_pk[i] == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), inputs_nf_sk[i])
+    for i in range(len(inputs_spend_sk))
 )
 </code></pre>
 </li>
@@ -759,8 +761,8 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <p>Each input flag is boolean, and each input commitment is derived from the value, the nonce, the public key and the staking key. The staking key is not proven: spending a note takes its spending secret key alone.</p>
 <pre><code class="language-python">assert all(
     inputs_active[i] * (1 - inputs_active[i]) == 0
-    and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], inputs_pk[i], inputs_stake_pk[i])
-    for i in range(len(inputs_spending_sk))
+    and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], inputs_spend_pk[i], inputs_stake_pk[i])
+    for i in range(len(inputs_spend_sk))
 )
 </code></pre>
 </li>
@@ -769,7 +771,7 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <pre><code class="language-python">assert all(
     inputs[i] == zkhash(FiniteField(b"NOTE_NF_V1", byte_order="little", modulus= p), inputs_commitment[i], inputs_nf_sk[i])
     if inputs_active[i] else inputs_value[i] == 0
-    for i in range(len(inputs_spending_sk))
+    for i in range(len(inputs_spend_sk))
 )
 </code></pre>
 </li>
@@ -777,8 +779,8 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <p>The nullifiers of the active inputs are pairwise distinct, so a note is consumed at most once and counted once in the balance.</p>
 <pre><code class="language-python">assert all(
     inputs[i] != inputs[j]
-    for i in range(len(inputs_spending_sk))
-    for j in range(i + 1, len(inputs_spending_sk))
+    for i in range(len(inputs_spend_sk))
+    for j in range(i + 1, len(inputs_spend_sk))
     if inputs_active[i] and inputs_active[j]
 )
 </code></pre>
@@ -787,13 +789,13 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <p>Each selector is a bit, and each active input commitment is in <code>tx_commitment_root</code>, its path computed by <a href="#commitment-merkle-mountain-range"><code>path_root</code></a>.</p>
 <pre><code class="language-python">assert all(
     inputs_selectors[i][j] * (1 - inputs_selectors[i][j]) == 0
-    for i in range(len(inputs_spending_sk))
+    for i in range(len(inputs_spend_sk))
     for j in range(len(inputs_selectors[i]))
 )
 assert all(
     path_root(inputs_commitment[i], inputs_path[i], inputs_selectors[i]) == tx_commitment_root
     or not inputs_active[i]
-    for i in range(len(inputs_spending_sk))
+    for i in range(len(inputs_spend_sk))
 )
 </code></pre>
 </li>
@@ -801,9 +803,9 @@ assert all(
 <p>Each output flag is boolean, each active output commitment is derived from the value, the nonce, the public key and the staking key, and each inactive output has value 0.</p>
 <pre><code class="language-python">assert all(
     outputs_active[i] * (1 - outputs_active[i]) == 0
-    and (outputs[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), outputs_value[i], outputs_nonce[i], outputs_pk[i], outputs_stake_pk[i])
+    and (outputs[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), outputs_value[i], outputs_nonce[i], outputs_spend_pk[i], outputs_stake_pk[i])
          if outputs_active[i] else outputs_value[i] == 0)
-    for i in range(len(outputs_pk))
+    for i in range(len(outputs_spend_pk))
 )
 </code></pre>
 </li>

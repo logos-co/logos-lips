@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/proof-of-quota.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/proof-of-quota.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-09-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b7301a67b5364a8dbe719f8b67b96b7f198d0a13/docs/blockchain/raw/proof-of-quota.md"><code>b7301a6</code></a> — [RFC] Mantle: Enable basic EmPoWering machinery (#400)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/proof-of-quota.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
@@ -208,6 +209,7 @@
 <tr><td>1.3.1</td><td>Links to Mantle point to <code>bedrock-mantle.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.4.0</td><td>Require <code>pol_sl</code> to be a slot of the epoch in every branch, with the public inputs <code>pol_window_first_slot</code> and <code>pol_window_last_slot</code></td><td>2026-11-10</td></tr>
 <tr><td>1.5.0</td><td>The leader branch takes the nullifier key and the staking secret key of the PoL note, <code>pol_nullifier_key</code> and <code>pol_staking_secret_key</code>, follows the Proof of Leadership over the staking key of the note, and derives the selection randomness of a leader from the staking secret key. The proof is encoded as a <code>Groth16Proof</code></td><td>2026-11-25</td></tr>
+<tr><td>1.5.1</td><td>The leader branch names the nullifier key and the staking secret key of the PoL note <code>pol_nf_sk</code> and <code>pol_stake_sk</code>. The circuit does not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -258,8 +260,8 @@
     core_path: list[zkhash]                    # Merkle path proving zk_id membership (len = 20)
     core_path_selectors: list[bool]            # Indicates how to read the core_path (if Merkle nodes are left or right in the path)
     # This part is filled randomly by core nodes and by proof of work provers
-    pol_nullifier_key: zkhash                  # PoL note nullifier key
-    pol_staking_secret_key: zkhash             # PoL note staking secret key
+    pol_nf_sk: zkhash                          # PoL note nullifier key
+    pol_stake_sk: zkhash                       # PoL note staking secret key
     pol_note_value: int                        # PoL note value
     pol_note_nonce: zkhash                     # PoL note nonce
     pol_commitment_aged_path: list[zkhash]     # PoL Merkle path proving the note commitment membership in the commitment Merkle Mountain Range (MMR) of its note set (len = NOTE_SET_DEPTH)
@@ -343,8 +345,8 @@ is_leader = would_win_leadership(pol_epoch_nonce,
         pol_t1,
         pol_eligible_aged,
         pol_sl,
-        pol_nullifier_key,
-        pol_staking_secret_key,
+        pol_nf_sk,
+        pol_stake_sk,
         pol_note_value,
         pol_note_nonce,
         pol_commitment_aged_path,
@@ -373,7 +375,7 @@ assert( is_registered
 # branch reuses pol_epoch_nonce, so that term would be zero by construction.
 selection_randomness = zkhash(
         b"SELECTION_RANDOMNESS_V1",
-        core_sk + (pol_staking_secret_key - core_sk) * L1 + (pow_nonce - core_sk) * L2,
+        core_sk + (pol_stake_sk - core_sk) * L1 + (pow_nonce - core_sk) * L2,
         index,
         pol_epoch_nonce + (pol_sl - pol_epoch_nonce) * L1)
 key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)

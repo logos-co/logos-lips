@@ -401,7 +401,7 @@
     "title": "Wallet Technical Standard",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/wallet-technical-standard.html"
   },
   {
@@ -554,7 +554,7 @@
     "title": "Common Cryptographic Components",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/common-cryptographic-components.html"
   },
   {
@@ -572,7 +572,7 @@
     "title": "Mantle Transaction Encoding",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/bedrock-mantle-encoding.html"
   },
   {
@@ -887,7 +887,7 @@
     "title": "Proof of Work",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/proof-of-work.html"
   },
   {
@@ -923,7 +923,7 @@
     "title": "Mantle ZK Channels",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-12-11",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/bedrock-mantle-zk-channels.html"
   },
   {
@@ -932,7 +932,7 @@
     "title": "Proof of Leadership",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/cryptarchia-proof-of-leadership.html"
   },
   {
@@ -959,7 +959,7 @@
     "title": "Service Reward Distribution Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-16",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/bedrock-service-reward-distribution.html"
   },
   {
@@ -968,7 +968,7 @@
     "title": "Service Declaration Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-15",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/bedrock-service-declaration-protocol.html"
   },
   {
@@ -977,7 +977,7 @@
     "title": "Proof of Quota",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-11",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/proof-of-quota.html"
   },
   {
@@ -995,7 +995,7 @@
     "title": "Bedrock Genesis Block",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-16",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/bedrock-genesis-block.html"
   },
   {
@@ -1022,7 +1022,7 @@
     "title": "Block Construction, Validation and Execution",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-18",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/bedrock-block-construction.html"
   },
   {
@@ -1067,7 +1067,7 @@
     "title": "Mantle",
     "status": "raw",
     "category": "Informational",
-    "updated": "2026-12-15",
+    "updated": "2026-12-22",
     "path": "blockchain/raw/bedrock-mantle.html"
   },
   {

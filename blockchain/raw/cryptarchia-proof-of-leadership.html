@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/cryptarchia-proof-of-leadership.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/cryptarchia-proof-of-leadership.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/cryptarchia-proof-of-leadership.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
 <li><strong>2026-06-25</strong> — <a href="https://github.com/logos-co/logos-lips/blob/27ae01b18aa877c9d94faf90c19295842cbcefa0/docs/blockchain/raw/cryptarchia-proof-of-leadership.md"><code>27ae01b</code></a> — docs(blockchain): precise pol specific case where v &gt;&gt; total stake (#362)</li>
@@ -209,6 +210,7 @@
 <tr><td>1.2.0</td><td>Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by <code>msg</code>, its block ID, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40</td><td>2026-11-06</td></tr>
 <tr><td>1.2.1</td><td>Links to Mantle point to <code>bedrock-mantle.md</code>, links to Block Construction to <code>bedrock-block-construction.md</code> and links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.3.0</td><td>The witness holds the nullifier key <code>nf_sk</code>, which derives the public key and the nullifier of the note, and the staking secret key <code>staking_sk</code>, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is <code>0</code> never leads. The leader reward note has <code>reward_public_key</code> as both its public key and its staking key. The threshold of the Taylor expansion of order 2 is written once, <span class="math-inline" data-tex="t := v(t_0 + t_1 \cdot v)"></span></td><td>2026-11-25</td></tr>
+<tr><td>1.3.1</td><td>The witness names the staking secret key <code>stake_sk</code> and the key of the leader reward note <code>reward_spend_pk</code>, and the circuit names the public key of the note <code>spend_pk</code>, as Mantle 2.1.2 does. The circuit does not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -303,7 +305,7 @@ def eligible_root(sets: list[NoteSet]) -&gt; MerkleRoot:
 <p>The prover knows a witness:</p>
 <pre><code class="language-python">class ProofOfLeadershipWitness:
     nf_sk: ZkSecretKey                        # nullifier key of the note
-    staking_sk: ZkSecretKey                   # staking secret key of the note
+    stake_sk: ZkSecretKey                     # staking secret key of the note
     value: TokenValue                         # value of the note
     nonce: NoteNonce                          # nonce of the note
     set_selectors: list[boolean]              # position of the note set in the eligible tree (len = ELIGIBLE_DEPTH)
@@ -317,7 +319,7 @@ def eligible_root(sets: list[NoteSet]) -&gt; MerkleRoot:
     low_leaf_selectors: list[boolean]         # selectors of low_leaf_path
     commitment_root_latest: MerkleRoot        # latest commitment MMR root of the set
     set_latest_path: list[zkhash]             # path of the leaf of the set to eligible_latest (len = ELIGIBLE_DEPTH)
-    reward_public_key: ZkPublicKey            # public key of the leader reward note
+    reward_spend_pk: ZkPublicKey              # public key of the leader reward note
     reward_nonce: NoteNonce                   # nonce of the leader reward note
 </code></pre>
 <p><code>ZkSecretKey</code>, <code>ZkPublicKey</code>, <code>TokenValue</code>, <code>NoteNonce</code>, <code>NoteCommitment</code> and <code>NoteNullifier</code> are the types of <a href="bedrock-mantle.html#notes">Notes</a> in Mantle.</p>
@@ -327,13 +329,13 @@ def eligible_root(sets: list[NoteSet]) -&gt; MerkleRoot:
 <ul>
 <li>
 <p>The public key is derived from the nullifier key, and the staking key from the staking secret key (<a href="bedrock-mantle.html#keys">Keys</a>).</p>
-<pre><code class="language-python">pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
-stake_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), staking_sk)
+<pre><code class="language-python">spend_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
+stake_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), stake_sk)
 </code></pre>
 </li>
 <li>
 <p>The note commitment is derived from the value, the nonce, the public key and the staking key of the note.</p>
-<pre><code class="language-python">commitment = zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), value, nonce, pk, stake_pk)
+<pre><code class="language-python">commitment = zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), value, nonce, spend_pk, stake_pk)
 </code></pre>
 <p>Deriving the public key from the nullifier key binds the nullifier proven unspent below to the note, without the spending secret key, so a node given the nullifier key alone, a wallet's staking secret key by default, leads with the note but cannot spend it. The staking secret key derives the lottery ticket and the entropy contribution, which stay private even when the nullifier key is public. No secret key is known whose public key is <code>0</code>, so a note whose staking key is <code>0</code> never leads.</p>
 </li>
@@ -365,19 +367,19 @@ assert nullifier &lt; low_leaf_next_nullifier or low_leaf_next_nullifier == 0
 </li>
 <li>
 <p>The note wins the lottery.</p>
-<pre><code class="language-python">ticket = zkhash(FiniteField(b"LEAD_V1", byte_order="little", modulus= p), epoch_nonce, slot, commitment, staking_sk)
+<pre><code class="language-python">ticket = zkhash(FiniteField(b"LEAD_V1", byte_order="little", modulus= p), epoch_nonce, slot, commitment, stake_sk)
 threshold = value * (t0 + t1 * value)
 assert ticket &lt; threshold
 </code></pre>
 </li>
 <li>
 <p>The entropy contribution is derived from the slot and the note.</p>
-<pre><code class="language-python">assert entropy_contribution == zkhash(FiniteField(b"NONCE_CONTRIB_V1", byte_order="little", modulus= p), slot, commitment, staking_sk)
+<pre><code class="language-python">assert entropy_contribution == zkhash(FiniteField(b"NONCE_CONTRIB_V1", byte_order="little", modulus= p), slot, commitment, stake_sk)
 </code></pre>
 </li>
 <li>
 <p>The commitment of the leader reward note is derived from the reward value, the reward nonce and the reward public key, as both the public key and the staking key of the note.</p>
-<pre><code class="language-python">assert reward_commitment == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), reward_value, reward_nonce, reward_public_key, reward_public_key)
+<pre><code class="language-python">assert reward_commitment == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), reward_value, reward_nonce, reward_spend_pk, reward_spend_pk)
 </code></pre>
 </li>
 <li>
@@ -397,10 +399,10 @@ assert ticket &lt; threshold
 <p>The leader reward of a block is paid as a note the proof derives the commitment of (<a href="bedrock-block-construction.html#block-execution">Block Execution</a>), so that the block names the note without revealing who holds it.</p>
 <ul>
 <li><code>reward_value</code> and <code>reward_commitment</code> are public, in the header. The value says nothing of the leader, since every node computes the reward of a block.</li>
-<li><code>reward_public_key</code> and <code>reward_nonce</code> are not revealed. As long as the nonce is private and unpredictable, the commitment hides the key, so the chain shows neither the key a reward is paid to nor whether two blocks pay the same key. Given the public value and a nonce they can guess, anyone holding a public key can test it against the commitment.</li>
+<li><code>reward_spend_pk</code> and <code>reward_nonce</code> are not revealed. As long as the nonce is private and unpredictable, the commitment hides the key, so the chain shows neither the key a reward is paid to nor whether two blocks pay the same key. Given the public value and a nonce they can guess, anyone holding a public key can test it against the commitment.</li>
 <li><code>reward_value</code> is in the header so that the proof verifies from the header alone, before the block is reconstructed and in a batch with other proofs of leadership. It is compared with the computed reward once the transactions have run (<a href="bedrock-block-construction.html#block-proposal-validation">Block Proposal Validation</a>), and a block whose value differs from its reward is invalid whatever its proof says.</li>
 <li><code>reward_value</code> needs no range check in the circuit. It is read from 8 bytes of the header, so it is below <span class="math-inline" data-tex="2^{64}"></span>, and a note enters the ledger only with the value of the computed reward.</li>
-<li>The circuit does not constrain <code>reward_public_key</code> and <code>reward_nonce</code>, which the leader chooses freely. <code>reward_public_key</code> is both the public key and the staking key of the reward note. A key can be reused for any number of blocks. Two rewards of the same value under the same key and nonce are identical notes, of which only one can be spent, which is the risk of the leader alone. The <a href="wallet-technical-standard.html#leader-reward-notes">Wallet Technical Standard</a> recommends a nonce that avoids it.</li>
+<li>The circuit does not constrain <code>reward_spend_pk</code> and <code>reward_nonce</code>, which the leader chooses freely. <code>reward_spend_pk</code> is both the public key and the staking key of the reward note. A key can be reused for any number of blocks. Two rewards of the same value under the same key and nonce are identical notes, of which only one can be spent, which is the risk of the leader alone. The <a href="wallet-technical-standard.html#leader-reward-notes">Wallet Technical Standard</a> recommends a nonce that avoids it.</li>
 </ul>
 <h1 id="appendix"><a class="header" href="#appendix">Appendix</a></h1>
 <h2 id="lottery-approximation"><a class="header" href="#lottery-approximation">Lottery Approximation</a></h2>

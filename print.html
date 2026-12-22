@@ -19955,6 +19955,7 @@ Ensure every carried uncle is valid, as defined by the rules of <a href="blockch
 </div><!-- timeline:start -->
 <h2 id="timeline-77"><a class="header" href="#timeline-77">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/cryptarchia-proof-of-leadership.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/cryptarchia-proof-of-leadership.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/cryptarchia-proof-of-leadership.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
 <li><strong>2026-06-25</strong> — <a href="https://github.com/logos-co/logos-lips/blob/27ae01b18aa877c9d94faf90c19295842cbcefa0/docs/blockchain/raw/cryptarchia-proof-of-leadership.md"><code>27ae01b</code></a> — docs(blockchain): precise pol specific case where v &gt;&gt; total stake (#362)</li>
@@ -19972,6 +19973,7 @@ Ensure every carried uncle is valid, as defined by the rules of <a href="blockch
 <tr><td>1.2.0</td><td>Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by <code>msg</code>, its block ID, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40</td><td>2026-11-06</td></tr>
 <tr><td>1.2.1</td><td>Links to Mantle point to <code>bedrock-mantle.md</code>, links to Block Construction to <code>bedrock-block-construction.md</code> and links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.3.0</td><td>The witness holds the nullifier key <code>nf_sk</code>, which derives the public key and the nullifier of the note, and the staking secret key <code>staking_sk</code>, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is <code>0</code> never leads. The leader reward note has <code>reward_public_key</code> as both its public key and its staking key. The threshold of the Taylor expansion of order 2 is written once, <span class="math-inline" data-tex="t := v(t_0 + t_1 \cdot v)"></span></td><td>2026-11-25</td></tr>
+<tr><td>1.3.1</td><td>The witness names the staking secret key <code>stake_sk</code> and the key of the leader reward note <code>reward_spend_pk</code>, and the circuit names the public key of the note <code>spend_pk</code>, as Mantle 2.1.2 does. The circuit does not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-13"><a class="header" href="#introduction-13">Introduction</a></h1>
@@ -20066,7 +20068,7 @@ def eligible_root(sets: list[NoteSet]) -&gt; MerkleRoot:
 <p>The prover knows a witness:</p>
 <pre><code class="language-python">class ProofOfLeadershipWitness:
     nf_sk: ZkSecretKey                        # nullifier key of the note
-    staking_sk: ZkSecretKey                   # staking secret key of the note
+    stake_sk: ZkSecretKey                     # staking secret key of the note
     value: TokenValue                         # value of the note
     nonce: NoteNonce                          # nonce of the note
     set_selectors: list[boolean]              # position of the note set in the eligible tree (len = ELIGIBLE_DEPTH)
@@ -20080,7 +20082,7 @@ def eligible_root(sets: list[NoteSet]) -&gt; MerkleRoot:
     low_leaf_selectors: list[boolean]         # selectors of low_leaf_path
     commitment_root_latest: MerkleRoot        # latest commitment MMR root of the set
     set_latest_path: list[zkhash]             # path of the leaf of the set to eligible_latest (len = ELIGIBLE_DEPTH)
-    reward_public_key: ZkPublicKey            # public key of the leader reward note
+    reward_spend_pk: ZkPublicKey              # public key of the leader reward note
     reward_nonce: NoteNonce                   # nonce of the leader reward note
 </code></pre>
 <p><code>ZkSecretKey</code>, <code>ZkPublicKey</code>, <code>TokenValue</code>, <code>NoteNonce</code>, <code>NoteCommitment</code> and <code>NoteNullifier</code> are the types of <a href="blockchain/raw/bedrock-mantle.html#notes">Notes</a> in Mantle.</p>
@@ -20090,13 +20092,13 @@ def eligible_root(sets: list[NoteSet]) -&gt; MerkleRoot:
 <ul>
 <li>
 <p>The public key is derived from the nullifier key, and the staking key from the staking secret key (<a href="blockchain/raw/bedrock-mantle.html#keys">Keys</a>).</p>
-<pre><code class="language-python">pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
-stake_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), staking_sk)
+<pre><code class="language-python">spend_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
+stake_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), stake_sk)
 </code></pre>
 </li>
 <li>
 <p>The note commitment is derived from the value, the nonce, the public key and the staking key of the note.</p>
-<pre><code class="language-python">commitment = zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), value, nonce, pk, stake_pk)
+<pre><code class="language-python">commitment = zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), value, nonce, spend_pk, stake_pk)
 </code></pre>
 <p>Deriving the public key from the nullifier key binds the nullifier proven unspent below to the note, without the spending secret key, so a node given the nullifier key alone, a wallet's staking secret key by default, leads with the note but cannot spend it. The staking secret key derives the lottery ticket and the entropy contribution, which stay private even when the nullifier key is public. No secret key is known whose public key is <code>0</code>, so a note whose staking key is <code>0</code> never leads.</p>
 </li>
@@ -20128,19 +20130,19 @@ assert nullifier &lt; low_leaf_next_nullifier or low_leaf_next_nullifier == 0
 </li>
 <li>
 <p>The note wins the lottery.</p>
-<pre><code class="language-python">ticket = zkhash(FiniteField(b"LEAD_V1", byte_order="little", modulus= p), epoch_nonce, slot, commitment, staking_sk)
+<pre><code class="language-python">ticket = zkhash(FiniteField(b"LEAD_V1", byte_order="little", modulus= p), epoch_nonce, slot, commitment, stake_sk)
 threshold = value * (t0 + t1 * value)
 assert ticket &lt; threshold
 </code></pre>
 </li>
 <li>
 <p>The entropy contribution is derived from the slot and the note.</p>
-<pre><code class="language-python">assert entropy_contribution == zkhash(FiniteField(b"NONCE_CONTRIB_V1", byte_order="little", modulus= p), slot, commitment, staking_sk)
+<pre><code class="language-python">assert entropy_contribution == zkhash(FiniteField(b"NONCE_CONTRIB_V1", byte_order="little", modulus= p), slot, commitment, stake_sk)
 </code></pre>
 </li>
 <li>
 <p>The commitment of the leader reward note is derived from the reward value, the reward nonce and the reward public key, as both the public key and the staking key of the note.</p>
-<pre><code class="language-python">assert reward_commitment == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), reward_value, reward_nonce, reward_public_key, reward_public_key)
+<pre><code class="language-python">assert reward_commitment == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), reward_value, reward_nonce, reward_spend_pk, reward_spend_pk)
 </code></pre>
 </li>
 <li>
@@ -20160,10 +20162,10 @@ assert ticket &lt; threshold
 <p>The leader reward of a block is paid as a note the proof derives the commitment of (<a href="blockchain/raw/bedrock-block-construction.html#block-execution">Block Execution</a>), so that the block names the note without revealing who holds it.</p>
 <ul>
 <li><code>reward_value</code> and <code>reward_commitment</code> are public, in the header. The value says nothing of the leader, since every node computes the reward of a block.</li>
-<li><code>reward_public_key</code> and <code>reward_nonce</code> are not revealed. As long as the nonce is private and unpredictable, the commitment hides the key, so the chain shows neither the key a reward is paid to nor whether two blocks pay the same key. Given the public value and a nonce they can guess, anyone holding a public key can test it against the commitment.</li>
+<li><code>reward_spend_pk</code> and <code>reward_nonce</code> are not revealed. As long as the nonce is private and unpredictable, the commitment hides the key, so the chain shows neither the key a reward is paid to nor whether two blocks pay the same key. Given the public value and a nonce they can guess, anyone holding a public key can test it against the commitment.</li>
 <li><code>reward_value</code> is in the header so that the proof verifies from the header alone, before the block is reconstructed and in a batch with other proofs of leadership. It is compared with the computed reward once the transactions have run (<a href="blockchain/raw/bedrock-block-construction.html#block-proposal-validation">Block Proposal Validation</a>), and a block whose value differs from its reward is invalid whatever its proof says.</li>
 <li><code>reward_value</code> needs no range check in the circuit. It is read from 8 bytes of the header, so it is below <span class="math-inline" data-tex="2^{64}"></span>, and a note enters the ledger only with the value of the computed reward.</li>
-<li>The circuit does not constrain <code>reward_public_key</code> and <code>reward_nonce</code>, which the leader chooses freely. <code>reward_public_key</code> is both the public key and the staking key of the reward note. A key can be reused for any number of blocks. Two rewards of the same value under the same key and nonce are identical notes, of which only one can be spent, which is the risk of the leader alone. The <a href="blockchain/raw/wallet-technical-standard.html#leader-reward-notes">Wallet Technical Standard</a> recommends a nonce that avoids it.</li>
+<li>The circuit does not constrain <code>reward_spend_pk</code> and <code>reward_nonce</code>, which the leader chooses freely. <code>reward_spend_pk</code> is both the public key and the staking key of the reward note. A key can be reused for any number of blocks. Two rewards of the same value under the same key and nonce are identical notes, of which only one can be spent, which is the risk of the leader alone. The <a href="blockchain/raw/wallet-technical-standard.html#leader-reward-notes">Wallet Technical Standard</a> recommends a nonce that avoids it.</li>
 </ul>
 <h1 id="appendix-1"><a class="header" href="#appendix-1">Appendix</a></h1>
 <h2 id="lottery-approximation"><a class="header" href="#lottery-approximation">Lottery Approximation</a></h2>
@@ -22316,6 +22318,7 @@ def fork_digest(n: int) -&gt; hash:
 </div><!-- timeline:start -->
 <h2 id="timeline-84"><a class="header" href="#timeline-84">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-genesis-block.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/bedrock-genesis-block.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/87a75c7564de2345ff958d3ff09abdf893f91b03/docs/blockchain/raw/bedrock-genesis-block.md"><code>87a75c7</code></a> — [RFC] Storage-Markets: Define the storage price state and when it updates (#573)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a0031f06fa43187a0af247a993d39b94f1778a5f/docs/blockchain/raw/bedrock-genesis-block.md"><code>a0031f0</code></a> — [RFC] Cryptarchia: Define the nonce of the Genesis block (#562)</li>
@@ -22355,6 +22358,7 @@ def fork_digest(n: int) -&gt; hash:
 <tr><td>1.5.2</td><td>The <code>epoch_nonce</code> of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce</td><td>2026-12-01</td></tr>
 <tr><td>1.5.3</td><td>Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of <code>0</code> and a usage of <code>0</code> for epoch 0</td><td>2026-12-01</td></tr>
 <tr><td>1.6.0</td><td>The Genesis block header carries a <code>schedule_fingerprint</code> of two zero bytes (<a href="blockchain/raw/bedrock-eras.html#schedule-fingerprint">Bedrock Eras</a>).</td><td>2026-12-15</td></tr>
+<tr><td>1.6.1</td><td>The initial notes are created under <code>spend_pk</code> and the Genesis declarations name <code>note_spend_pk</code>, as in Mantle 2.1.2. Genesis does not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-20"><a class="header" href="#introduction-20">Introduction</a></h1>
@@ -22368,7 +22372,7 @@ def fork_digest(n: int) -&gt; hash:
 <h2 id="initial-token-distribution"><a class="header" href="#initial-token-distribution">Initial Token Distribution</a></h2>
 <p>Initial tokens will be distributed through one note for each initial stakeholder, created from the distribution published in an inscription sent to the genesis channel right after the inscription of the <a href="blockchain/raw/bedrock-genesis-block.html#genesis-parameters">Genesis Parameters</a>. The public key of each note is also its staking key. The initial stake allocation is public: everyone can recompute the commitments of the notes and audit the initial supply. Those wishing to hide their initial stake may opt to subdivide their note into a few different notes of equal value.</p>
 <p>The distribution inscription is the number of notes as one byte, followed by the value (<code>UINT64</code>) and the public key (<code>ZkPublicKey</code>) of each note, in order, encoded as in <a href="blockchain/raw/bedrock-mantle-encoding.html#common-structures">Mantle Transaction Encoding</a>.</p>
-<p>The note at index <code>i</code> takes the nonce <code>derive_note_nonce(op_id, i, value, public_key)</code>, as every note the ledger creates (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>), <code>op_id</code> being the <code>op_id</code> of the distribution inscription. That inscription names the inscription of the Genesis Parameters as its parent, so no other Operation shares its <code>op_id</code>, and no two initial notes share a nonce.</p>
+<p>The note at index <code>i</code> takes the nonce <code>derive_note_nonce(op_id, i, value, spend_pk)</code>, as every note the ledger creates (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>), <code>op_id</code> being the <code>op_id</code> of the distribution inscription. That inscription names the inscription of the Genesis Parameters as its parent, so no other Operation shares its <code>op_id</code>, and no two initial notes share a nonce.</p>
 <p>In order to participate in the Cryptarchia lottery, stakeholders must generate their note keys in accordance with the Proof of Leadership protocol specified at <a href="blockchain/raw/cryptarchia-proof-of-leadership.html#protocol">Protocol</a>.</p>
 <p>The initial state of the Ledger will be derived when the distribution inscription is executed, that is, the commitment of each initial note will be appended to the commitment MMR of the ledger note set (<a href="blockchain/raw/bedrock-genesis-block.html#mantle-ledger-initialization">Mantle Ledger Initialization</a>). <code>EMPTY_MMR_ROOT</code> is <code>mmr_root([])</code>, the root of the empty <a href="blockchain/raw/bedrock-mantle.html#commitment-merkle-mountain-range">commitment MMR</a>, and <code>derive_note_commitment</code> gives the commitment of a note (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>).</p>
 <p><strong>Example</strong></p>
@@ -22380,8 +22384,8 @@ def fork_digest(n: int) -&gt; hash:
 ]
 
 distribution = len(STAKE_DISTRIBUTION).to_bytes(1, "little")
-for (value, public_key) in STAKE_DISTRIBUTION:
-    distribution += value.to_bytes(8, "little") + public_key.to_bytes(32, "little")
+for (value, spend_pk) in STAKE_DISTRIBUTION:
+    distribution += value.to_bytes(8, "little") + spend_pk.to_bytes(32, "little")
 
 DISTRIBUTION_INSCRIPTION = Inscribe(
     channel=bytes(32),
@@ -22394,10 +22398,10 @@ DISTRIBUTION_INSCRIPTION = Inscribe(
 distribution_op_id = derive_op_id(DISTRIBUTION_INSCRIPTION)
 STAKE_DISTRIBUTION_NOTES = [
     Note(value=value,
-         nonce=derive_note_nonce(distribution_op_id, i, value, public_key),
-         public_key=public_key,
-         stake_public_key=public_key)
-    for i, (value, public_key) in enumerate(STAKE_DISTRIBUTION)
+         nonce=derive_note_nonce(distribution_op_id, i, value, spend_pk),
+         spend_pk=spend_pk,
+         stake_pk=spend_pk)
+    for i, (value, spend_pk) in enumerate(STAKE_DISTRIBUTION)
 ]
 </code></pre>
 <h2 id="initial-proof-of-work-reward-pool"><a class="header" href="#initial-proof-of-work-reward-pool">Initial Proof of Work Reward Pool</a></h2>
@@ -22408,7 +22412,7 @@ STAKE_DISTRIBUTION_NOTES = [
 <h2 id="initial-service-declarations"><a class="header" href="#initial-service-declarations">Initial Service Declarations</a></h2>
 <p>Blend Network MUST initialize its set of providers. This is done through a set of <code>SDP_DECLARE</code> Operations in the Genesis Mantle Transaction.</p>
 <p>Blend enforces a minimal network size for the service to be active. Thus, in order to have an active Blend service at Genesis, we MUST have at least as many declarations in the Genesis block to meet Blend service’s minimal network size <a href="blockchain/raw/blend-protocol.html#minimal-network-size">Minimal Network Size</a>.</p>
-<p>Each declaration names in <code>note_pk</code> and <code>note_stake_pk</code> the keys its service note is created under, as any <a href="blockchain/raw/bedrock-service-declaration-protocol.html#sdp_declare"><code>SDP_DECLARE</code></a> does.</p>
+<p>Each declaration names in <code>note_spend_pk</code> and <code>note_stake_pk</code> the keys its service note is created under, as any <a href="blockchain/raw/bedrock-service-declaration-protocol.html#sdp_declare"><code>SDP_DECLARE</code></a> does.</p>
 <p><strong>Example</strong></p>
 <pre><code class="language-python">BLEND_DECLARATIONS = [
     Op(opcode=SDP_DECLARE, payload=encode(DeclarationMessage(
@@ -22416,7 +22420,7 @@ STAKE_DISTRIBUTION_NOTES = [
         locators=["/ip4/1.1.1.1/tcp/3000"],
         provider_id=PROVIDER_ID_0,
         zk_id=ZK_ID_0,
-        note_pk=NOTE_PK_0,
+        note_spend_pk=NOTE_SPEND_PK_0,
         note_stake_pk=NOTE_STAKE_PK_0,
         inputs=[],
         commitment_root=EMPTY_MMR_ROOT,
@@ -22579,8 +22583,8 @@ GENESIS_INSCRIPTION = Inscribe(
 
 # publish the initial distribution, from which the initial notes are created
 distribution = len(STAKE_DISTRIBUTION).to_bytes(1, "little")
-for (value, public_key) in STAKE_DISTRIBUTION:
-    distribution += value.to_bytes(8, "little") + public_key.to_bytes(32, "little")
+for (value, spend_pk) in STAKE_DISTRIBUTION:
+    distribution += value.to_bytes(8, "little") + spend_pk.to_bytes(32, "little")
 
 DISTRIBUTION_INSCRIPTION = Inscribe(
     channel=bytes(32),
@@ -22597,7 +22601,7 @@ BLEND_DECLARATIONS = [
         locators=["/ip4/1.1.1.1/tcp/3000"],
         provider_id=PROVIDER_ID_0,
         zk_id=ZK_ID_0,
-        note_pk=NOTE_PK_0,
+        note_spend_pk=NOTE_SPEND_PK_0,
         note_stake_pk=NOTE_STAKE_PK_0,
         inputs=[],
         commitment_root=EMPTY_MMR_ROOT,
@@ -22657,7 +22661,7 @@ GENESIS_BLOCK = (GENESIS_HEADER, [], [GENESIS_MANTLE_TX])
 <p>The Genesis block is not an occupied slot in <a href="blockchain/raw/cryptarchia-total-stake-inference.html">Total Stake Inference</a>, and not one of the blocks of epoch 0 in <a href="blockchain/raw/proof-of-work.html#blend-difficulty">Blend Difficulty</a>. No leader won a lottery for it.</p>
 <h2 id="mantle-ledger-initialization"><a class="header" href="#mantle-ledger-initialization">Mantle Ledger Initialization</a></h2>
 <p>Before Genesis, the Ledger holds three <a href="blockchain/raw/bedrock-mantle.html#ledger">note sets</a>, the ledger note set, the SDP note set and the note set of the genesis channel, of index <code>2</code>. Each is empty: its commitment MMR is empty and its root is the only commitment root of a recent block, and its <a href="blockchain/raw/bedrock-mantle.html#nullifier-indexed-merkle-tree">Nullifier Indexed Merkle Tree</a> has a single leaf, the sentinel <code>NullifierLeaf(0, 0)</code>. The list of pending withdrawals is empty. The state also holds the <a href="blockchain/raw/bedrock-mantle-channels.html#message-ordering">genesis channel</a>, a channel whose only accredited key is the null key, whose <code>tip_hash</code> is <code>ZERO</code> and whose note set is the note set of index <code>2</code>, and no other channel.</p>
-<p>When the distribution inscription is executed, the commitment of each initial note, <code>derive_note_commitment(Note(value, derive_note_nonce(op_id, i, value, public_key), public_key, public_key))</code> for the value and public key published at index <code>i</code>, as both the public key and the staking key of the note, and the <code>op_id</code> of that inscription, is appended in order to the commitment MMR of the ledger note set, as <code>execute_adding</code> does (<a href="blockchain/raw/bedrock-mantle.html#creating-output-notes-execution">Creating Output Notes Execution</a>). This step creates the initial notes, which no Operation could create without consuming notes.</p>
+<p>When the distribution inscription is executed, the commitment of each initial note, <code>derive_note_commitment(Note(value, derive_note_nonce(op_id, i, value, spend_pk), spend_pk, spend_pk))</code> for the value and public key published at index <code>i</code>, as both the public key and the staking key of the note, and the <code>op_id</code> of that inscription, is appended in order to the commitment MMR of the ledger note set, as <code>execute_adding</code> does (<a href="blockchain/raw/bedrock-mantle.html#creating-output-notes-execution">Creating Output Notes Execution</a>). This step creates the initial notes, which no Operation could create without consuming notes.</p>
 <p>The pow reward pool is initialized at the same time:</p>
 <ol>
 <li><code>pow_reward_pool</code> is set to the <code>pow_reward_pool</code> of the <a href="blockchain/raw/bedrock-genesis-block.html#genesis-parameters">Genesis Parameters</a>.</li>
@@ -22706,6 +22710,7 @@ GENESIS_BLOCK = (GENESIS_HEADER, [], [GENESIS_MANTLE_TX])
 </div><!-- timeline:start -->
 <h2 id="timeline-85"><a class="header" href="#timeline-85">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-block-construction.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/65a9a414109be8c1fe590bffd2e77d0748eee1ea/docs/blockchain/raw/bedrock-block-construction.md"><code>65a9a41</code></a> — [RFC] Cryptarchia-Sync: Specify the wire encoding of blocks and sync messages (#590)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/bedrock-block-construction.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/87a75c7564de2345ff958d3ff09abdf893f91b03/docs/blockchain/raw/bedrock-block-construction.md"><code>87a75c7</code></a> — [RFC] Storage-Markets: Define the storage price state and when it updates (#573)</li>
@@ -22734,6 +22739,7 @@ GENESIS_BLOCK = (GENESIS_HEADER, [], [GENESIS_MANTLE_TX])
 <tr><td>1.8.3</td><td>The first block of an epoch updates the storage price and the usage EMA before its transactions, and every block adds its storage gas to the usage of its timeframe once its transactions have run, as defined in <a href="blockchain/raw/storage-markets.html#state-variables">Storage Markets</a></td><td>2026-12-01</td></tr>
 <tr><td>1.9.0</td><td>Added the <code>schedule_fingerprint</code> header field after <code>slot</code>, the schedule fingerprint the proposer reports (<a href="blockchain/raw/bedrock-eras.html#readiness">Readiness</a>): the header and an uncle entry are 274 bytes, and the maximum proposal 17,757 bytes.</td><td>2026-12-15</td></tr>
 <tr><td>1.10.0</td><td>Defined the canonical encoding of a block.</td><td>2026-12-18</td></tr>
+<tr><td>1.10.1</td><td>The leader reward note is created under <code>reward_spend_pk</code>, its staking key <code>reward_stake_pk</code>, named as in Mantle 2.1.2</td><td>2026-12-22</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-21"><a class="header" href="#introduction-21">Introduction</a></h1>
@@ -22958,10 +22964,10 @@ TransactionCount  = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
 <p>Compute the <code>header.body_root</code> over both parts of the body, as defined in step 3 of <a href="blockchain/raw/cryptarchia-protocol.html#block-header-validation">Block Header Validation</a>: the serialized <code>uncle_headers</code> list from step 1, combined with the root of the Merkle tree constructed over the full transaction hashes of the selected transactions used to build <code>references</code>. The <code>references</code> list is left exactly as long as the selection; it is not padded. This step therefore comes after both uncle selection and transaction selection.</p>
 </li>
 <li>
-<p>Compute the leader reward of the block as <a href="blockchain/raw/bedrock-block-construction.html#block-execution">Block Execution</a> does, by executing the selected transactions, and set <code>header.proof_of_leadership.reward_value</code> to it. Choose a public key <code>reward_public_key</code> and a nonce <code>reward_nonce</code> for the note, its staking key <code>reward_stake_public_key</code> being <code>reward_public_key</code>, and set <code>header.proof_of_leadership.reward_commitment</code> to <code>derive_note_commitment(Note(reward_value, reward_nonce, reward_public_key, reward_stake_public_key))</code> (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>).</p>
+<p>Compute the leader reward of the block as <a href="blockchain/raw/bedrock-block-construction.html#block-execution">Block Execution</a> does, by executing the selected transactions, and set <code>header.proof_of_leadership.reward_value</code> to it. Choose a public key <code>reward_spend_pk</code> and a nonce <code>reward_nonce</code> for the note, its staking key <code>reward_stake_pk</code> being <code>reward_spend_pk</code>, and set <code>header.proof_of_leadership.reward_commitment</code> to <code>derive_note_commitment(Note(reward_value, reward_nonce, reward_spend_pk, reward_stake_pk))</code> (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>).</p>
 </li>
 <li>
-<p>Set <code>header.proof_of_leadership.entropy_contribution</code> to the entropy contribution of the selected note at the slot, as the <a href="blockchain/raw/cryptarchia-proof-of-leadership.html#zero-knowledge-proof-statement">Proof of Leadership</a> derives it. Generate a valid PoL proving leadership eligibility for <code>(Epoch, Slot)</code> based on the selected note, with the public inputs <code>msg</code>, the <code>block_id</code> of the header reduced modulo <span class="math-inline" data-tex="p"></span> (<a href="blockchain/raw/cryptarchia-proof-of-leadership.html#linking-the-proof-of-leadership-to-a-block">Linking the Proof of Leadership to a Block</a>), and <code>reward_value</code>, and the private witnesses <code>reward_public_key</code> and <code>reward_nonce</code>, and set <code>header.proof_of_leadership.proof</code> from it.</p>
+<p>Set <code>header.proof_of_leadership.entropy_contribution</code> to the entropy contribution of the selected note at the slot, as the <a href="blockchain/raw/cryptarchia-proof-of-leadership.html#zero-knowledge-proof-statement">Proof of Leadership</a> derives it. Generate a valid PoL proving leadership eligibility for <code>(Epoch, Slot)</code> based on the selected note, with the public inputs <code>msg</code>, the <code>block_id</code> of the header reduced modulo <span class="math-inline" data-tex="p"></span> (<a href="blockchain/raw/cryptarchia-proof-of-leadership.html#linking-the-proof-of-leadership-to-a-block">Linking the Proof of Leadership to a Block</a>), and <code>reward_value</code>, and the private witnesses <code>reward_spend_pk</code> and <code>reward_nonce</code>, and set <code>header.proof_of_leadership.proof</code> from it.</p>
 </li>
 <li>
 <p>Assemble the block proposal.</p>
@@ -23055,12 +23061,12 @@ Every entry of <code>uncle_headers</code> must be a valid uncle of the block, wh
 </li>
 </ol>
 <p>Steps 1 and 2 read the epoch, the slot and the state of the <a href="blockchain/raw/bedrock-service-declaration-protocol.html">Service Declaration Protocol</a>, of the pending withdrawals and of the <a href="blockchain/raw/storage-markets.html#state-variables">Storage Markets</a>, never the transactions of the block, which is what lets them run before those transactions are validated.</p>
-<p>The leader reward of step 4 is the one defined in <a href="blockchain/raw/overview-cryptoeconomics.html#blend-service-and-consensus-leaders">Blend Service and Consensus Leaders</a>, computed from the <a href="blockchain/raw/block-rewards.html">Block Rewards</a> of the block and the Execution market tips of its transactions, which is why it comes after them. It is paid as a single note, <code>Note(reward_value, reward_nonce, reward_public_key, reward_stake_public_key)</code> with <code>reward_stake_public_key = reward_public_key</code>, whose commitment is the <code>reward_commitment</code> of the block: the <a href="blockchain/raw/cryptarchia-proof-of-leadership.html#leader-reward-note">Proof of Leadership</a> proves that the commitment opens to <code>reward_value</code> and to a key and a nonce the block does not reveal. The commitment is appended to the ledger note set, <code>LEDGER_SET</code>, of the <a href="blockchain/raw/bedrock-mantle.html#ledger">Mantle Ledger</a>:</p>
+<p>The leader reward of step 4 is the one defined in <a href="blockchain/raw/overview-cryptoeconomics.html#blend-service-and-consensus-leaders">Blend Service and Consensus Leaders</a>, computed from the <a href="blockchain/raw/block-rewards.html">Block Rewards</a> of the block and the Execution market tips of its transactions, which is why it comes after them. It is paid as a single note, <code>Note(reward_value, reward_nonce, reward_spend_pk, reward_stake_pk)</code> with <code>reward_stake_pk = reward_spend_pk</code>, whose commitment is the <code>reward_commitment</code> of the block: the <a href="blockchain/raw/cryptarchia-proof-of-leadership.html#leader-reward-note">Proof of Leadership</a> proves that the commitment opens to <code>reward_value</code> and to a key and a nonce the block does not reveal. The commitment is appended to the ledger note set, <code>LEDGER_SET</code>, of the <a href="blockchain/raw/bedrock-mantle.html#ledger">Mantle Ledger</a>:</p>
 <pre><code class="language-python">assert block.header.proof_of_leadership.reward_value == get_leader_reward(block)
 ledger.sets[LEDGER_SET].execute_adding([block.header.proof_of_leadership.reward_commitment])
 </code></pre>
 <p>The block reveals the value of the reward and its commitment, and neither its public key nor its nonce. Spending the note reveals neither its commitment nor its value, so the leader cannot be linked to the block through its reward, as long as the leader does not publish its value. An <code>SDP_DECLARE</code> publishes the amount it stakes, the sum of the notes it consumes, and every reward value is public: staking reward notes, alone or with notes of known value, can link the blocks they were won in to the declaration.</p>
-<p>The leader chooses <code>reward_public_key</code> and <code>reward_nonce</code> freely. The commitment hides the key as long as the nonce is private and unpredictable, and a leader can then reuse a key for any number of blocks without linking them. Two rewards of the same value under the same key and nonce are identical notes, of which only one can be spent (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>), and they show as a repeated commitment. Avoiding this is up to the leader, and the <a href="blockchain/raw/wallet-technical-standard.html#leader-reward-notes">Wallet Technical Standard</a> recommends a nonce that does.</p>
+<p>The leader chooses <code>reward_spend_pk</code> and <code>reward_nonce</code> freely. The commitment hides the key as long as the nonce is private and unpredictable, and a leader can then reuse a key for any number of blocks without linking them. Two rewards of the same value under the same key and nonce are identical notes, of which only one can be spent (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>), and they show as a repeated commitment. Avoiding this is up to the leader, and the <a href="blockchain/raw/wallet-technical-standard.html#leader-reward-notes">Wallet Technical Standard</a> recommends a nonce that does.</p>
 <p>The five steps stand or fall together, on a block that has validated in full: a block that fails validation at any point is not executed at all.</p>
 <p>The carried <code>uncle_headers</code> are not executed. A referenced uncle is not part of the chain; therefore, its transactions have no effect on the ledger state. The uncles are used only as evidence of consensus participation for the <a href="blockchain/raw/cryptarchia-protocol.html#total-stake-inference">Total Stake Inference</a>.</p>
 <h1 id="annex-6"><a class="header" href="#annex-6">Annex</a></h1>
@@ -23121,6 +23127,7 @@ ledger.sets[LEDGER_SET].execute_adding([block.header.proof_of_leadership.reward_
 </div><!-- timeline:start -->
 <h2 id="timeline-86"><a class="header" href="#timeline-86">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-mantle.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/bedrock-mantle.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 </ul>
@@ -23157,6 +23164,7 @@ ledger.sets[LEDGER_SET].execute_adding([block.header.proof_of_leadership.reward_
 <tr><td>2.0.1</td><td>The channel Operations are specified in Mantle Channels, the SDP Operations in the Service Declaration Protocol and the claim of proof of work rewards in Proof of Work; the Opcodes table links every Operation; the document is published as <code>bedrock-mantle.md</code>, links to Block Construction point to <code>bedrock-block-construction.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
 <tr><td>2.1.0</td><td>A note carries a staking key, <code>stake_public_key</code>, hashed in its commitment, and a note whose staking key is <code>0</code> cannot lead. The Keys section derives the nullifier key <code>nf_sk</code> from the spending secret key and the public key from <code>nf_sk</code>, the nullifier hashes <code>nf_sk</code>, and the ZkTransfer proves the spending secret key; <code>PK0</code> and <code>NF_SK0</code> are the keys of the spending secret key <code>0</code>. The Opcodes table lists <code>ZK_CHANNEL_CREATE</code>, which creates a ZK channel with its parent and its configuration, <code>ZK_CHANNEL_INSCRIBE</code>, <code>ZK_CHANNEL_DEPOSIT</code> and <code>ZK_CHANNEL_PROVE</code> at <code>0x40</code> to <code>0x43</code>, specified in Mantle ZK Channels: the excess value of <code>ZK_CHANNEL_DEPOSIT</code> pays fees, the ZkTransfers of <code>ZK_CHANNEL_PROVE</code> are bound to the <code>op_id</code> of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the <code>mantle_txhash</code>. <code>EXECUTION_ZK_CHANNEL_KEY_GAS</code> and <code>EXECUTION_ZK_CHANNEL_PROOF_GAS</code> are not part of <code>gas_profile</code>. Validation reads the channels of both kinds, <code>CHANNEL</code> and <code>ZK_CHANNEL</code>, from one map, <code>channels: dict[ChannelId, ChannelState]</code>. The Ledger table gives every channel, the genesis channel included, a note set from index <code>2</code> on, in creation order. The test vectors cover the ZK channel Operations, a <code>ZK_CHANNEL_CREATE</code> with its parent and a <code>ZK_CHANNEL_PROVE</code> with the id of its inscription, its STF slot and a next configuration, each verification key with nine <code>ic</code> points, and follow the encoding of <code>ChannelInscribe</code> and <code>SDPDeclare</code></td><td>2026-11-25</td></tr>
 <tr><td>2.1.1</td><td>The <a href="blockchain/raw/bedrock-mantle.html#declaration-id">Declaration Id</a> test vector hashes the domain separation tag <code>DECLARATION_ID_V1</code> before <code>service</code> and <code>zk_id</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>)</td><td>2026-12-15</td></tr>
+<tr><td>2.1.2</td><td>The keys of a note are named <code>spend_sk</code>, <code>nf_sk</code> and <code>spend_pk</code>, and <code>stake_sk</code> and <code>stake_pk</code>: the <code>Note</code> fields <code>public_key</code> and <code>stake_public_key</code> become <code>spend_pk</code> and <code>stake_pk</code>, the ZkTransfer witness takes <code>inputs_spend_sk</code> and <code>outputs_spend_pk</code>, and a declaration names <code>note_spend_pk</code>. No encoding, hash or rule changes</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-22"><a class="header" href="#introduction-22">Introduction</a></h1>
@@ -23403,15 +23411,15 @@ ledger: Ledger
 <pre><code class="language-python">class Note:
     value: TokenValue   # uint64
     nonce: NoteNonce	# to avoid two notes having the same commitment
-    public_key: ZkPublicKey # 32 bytes, the holder, whose nullifier key derives the nullifier
-    stake_public_key: ZkPublicKey  # 32 bytes, the staking key, whose secret the Proof of Leadership takes
+    spend_pk: ZkPublicKey # 32 bytes, the holder, whose nullifier key derives the nullifier
+    stake_pk: ZkPublicKey  # 32 bytes, the staking key, whose secret the Proof of Leadership takes
 </code></pre>
 <p><code>MerkleRoot</code>, <code>NoteCommitment</code>, <code>NoteNullifier</code> and <code>NoteNonce</code> are <code>zkhash</code> values, elements of <span class="math-inline" data-tex="\mathbb{F}_p"></span>. A <code>NoteCommitment</code> hashes the fields of a note and identifies it without revealing them, and a <code>NoteNullifier</code> hashes the commitment and the nullifier key of the holder and is published when the note is spent.</p>
 <h3 id="keys"><a class="header" href="#keys">Keys</a></h3>
-<p>The holder of a note keeps three secrets. Its spending secret key <code>spending_sk</code> derives its nullifier key <code>nf_sk</code>, which derives the <code>public_key</code> of the note, and its staking secret key <code>staking_sk</code> derives the staking key <code>stake_public_key</code> of the note:</p>
-<pre><code class="language-python">nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), spending_sk)
-public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
-stake_public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), staking_sk)
+<p>The holder of a note keeps three secrets. Its spending secret key <code>spend_sk</code> derives its nullifier key <code>nf_sk</code>, which derives the <code>spend_pk</code> of the note, and its staking secret key <code>stake_sk</code> derives the staking key <code>stake_pk</code> of the note:</p>
+<pre><code class="language-python">nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), spend_sk)
+spend_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), nf_sk)
+stake_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), stake_sk)
 </code></pre>
 <p>These derivations use the compression mode of Poseidon2 (<a href="blockchain/raw/common-cryptographic-components.html">Common Cryptographic Components</a>), each over a single field element.</p>
 <p><code>PK0</code> and <code>NF_SK0</code> are the keys of the spending secret key <code>0</code>, which everyone knows:</p>
@@ -23420,8 +23428,8 @@ PK0 = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), NF_SK0)
 </code></pre>
 <p>Anyone can spend a note <code>PK0</code> holds, such as the notes of a <a href="blockchain/raw/bedrock-mantle-zk-channels.html">ZK channel</a> that chooses a key every prover knows. <code>NF_SK0</code> is public, so <code>PK0</code> should never be the staking key of such a note: anyone could lead with it, taking <code>NF_SK0</code> as nullifier key and as staking secret key.</p>
 <ul>
-<li><strong>Spending.</strong> A <a href="blockchain/raw/bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> proves <code>spending_sk</code>, from which it derives <code>nf_sk</code>, then the <code>public_key</code> and the nullifier of the note. Spending a note takes <code>spending_sk</code>, and no other secret.</li>
-<li><strong>Leading.</strong> A <a href="blockchain/raw/cryptarchia-proof-of-leadership.html#zero-knowledge-proof-statement">Proof of Leadership</a> proves the <code>public_key</code> from <code>nf_sk</code>, which ties the nullifier it shows unspent to the note, and the <code>stake_public_key</code> from <code>staking_sk</code>, which derives the lottery ticket. The nullifier key sits between the spending secret key and the public key so that this proof never takes <code>spending_sk</code>.</li>
+<li><strong>Spending.</strong> A <a href="blockchain/raw/bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> proves <code>spend_sk</code>, from which it derives <code>nf_sk</code>, then the <code>spend_pk</code> and the nullifier of the note. Spending a note takes <code>spend_sk</code>, and no other secret.</li>
+<li><strong>Leading.</strong> A <a href="blockchain/raw/cryptarchia-proof-of-leadership.html#zero-knowledge-proof-statement">Proof of Leadership</a> proves the <code>spend_pk</code> from <code>nf_sk</code>, which ties the nullifier it shows unspent to the note, and the <code>stake_pk</code> from <code>stake_sk</code>, which derives the lottery ticket. The nullifier key sits between the spending secret key and the public key so that this proof never takes <code>spend_sk</code>.</li>
 </ul>
 <p>No secret key is known whose public key is <code>0</code>, so a note whose staking key is <code>0</code> cannot lead. How a wallet chooses these keys, for cold staking and for a cold service declaration, is recommended in the <a href="blockchain/raw/wallet-technical-standard.html#staking-keys">Wallet Technical Standard</a>.</p>
 <h3 id="note-commitment-and-nullifier"><a class="header" href="#note-commitment-and-nullifier">Note Commitment and Nullifier</a></h3>
@@ -23433,13 +23441,13 @@ PK0 = zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), NF_SK0)
     h.update(op_bytes)
     return h.digest()
 
-def derive_note_nonce(op_id: Hash, output_number: int, value: TokenValue, public_key: ZkPublicKey) -&gt; NoteNonce:
+def derive_note_nonce(op_id: Hash, output_number: int, value: TokenValue, spend_pk: ZkPublicKey) -&gt; NoteNonce:
     return zkhash(
         FiniteField(b"NOTE_NONCE_V1", byte_order="little", modulus= p),
         FiniteField(op_id, byte_order="little", modulus= p),
         FiniteField(output_number, byte_order="little", modulus= p),
         FiniteField(value, byte_order="little", modulus= p),
-        public_key
+        spend_pk
     )
     
 def derive_note_commitment(note: Note) -&gt; NoteCommitment:
@@ -23447,8 +23455,8 @@ def derive_note_commitment(note: Note) -&gt; NoteCommitment:
         FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p),
         FiniteField(note.value, byte_order="little", modulus= p),
         note.nonce,
-        note.public_key,
-        note.stake_public_key
+        note.spend_pk,
+        note.stake_pk
     )
 	
 def derive_note_nullifier(note_commitment: NoteCommitment, nf_sk: ZkSecretKey) -&gt; NoteNullifier:
@@ -23461,7 +23469,7 @@ def derive_note_nullifier(note_commitment: NoteCommitment, nf_sk: ZkSecretKey) -
 <p><code>op_id</code> is a classical 256-bit hash digest and must be reduced to a field element before being passed to the ZkHasher. We apply a direct modular reduction mod <code>p</code> (via <code>FiniteField(..., modulus=p)</code>). Since <span class="math-inline" data-tex="p \approx 2^{254}"></span>, the reduction is slightly non-uniform, values in <span class="math-inline" data-tex="[0, 2^{256} \mod p)"></span> appear one extra time, but this is inconsequential in practice: the collision probability remains around <span class="math-inline" data-tex="2^{-254}"></span>, and <code>NoteNonce</code> uniqueness is not derived from uniformity of <code>op_id</code> over <span class="math-inline" data-tex="𝔽_p"></span> but from the collision-resistance of the underlying hash and per-operation payload uniqueness.</p>
 <p>These note commitments and nullifiers uniquely define notes in the system. Nodes maintain each <a href="blockchain/raw/bedrock-mantle.html#ledger">note set</a> through an MMR for note commitments and an indexed merkle tree for note nullifiers.</p>
 <h3 id="service-notes"><a class="header" href="#service-notes">Service notes</a></h3>
-<p>Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's <code>note_pk</code> and <code>note_stake_pk</code> in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.</p>
+<p>Service notes are special notes in Mantle that serve as collateral for Service Declarations. Executing a Declare Operation consumes notes of the ledger note set and creates one service note under the declaration's <code>note_spend_pk</code> and <code>note_stake_pk</code> in the SDP note set, its commitment kept with the declaration. A note of the SDP note set is spent only by the Withdraw Operation of its declaration, and the notes that withdrawal creates enter the ledger note set when the declaration is removed. Service notes participate in Proof of Stake.</p>
 <h2 id="ledger"><a class="header" href="#ledger">Ledger</a></h2>
 <p>The notes live in note sets, each with its own commitment MMR and nullifier IMT. A note belongs to one set from its creation until it is consumed, and is spent only by the Operations of that set:</p>
 <div class="table-wrapper"><table><thead><tr><th>Note set</th><th>Index</th><th>Notes</th><th>Spent by</th></tr></thead><tbody>
@@ -23662,25 +23670,25 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <p>The circuit fixes the order of the public signals of the proof: the outputs <code>inputs</code>, <code>outputs</code> and <code>excess_value</code> first, then <code>inputs_active</code>, <code>outputs_active</code>, <code>tx_commitment_root</code> and <code>msg</code>.</p>
 <p>The prover knows a witness:</p>
 <pre><code class="language-python">class ZkTransferWitness:
-    inputs_spending_sk: list[ZkSecretKey]  # (len = 4) the spending secret key of each input
+    inputs_spend_sk: list[ZkSecretKey]     # (len = 4) the spending secret key of each input
     inputs_stake_pk: list[ZkPublicKey]     # the staking key of each input note
     inputs_nonce: list[zkhash]             # the nonce of each input note
     inputs_value: list[TokenValue]         # the value of each input note
     inputs_selectors: list[list[boolean]]  # (len = 4 x NOTE_SET_DEPTH) the Merkle path direction of each input
     inputs_path: list[list[zkhash]]        # (len = 4 x NOTE_SET_DEPTH) the Merkle path of each input
-    outputs_pk: list[ZkPublicKey]          # (len = 8) the public key of each output note
+    outputs_spend_pk: list[ZkPublicKey]    # (len = 8) the public key of each output note
     outputs_stake_pk: list[ZkPublicKey]    # the staking key of each output note
     outputs_nonce: list[zkhash]            # the nonce of each output note
     outputs_value: list[TokenValue]        # the value of each output note
 </code></pre>
-<p>Such that the following constraints hold, where <code>inputs_nf_sk</code>, <code>inputs_pk</code> and <code>inputs_commitment</code> are the nullifier keys, public keys and commitments the circuit derives for the inputs:</p>
+<p>Such that the following constraints hold, where <code>inputs_nf_sk</code>, <code>inputs_spend_pk</code> and <code>inputs_commitment</code> are the nullifier keys, public keys and commitments the circuit derives for the inputs:</p>
 <ul>
 <li>
 <p>Each nullifier key is derived from the corresponding spending secret key, and each public key from the nullifier key (<a href="blockchain/raw/bedrock-mantle.html#keys">Keys</a>).</p>
 <pre><code class="language-python">assert all(
-    inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), inputs_spending_sk[i])
-    and inputs_pk[i] == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), inputs_nf_sk[i])
-    for i in range(len(inputs_spending_sk))
+    inputs_nf_sk[i] == zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus= p), inputs_spend_sk[i])
+    and inputs_spend_pk[i] == zkhash(FiniteField(b"KDF", byte_order="little", modulus= p), inputs_nf_sk[i])
+    for i in range(len(inputs_spend_sk))
 )
 </code></pre>
 </li>
@@ -23688,8 +23696,8 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <p>Each input flag is boolean, and each input commitment is derived from the value, the nonce, the public key and the staking key. The staking key is not proven: spending a note takes its spending secret key alone.</p>
 <pre><code class="language-python">assert all(
     inputs_active[i] * (1 - inputs_active[i]) == 0
-    and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], inputs_pk[i], inputs_stake_pk[i])
-    for i in range(len(inputs_spending_sk))
+    and inputs_commitment[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), inputs_value[i], inputs_nonce[i], inputs_spend_pk[i], inputs_stake_pk[i])
+    for i in range(len(inputs_spend_sk))
 )
 </code></pre>
 </li>
@@ -23698,7 +23706,7 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <pre><code class="language-python">assert all(
     inputs[i] == zkhash(FiniteField(b"NOTE_NF_V1", byte_order="little", modulus= p), inputs_commitment[i], inputs_nf_sk[i])
     if inputs_active[i] else inputs_value[i] == 0
-    for i in range(len(inputs_spending_sk))
+    for i in range(len(inputs_spend_sk))
 )
 </code></pre>
 </li>
@@ -23706,8 +23714,8 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <p>The nullifiers of the active inputs are pairwise distinct, so a note is consumed at most once and counted once in the balance.</p>
 <pre><code class="language-python">assert all(
     inputs[i] != inputs[j]
-    for i in range(len(inputs_spending_sk))
-    for j in range(i + 1, len(inputs_spending_sk))
+    for i in range(len(inputs_spend_sk))
+    for j in range(i + 1, len(inputs_spend_sk))
     if inputs_active[i] and inputs_active[j]
 )
 </code></pre>
@@ -23716,13 +23724,13 @@ def insert_nullifier(leaves: list[NullifierLeaf], nullifier: NoteNullifier):
 <p>Each selector is a bit, and each active input commitment is in <code>tx_commitment_root</code>, its path computed by <a href="blockchain/raw/bedrock-mantle.html#commitment-merkle-mountain-range"><code>path_root</code></a>.</p>
 <pre><code class="language-python">assert all(
     inputs_selectors[i][j] * (1 - inputs_selectors[i][j]) == 0
-    for i in range(len(inputs_spending_sk))
+    for i in range(len(inputs_spend_sk))
     for j in range(len(inputs_selectors[i]))
 )
 assert all(
     path_root(inputs_commitment[i], inputs_path[i], inputs_selectors[i]) == tx_commitment_root
     or not inputs_active[i]
-    for i in range(len(inputs_spending_sk))
+    for i in range(len(inputs_spend_sk))
 )
 </code></pre>
 </li>
@@ -23730,9 +23738,9 @@ assert all(
 <p>Each output flag is boolean, each active output commitment is derived from the value, the nonce, the public key and the staking key, and each inactive output has value 0.</p>
 <pre><code class="language-python">assert all(
     outputs_active[i] * (1 - outputs_active[i]) == 0
-    and (outputs[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), outputs_value[i], outputs_nonce[i], outputs_pk[i], outputs_stake_pk[i])
+    and (outputs[i] == zkhash(FiniteField(b"NOTE_CM_V1", byte_order="little", modulus= p), outputs_value[i], outputs_nonce[i], outputs_spend_pk[i], outputs_stake_pk[i])
          if outputs_active[i] else outputs_value[i] == 0)
-    for i in range(len(outputs_pk))
+    for i in range(len(outputs_spend_pk))
 )
 </code></pre>
 </li>
@@ -24386,6 +24394,7 @@ block_slot: Slot
 </div><!-- timeline:start -->
 <h2 id="timeline-88"><a class="header" href="#timeline-88">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-mantle-encoding.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/3337ad0cbbf2c60314be3c072a59d71fa54a8e71/docs/blockchain/raw/bedrock-mantle-encoding.md"><code>3337ad0</code></a> — [RFC] Proof-of-Work: Check a reward claim against the chain its block extends (#572)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle-encoding.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 </ul>
@@ -24413,6 +24422,7 @@ block_slot: Slot
 <tr><td>2.2.0</td><td>A ZK channel payload names its ZK channel by the terminal <code>ChannelId</code>, as a channel payload does. The ZK channel Operations <code>ZkChannelCreate</code>, which carries the <code>Parent</code> of the ZK channel, <code>ZkChannelInscribe</code>, <code>ZkChannelDeposit</code> and <code>ZkChannelProve</code>, which carries the <code>InscriptionId</code> of the inscription the step proves and the <code>StfSlot</code> of the step, with the <code>ZkChannelProveOpProof</code>. A <code>ZkChannelConfig</code> holds the accredited keys, the rotation parameters and the <code>Groth16VerificationKey</code> of the STF proofs, encoded by its points without its derived <code>alpha_beta</code>, with exactly 9 <code>IC</code> points for the eight public inputs of an STF proof, and the <code>OptionalConfig</code> of a step is <code>%x00</code> or a <code>ZkChannelConfig</code>. A <code>Groth16Proof</code> is made of compressed <code>G1Point</code> and <code>G2Point</code>, each with a single encoding. <code>SDPDeclare</code> carries the <code>NoteStakePk</code> of its service note. A <code>Step</code> carries no kind byte</td><td>2026-11-25</td></tr>
 <tr><td>2.2.1</td><td>Every decompressed point of a <code>Groth16Proof</code> lies on its curve and in its prime-order subgroup, or the proof is invalid</td><td>2026-12-03</td></tr>
 <tr><td>2.2.2</td><td>The <code>BlockHash</code> of <code>ClaimPowReward</code> is the Block ID of the recent block the solution is anchored to</td><td>2026-12-01</td></tr>
+<tr><td>2.2.3</td><td>The <code>NotePk</code> production of <code>SDPDeclare</code> is renamed <code>NoteSpendPk</code>. The bytes do not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-24"><a class="header" href="#introduction-24">Introduction</a></h1>
@@ -24500,14 +24510,14 @@ ZkChannelConfig    = KeyCount *Signer PostingTimeframe PostingTimeout Groth16Ver
 StateRoot          = FieldElement
 </code></pre>
 <h3 id="sdp-operations"><a class="header" href="#sdp-operations">SDP Operations</a></h3>
-<pre><code class="language-schema">SDPDeclare    = ServiceType Locators ProviderId ZkId NotePk NoteStakePk Inputs CommitmentRoot Value
+<pre><code class="language-schema">SDPDeclare    = ServiceType Locators ProviderId ZkId NoteSpendPk NoteStakePk Inputs CommitmentRoot Value
 ServiceType   = Byte          ; 0 = BN
 Locators      = LocatorCount *Locator
 LocatorCount  = Byte          ; Max 8
 Locator       = 2Byte *BYTE   ; Max 329 bytes, multiaddr binary form
 ProviderId    = Ed25519PublicKey
 ZkId          = ZkPublicKey
-NotePk        = ZkPublicKey
+NoteSpendPk   = ZkPublicKey
 NoteStakePk   = ZkPublicKey
 
 SDPWithdraw   = DeclarationId NoteNullifier Outputs Value
@@ -24616,12 +24626,14 @@ Byte   = OCTET
 </div><!-- timeline:start -->
 <h2 id="timeline-89"><a class="header" href="#timeline-89">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-mantle-zk-channels.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle-zk-channels.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 </ul>
 <!-- timeline:end -->
 <h1 id="revision-history-16"><a class="header" href="#revision-history-16">Revision History</a></h1>
 <div class="table-wrapper"><table><thead><tr><th><strong>Version</strong></th><th><strong>Changes</strong></th><th><strong>Date</strong></th></tr></thead><tbody>
 <tr><td>1.0.0</td><td>Initial revision.</td><td>2026-11-25</td></tr>
+<tr><td>1.0.1</td><td>The deposit note sets the <code>Note</code> fields <code>spend_pk</code> and <code>stake_pk</code>, named as in Mantle 2.1.2</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-25"><a class="header" href="#introduction-25">Introduction</a></h1>
@@ -25004,8 +25016,8 @@ total = checked_uint64(sum(deposit.value for deposit in minted))
 if total &gt; 0:
     deposit_note = Note(value=total,
                         nonce=derive_note_nonce(k, 0, total, PK0),
-                        public_key=PK0,
-                        stake_public_key=0)
+                        spend_pk=PK0,
+                        stake_pk=0)
     deposit_outputs = [derive_note_commitment(deposit_note)]
 </code></pre>
 </li>
@@ -25101,8 +25113,8 @@ for deposit_id in prove.deposits:
 if total &gt; 0:
     note_set.execute_adding([derive_note_commitment(Note(value=total,
                                                          nonce=derive_note_nonce(k, 0, total, PK0),
-                                                         public_key=PK0,
-                                                         stake_public_key=0))])
+                                                         spend_pk=PK0,
+                                                         stake_pk=0))])
 </code></pre>
 </li>
 <li>
@@ -25529,6 +25541,7 @@ def prune(mempool) -&gt; None:
 </div><!-- timeline:start -->
 <h2 id="timeline-91"><a class="header" href="#timeline-91">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/proof-of-work.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/3337ad0cbbf2c60314be3c072a59d71fa54a8e71/docs/blockchain/raw/proof-of-work.md"><code>3337ad0</code></a> — [RFC] Proof-of-Work: Check a reward claim against the chain its block extends (#572)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/proof-of-work.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/proof-of-work.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
@@ -25546,6 +25559,7 @@ def prune(mempool) -&gt; None:
 <tr><td>1.3.1</td><td>The claim of proof of work rewards, <code>CLAIM_POW_REWARD</code>, is specified in this document. Links to Mantle point to <code>bedrock-mantle.md</code> and links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.4.0</td><td>The note a reward claim creates has the public key of the claim as both its public key and its staking key</td><td>2026-11-25</td></tr>
 <tr><td>1.4.1</td><td>The block a reward claim references must be on the chain the block including the claim extends</td><td>2026-12-01</td></tr>
+<tr><td>1.4.2</td><td>The key a reward claim pays its note to is named <code>spend_pk</code>, as in Mantle 2.1.2. The encoding and the ticket do not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-27"><a class="header" href="#introduction-27">Introduction</a></h1>
@@ -25624,7 +25638,7 @@ block_slots: dict[hash, SlotNumber]  # Slots of the recent blocks of the chain t
 <h4 id="payload-9"><a class="header" href="#payload-9">Payload</a></h4>
 <pre><code class="language-python">class ClaimPowRewardOp:
     block_hash: hash           # Block ID of the recent block the solution is anchored to
-    public_key: ZkPublicKey    # Key the reward note is paid to
+    spend_pk: ZkPublicKey      # Key the reward note is paid to
     nonce: zkhash              # Value searched for a ticket satisfying the reward threshold
 </code></pre>
 <p><code>block_hash</code> is the <a href="blockchain/raw/cryptarchia-protocol.html#block-id">Block ID</a> of that block.</p>
@@ -25658,7 +25672,7 @@ assert 0 &lt;= current_slot - block.slot &lt;= WINDOW
 
 # 3. The ticket must satisfy the reward threshold.
 puzzle_ticket = zkhash(FiniteField(b"POW_CLAIM_V1", byte_order="little", modulus=p),
-                       claim.public_key,
+                       claim.spend_pk,
                        claim.nonce,
                        FiniteField(claim.block_hash, byte_order="little", modulus=p))
 assert puzzle_ticket &lt; difficulty_reward
@@ -25672,9 +25686,9 @@ assert puzzle_ticket not in pow_nullifiers
 claim_id = derive_op_id(claim)
 output_note = Note(
     value = epoch_pow_reward,
-    nonce = derive_note_nonce(claim_id, 0, epoch_pow_reward, claim.public_key),
-    public_key = claim.public_key,
-    stake_public_key = claim.public_key,
+    nonce = derive_note_nonce(claim_id, 0, epoch_pow_reward, claim.spend_pk),
+    spend_pk = claim.spend_pk,
+    stake_pk = claim.spend_pk,
 )
 ledger.sets[LEDGER_SET].tx_commitment_buffer.append(derive_note_commitment(output_note))
 </code></pre>
@@ -25816,6 +25830,7 @@ def integer_nth_root(x: int, n: int) -&gt; int:
 </div><!-- timeline:start -->
 <h2 id="timeline-92"><a class="header" href="#timeline-92">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/fe10b83b3030c5858b504b229dbd0415d840ca34/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>fe10b83</code></a> — [RFC] Bedrock: Tag the declaration ID and the Blend lottery hash (#604)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/bedrock-service-declaration-protocol.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
@@ -25855,6 +25870,7 @@ def integer_nth_root(x: int, n: int) -&gt; int:
 <tr><td>1.10.1</td><td>The SDP Operations <code>SDP_DECLARE</code>, <code>SDP_WITHDRAW</code> and <code>SDP_ACTIVE</code>, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to <code>bedrock-mantle.md</code>, links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code> and links to Mantle Transaction Encoding to <code>bedrock-mantle-encoding.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.11.0</td><td>A declaration names the staking key <code>note_stake_pk</code> of its service note, and its <code>DeclarationInfo</code> keeps <code>note_pk</code> and <code>note_stake_pk</code>, the keys the rewards of the validator are created under. The <code>zk_id</code> is the key the validator proves in the Proof of Quota and holds no funds</td><td>2026-11-25</td></tr>
 <tr><td>1.12.0</td><td>[RFC] The <code>declaration_id</code> hashes the domain separation tag <code>DECLARATION_ID_V1</code> before <code>service</code> and <code>zk_id</code>, a 50-byte preimage</td><td>2026-12-15</td></tr>
+<tr><td>1.12.1</td><td>A declaration names the public key of its service note <code>note_spend_pk</code>, as Mantle 2.1.2 names the keys of a note. The encoding does not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-28"><a class="header" href="#introduction-28">Introduction</a></h1>
@@ -25966,7 +25982,7 @@ Each snapshot updates the common view of the registry. Changes to the declaratio
     locators: list[Locator]
     provider_id: Ed25519PublicKey
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey
+    note_spend_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     inputs: list[NoteNullifier]
     commitment_root: MerkleRoot
@@ -25979,11 +25995,11 @@ Each snapshot updates the common view of the registry. Changes to the declaratio
 <li><code>service_type</code> is the service declared;</li>
 <li><code>locators</code> are the addresses of the validator (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#locators">Locators</a>);</li>
 <li><code>provider_id</code> and <code>zk_id</code> are the identifiers of the validator (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#identifiers">Identifiers</a>);</li>
-<li><code>note_pk</code> is the public key the service note and the rewards of the validator are created under. No check reads it and no proof covers its secret, so, as for the outputs of a Transfer, the wallet is responsible for it: a <code>note_pk</code> whose secret nobody holds locks the stake and the rewards for good;</li>
+<li><code>note_spend_pk</code> is the public key the service note and the rewards of the validator are created under. No check reads it and no proof covers its secret, so, as for the outputs of a Transfer, the wallet is responsible for it: a <code>note_spend_pk</code> whose secret nobody holds locks the stake and the rewards for good;</li>
 <li><code>note_stake_pk</code> is the <a href="blockchain/raw/bedrock-mantle.html#keys">staking key</a> of the service note and of the rewards. Both keys can belong to a cold wallet, so the node keeps online only what serving and leading need (<a href="blockchain/raw/wallet-technical-standard.html#staking-keys">Wallet Technical Standard</a>);</li>
 <li><code>inputs</code> are the <a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier"><code>NoteNullifier</code></a> of the notes the declaration consumes, proven by a <a href="blockchain/raw/bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> against <code>commitment_root</code>;</li>
 <li><code>commitment_root</code> is the root of the <a href="blockchain/raw/bedrock-mantle.html#commitment-merkle-mountain-range">commitment Merkle Mountain Range (MMR)</a> of the ledger note set at the end of one of the last <a href="blockchain/raw/bedrock-mantle.html#ledger"><code>ROOT_WINDOW</code></a> blocks;</li>
-<li><code>amount</code> is the value of the one service note the declaration creates under the <code>note_pk</code> and the <code>note_stake_pk</code>, used for minimum stake threshold verification purposes.</li>
+<li><code>amount</code> is the value of the one service note the declaration creates under the <code>note_spend_pk</code> and the <code>note_stake_pk</code>, used for minimum stake threshold verification purposes.</li>
 </ul>
 <h3 id="declaration-storage"><a class="header" href="#declaration-storage"><strong>Declaration Storage</strong></a></h3>
 <p>Only valid declaration messages can be stored on the ledger. A declaration covers exactly one service. We define the <code>DeclarationInfo</code> as follows:</p>
@@ -25993,7 +26009,7 @@ Each snapshot updates the common view of the registry. Changes to the declaratio
     service_note: NoteCommitment
     locators: list[Locator]
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey
+    note_spend_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     created: EpochNumber
     active: EpochNumber
@@ -26007,7 +26023,7 @@ Each snapshot updates the common view of the registry. Changes to the declaratio
 <li><code>service_note</code> is the <code>NoteCommitment</code> of the service note created by the declaration in the SDP note set, whose value meets the minimum stake threshold;</li>
 <li><code>locators</code> is a copy of the <code>locators</code> from the <code>DeclarationMessage</code>;</li>
 <li><code>zk_id</code> is the <code>ZkPublicKey</code> the validator proves in the Proof of Quota;</li>
-<li><code>note_pk</code> and <code>note_stake_pk</code> are copies of those of the <code>DeclarationMessage</code>, the keys the rewards of the validator are created under;</li>
+<li><code>note_spend_pk</code> and <code>note_stake_pk</code> are copies of those of the <code>DeclarationMessage</code>, the keys the rewards of the validator are created under;</li>
 <li><code>created</code> is the epoch of the block that contained the declaration;</li>
 <li><code>active</code> is the epoch of the block that contained the latest accepted active message, initialised to <code>created + 2</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#message-timing">Message Timing</a>);</li>
 <li><code>withdraw_at</code> is the epoch at which the node stops providing the service (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#withdraw"><strong>Withdraw</strong></a>), and is <code>None</code> until the declaration is withdrawn;</li>
@@ -26084,7 +26100,7 @@ Each snapshot updates the common view of the registry. Changes to the declaratio
 <li><code>excess_value</code> is the part of its value paying the fees.</li>
 </ul>
 <p>The message must be signed by the <code>provider_id</code> key of the declaration.</p>
-<p>A <a href="blockchain/raw/bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> by the holder of the service note, who has the spending secret key of the <code>note_pk</code>, proves the spend, against the service note of the declaration only. The message carries no <code>nonce</code>: it is valid only while the declaration has no withdrawal scheduled, and its nullifier is consumed once. The service note is consumed when the message is included, so its stake leaves Proof of Stake at once, and the <code>outputs</code> are released to the ledger when the declaration is removed.</p>
+<p>A <a href="blockchain/raw/bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a> by the holder of the service note, who has the spending secret key of the <code>note_spend_pk</code>, proves the spend, against the service note of the declaration only. The message carries no <code>nonce</code>: it is valid only while the declaration has no withdrawal scheduled, and its nullifier is consumed once. The service note is consumed when the message is included, so its stake leaves Proof of Stake at once, and the <code>outputs</code> are released to the ledger when the declaration is removed.</p>
 <h3 id="serialization"><a class="header" href="#serialization">Serialization</a></h3>
 <p>Each message is the payload of one Mantle Operation (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#service-declaration-protocol-sdp-operations">SDP Operations</a>), serialized as the production of the <a href="blockchain/raw/bedrock-mantle-encoding.html#sdp-operations">Mantle Transaction Encoding</a> named below, its fields in the order the message lists them:</p>
 <div class="table-wrapper"><table><thead><tr><th>Message</th><th>Operation</th><th>Production</th></tr></thead><tbody>
@@ -26202,7 +26218,7 @@ class DeclarationInfo:
     service_note: NoteCommitment            # the note of the SDP note set staked by the declaration
     locators: list[Locator]
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey        # the public key of the service note and of the rewards
+    note_spend_pk: ZkPublicKey        # the public key of the service note and of the rewards
     note_stake_pk: ZkPublicKey  # the staking key of the service note and of the rewards
     created: EpochNumber
     active: EpochNumber
@@ -26218,13 +26234,13 @@ class DeclarationInfo:
     locators: list[Locator]
     provider_id: Ed25519PublicKey
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey
+    note_spend_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     inputs: list[NoteNullifier]
     commitment_root: MerkleRoot
     amount: TokenValue
 </code></pre>
-<p><code>note_pk</code> is the public key and <code>note_stake_pk</code> the <a href="blockchain/raw/bedrock-mantle.html#keys">staking key</a> the service note and the rewards of the validator are created under. No check reads them and no proof covers their secrets, so getting them right is the wallet's responsibility, as for the outputs of a Transfer: a <code>note_pk</code> whose secret nobody holds locks the stake for good, and a declarer can keep both keys in a cold wallet.</p>
+<p><code>note_spend_pk</code> is the public key and <code>note_stake_pk</code> the <a href="blockchain/raw/bedrock-mantle.html#keys">staking key</a> the service note and the rewards of the validator are created under. No check reads them and no proof covers their secrets, so getting them right is the wallet's responsibility, as for the outputs of a Transfer: a <code>note_spend_pk</code> whose secret nobody holds locks the stake for good, and a declarer can keep both keys in a cold wallet.</p>
 <p>Service notes are introduced in <a href="blockchain/raw/bedrock-mantle.html#service-notes">Service notes</a> and serve as Service collaterals. They cannot be spent before the owner withdraws its participation from the declared service.</p>
 <h4 id="proof-10"><a class="header" href="#proof-10">Proof</a></h4>
 <pre><code class="language-python">class DeclarationProof:
@@ -26297,13 +26313,13 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
 </code></pre>
 </li>
 <li>
-<p>Create the service note under the <code>note_pk</code> and the <code>note_stake_pk</code> in the <a href="blockchain/raw/bedrock-mantle.html#ledger">SDP note set</a>, <code>SDP_SET</code>, its nonce and commitment derived as in <a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>.</p>
+<p>Create the service note under the <code>note_spend_pk</code> and the <code>note_stake_pk</code> in the <a href="blockchain/raw/bedrock-mantle.html#ledger">SDP note set</a>, <code>SDP_SET</code>, its nonce and commitment derived as in <a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>.</p>
 <pre><code class="language-python">declaration_op_id = derive_op_id(declaration)
 service_note = Note(
     value=declaration.amount,
-    nonce=derive_note_nonce(declaration_op_id, 0, declaration.amount, declaration.note_pk),
-    public_key=declaration.note_pk,
-    stake_public_key=declaration.note_stake_pk
+    nonce=derive_note_nonce(declaration_op_id, 0, declaration.amount, declaration.note_spend_pk),
+    spend_pk=declaration.note_spend_pk,
+    stake_pk=declaration.note_stake_pk
 )
 ledger.sets[SDP_SET].execute_adding([derive_note_commitment(service_note)])
 </code></pre>
@@ -26322,7 +26338,7 @@ providers[declaration.service_type][declaration.provider_id] = declare_id
     service_note=derive_note_commitment(service_note),
     locators=declaration.locators,
     zk_id=declaration.zk_id,
-    note_pk=declaration.note_pk,
+    note_spend_pk=declaration.note_spend_pk,
     note_stake_pk=declaration.note_stake_pk,
     created=current_epoch,
     active=current_epoch + 2,
@@ -26344,7 +26360,7 @@ providers[declaration.service_type][declaration.provider_id] = declare_id
 <p>The withdrawal consumes the service note of the declaration and creates the notes that return its value. Its ZkTransfer is proven against the root of an empty MMR to which only the service note is appended. That root is computed from the commitment held in the declaration, so the nullifier is the one of this service note and of no other note. A withdrawal carries no nonce: it is valid only while the declaration has no withdrawal scheduled, and that single nullifier is consumed once, so it cannot be replayed.</p>
 <p>The service note is consumed when the withdrawal is posted, so the stake leaves Proof of Stake at once and its excess pays the fees. The outputs wait in the <a href="blockchain/raw/bedrock-mantle.html#ledger"><code>pending_withdrawals</code></a> of the ledger, as an entry with no input, until the declaration is removed at the first slot of epoch <code>withdraw_at + 1</code>, where <a href="blockchain/raw/bedrock-mantle-channels.html#channel_withdraw"><code>release_withdrawals</code></a> creates them in the ledger note set. Having no input to check, the entry is always released, so the value of the service note is counted once.</p>
 <h4 id="proof-11"><a class="header" href="#proof-11">Proof</a></h4>
-<p>A signature from the <code>provider_id</code> attached to the declaration and a <a href="blockchain/raw/bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">Zero Knowledge Transfer Proof (ZkTransfer)</a> by the holder of the service note, who has the secret of the <code>note_pk</code>, are required for withdrawing from a service.</p>
+<p>A signature from the <code>provider_id</code> attached to the declaration and a <a href="blockchain/raw/bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">Zero Knowledge Transfer Proof (ZkTransfer)</a> by the holder of the service note, who has the secret of the <code>note_spend_pk</code>, are required for withdrawing from a service.</p>
 <pre><code class="language-python">class WithdrawProof:
     zk_proof: ZkTransfer             # consuming the service note
     provider_sig: Ed25519Signature   # signature proving ownership of provider key
@@ -26517,6 +26533,7 @@ declaration_info.active = current_epoch
 </div><!-- timeline:start -->
 <h2 id="timeline-93"><a class="header" href="#timeline-93">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-service-reward-distribution.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/2867b73d8dbc1c36bf7f234295a54e4ca2fe2509/docs/blockchain/raw/bedrock-service-reward-distribution.md"><code>2867b73</code></a> — [RFC] Service-Reward-Distribution: Order the reward notes by service and by the integer value of zk_id (#575)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a8d8eba2e80fab2f05507be615c98faa4f8d9f5b/docs/blockchain/raw/bedrock-service-reward-distribution.md"><code>a8d8eba</code></a> — [RFC] Service-Reward-Distribution: Define the epoch and the hash of the reward op_id (#576)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-service-reward-distribution.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
@@ -26546,6 +26563,7 @@ declaration_info.active = current_epoch
 <tr><td>1.5.0</td><td>The reward note of a <code>zk_id</code> is created under the <code>note_pk</code> and the <code>note_stake_pk</code> of its declaration, its nonce derived over <code>note_pk</code></td><td>2026-11-25</td></tr>
 <tr><td>1.5.1</td><td>The reward <code>op_id</code> hashes the rewarded epoch <strong>N</strong> with BLAKE2b-256, unkeyed and untagged, with an example</td><td>2026-12-01</td></tr>
 <tr><td>1.6.0</td><td>The reward notes are appended by service, in ascending order of the <code>ServiceType</code> discriminant, and within a service by <code>zk_id</code>, smallest first, compared by the integer value of its field element</td><td>2026-12-01</td></tr>
+<tr><td>1.6.1</td><td>The reward notes are paid to the <code>note_spend_pk</code> and the <code>note_stake_pk</code> of the declaration</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-29"><a class="header" href="#introduction-29">Introduction</a></h1>
@@ -26566,7 +26584,7 @@ declaration_info.active = current_epoch
 <p><img src="blockchain/raw/bedrock-service-reward-distribution/assets/341261aa-09df-804b-ae7f-cec3cb5d830c.png" alt="Diagram" /></p>
 <p><strong>Core Properties:</strong></p>
 <ul>
-<li>Service rewards are distributed to the keys of the service note of each validator <a href="blockchain/raw/bedrock-service-declaration-protocol.html">SDP declaration</a>, <code>note_pk</code> and <code>note_stake_pk</code>, counted per <code>zk_id</code>.</li>
+<li>Service rewards are distributed to the keys of the service note of each validator <a href="blockchain/raw/bedrock-service-declaration-protocol.html">SDP declaration</a>, <code>note_spend_pk</code> and <code>note_stake_pk</code>, counted per <code>zk_id</code>.</li>
 <li>Minimal Block Overhead: rewards are directly added to the ledger without involving Mantle Transactions.</li>
 </ul>
 <h1 id="protocol-12"><a class="header" href="#protocol-12">Protocol</a></h1>
@@ -26579,12 +26597,12 @@ declaration_info.active = current_epoch
 <div class="math-block" data-tex="Rewards^n := serviceReward(n,Rewards\_Epoch)"></div>
 <p>Where <span class="math-inline" data-tex="Rewards\_Epoch"></span> are the total rewards of epoch <strong>N</strong>. The <span class="math-inline" data-tex="Rewards\_Epoch"></span> of the Blend service is <code>blend_rewards_closed</code> at the first block of epoch <strong>N+2</strong> (<a href="blockchain/raw/block-rewards.html#deterministic-implementation">Block Rewards</a>). <span class="math-inline" data-tex="Rewards^n"></span> is stored as an array that maps each validator's <code>zk_id</code> to their allocated reward.</p>
 <h2 id="service-reward-distribution"><a class="header" href="#service-reward-distribution">Service Reward Distribution</a></h2>
-<p>Starting immediately after epoch <strong>N+1</strong>, service rewards are distributed in the first block of epoch <strong>N+2.</strong> The rewards are inserted directly in the ledger without triggering any Mantle validation: the commitment of each reward note is appended to the commitment MMR of the ledger note set of the <a href="blockchain/raw/bedrock-mantle.html#ledger">Mantle Ledger</a>. The nonce of each note is <code>derive_note_nonce(op_id, output_number, value, note_pk)</code>, over the public key of the note as for every note the ledger creates (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>), its uniqueness coming from <code>(op_id, output_number)</code>, using the result of <code>hash(</code><a href="blockchain/raw/bedrock-service-declaration-protocol.html"><code>ServiceType</code></a><code>|| epoch_number)</code> as the <code>op_id</code>, where <code>ServiceType</code> is serialized as its canonical one-byte discriminant (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#service-types">Service Types</a>) and <code>epoch_number</code> as the 4 bytes of an <a href="blockchain/raw/cryptarchia-protocol.html#epoch"><code>EpochNumber</code></a>. A <code>zk_id</code> whose reward amount is zero receives no note. The output number is the position of the <code>zk_id</code> among the rewarded <code>zk_id</code>s, ordered by <code>zk_id</code>, smallest first, compared by the integer value of its field element.</p>
+<p>Starting immediately after epoch <strong>N+1</strong>, service rewards are distributed in the first block of epoch <strong>N+2.</strong> The rewards are inserted directly in the ledger without triggering any Mantle validation: the commitment of each reward note is appended to the commitment MMR of the ledger note set of the <a href="blockchain/raw/bedrock-mantle.html#ledger">Mantle Ledger</a>. The nonce of each note is <code>derive_note_nonce(op_id, output_number, value, note_spend_pk)</code>, over the public key of the note as for every note the ledger creates (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>), its uniqueness coming from <code>(op_id, output_number)</code>, using the result of <code>hash(</code><a href="blockchain/raw/bedrock-service-declaration-protocol.html"><code>ServiceType</code></a><code>|| epoch_number)</code> as the <code>op_id</code>, where <code>ServiceType</code> is serialized as its canonical one-byte discriminant (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#service-types">Service Types</a>) and <code>epoch_number</code> as the 4 bytes of an <a href="blockchain/raw/cryptarchia-protocol.html#epoch"><code>EpochNumber</code></a>. A <code>zk_id</code> whose reward amount is zero receives no note. The output number is the position of the <code>zk_id</code> among the rewarded <code>zk_id</code>s, ordered by <code>zk_id</code>, smallest first, compared by the integer value of its field element.</p>
 <p>In the reward <code>op_id</code>, <code>epoch_number</code> is <strong>N</strong>, the epoch whose service the notes reward, the <code>Hash</code> of the <a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage"><code>declaration_id</code></a>, taken over the 5 bytes of the preimage. Each service rewards an epoch once, so <code>(ServiceType, N)</code> names a single distribution, and a rewarded node rebuilds the nonces of its notes from the epoch its active message attests to. Every Operation identifier hashes the 15-byte tag <code>OPERATION_ID_V1</code> before its payload (<a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier"><code>derive_op_id</code></a>), so a reward <code>op_id</code> equals the <code>op_id</code> of an Operation only through a collision of BLAKE2b. For example, the Blend rewards of epoch 7 hash the 5 bytes <code>0x0007000000</code> into the <code>op_id</code> <code>0x06f8b4ebc72d94a9f5de5118e06090c9f0ecbf293e3cb65e095350725d5b5761</code>.</p>
 <p>The reward must:</p>
 <ul>
 <li>Transfer the correct reward amount according to <a href="blockchain/raw/bedrock-service-reward-distribution.html#service-reward-calculation">Service Reward Calculation</a>.2</li>
-<li>Be sent to the keys of the service note of the declaration of the <code>zk_id</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>): <code>note_pk</code> as the public key of the note and <code>note_stake_pk</code> as its <a href="blockchain/raw/bedrock-mantle.html#keys">staking key</a>.</li>
+<li>Be sent to the keys of the service note of the declaration of the <code>zk_id</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>): <code>note_spend_pk</code> as the public key of the note and <code>note_stake_pk</code> as its <a href="blockchain/raw/bedrock-mantle.html#keys">staking key</a>.</li>
 <li>Be distributed as exactly one note per rewarded <code>zk_id</code>. Rewards are never summed or merged into a shared note.</li>
 <li>Be executed identically by every node processing the first block of epoch N+2. This happens by appending the notes by service, in ascending order of the <code>ServiceType</code> discriminant, and within a service in the order of their output numbers. Both orders depend on the keys alone, so every node appends the notes alike, however it stores its services or encodes the <code>zk_id</code>s.</li>
 <li>Be paid, for the Blend service, from <code>blend_rewards_closed</code> (<a href="blockchain/raw/block-rewards.html#deterministic-implementation">Block Rewards</a>): the total of the reward notes is debited from it, and the part of the Blend reward of epoch N that the notes do not use, when no reward is calculated or as the remainder of the division among the nodes, moves from it to <code>rewards_reserve</code>.</li>
@@ -26604,6 +26622,7 @@ declaration_info.active = current_epoch
 </div><!-- timeline:start -->
 <h2 id="timeline-94"><a class="header" href="#timeline-94">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/wallet-technical-standard.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/wallet-technical-standard.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-09-08</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d6e824293579e5f53b8d278d0f710467fcae5fb8/docs/blockchain/raw/wallet-technical-standard.md"><code>d6e8242</code></a> — [RFC] Wallet: Fix key derivation constants and Poseidon2 mode (#437)</li>
 <li><strong>2026-05-28</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d45eed23b04b2375a566bfa406bc621e7b7899c5/docs/blockchain/raw/wallet-technical-standard.md"><code>d45eed2</code></a> — Chore: mirror blochain specs into github/mdbook (#347)</li>
@@ -26617,6 +26636,7 @@ declaration_info.active = current_epoch
 <tr><td>1.2.0</td><td>Added the note tracking a wallet keeps to spend its notes and to participate in the leadership lottery, over the note sets of depth 40, the root a wallet proves against, a fixed number of blocks below its tip, and the leader reward notes, which it keeps with their private nonce, recovery from the seed alone not finding them</td><td>2026-10-07</td></tr>
 <tr><td>1.2.1</td><td>Links to Mantle point to <code>bedrock-mantle.md</code> and links to Block Construction to <code>bedrock-block-construction.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.3.0</td><td><span class="math-inline" data-tex="k_{\text{logos}}"></span> is the spending secret key of the notes of the wallet, which derives the nullifier key <code>nf_sk</code> and, from it, the public key. A tracked note carries its staking key and its nullifier hashes <code>nf_sk</code>. The Staking Keys section recommends <code>staking_sk = nf_sk</code> by default, which gives cold staking, and cold keys for a service declaration. Every channel has a note set</td><td>2026-11-25</td></tr>
+<tr><td>1.3.1</td><td>The keys of a note are named <code>spend_sk</code>, <code>nf_sk</code>, <code>spend_pk</code>, <code>stake_sk</code> and <code>stake_pk</code>, as in Mantle 2.1.2</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-30"><a class="header" href="#introduction-30">Introduction</a></h1>
@@ -26688,9 +26708,9 @@ declaration_info.active = current_epoch
     e_R,
 )  # Poseidon2 hash mode, a single field element
 </code></pre>
-<p><span class="math-inline" data-tex="k_{\text{logos}}"></span> is the <code>ZkSecretKey</code> used on the network, the spending secret key <code>spending_sk</code> of the notes under its public key. The nullifier key and the public key are derived exactly as the <a href="blockchain/raw/bedrock-mantle.html#keys">Mantle specification</a> prescribes, with Poseidon2 in compression mode and the <code>NF_KDF_V1</code> and <code>KDF</code> DSTs:</p>
+<p><span class="math-inline" data-tex="k_{\text{logos}}"></span> is the <code>ZkSecretKey</code> used on the network, the spending secret key <code>spend_sk</code> of the notes under its public key. The nullifier key and the public key are derived exactly as the <a href="blockchain/raw/bedrock-mantle.html#keys">Mantle specification</a> prescribes, with Poseidon2 in compression mode and the <code>NF_KDF_V1</code> and <code>KDF</code> DSTs:</p>
 <pre><code class="language-python">nf_sk = zkhash(FiniteField(b"NF_KDF_V1", byte_order="little", modulus=p), k_logos)  # compression mode
-public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus=p), nf_sk)   # compression mode
+spend_pk = zkhash(FiniteField(b"KDF", byte_order="little", modulus=p), nf_sk)   # compression mode
 </code></pre>
 <p>This wallet-side step is not part of any circuit, so the DST costs nothing in proving time while preventing <span class="math-inline" data-tex="k_{\text{logos}}"></span> from colliding with any other Poseidon2 output computed over the same field elements. Only the <code>NF_KDF_V1</code> and <code>KDF</code> derivations are evaluated inside proofs, each hashing a single field element thanks to this compression.</p>
 <p><strong>Why not use Poseidon2 for the full derivation?</strong> While Poseidon2 is optimized for ZK circuits, its long-term stability and parameterization are still evolving. General-purpose hash functions like Blake2b offer a more stable and audited base layer. By introducing Poseidon2 only at the last compression step we isolate ZK-dependencies from the rest of the key derivation path. This ensures the wallet hierarchy remains valid even if Poseidon2 parameters are updated.</p>
@@ -26698,7 +26718,7 @@ public_key = zkhash(FiniteField(b"KDF", byte_order="little", modulus=p), nf_sk) 
 <p>The <a href="blockchain/raw/bedrock-mantle.html#ledger">Mantle Ledger</a> only holds note commitments and nullifiers, in note sets: the ledger note set, the SDP note set and one note set per channel, each with its own commitment <a href="blockchain/raw/bedrock-mantle.html#commitment-merkle-mountain-range">Merkle Mountain Range</a> (MMR) and <a href="blockchain/raw/bedrock-mantle.html#nullifier-indexed-merkle-tree">nullifier Indexed Merkle Tree</a> (IMT). To spend its notes and to participate in the leadership lottery, a wallet keeps the data its proofs need for every note it owns, in the note set the note belongs to.</p>
 <p>To spend a note with a <a href="blockchain/raw/bedrock-mantle.html#zero-knowledge-transfer-proof-zktransfer">ZkTransfer</a>, the wallet keeps:</p>
 <ul>
-<li>The note <code>(value, nonce, public_key, stake_public_key)</code>, its note set, and its <code>commitment = derive_note_commitment(note)</code>, derived as in <a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>.</li>
+<li>The note <code>(value, nonce, spend_pk, stake_pk)</code>, its note set, and its <code>commitment = derive_note_commitment(note)</code>, derived as in <a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">Note Commitment and Nullifier</a>.</li>
 <li>The Merkle path of <code>commitment</code> to the root of the MMR peak holding it. With the other peaks of the MMR, which are public and served by any node, this path proves <code>commitment</code> in the MMR root. A ZkTransfer is proven against the commitment root of the note set at one of the last <a href="blockchain/raw/bedrock-mantle.html#ledger"><code>ROOT_WINDOW</code></a> blocks, so the wallet keeps the path up to date with the commitments appended to the MMR of the set. The root a proof names is public, and every block makes the root at its height specific to its fork, so a proof against the tip root is lost with that block. A wallet should prove against the root a fixed number of blocks below its tip, the same number for every wallet, for example 4, or the root of the latest immutable block if that is shallower, so that the root points at none of its notes and the proof survives a fork up to that depth. A note of a block younger than that one is not under this root, and the wallet should not spend it until it is, since a root younger than the fixed depth would reveal when the note was created. The cost is that a note waits, change included. A note created earlier in the same Mantle Transaction does not wait, since it reaches the proof through the commitment buffer on that same root: when an earlier Operation of the transaction adds commitments to the set, such as a proof of work claim followed by the Transfer spending its note, the proof is against that root extended with the commitment buffer of the set (<a href="blockchain/raw/bedrock-mantle.html#validation">Validation</a>), and the wallet appends the buffered commitments with <code>append_commitment</code>, defined below, to copies of its peaks and of the paths of its notes in that set before proving, and keeps its own peaks and paths unchanged. A proof in a mini-block of an inscription is against that root extended with the buffer before the mini-block, whose commitments the sequencer provides.</li>
 <li>The <code>nullifier = derive_note_nullifier(commitment, nf_sk)</code>, where <code>nf_sk</code> is the nullifier key of the note. The note is spent once <code>nullifier</code> is in the nullifier set of its note set, whichever wallet instance spent it. Two identical notes share their nullifier and only one of them can be spent, so a wallet should count a received note only at the first occurrence of its commitment in its note set.</li>
 </ul>
@@ -26781,8 +26801,8 @@ def on_nullifier_inserted(tracked: TrackedLowLeaf, inserted_nullifier: NoteNulli
         update_path(tracked, new_index, new_leaf, new_path)
 </code></pre>
 <h3 id="staking-keys"><a class="header" href="#staking-keys">Staking Keys</a></h3>
-<p>Every <a href="blockchain/raw/bedrock-mantle.html#keys">note</a> has a public key <code>pk</code> and a staking key <code>stake_pk</code>. The ZkTransfer enforces <code>nf_sk = zkhash(NF_KDF_V1, spending_sk)</code> and <code>pk = zkhash(KDF, nf_sk)</code>, and leading with the note takes <code>nf_sk</code> and the staking secret key <code>staking_sk</code>. The recommended default, which the ledger does not enforce, is that a wallet uses <code>staking_sk = nf_sk</code>, so that <code>stake_pk = pk</code> and its notes keep one key, and creates transfer outputs with the <code>pk</code> of the recipient as staking key unless the recipient asks for another. With this default, giving a node <code>nf_sk</code> lets it lead with the notes of the wallet without being able to spend them, the spending secret key staying offline, and the node learns when they are spent: this is cold staking.</p>
-<p>A service declaration is made cold the same way. Its <code>note_pk</code> and <code>note_stake_pk</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>) should be keys of a cold wallet, which alone spends the service note at withdrawal and the service rewards, paid to the same two keys. The node keeps online only what it needs: the secret key of its <code>zk_id</code> for the Proof of Quota, its <code>provider_id</code> key, and, to lead with the service note and its rewards, the <code>nf_sk</code> of <code>note_pk</code> and the <code>staking_sk</code> of <code>note_stake_pk</code>, none of which spends them.</p>
+<p>Every <a href="blockchain/raw/bedrock-mantle.html#keys">note</a> has a public key <code>spend_pk</code> and a staking key <code>stake_pk</code>. The ZkTransfer enforces <code>nf_sk = zkhash(NF_KDF_V1, spend_sk)</code> and <code>spend_pk = zkhash(KDF, nf_sk)</code>, and leading with the note takes <code>nf_sk</code> and the staking secret key <code>stake_sk</code>. The recommended default, which the ledger does not enforce, is that a wallet uses <code>stake_sk = nf_sk</code>, so that <code>stake_pk = spend_pk</code> and its notes keep one key, and creates transfer outputs with the <code>spend_pk</code> of the recipient as staking key unless the recipient asks for another. With this default, giving a node <code>nf_sk</code> lets it lead with the notes of the wallet without being able to spend them, the spending secret key staying offline, and the node learns when they are spent: this is cold staking.</p>
+<p>A service declaration is made cold the same way. Its <code>note_spend_pk</code> and <code>note_stake_pk</code> (<a href="blockchain/raw/bedrock-service-declaration-protocol.html#declaration-storage">Declaration Storage</a>) should be keys of a cold wallet, which alone spends the service note at withdrawal and the service rewards, paid to the same two keys. The node keeps online only what it needs: the secret key of its <code>zk_id</code> for the Proof of Quota, its <code>provider_id</code> key, and, to lead with the service note and its rewards, the <code>nf_sk</code> of <code>note_spend_pk</code> and the <code>stake_sk</code> of <code>note_stake_pk</code>, none of which spends them.</p>
 <h3 id="leader-reward-notes"><a class="header" href="#leader-reward-notes">Leader Reward Notes</a></h3>
 <p>The leader of a block chooses the public key and the nonce of its reward note (<a href="blockchain/raw/bedrock-block-construction.html#block-execution">Block Execution</a>), the public key being also the staking key of the note. The key can be any key of the wallet and can be reused for any number of blocks. The nonce has to be private and unpredictable, since a guessable nonce with a known key links its blocks: given the public value of a reward, anyone holding the key can test the nonce against the commitment. Two rewards of the same value under the same key and nonce are identical notes, of which only one can be spent. A wallet should therefore draw the nonce of each reward at random.</p>
 <p>The wallet keeps the note it created, with its nonce, and tracks it in the ledger note set, as it keeps any note. The header holds only the value and the commitment of the note, so recovery from the seed alone does not find a reward note: it depends on the wallet's backup of its notes. A reward note of value <code>0</code> can pay nothing, so a wallet has no need to keep it.</p>
@@ -43812,6 +43832,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 </div><!-- timeline:start -->
 <h2 id="timeline-143"><a class="header" href="#timeline-143">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/proof-of-quota.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/proof-of-quota.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-09-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b7301a67b5364a8dbe719f8b67b96b7f198d0a13/docs/blockchain/raw/proof-of-quota.md"><code>b7301a6</code></a> — [RFC] Mantle: Enable basic EmPoWering machinery (#400)</li>
 <li><strong>2026-07-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/709cf7f1662affa6efa094e2fb066e9b530b5aaa/docs/blockchain/raw/proof-of-quota.md"><code>709cf7f</code></a> — Bedrock-RFC: Remove Concept of a Session (#365)</li>
@@ -43828,6 +43849,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <tr><td>1.3.1</td><td>Links to Mantle point to <code>bedrock-mantle.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.4.0</td><td>Require <code>pol_sl</code> to be a slot of the epoch in every branch, with the public inputs <code>pol_window_first_slot</code> and <code>pol_window_last_slot</code></td><td>2026-11-10</td></tr>
 <tr><td>1.5.0</td><td>The leader branch takes the nullifier key and the staking secret key of the PoL note, <code>pol_nullifier_key</code> and <code>pol_staking_secret_key</code>, follows the Proof of Leadership over the staking key of the note, and derives the selection randomness of a leader from the staking secret key. The proof is encoded as a <code>Groth16Proof</code></td><td>2026-11-25</td></tr>
+<tr><td>1.5.1</td><td>The leader branch names the nullifier key and the staking secret key of the PoL note <code>pol_nf_sk</code> and <code>pol_stake_sk</code>. The circuit does not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-80"><a class="header" href="#introduction-80">Introduction</a></h1>
@@ -43878,8 +43900,8 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
     core_path: list[zkhash]                    # Merkle path proving zk_id membership (len = 20)
     core_path_selectors: list[bool]            # Indicates how to read the core_path (if Merkle nodes are left or right in the path)
     # This part is filled randomly by core nodes and by proof of work provers
-    pol_nullifier_key: zkhash                  # PoL note nullifier key
-    pol_staking_secret_key: zkhash             # PoL note staking secret key
+    pol_nf_sk: zkhash                          # PoL note nullifier key
+    pol_stake_sk: zkhash                       # PoL note staking secret key
     pol_note_value: int                        # PoL note value
     pol_note_nonce: zkhash                     # PoL note nonce
     pol_commitment_aged_path: list[zkhash]     # PoL Merkle path proving the note commitment membership in the commitment Merkle Mountain Range (MMR) of its note set (len = NOTE_SET_DEPTH)
@@ -43963,8 +43985,8 @@ is_leader = would_win_leadership(pol_epoch_nonce,
         pol_t1,
         pol_eligible_aged,
         pol_sl,
-        pol_nullifier_key,
-        pol_staking_secret_key,
+        pol_nf_sk,
+        pol_stake_sk,
         pol_note_value,
         pol_note_nonce,
         pol_commitment_aged_path,
@@ -43993,7 +44015,7 @@ assert( is_registered
 # branch reuses pol_epoch_nonce, so that term would be zero by construction.
 selection_randomness = zkhash(
         b"SELECTION_RANDOMNESS_V1",
-        core_sk + (pol_staking_secret_key - core_sk) * L1 + (pow_nonce - core_sk) * L2,
+        core_sk + (pol_stake_sk - core_sk) * L1 + (pow_nonce - core_sk) * L2,
         index,
         pol_epoch_nonce + (pol_sl - pol_epoch_nonce) * L1)
 key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
@@ -44205,6 +44227,7 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 </div><!-- timeline:start -->
 <h2 id="timeline-145"><a class="header" href="#timeline-145">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/common-cryptographic-components.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/common-cryptographic-components.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-09-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d788723992a805b395f377de6e6cf59859b47168/docs/blockchain/raw/common-cryptographic-components.md"><code>d788723</code></a> — docs(blockchain): strict EdDSA verification (#461)</li>
 <li><strong>2026-08-31</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5587d1e5ca2964e38098cd18f81f0fbe19f51fd3/docs/blockchain/raw/common-cryptographic-components.md"><code>5587d1e</code></a> — [RFC] Replace the BLAKE2b-based PRNG with ChaCha20 (ChaCha20Rng) (#425)</li>
@@ -44225,6 +44248,7 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 <tr><td>1.4.0</td><td>The nullifier key derivation <code>zkhash(NF_KDF_V1, spending_sk)</code> uses the compression mode, and the note nullifier hashes the nullifier key <code>nf_sk</code></td><td>2026-11-25</td></tr>
 <tr><td>1.4.1</td><td>EdDSA: point encoding and decoding, and the complete verification rule: <code>S &lt; ℓ</code>, no small-order <code>A</code> or <code>R</code>, <code>k</code> reduced modulo <code>ℓ</code>, <code>R</code> compared by its canonical encoding</td><td>2026-12-01</td></tr>
 <tr><td>1.4.2</td><td>Poseidon2: width 3, with rate 1 and capacity 2; the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes</td><td>2026-12-03</td></tr>
+<tr><td>1.4.3</td><td>The nullifier key derivation reads <code>zkhash(NF_KDF_V1, spend_sk)</code>, as in Mantle 2.1.2</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-82"><a class="header" href="#introduction-82">Introduction</a></h1>
@@ -44350,7 +44374,7 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 <p>Throughout the Logos Blockchain specifications, Poseidon2 is referred to as zkhash.</p>
 <p>In the Logos Blockchain, bytes and <span class="math-inline" data-tex="\mathbb{F}_p"></span> elements are frequently converted between formats (such as when interpreting DST byte strings as Poseidon2 inputs). To convert from an <span class="math-inline" data-tex="\mathbb{F}_p"></span> element to bytes, we interpret the little-endian unsigned representation of the <span class="math-inline" data-tex="\mathbb{F}_p"></span> number as 32 bytes. Conversely, a byte string of at most 32 bytes converts to an <span class="math-inline" data-tex="\mathbb{F}_p"></span> element by reading it as a little-endian unsigned integer and reducing it modulo <span class="math-inline" data-tex="p"></span>. A field element encoded in a transaction or a message is a different case: its 32 bytes must encode a number smaller than <span class="math-inline" data-tex="p"></span>.</p>
 <blockquote>
-<p>We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the <a href="blockchain/raw/bedrock-mantle.html#keys">nullifier key</a> derivation <code>zkhash(NF_KDF_V1, spending_sk)</code> and the Proof of Quota key nullifier <code>zkhash(KEY_NULLIFIER_V1, selection_randomness)</code>, where we use the modified compression mode. The <a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">note nullifier</a> <code>zkhash(NOTE_NF_V1, commitment, nf_sk)</code> hashes three elements and uses the hash function mode.</p>
+<p>We use Poseidon2 in hash function mode everywhere except in Merkle proofs, public key derivation, the <a href="blockchain/raw/bedrock-mantle.html#keys">nullifier key</a> derivation <code>zkhash(NF_KDF_V1, spend_sk)</code> and the Proof of Quota key nullifier <code>zkhash(KEY_NULLIFIER_V1, selection_randomness)</code>, where we use the modified compression mode. The <a href="blockchain/raw/bedrock-mantle.html#note-commitment-and-nullifier">note nullifier</a> <code>zkhash(NOTE_NF_V1, commitment, nf_sk)</code> hashes three elements and uses the hash function mode.</p>
 </blockquote>
 <p>Rationale for Use:</p>
 <ul>

@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/bedrock-mantle-encoding.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/3337ad0cbbf2c60314be3c072a59d71fa54a8e71/docs/blockchain/raw/bedrock-mantle-encoding.md"><code>3337ad0</code></a> — [RFC] Proof-of-Work: Check a reward claim against the chain its block extends (#572)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/bedrock-mantle-encoding.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 </ul>
@@ -219,6 +220,7 @@
 <tr><td>2.2.0</td><td>A ZK channel payload names its ZK channel by the terminal <code>ChannelId</code>, as a channel payload does. The ZK channel Operations <code>ZkChannelCreate</code>, which carries the <code>Parent</code> of the ZK channel, <code>ZkChannelInscribe</code>, <code>ZkChannelDeposit</code> and <code>ZkChannelProve</code>, which carries the <code>InscriptionId</code> of the inscription the step proves and the <code>StfSlot</code> of the step, with the <code>ZkChannelProveOpProof</code>. A <code>ZkChannelConfig</code> holds the accredited keys, the rotation parameters and the <code>Groth16VerificationKey</code> of the STF proofs, encoded by its points without its derived <code>alpha_beta</code>, with exactly 9 <code>IC</code> points for the eight public inputs of an STF proof, and the <code>OptionalConfig</code> of a step is <code>%x00</code> or a <code>ZkChannelConfig</code>. A <code>Groth16Proof</code> is made of compressed <code>G1Point</code> and <code>G2Point</code>, each with a single encoding. <code>SDPDeclare</code> carries the <code>NoteStakePk</code> of its service note. A <code>Step</code> carries no kind byte</td><td>2026-11-25</td></tr>
 <tr><td>2.2.1</td><td>Every decompressed point of a <code>Groth16Proof</code> lies on its curve and in its prime-order subgroup, or the proof is invalid</td><td>2026-12-03</td></tr>
 <tr><td>2.2.2</td><td>The <code>BlockHash</code> of <code>ClaimPowReward</code> is the Block ID of the recent block the solution is anchored to</td><td>2026-12-01</td></tr>
+<tr><td>2.2.3</td><td>The <code>NotePk</code> production of <code>SDPDeclare</code> is renamed <code>NoteSpendPk</code>. The bytes do not change</td><td>2026-12-16</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -306,14 +308,14 @@ ZkChannelConfig    = KeyCount *Signer PostingTimeframe PostingTimeout Groth16Ver
 StateRoot          = FieldElement
 </code></pre>
 <h3 id="sdp-operations"><a class="header" href="#sdp-operations">SDP Operations</a></h3>
-<pre><code class="language-schema">SDPDeclare    = ServiceType Locators ProviderId ZkId NotePk NoteStakePk Inputs CommitmentRoot Value
+<pre><code class="language-schema">SDPDeclare    = ServiceType Locators ProviderId ZkId NoteSpendPk NoteStakePk Inputs CommitmentRoot Value
 ServiceType   = Byte          ; 0 = BN
 Locators      = LocatorCount *Locator
 LocatorCount  = Byte          ; Max 8
 Locator       = 2Byte *BYTE   ; Max 329 bytes, multiaddr binary form
 ProviderId    = Ed25519PublicKey
 ZkId          = ZkPublicKey
-NotePk        = ZkPublicKey
+NoteSpendPk   = ZkPublicKey
 NoteStakePk   = ZkPublicKey
 
 SDPWithdraw   = DeclarationId NoteNullifier Outputs Value
