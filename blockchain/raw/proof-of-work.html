@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/db61b1ef63624177cadfbe62abe9a380a48a2ddf/docs/blockchain/raw/proof-of-work.md"><code>db61b1e</code></a> — [RFC] Proof of Work: Bound the difficulty parameters of an era (#599)</li>
 <li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/proof-of-work.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/3337ad0cbbf2c60314be3c072a59d71fa54a8e71/docs/blockchain/raw/proof-of-work.md"><code>3337ad0</code></a> — [RFC] Proof-of-Work: Check a reward claim against the chain its block extends (#572)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/proof-of-work.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
@@ -211,6 +212,7 @@
 <tr><td>1.4.0</td><td>The note a reward claim creates has the public key of the claim as both its public key and its staking key</td><td>2026-11-25</td></tr>
 <tr><td>1.4.1</td><td>The block a reward claim references must be on the chain the block including the claim extends</td><td>2026-12-01</td></tr>
 <tr><td>1.4.2</td><td>The key a reward claim pays its note to is named <code>spend_pk</code>, as in Mantle 2.1.2. The encoding and the ticket do not change</td><td>2026-12-16</td></tr>
+<tr><td>1.5.0</td><td>Bound <code>EMA_SMOOTHING_FACTOR</code>, the damping exponent and <code>BLEND_DIFFICULTY_BASE</code>, and compute the difficulty updates in unbounded integers.</td><td>2026-12-22</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -392,21 +394,24 @@ WINDOW: uint64 = 300                            # acceptance window, in slots
 POW_SHARE: uint64 = 10                          # beta, as the fraction POW_SHARE / SHARE_DEN
 SHARE_DEN: uint64 = 100
 EMA_SMOOTHING_FACTOR: uint64 = 9                # F, the weight given to the previous estimate
-EMA_SMOOTHING_PRECISION: uint64 = 10            # P, the scale F is expressed against; F &lt; P
+EMA_SMOOTHING_PRECISION: uint64 = 10            # P, the scale F is expressed against
 REWARD_TARGET_FLOOR: uint64 = 9                 # smallest target the retarget returns; see Reward Difficulty
 REWARD_TARGET_CAP: PowTarget = p // 2**26       # largest target the retarget returns, and its genesis value
 BLEND_DIFFICULTY_BASE: PowTarget = p // 2**19   # difficulty_blend at the reference load
 TARGET_TXS_PER_BLOCK: uint64 = 130              # Reference transactions per block, F_T / F_D
 BLEND_DAMPING_NUM: uint64 = 1                   # a, where the exponent is alpha = a / b
-BLEND_DAMPING_DEN: uint64 = 2                   # b, with 0 &lt; a &lt;= b so that alpha &lt;= 1
+BLEND_DAMPING_DEN: uint64 = 2                   # b
 BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend may move per epoch
 </code></pre>
 <p>The parameters must give an <code>epoch_pow_reward</code> above the fee of a claim transaction, which pays for the claim and the <code>TRANSFER</code> that spends its note, or a claim cannot pay its own fee.</p>
+<p><code>EMA_SMOOTHING_FACTOR</code> must be below <code>EMA_SMOOTHING_PRECISION</code>. Otherwise <span class="math-inline" data-tex="P - F"></span>, the divisor in <code>REWARD_TARGET_FLOOR</code> of <a href="#reward-difficulty">Reward Difficulty</a>, is not positive, and the retarget stops lowering the target as claims rise.</p>
 <p><code>REWARD_TARGET_CAP</code> must be above <code>REWARD_TARGET_FLOOR</code> and at most <span class="math-inline" data-tex="p - 1"></span>, as <a href="#puzzle-target">Puzzle Target</a> requires. At or below the floor, every retarget would return <code>REWARD_TARGET_CAP</code>, so the target could not move.</p>
 <p><code>TARGET_TXS_PER_BLOCK</code> is the transaction rate the Blend network carries, <span class="math-inline" data-tex="F_T / F_D = 130"></span> transactions per block (<a href="blend-protocol.html#global-parameters">Global Parameters</a>).</p>
+<p><code>BLEND_DAMPING_NUM</code> must be at least 1, and <code>BLEND_DAMPING_DEN</code> at least <code>BLEND_DAMPING_NUM</code> and at most 4. With <span class="math-inline" data-tex="a = 0"></span>, <code>difficulty_blend</code> does not follow the load. With <span class="math-inline" data-tex="a \gt b"></span>, <span class="math-inline" data-tex="\alpha"></span> exceeds 1, and the bound on <code>BLEND_DIFFICULTY_BASE</code> no longer keeps <code>difficulty_blend</code> above 0. Without an upper bound, <span class="math-inline" data-tex="b"></span> can exceed <span class="math-inline" data-tex="2^{32}"></span> in an era record, and <code>BLEND_DIFFICULTY_BASE ** b</code> cannot be computed.</p>
+<p><code>BLEND_DIFFICULTY_BASE</code> must be at least <span class="math-inline" data-tex="2^{16}"></span> and at most <span class="math-inline" data-tex="p - 1"></span>. A block holds fewer than <span class="math-inline" data-tex="2^{16}"></span> transactions, as <code>max_transactions</code> of <a href="bedrock-eras.html#era-parameters">Era Parameters</a> is a <code>UINT16</code>. With <code>TARGET_TXS_PER_BLOCK</code> at least 1, the load ratio of <a href="#blend-difficulty">Blend Difficulty</a> is below <span class="math-inline" data-tex="2^{16}"></span>, and with <span class="math-inline" data-tex="\alpha \le 1"></span> the target before the clamp is at least 1. With a smaller base and <span class="math-inline" data-tex="\alpha = 1"></span>, a load ratio above the base gives a target of 0 before the clamp. A run of such epochs can drive <code>difficulty_blend</code> to 0, and the clamp of every later update keeps it there. Above <span class="math-inline" data-tex="p - 1"></span>, the base is not a field element.</p>
 <h2 id="puzzle-target"><a class="header" href="#puzzle-target">Puzzle Target</a></h2>
 <p><code>PowTarget</code> is an element of <span class="math-inline" data-tex="\mathbb{F}_p"></span>, as every ticket is. A ticket satisfies a target when its canonical integer representative in <span class="math-inline" data-tex="[0, p-1]"></span> is strictly below the target's; a smaller target is a harder puzzle. A representative is at most 254 bits, so a 256-bit unsigned integer holds any target.</p>
-<p>The two updates below multiply and divide targets as integers rather than in the fixed-width types of <a href="bedrock-mantle.html#arithmetic">Arithmetic</a>, and cap their result at or below <span class="math-inline" data-tex="p - 1"></span>, so that it converts back to a field element without reduction. Every intermediate fits in <strong>512 bits</strong>: the reward retarget's product reaches <span class="math-inline" data-tex="2^{261}"></span> and the Blend radicand <span class="math-inline" data-tex="2^{493}"></span>. Each operation is integer addition, multiplication, floor division or comparison, and <code>integer_nth_root</code> returns the exact floor, so two implementations agree exactly.</p>
+<p>The two updates below multiply and divide targets as unbounded integers rather than in the fixed-width types of <a href="bedrock-mantle.html#arithmetic">Arithmetic</a>, and cap their result at or below <span class="math-inline" data-tex="p - 1"></span>, so that it converts back to a field element without reduction. Each operation is integer addition, multiplication, floor division or comparison, and <code>integer_nth_root</code> returns the exact floor, so two implementations agree exactly.</p>
 <h2 id="reward-pool"><a class="header" href="#reward-pool">Reward Pool</a></h2>
 <p>The pool is seeded once, at genesis, with the <code>pow_reward_pool</code> of the <a href="bedrock-genesis-block.html#genesis-parameters">Genesis Parameters</a>. After that it changes through the fee share each block credits and through claims.</p>
 <pre><code class="language-python">def compute_epoch_pow_reward(pow_reward_pool: TokenValue) -&gt; TokenValue:
@@ -423,7 +428,7 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 <h2 id="reward-difficulty"><a class="header" href="#reward-difficulty">Reward Difficulty</a></h2>
 <pre><code class="language-python">def compute_new_reward_difficulty(claims_in_block: uint64,
                                   current_target: PowTarget) -&gt; PowTarget:
-    # 512-bit integers over canonical representatives; see Puzzle Target.
+    # Unbounded integers over canonical representatives; see Puzzle Target.
     # The demand implied by this block, reconstructed from the target that produced
     # it and smoothed against the target rate; floored at 1 so the division is defined.
     demand = max(1, (EMA_SMOOTHING_PRECISION - EMA_SMOOTHING_FACTOR) * claims_in_block
@@ -438,7 +443,7 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 <p><code>difficulty_blend</code> for epoch <span class="math-inline" data-tex="N"></span> is computed at the lottery-constants snapshot of epoch <span class="math-inline" data-tex="N-1"></span> specified in <a href="cryptarchia-protocol.html#epoch">Epoch</a>, the moment epoch <span class="math-inline" data-tex="N"></span>'s nonce is fixed, from the blocks of epoch <span class="math-inline" data-tex="N-2"></span>, and is the public input <code>pow_blend_difficulty</code> of <a href="proof-of-quota.html">Proof of Quota</a> for the whole of epoch <span class="math-inline" data-tex="N"></span>. For epochs 0 and 1 it is <code>BLEND_DIFFICULTY_BASE</code>; the schedule begins with epoch 2, computed during epoch 1 from epoch 0's blocks. If no block of the chain lies in the first <code>PERIOD</code> slots of epoch <span class="math-inline" data-tex="N-1"></span> (<a href="cryptarchia-protocol.html#epoch-schedule">Epoch Schedule</a>), <code>difficulty_blend</code> of epoch <span class="math-inline" data-tex="N"></span> is that of the latest earlier epoch that holds a block.</p>
 <pre><code class="language-python">def compute_epoch_blend_difficulty(epoch_blocks: list[Block],   # the blocks of epoch N-2
                                    previous: PowTarget) -&gt; PowTarget:  # difficulty_blend of epoch N-1
-    # 512-bit integers over canonical representatives; see Puzzle Target.
+    # Unbounded integers over canonical representatives; see Puzzle Target.
     # Observed load as an exact ratio: num == den at the reference load.
     num = sum(num_transactions(b) for b in epoch_blocks)
     den = TARGET_TXS_PER_BLOCK * len(epoch_blocks)
