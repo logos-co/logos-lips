@@ -276,7 +276,7 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 
 The parameters must give an `epoch_pow_reward` above the fee of a claim transaction, which pays for the claim and the `TRANSFER` that spends its note, or a claim cannot pay its own fee.
 
-`TARGET_TXS_PER_BLOCK` is the transaction rate the Blend network carries, $`F_T / F_D = 130`$ transactions per block ([Global Parameters](blend-protocol.md#global-parameters)).
+`TARGET_TXS_PER_BLOCK` is the number of transactions per block the Blend network carries, sized in [Expected Traffic](blend-protocol.md#expected-traffic).
 
 ## Puzzle Target
 
