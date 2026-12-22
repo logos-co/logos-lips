@@ -18,6 +18,7 @@
 | v10 | Moved the size of the Blend radicand from the open questions to Details: integers of any size, as the node computes it. | 2026-12-22 |
 | v11 | Moved $`F_1`$ below $`r_1`$ from the open questions to Details as a record rule, with $`F_T`$ read from `target_transactions_per_block`, and added its node check to Implementation. | 2026-12-22 |
 | v12 | Merged master, which now bounds the proof-of-work parameters, the inputs of the core quota and the first slot of every era, computes the difficulty updates in unbounded integers, and writes the window of pooled fees as $`T`$ blocks. Dropped those from this change, and renumbered four revisions above master's. | 2026-12-22 |
+| v13 | Added the passing value 169 to the test of the traffic rule, and renamed Details 10 after its arithmetic moved to master. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -26,7 +27,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | # | Priority | Document / Change | What to look for |
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here**: [Recent roots and the block height](#1-recent-roots-and-the-block-height), [Mantle](#affected-specifications) | the window compares sums and keeps the same roots recent |
-| 2 | Critical | **Start here**: [Rules of a record and a schedule](#2-rules-of-a-record-and-a-schedule), [Bedrock Eras](#affected-specifications) | each bound against the derivation it protects |
+| 2 | Critical | **Start here**: [Rules of a record and a schedule](#2-rules-of-a-record-and-a-schedule), [Bedrock Eras](#affected-specifications) | the traffic rule, which the node does not check yet; each other bound against the derivation it protects |
 | 3 | Critical | [Proof decoding](#3-proof-decoding), [Mantle Transaction Encoding](#affected-specifications) | the two rejections that now apply to every `Groth16Proof` |
 | 4 | Critical | [Full note set trees](#4-full-note-set-trees), [Mantle](#affected-specifications) | a block that adds to a full tree is invalid |
 | 5 | Critical | [Step 1 of Block Execution](#5-step-1-of-block-execution), [Block Construction](#affected-specifications) | step 1 runs only at the first block of an epoch |
@@ -34,7 +35,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | 7 | High | [Blend providers and clocks](#7-blend-providers-and-clocks), [Blend Protocol](#affected-specifications) | the provider set that the active-message checks read, and how long it is kept |
 | 8 | High | [Chain data across eras](#8-chain-data-across-eras), [Bedrock Eras](#affected-specifications) | the era of the operation data limit; delays in rounds of the previous era |
 | 9 | High | [Minimum emission rate](#9-minimum-emission-rate), [Block Rewards](#affected-specifications) | the offset inside the clamp; four constants rounded down once |
-| 10 | Medium | [Proof-of-work state and arithmetic](#10-proof-of-work-state-and-arithmetic), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket |
+| 10 | Medium | [Reward floor and spent tickets](#10-reward-floor-and-spent-tickets), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket |
 | 11 | Medium | [Genesis block](#11-genesis-block), [Bedrock Genesis Block](#affected-specifications) | the recomputed example inscription |
 | 12 | Medium | [Minimum stake](#12-minimum-stake), [Service Declaration Protocol](#affected-specifications) | the reference value, marked as subject to change |
 | 13 | Low | [Message size and block tips](#13-message-size-and-block-tips), [Chores](#chores) | skim |
@@ -162,7 +163,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 +        A_SCALE)
 ```
 
-## 10. Proof-of-work state and arithmetic
+## 10. Reward floor and spent tickets
 
 [Proof of Work](../proof-of-work.md):
 
@@ -200,7 +201,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 # Implementation
 
-- [ ] Refuse an era record whose $`F_1`$ is not below $`r_1`$ ([Details 2](#2-rules-of-a-record-and-a-schedule)). Test it at the reference values: a `target_transactions_per_block` of 130 passes, and 170 and 171 are refused
+- [ ] Refuse an era record whose $`F_1`$ is not below $`r_1`$ ([Details 2](#2-rules-of-a-record-and-a-schedule)). Test it at the reference values: a `target_transactions_per_block` of 130 or 169 passes, and 170 and 171 are refused
 - [ ] No implementation required for the other changes: the node at master `1c138b09c` computes what each of them states, and refuses every record and schedule that their rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
 - [ ] Verify the implementation matches this specification
 
