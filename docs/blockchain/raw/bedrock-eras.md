@@ -25,7 +25,8 @@
 | 1.2.1 | The number of slots of an epoch times `max_transactions_size` is below $`2^{64}`$, so that the usage of an epoch of [Storage Markets](storage-markets.md#state-variables) fits a `uint64` | 2026-12-15 |
 | 1.3.0 | Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts ([Readiness](#readiness), [Schedule Fingerprint](#schedule-fingerprint)). | 2026-12-15 |
 | 1.4.0 | Encoded `target_peering_degree`, `verification_rate_per_second` and `core_handshake_deadline_in_rounds` as `UINT64`, which changes every era digest and fork digest. A record keeps the values [Blend](blend-protocol.md) derives from it within 64 bits and its quotas within the 20 bits of the [Proof of Quota](proof-of-quota.md#public-values), and keeps the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` below $`2^{64}`$. | 2026-12-21 |
-| 1.5.0 | Bounded the proof-of-work and Blend parameters of a record and the first slot and start time of every era, and excepted `MAX_OPERATION_DATA_SIZE` from the era a transaction is parsed under. | 2026-12-22 |
+| 1.5.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-22 |
+| 1.6.0 | Bounded the proof-of-work and Blend parameters of a record and the first slot and start time of every era, and excepted `MAX_OPERATION_DATA_SIZE` from the era a transaction is parsed under. | 2026-12-22 |
 
 # Introduction
 
@@ -403,7 +404,7 @@ A field holds the value of its source constant under the rules of the era. The E
 | `cryptarchia` | `epoch_config` | `phases` | The lengths of the three phases of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule), in multiples of $`\lfloor k/f \rfloor`$ |
 | `cryptarchia` | `security_param` | `UINT32` | $`k`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `slot_activation_coeff` | `ratio` | $`f`$ of [Constants](cryptarchia-protocol.md#constants) |
-| `cryptarchia` | `learning_rate` | `binary64` | `beta` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
+| `cryptarchia` | `learning_rate` | `ratio` | `beta` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
 | `cryptarchia` | `uncle_reference_window_in_block` | `UINT32` | $`W`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `max_uncles` | `UINT8` | `MAX_UNCLES` of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `max_transactions` | `UINT16` | `MAX_BLOCK_TXS` of [Constants](cryptarchia-protocol.md#constants) |
@@ -458,11 +459,6 @@ def ratio(r: Ratio) -> bytes:
     assert r.den != 0
     return uint(4)(r.num) + uint(4)(r.den)
 
-def binary64(x: float) -> bytes:
-    # Excluding negative zero leaves zero a single encoding.
-    assert math.isfinite(x) and x >= 0 and math.copysign(1.0, x) > 0
-    return struct.pack('<d', x)
-
 def phases(lengths: tuple[int, int, int]) -> bytes:
     return b"".join(uint(1)(x) for x in lengths)
 
@@ -476,7 +472,7 @@ def min_stake(m: MinStake) -> bytes:
     return uint(8)(m.threshold)
 
 ENCODERS = {"UINT8": uint(1), "UINT16": uint(2), "UINT32": uint(4), "UINT64": uint(8),
-            "ratio": ratio, "binary64": binary64, "phases": phases,
+            "ratio": ratio, "phases": phases,
             "service_params": service_params, "min_stake": min_stake}
 
 def encode(p: EraParameters) -> bytes:
@@ -490,13 +486,17 @@ def encode(p: EraParameters) -> bytes:
     return out
 ```
 
-`FIELDS` maps each section of the table above, in table order, to its rows, as pairs of a field and its encoding. A ratio's parts are `num` and `den`, encoded as the record gives them, without reduction. A `binary64` field is an IEEE 754 double-precision value. `service_params` is an array with one entry per [`ServiceType`](bedrock-service-declaration-protocol.md#service-types): the entry at index `i` holds the `inactivity_period` of the service type whose byte is `i`. `min_stake` has `threshold`. A record that `encode` rejects is invalid.
+`FIELDS` maps each section of the table above, in table order, to its rows, as pairs of a field and its encoding. A ratio's parts are `num` and `den`, encoded as the record gives them, without reduction. `service_params` is an array with one entry per [`ServiceType`](bedrock-service-declaration-protocol.md#service-types): the entry at index `i` holds the `inactivity_period` of the service type whose byte is `i`. `min_stake` has `threshold`. A record that `encode` rejects is invalid.
 
 In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise `epoch_length(n)` or $`\textbf{slot}(t)`$ divides by zero.
 
 In every record, each entry of `epoch_config` is at least 1. Otherwise `PERIOD` of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) or the epoch length $`L_n`$ can be 0, and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{epoch}(sl)`$ divides by zero.
 
-In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) take the logarithm of 0. It is also at least $`1/\text{PRECISION}`$, with `PRECISION` of [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm). Otherwise Total Stake Inference truncates $`f \cdot \text{PRECISION}`$ to 0.
+In every record, the sum of the entries of `epoch_config` times $`\lfloor k/f \rfloor`$ is below $`2^{64}`$. Otherwise `epoch_length(n)` does not fit the `uint64` it returns, and the bound [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) states on its intermediate values no longer holds.
+
+In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) take the logarithm of 0.
+
+In every record, `learning_rate` is above 0 and at most 2. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) never changes the estimate, or can fail the [Stability Condition](analysis-total-stake-inference.md#stability-condition) of its analysis, which holds for every learning rate up to 2.
 
 In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$ of [Fork Choice](fork-choice.md#definitions) is 0, and the density check of the bootstrap rule compares empty windows.
 
