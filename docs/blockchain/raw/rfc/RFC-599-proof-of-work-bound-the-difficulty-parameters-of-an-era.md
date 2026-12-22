@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-11 |
 | v2 | Implementation links the node change, [logos-blockchain#4410](https://github.com/logos-blockchain/logos-blockchain/pull/4410). | 2026-12-11 |
+| v3 | Synced with master: the Bedrock Eras row becomes 1.6.0 and the Proof of Work row 1.5.0, and Implementation links [logos-blockchain#4469](https://github.com/logos-blockchain/logos-blockchain/pull/4469). | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -24,7 +25,7 @@
 
 The 512-bit statement held at the default values only. The Blend radicand `BLEND_DIFFICULTY_BASE ** b * den ** a // num ** a` grows with `b`, with `target_transactions_per_block`, a 64-bit field, and with the number of blocks in an epoch, all era parameters. Keeping 512 bits would need bounds on all of them, and at the calibrated base only (a, b) = (1, 1) and (1, 2) would fit. (2, 2), which is α = 1, needs 522 bits, and `target_transactions_per_block` at its maximum needs about 550. The statement's own figure was also low: at the default values the worst case is 496 bits, not 2^493. The reward retarget's product stays below 2^382 for any era values.
 
-Unbounded integers ask an implementation for a big-integer library. logos-blockchain already computes both updates with one. Mantle's [Arithmetic](../bedrock-v1.1-mantle-specification.md#arithmetic) names the difficulty updates as its exception and points to Puzzle Target, which states no width now, so Mantle is unchanged.
+Unbounded integers ask an implementation for a big-integer library. logos-blockchain already computes both updates with one. Mantle's [Arithmetic](../bedrock-mantle.md#arithmetic) names the difficulty updates as its exception and points to Puzzle Target, which states no width now, so Mantle is unchanged.
 
 ## A ceiling of 4 on `b`
 
@@ -69,8 +70,8 @@ The era record carries the base as the shift `base_difficulty`, with `BLEND_DIFF
 [Puzzle Target](../proof-of-work.md#puzzle-target) drops the width:
 
 ```diff
--The two updates below multiply and divide targets as integers rather than in the fixed-width types of [Arithmetic](bedrock-v1.1-mantle-specification.md#arithmetic), and cap their result at or below $`p - 1`$, so that it converts back to a field element without reduction. Every intermediate fits in **512 bits**: the reward retarget's product reaches $`2^{261}`$ and the Blend radicand $`2^{493}`$. Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
-+The two updates below multiply and divide targets as unbounded integers rather than in the fixed-width types of [Arithmetic](bedrock-v1.1-mantle-specification.md#arithmetic), and cap their result at or below $`p - 1`$, so that it converts back to a field element without reduction. Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
+-The two updates below multiply and divide targets as integers rather than in the fixed-width types of [Arithmetic](bedrock-mantle.md#arithmetic), and cap their result at or below $`p - 1`$, so that it converts back to a field element without reduction. Every intermediate fits in **512 bits**: the reward retarget's product reaches $`2^{261}`$ and the Blend radicand $`2^{493}`$. Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
++The two updates below multiply and divide targets as unbounded integers rather than in the fixed-width types of [Arithmetic](bedrock-mantle.md#arithmetic), and cap their result at or below $`p - 1`$, so that it converts back to a field element without reduction. Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
 ```
 
 The comments of both updates follow:
@@ -96,13 +97,13 @@ The `REWARD_TARGET_CAP` rule and `C · β_max > 0` predate this change. Only the
 
 # Implementation
 
-- [ ]  Refuse a deployment whose era sets `base_difficulty` above 237, a base below 2^16, or `damping_num + damping_den_offset` above 4, in the era ruleset's deployment validation ([logos-blockchain#4410](https://github.com/logos-blockchain/logos-blockchain/pull/4410))
-- [ ]  Add or extend tests: shifts 237 and 238, denominators 4 and 5, overflowing sums, and a later era ([logos-blockchain#4410](https://github.com/logos-blockchain/logos-blockchain/pull/4410))
+- [x]  Refuse a deployment whose era sets `base_difficulty` above 237, a base below 2^16, or `damping_num + damping_den_offset` above 4, in the era ruleset's deployment validation ([logos-blockchain#4469](https://github.com/logos-blockchain/logos-blockchain/pull/4469))
+- [x]  Add or extend tests: shifts 237 and 238, denominators 4 and 5, overflowing sums, and a later era ([logos-blockchain#4469](https://github.com/logos-blockchain/logos-blockchain/pull/4469))
 - [ ]  Verify the implementation matches this specification
 
 # Affected Specifications
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Proof of Work](../proof-of-work.md) | Modified | Revision 1.3.0: the smoothing, damping and base rules, and unbounded integers. |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.2.0: every record meets those rules and the Blend core quota rule. |
+| [Proof of Work](../proof-of-work.md) | Modified | Revision 1.5.0: the smoothing, damping and base rules, and unbounded integers. |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.6.0: every record meets those rules and the Blend core quota rule. |
