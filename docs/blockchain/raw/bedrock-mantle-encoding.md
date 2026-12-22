@@ -42,7 +42,8 @@
 | 2.2.0 | A ZK channel payload names its ZK channel by the terminal `ChannelId`, as a channel payload does. The ZK channel Operations `ZkChannelCreate`, which carries the `Parent` of the ZK channel, `ZkChannelInscribe`, `ZkChannelDeposit` and `ZkChannelProve`, which carries the `InscriptionId` of the inscription the step proves and the `StfSlot` of the step, with the `ZkChannelProveOpProof`. A `ZkChannelConfig` holds the accredited keys, the rotation parameters and the `Groth16VerificationKey` of the STF proofs, encoded by its points without its derived `alpha_beta`, with exactly 9 `IC` points for the eight public inputs of an STF proof, and the `OptionalConfig` of a step is `%x00` or a `ZkChannelConfig`. A `Groth16Proof` is made of compressed `G1Point` and `G2Point`, each with a single encoding. `SDPDeclare` carries the `NoteStakePk` of its service note. A `Step` carries no kind byte | 2026-11-25 |
 | 2.2.1 | Every decompressed point of a `Groth16Proof` lies on its curve and in its prime-order subgroup, or the proof is invalid | 2026-12-03 |
 | 2.2.2 | The `BlockHash` of `ClaimPowReward` is the Block ID of the recent block the solution is anchored to | 2026-12-01 |
-| 2.3.0 | A decoder applies the point rules to every `Groth16Proof` and the field-element rule to `proof_of_selection`, and the length of a `Locator` is a `UINT16` | 2026-12-21 |
+| 2.2.3 | The `NotePk` production of `SDPDeclare` is renamed `NoteSpendPk`. The bytes do not change | 2026-12-16 |
+| 2.3.0 | A decoder applies the point rules to every `Groth16Proof` and the field-element rule to `proof_of_selection`, and the length of a `Locator` is a `UINT16` | 2026-12-22 |
 
 # Introduction
 
@@ -152,14 +153,14 @@ StateRoot          = FieldElement
 ### SDP Operations
 
 ```schema
-SDPDeclare    = ServiceType Locators ProviderId ZkId NotePk NoteStakePk Inputs CommitmentRoot Value
+SDPDeclare    = ServiceType Locators ProviderId ZkId NoteSpendPk NoteStakePk Inputs CommitmentRoot Value
 ServiceType   = Byte          ; 0 = BN
 Locators      = LocatorCount *Locator
 LocatorCount  = Byte          ; Max 8
 Locator       = UINT16 *BYTE  ; Max 329 bytes, multiaddr binary form
 ProviderId    = Ed25519PublicKey
 ZkId          = ZkPublicKey
-NotePk        = ZkPublicKey
+NoteSpendPk   = ZkPublicKey
 NoteStakePk   = ZkPublicKey
 
 SDPWithdraw   = DeclarationId NoteNullifier Outputs Value

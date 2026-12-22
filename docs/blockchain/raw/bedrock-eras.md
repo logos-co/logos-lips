@@ -26,7 +26,9 @@
 | 1.3.0 | Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts ([Readiness](#readiness), [Schedule Fingerprint](#schedule-fingerprint)). | 2026-12-15 |
 | 1.4.0 | Encoded `target_peering_degree`, `verification_rate_per_second` and `core_handshake_deadline_in_rounds` as `UINT64`, which changes every era digest and fork digest. A record keeps the values [Blend](blend-protocol.md) derives from it within 64 bits and its quotas within the 20 bits of the [Proof of Quota](proof-of-quota.md#public-values), and keeps the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` below $`2^{64}`$. | 2026-12-21 |
 | 1.5.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-22 |
-| 1.6.0 | Bounded the proof-of-work and Blend parameters of a record and the first slot and start time of every era, and excepted `MAX_OPERATION_DATA_SIZE` from the era a transaction is parsed under. | 2026-12-22 |
+| 1.6.0 | Every record meets the parameter rules of [Proof of Work](proof-of-work.md) and of the Blend core quota. | 2026-12-22 |
+| 1.7.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-22 |
+| 1.8.0 | Bounded the claim window, the Blend peering degree and the traffic of a connection in every record and the start time of every era, and excepted `MAX_OPERATION_DATA_SIZE` from the era a transaction is parsed under. | 2026-12-22 |
 
 # Introduction
 
@@ -532,15 +534,9 @@ In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 a
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
 
-In the `cryptarchia` section of every record:
+In every record, the fields of `cryptarchia` meet the rules of [Parameters](proof-of-work.md#parameters) on `EMA_SMOOTHING_FACTOR`, `REWARD_TARGET_CAP`, `BLEND_DAMPING_NUM`, `BLEND_DAMPING_DEN` and `BLEND_DIFFICULTY_BASE`. `num_blend_layers` and `message_frequency_per_round` meet $`C \cdot \beta_{max} \gt 0`$ of [Core Quota](blend-protocol.md#core-quota).
 
-- `ema_smoothing_factor` is below `ema_smoothing_precision`. Otherwise their difference, which weights the claims in the reward retarget and is the divisor of `REWARD_TARGET_FLOOR`, is 0 or negative.
-- `damping_num` is at least 1. Otherwise the Blend difficulty ignores the load.
-- `BLEND_DAMPING_DEN` of [Parameters](proof-of-work.md#parameters), `damping_num` plus `damping_den_offset`, is at most 4. Otherwise [Blend Difficulty](proof-of-work.md#blend-difficulty) can raise `BLEND_DIFFICULTY_BASE` to a power near $`2^{33}`$, a number of up to about $`2^{41}`$ bits.
-- `slot_window` is at least 1. Otherwise no claim is within its acceptance window.
-- `minimum_difficulty` and `base_difficulty` are at least 1. Otherwise `REWARD_TARGET_CAP` or `BLEND_DIFFICULTY_BASE` is $`p`$, and a target must be below $`p`$ ([Puzzle Target](proof-of-work.md#puzzle-target)).
-- `BLEND_DIFFICULTY_BASE` is at least $`2^{16}`$. A load ratio is below $`2^{16}`$, since `max_transactions` is a `UINT16` and `target_transactions_per_block` is at least 1. Otherwise, at a damping exponent of 1, a load ratio above the base gives a target of 0 before the clamp of [Blend Difficulty](proof-of-work.md#blend-difficulty), and a run of such epochs can drive the Blend difficulty to 0, where the clamp keeps it.
-- `REWARD_TARGET_CAP` is above `REWARD_TARGET_FLOOR` of [Parameters](proof-of-work.md#parameters). Otherwise every retarget returns `REWARD_TARGET_CAP`, and the reward target cannot move.
+In every record, `slot_window` is at least 1. Otherwise no claim is within its [acceptance window](proof-of-work.md#acceptance-window).
 
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
 
@@ -601,7 +597,9 @@ def era_in_force() -> int:
 
 `SCHEDULE` is the era schedule of the node's network ([Parameters](#parameters)). `cryptarchia` and `time` are sections of the [parameter record](#era-parameters). A slot is an unsigned 64-bit integer, as the `slot` of a [Block Header](cryptarchia-protocol.md#block-header) is. A time is the number of whole seconds elapsed since the Unix epoch, an unsigned 64-bit integer. `start_time` is that of the [Genesis Parameters](bedrock-genesis-block.md#genesis-parameters). `slot_of_time(t)` is defined for `t` from `start_time_of_era(0)` on. `wallclock_time().to_slot()` of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) is `slot_of_time(wallclock_time())`.
 
-In every schedule, `first_slot_of_era(n)` and `start_time_of_era(n)` are below $`2^{64}`$ for every era `n`. Otherwise they do not fit a slot or a time.
+In every schedule, every era starts before slot $`2^{64}`$: for every era $`n`$, the sum over the eras before it of their number of epochs times their epoch length is below $`2^{64}`$. Otherwise `first_slot_of_era(n)` does not fit the `uint64` it returns, and era $`n`$ starts at a slot that the `slot` of a [Block Header](cryptarchia-protocol.md#block-header) cannot hold. An epoch whose first slot would be $`2^{64}`$ or more does not exist, so `first_slot_of_epoch` is defined only for epochs that start before it.
+
+In every schedule, `start_time_of_era(n)` is below $`2^{64}`$ for every era `n`. Otherwise it does not fit the `uint64` it returns.
 
 ## Fork Digest
 

@@ -28,7 +28,8 @@
 | 1.4.0 | Computed the reward in exact integers and named the Blend share, the era and the stake it reads ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
 | 1.4.1 | Links to Block Construction point to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.2 | Count every amount in LEPTA, which scales three constants of the integer rule by $`10^{9}`$ | 2026-12-02 |
-| 1.5.0 | Added the minimum emission rate to the integer rule, and made the first block of an epoch pay the Blend reward of the epoch before its parent's epoch | 2026-12-21 |
+| 1.5.0 | The window of pooled fees holds the $`T`$ of the era of the block: an era that shrinks $`T`$ drops the oldest blocks, and one that grows it starts the window over | 2026-12-18 |
+| 1.6.0 | Added the minimum emission rate to the integer rule, and made the first block of an epoch pay the Blend reward of the epoch before its parent's epoch | 2026-12-22 |
 
 > Disclaimer:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -254,13 +255,15 @@ $$
 R_t = \iota_t + \pi_t.
 $$
 
-The reserve balance `rewards_reserve`, the pool balance `rewards_pool`, the Blend share of the last closed epoch `blend_rewards_closed` and the Blend share of the current epoch `blend_rewards_pending` are consensus state, set at Genesis to $`B_0 = 10^{18}`$, $`0`$, $`0`$ and $`0`$. The nodes also keep `pooled_fees_window`, the pooled fees of the last $`120`$ blocks, `0` for the blocks before the first one. When the leader reward of a block is computed ([Block Execution](bedrock-block-construction.md#block-execution)), the pooled fees of the block enter the window, the reserve pays $`\iota_t`$, the pool receives the pooled fees of the block and pays $`\pi_t`$, the Blend share of the reward waits to be paid, and the proof of work share of the fees of the block is credited to the [Proof of Work Reward Pool](proof-of-work.md#reward-pool):
+The reserve balance `rewards_reserve`, the pool balance `rewards_pool`, the Blend share of the last closed epoch `blend_rewards_closed` and the Blend share of the current epoch `blend_rewards_pending` are consensus state, set at Genesis to $`B_0 = 10^{18}`$, $`0`$, $`0`$ and $`0`$. The nodes also keep `pooled_fees_window`, the pooled fees of the last $`T`$ blocks, `0` for the blocks before the first one. $`T`$ is that of the era of the block. When a block's era sets a smaller $`T`$ than the window holds, the window drops its oldest blocks. When it sets a larger $`T`$, the window starts over with `0` for every block. When the leader reward of a block is computed ([Block Execution](bedrock-block-construction.md#block-execution)), the pooled fees of the block enter the window, the reserve pays $`\iota_t`$, the pool receives the pooled fees of the block and pays $`\pi_t`$, the Blend share of the reward waits to be paid, and the proof of work share of the fees of the block is credited to the [Proof of Work Reward Pool](proof-of-work.md#reward-pool):
 
 ```python
 # pooled_fees is D_1_t, the pooled fees of the block, and total_stake is D_0_t
 pow_share: int128 = get_pow_pool_refill(block)
 pooled_fees = get_collected_fees(block) - pow_share
-pooled_fees_window = pooled_fees_window[1:] + [pooled_fees]
+if FEE_WINDOW > len(pooled_fees_window):
+    pooled_fees_window = [0] * FEE_WINDOW
+pooled_fees_window = pooled_fees_window[len(pooled_fees_window) - FEE_WINDOW + 1:] + [pooled_fees]
 release, payout = block_reward(total_stake, pooled_fees_window, rewards_reserve)
 rewards_reserve -= release
 rewards_pool += pooled_fees
@@ -273,7 +276,7 @@ pow_reward_pool += pow_share
 
 At the first block of an epoch, the Blend reward of the epoch before the epoch of its parent is paid from `blend_rewards_closed` ([Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)), and what it does not distribute, when no reward is calculated or as the remainder of the division among the nodes, returns to `rewards_reserve`: the pool pays only what the fee window sets, so a balance left in it would never circulate. `blend_rewards_pending` then moves into `blend_rewards_closed` and is reset to `0`.
 
-Every pooled fee is paid out at most once across the $`120`$ blocks of its window, so the pool never goes below zero. The reference implementation is:
+Every pooled fee is paid out at most once across the $`T`$ blocks of its window, so the pool never goes below zero. The reference implementation is:
 
 ```python
 LEPTA_PER_LOGOS: int128 = 10**9
@@ -291,7 +294,7 @@ BLEND_SHARE_DENOMINATOR: int128 = 10     # denominator of the Blend nodes' share
 
 def block_reward(total_stake: TokenValue, pooled_fees_window: list[TokenValue],
                  reserve: TokenValue) -> tuple[TokenValue, TokenValue]:
-    # pooled_fees_window holds the pooled fees of the last 120 blocks, this block last,
+    # pooled_fees_window holds the pooled fees of the last FEE_WINDOW blocks, this block last,
     # 0 for the blocks before the first one. Returns the reserve release and the pool
     # payout of the block, whose sum is the block reward. Intermediates are int128,
     # within which the record rules of Era Parameters (bedrock-eras.md) keep every step.

@@ -41,6 +41,7 @@
 | 1.10.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
 | 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
+| 1.12.1 | A declaration names the public key of its service note `note_spend_pk`, as Mantle 2.1.2 names the keys of a note. The encoding does not change | 2026-12-16 |
 | 1.13.0 | The reference minimum stake is $`10^{14}`$ LEPTA, and the rewards of epoch `withdraw_at - 1` are distributed in the block that follows the last block of epoch `withdraw_at` | 2026-12-22 |
 
 # Introduction
@@ -197,7 +198,7 @@ class DeclarationMessage:
     locators: list[Locator]
     provider_id: Ed25519PublicKey
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey
+    note_spend_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     inputs: list[NoteNullifier]
     commitment_root: MerkleRoot
@@ -213,11 +214,11 @@ Where:
 - `service_type` is the service declared;
 - `locators` are the addresses of the validator ([Locators](#locators));
 - `provider_id` and `zk_id` are the identifiers of the validator ([Identifiers](#identifiers));
-- `note_pk` is the public key the service note and the rewards of the validator are created under. No check reads it and no proof covers its secret, so, as for the outputs of a Transfer, the wallet is responsible for it: a `note_pk` whose secret nobody holds locks the stake and the rewards for good;
+- `note_spend_pk` is the public key the service note and the rewards of the validator are created under. No check reads it and no proof covers its secret, so, as for the outputs of a Transfer, the wallet is responsible for it: a `note_spend_pk` whose secret nobody holds locks the stake and the rewards for good;
 - `note_stake_pk` is the [staking key](bedrock-mantle.md#keys) of the service note and of the rewards. Both keys can belong to a cold wallet, so the node keeps online only what serving and leading need ([Wallet Technical Standard](wallet-technical-standard.md#staking-keys));
 - `inputs` are the [`NoteNullifier`](bedrock-mantle.md#note-commitment-and-nullifier) of the notes the declaration consumes, proven by a [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) against `commitment_root`;
 - `commitment_root` is the root of the [commitment Merkle Mountain Range (MMR)](bedrock-mantle.md#commitment-merkle-mountain-range) of the ledger note set at the end of one of the last [`ROOT_WINDOW`](bedrock-mantle.md#ledger) blocks;
-- `amount` is the value of the one service note the declaration creates under the `note_pk` and the `note_stake_pk`, used for minimum stake threshold verification purposes.
+- `amount` is the value of the one service note the declaration creates under the `note_spend_pk` and the `note_stake_pk`, used for minimum stake threshold verification purposes.
 
 ### **Declaration Storage**
 
@@ -230,7 +231,7 @@ class DeclarationInfo:
     service_note: NoteCommitment
     locators: list[Locator]
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey
+    note_spend_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     created: EpochNumber
     active: EpochNumber
@@ -245,7 +246,7 @@ Where:
 - `service_note` is the `NoteCommitment` of the service note created by the declaration in the SDP note set, whose value meets the minimum stake threshold;
 - `locators` is a copy of the `locators` from the `DeclarationMessage`;
 - `zk_id` is the `ZkPublicKey` the validator proves in the Proof of Quota;
-- `note_pk` and `note_stake_pk` are copies of those of the `DeclarationMessage`, the keys the rewards of the validator are created under;
+- `note_spend_pk` and `note_stake_pk` are copies of those of the `DeclarationMessage`, the keys the rewards of the validator are created under;
 - `created` is the epoch of the block that contained the declaration;
 - `active` is the epoch of the block that contained the latest accepted active message, initialised to `created + 2` ([Message Timing](#message-timing));
 - `withdraw_at` is the epoch at which the node stops providing the service ([**Withdraw**](#withdraw)), and is `None` until the declaration is withdrawn;
@@ -345,7 +346,7 @@ Where:
 
 The message must be signed by the `provider_id` key of the declaration.
 
-A [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) by the holder of the service note, who has the spending secret key of the `note_pk`, proves the spend, against the service note of the declaration only. The message carries no `nonce`: it is valid only while the declaration has no withdrawal scheduled, and its nullifier is consumed once. The service note is consumed when the message is included, so its stake leaves Proof of Stake at once, and the `outputs` are released to the ledger when the declaration is removed.
+A [ZkTransfer](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) by the holder of the service note, who has the spending secret key of the `note_spend_pk`, proves the spend, against the service note of the declaration only. The message carries no `nonce`: it is valid only while the declaration has no withdrawal scheduled, and its nullifier is consumed once. The service note is consumed when the message is included, so its stake leaves Proof of Stake at once, and the `outputs` are released to the ledger when the declaration is removed.
 
 ### Serialization
 
@@ -490,7 +491,7 @@ class DeclarationInfo:
     service_note: NoteCommitment            # the note of the SDP note set staked by the declaration
     locators: list[Locator]
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey        # the public key of the service note and of the rewards
+    note_spend_pk: ZkPublicKey        # the public key of the service note and of the rewards
     note_stake_pk: ZkPublicKey  # the staking key of the service note and of the rewards
     created: EpochNumber
     active: EpochNumber
@@ -511,14 +512,14 @@ class DeclarationMessage:
     locators: list[Locator]
     provider_id: Ed25519PublicKey
     zk_id: ZkPublicKey
-    note_pk: ZkPublicKey
+    note_spend_pk: ZkPublicKey
     note_stake_pk: ZkPublicKey
     inputs: list[NoteNullifier]
     commitment_root: MerkleRoot
     amount: TokenValue
 ```
 
-`note_pk` is the public key and `note_stake_pk` the [staking key](bedrock-mantle.md#keys) the service note and the rewards of the validator are created under. No check reads them and no proof covers their secrets, so getting them right is the wallet's responsibility, as for the outputs of a Transfer: a `note_pk` whose secret nobody holds locks the stake for good, and a declarer can keep both keys in a cold wallet.
+`note_spend_pk` is the public key and `note_stake_pk` the [staking key](bedrock-mantle.md#keys) the service note and the rewards of the validator are created under. No check reads them and no proof covers their secrets, so getting them right is the wallet's responsibility, as for the outputs of a Transfer: a `note_spend_pk` whose secret nobody holds locks the stake for good, and a declarer can keep both keys in a cold wallet.
 
 Service notes are introduced in [Service notes](bedrock-mantle.md#service-notes) and serve as Service collaterals. They cannot be spent before the owner withdraws its participation from the declared service.
 
@@ -606,14 +607,14 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
       ledger.sets[LEDGER_SET].execute_spending(declaration.inputs)
       ```
 
-  2. Create the service note under the `note_pk` and the `note_stake_pk` in the [SDP note set](bedrock-mantle.md#ledger), `SDP_SET`, its nonce and commitment derived as in [Note Commitment and Nullifier](bedrock-mantle.md#note-commitment-and-nullifier).
+  2. Create the service note under the `note_spend_pk` and the `note_stake_pk` in the [SDP note set](bedrock-mantle.md#ledger), `SDP_SET`, its nonce and commitment derived as in [Note Commitment and Nullifier](bedrock-mantle.md#note-commitment-and-nullifier).
       ```python
       declaration_op_id = derive_op_id(declaration)
       service_note = Note(
           value=declaration.amount,
-          nonce=derive_note_nonce(declaration_op_id, 0, declaration.amount, declaration.note_pk),
-          public_key=declaration.note_pk,
-          stake_public_key=declaration.note_stake_pk
+          nonce=derive_note_nonce(declaration_op_id, 0, declaration.amount, declaration.note_spend_pk),
+          spend_pk=declaration.note_spend_pk,
+          stake_pk=declaration.note_stake_pk
       )
       ledger.sets[SDP_SET].execute_adding([derive_note_commitment(service_note)])
       ```
@@ -632,7 +633,7 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
           service_note=derive_note_commitment(service_note),
           locators=declaration.locators,
           zk_id=declaration.zk_id,
-          note_pk=declaration.note_pk,
+          note_spend_pk=declaration.note_spend_pk,
           note_stake_pk=declaration.note_stake_pk,
           created=current_epoch,
           active=current_epoch + 2,
@@ -661,7 +662,7 @@ The service note is consumed when the withdrawal is posted, so the stake leaves 
 
 #### Proof
 
-  A signature from the `provider_id` attached to the declaration and a [Zero Knowledge Transfer Proof (ZkTransfer)](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) by the holder of the service note, who has the secret of the `note_pk`, are required for withdrawing from a service.
+  A signature from the `provider_id` attached to the declaration and a [Zero Knowledge Transfer Proof (ZkTransfer)](bedrock-mantle.md#zero-knowledge-transfer-proof-zktransfer) by the holder of the service note, who has the secret of the `note_spend_pk`, are required for withdrawing from a service.
 
 ```python
 class WithdrawProof:

@@ -35,7 +35,8 @@
 | 1.2.1 | The operator of a node that starts the chain, at the launch of the network from Genesis or when the network restarts together after an outage in which no running node extended the chain, should set its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) to zero, so it proposes as soon as its Initial Block Download is completed or skipped; the nodes that start the chain should together hold most of the stake; a node proposes once it uses the Online rule, from startup when it chose that rule. | 2026-12-01 |
 | 1.3.0 | [Initial Block Download](#initial-block-download) gives up on a fetched tip that stays out of the local block tree for more than $`N_\text{tip}`$ rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on. | 2026-12-15 |
 | 1.4.0 | Defined the wire encoding of the sync messages and their framing on a stream. | 2026-12-18 |
-| 1.4.1 | A `Message` is at most 16 MiB. | 2026-12-21 |
+| 1.4.1 | The orphan check compares the slot of the orphan block with the slot of the latest immutable block. | 2026-12-22 |
+| 1.4.2 | A `Message` is at most 16 MiB. | 2026-12-22 |
 
 # Introduction
 
@@ -226,7 +227,7 @@ Upon receiving a new block, the node tries to validate and add it to its local b
 
 If the parent of the block is missing from the local block tree, the block cannot be fully validated and added. These blocks are called *orphan blocks*. To handle an orphan block, the node downloads missing blocks as described in [Downloading Blocks](#downloading-blocks), from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). If the download fails, the node may retry with newly selected peers before abandoning the orphan block. The retry policy can be configured by implementers.
 
-Note that downloading missing blocks does not need to be triggered if it is clear that the orphan block is in a fork diverged before the latest immutable (committed) block, as the node should never revert immutable blocks.
+Note that downloading missing blocks does not need to be triggered if it is clear that the orphan block is in a fork diverged before the latest immutable (committed) block, as the node should never revert immutable blocks. A block whose slot is not greater than the slot of the latest immutable block is not its descendant, since slots increase along a chain (step 4 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation)).
 
 ```python
 def listen_and_process_new_blocks(fork_choice: ForkChoice, local_tree: Tree):
@@ -242,7 +243,7 @@ def listen_and_process_new_blocks(fork_choice: ForkChoice, local_tree: Tree):
             # because immutable blocks should never be revereted.
             # This check doesn't cover all cases, but the uncovered cases will be handled by
             # the Cryptarchia block validation during the `download_blocks` below.
-            if block.height ≤ local_tree.latest_immutable_block().height:
+            if block.slot ≤ local_tree.latest_immutable_block().slot:
                 continue
             # In real implemention, downloading can be run in background with the retry policy.
             download_blocks(local_tree, target_block=block.id)
