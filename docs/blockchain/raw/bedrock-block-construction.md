@@ -43,6 +43,7 @@
 | 1.8.2 | `MAX_BLOCK_SIZE` bounds the sum of the lengths of the `SignedMantleTx` encodings of the transactions of a [Block](#block), as rule 1 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) measures them | 2026-12-01 |
 | 1.8.3 | The first block of an epoch updates the storage price and the usage EMA before its transactions, and every block adds its storage gas to the usage of its timeframe once its transactions have run, as defined in [Storage Markets](storage-markets.md#state-variables) | 2026-12-01 |
 | 1.9.0 | Added the `schedule_fingerprint` header field after `slot`, the schedule fingerprint the proposer reports ([Readiness](bedrock-eras.md#readiness)): the header and an uncle entry are 274 bytes, and the maximum proposal 17,757 bytes. | 2026-12-15 |
+| 1.10.0 | Defined the canonical encoding of a block. | 2026-12-18 |
 
 # Introduction
 
@@ -168,13 +169,13 @@ Where:
 
 ## Canonical Encoding
 
-This section defines the byte-level wire format of the block proposal. It follows the same conventions as the [Mantle Transaction Encoding](bedrock-mantle-encoding.md), in particular *"All multi-byte integers use little-endian encoding"* and *"Any lists are length-prefixed with fixed width uints"*, and reuses its primitive terminals rather than redefining them.
+This section defines the byte-level wire format of the block proposal and of the [block](#block). It follows the same conventions as the [Mantle Transaction Encoding](bedrock-mantle-encoding.md), in particular *"All multi-byte integers use little-endian encoding"* and *"Any lists are length-prefixed with fixed width uints"*, and reuses its primitive terminals rather than redefining them.
 
-The encoding is canonical: every valid proposal has exactly one byte representation, and every byte string decodes to at most one proposal. The following rules are normative.
+The encoding is canonical: every valid proposal and every valid block has exactly one byte representation, and every byte string decodes to at most one proposal or block. The following rules are normative.
 
 1. All multi-byte integers are little-endian.
 2. The fields of a structure are concatenated in the order in which they are declared, with no separators, no alignment padding, and no per-field framing.
-3. A list is encoded as a fixed-width little-endian element count followed by that many elements, each encoded individually. The width is given per list below — a `UINT16` for `References`, a single byte for `UncleHeaders`, whose `MAX_UNCLES` bound one byte covers — following the [Mantle Transaction Encoding](bedrock-mantle-encoding.md) convention that lists are *"length-prefixed with fixed width uints"*. The count must not exceed the list's declared bound.
+3. A list is encoded as a fixed-width little-endian element count followed by that many elements, each encoded individually. The width is given per list below — a `UINT16` for `References` and for `Transactions`, a single byte for `UncleHeaders`, whose `MAX_UNCLES` bound one byte covers — following the [Mantle Transaction Encoding](bedrock-mantle-encoding.md) convention that lists are *"length-prefixed with fixed width uints"*. The count must not exceed the list's declared bound.
 4. Decoding must consume the input exactly. A decoder must reject input that ends before the structure is complete, and must equally reject input with bytes remaining after it. Accepting trailing bytes would allow two distinct wire messages to decode to the same proposal, which is a parser differential and therefore a consensus-split risk.
 
 ```schema
@@ -197,11 +198,15 @@ RewardValue       = UINT64
 References        = ReferenceCount *Reference
 ReferenceCount    = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
 Reference         = 16BYTE          ; REFERENCE_PREFIX_LENGTH bytes
+
+Block             = Header UncleHeaders Transactions
+Transactions      = TransactionCount *SignedMantleTx
+TransactionCount  = UINT16          ; MUST NOT exceed MAX_BLOCK_TXS
 ```
 
-The terminals `Byte`, `UINT16`, `UINT64`, `Hash32`, `FieldElement` and `Groth16Proof` are those defined in [Mantle Transaction Encoding](bedrock-mantle-encoding.md#common-structures). Note in particular that `FieldElement` is a little-endian BN254 field element, which fixes the byte order of `entropy_contribution` and `reward_commitment`.
+The terminals `Byte`, `UINT16`, `UINT64`, `Hash32`, `FieldElement` and `Groth16Proof` are those defined in [Mantle Transaction Encoding](bedrock-mantle-encoding.md#common-structures), and `SignedMantleTx` is that of [Signed Mantle Tx](bedrock-mantle-encoding.md#signed-mantle-tx). Note in particular that `FieldElement` is a little-endian BN254 field element, which fixes the byte order of `entropy_contribution` and `reward_commitment`.
 
-This yields the following sizes, where `n` is the number of references:
+This yields the following sizes, where `n` is the number of references, `u` the number of uncles, and `t` the encoded size of a block's transactions without their count:
 
 | Structure | Encoded size | Minimum | Maximum |
 | --- | --- | --- | --- |
@@ -210,8 +215,9 @@ This yields the following sizes, where `n` is the number of references:
 | `UncleHeaders` | `1 + 274u` | 1 | 1,097 |
 | `References` | `2 + 16n` | 2 | 16,386 |
 | `Proposal` | `274 + (1 + 274u) + (2 + 16n)` | 277 | 17,757 |
+| `Block` | `274 + (1 + 274u) + (2 + t)` | 277 | 2,098,525 |
 
-The maximum, at `n = MAX_BLOCK_TXS` references and `u = MAX_UNCLES` uncles, is what [Payload Formatting](payload-formatting.md#body) uses as `Max_Body_Length`. `MAX_UNCLES` and `MAX_BLOCK_TXS` are era parameters ([Era Parameters](bedrock-eras.md#era-parameters)), so the maximum is that of the era of the block's slot: 17,757 bytes at `MAX_UNCLES = 4` and `MAX_BLOCK_TXS = 1024`.
+The maximum proposal, at `n = MAX_BLOCK_TXS` references and `u = MAX_UNCLES` uncles, is what [Payload Formatting](payload-formatting.md#body) uses as `Max_Body_Length`. The maximum block is at `u = MAX_UNCLES` and `t = MAX_BLOCK_SIZE`. `MAX_UNCLES`, `MAX_BLOCK_TXS` and `MAX_BLOCK_SIZE` are era parameters ([Era Parameters](bedrock-eras.md#era-parameters)), so each maximum is that of the era of the block's slot: 17,757 bytes for a proposal and 2,098,525 bytes for a block at `MAX_UNCLES = 4`, `MAX_BLOCK_TXS = 1024` and `MAX_BLOCK_SIZE = 2,097,152`.
 
 ## Block
 
@@ -221,7 +227,7 @@ A **block** is what a proposal becomes once its references have been resolved ag
 class Block:
     header: Header                           # 274 bytes
     uncle_headers: list[Header]              # 1 + n × 274 bytes, n <= MAX_UNCLES
-    transactions: list[SignedMantleTx]       # up to MAX_BLOCK_SIZE
+    transactions: list[SignedMantleTx]       # 2-byte count + up to MAX_BLOCK_SIZE bytes
 ```
 
 Where:
