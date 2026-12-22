@@ -53,6 +53,7 @@
 | 1.10.1 | Updated `Max_Payload_Length` to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
 | 1.11.0 | The activity lottery hashes the selection randomness $`\rho`$ of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-16 |
 | 1.12.0 | The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases. | 2026-12-18 |
+| 1.13.0 | A node constructs an active message only for an epoch in which the minimal network size is reached ([Service Declaration Protocol](bedrock-service-declaration-protocol.md)). | 2026-12-21 |
 
 # Introduction
 
@@ -1093,7 +1094,7 @@ The clamped regime is not a target: at $`{\mathcal A}_{\epsilon} = 0`$ rewards a
 
 ### Active Message
 
-A node $`l`$ for every epoch must construct an active message, which must follow the [Active Message](bedrock-service-declaration-protocol.md#active-message) and is carried on the wire by the `SDP_ACTIVE` operation ([Mantle Transaction Encoding](bedrock-mantle-encoding.md)). The envelope fields (`declaration_id`, `nonce`) and their encoding are defined by those documents and are not restated here. This section defines only the service-specific `metadata` payload for the Blend service, which carries the [Activity Proof](#activity-proof) $`\pi_{A}^{l,t,e}`$ for a blending token $`t`$ and an epoch $`e`$.
+For every epoch in which the minimal network size is reached ([Fallback](#fallback)), a node $`l`$ must construct an active message, which must follow the [Active Message](bedrock-service-declaration-protocol.md#active-message) and is carried on the wire by the `SDP_ACTIVE` operation ([Mantle Transaction Encoding](bedrock-mantle-encoding.md)). The envelope fields (`declaration_id`, `nonce`) and their encoding are defined by those documents and are not restated here. This section defines only the service-specific `metadata` payload for the Blend service, which carries the [Activity Proof](#activity-proof) $`\pi_{A}^{l,t,e}`$ for a blending token $`t`$ and an epoch $`e`$.
 
 The `metadata` field is the concatenation of the following fields, in order:
 

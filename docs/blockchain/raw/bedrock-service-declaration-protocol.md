@@ -41,6 +41,7 @@
 | 1.10.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
 | 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
+| 1.13.0 | An epoch in which a service does not run counts as reported for every declaration of its active set, and SDP epoch finalization credits those declarations ([Blend Protocol](blend-protocol.md)). | 2026-12-21 |
 
 # Introduction
 
@@ -244,7 +245,7 @@ Where:
 - `zk_id` is the `ZkPublicKey` the validator proves in the Proof of Quota;
 - `note_pk` and `note_stake_pk` are copies of those of the `DeclarationMessage`, the keys the rewards of the validator are created under;
 - `created` is the epoch of the block that contained the declaration;
-- `active` is the epoch of the block that contained the latest accepted active message, initialised to `created + 2` ([Message Timing](#message-timing));
+- `active` is the epoch of the block that last accepted an active message for the declaration or credited it with an epoch its service did not run ([Active](#active)), initialised to `created + 2` ([Message Timing](#message-timing));
 - `withdraw_at` is the epoch at which the node stops providing the service ([**Withdraw**](#withdraw)), and is `None` until the declaration is withdrawn;
 - `nonce` is the `nonce` of the latest accepted active message, initialised with `created` as its `lifecycle_epoch` and a `sequence` of 0.
 
@@ -408,6 +409,8 @@ The SDP active action logic is:
 6. The `active` field of the `DeclarationInfo` is set to that epoch.
 
 An active message is valid only while the current epoch is at most `withdraw_at` (see [**Withdraw**](#withdraw)).
+
+An epoch in which a service does not run counts as reported for every declaration in the service's active set for that epoch. The first block after that epoch sets the `active` of each such declaration to its own epoch ([SDP Epoch Finalization](#sdp-epoch-finalization)). The Blend Network does not run in an epoch whose active set holds fewer declarations than the minimal network size of that epoch's era ([Fallback](blend-protocol.md#fallback)).
 
 ### **Withdraw**
 
@@ -758,14 +761,17 @@ In that same block, after the rewards have been distributed, every declaration
 with `withdraw_at + 1 <= current_epoch` is removed and the outputs of its withdrawal
 released, through its [pending withdrawal](#sdp_withdraw).
 Declarations that withdrew without earning a final reward are removed by the
-same step.
+same step. The same step then credits the declarations of every epoch in which
+their service did not run ([Active](#active)).
 
   *Given*
 
 ```python
 current_epoch: EpochNumber
+parent_epoch: EpochNumber  # epoch of the previous block
 providers: dict[ServiceType, dict[Ed25519PublicKey, DeclarationId]]
 declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
+active_sets: dict[EpochNumber, dict[ServiceType, set[DeclarationId]]]  # Active Set of each epoch
 ```
 
   *Execute*
@@ -782,6 +788,22 @@ declarations: dict[ServiceType, dict[DeclarationId, DeclarationInfo]]
       ```python
       del declarations[service][declare_id]
       ```
+
+  Then, for every epoch `m` that ended since the previous block:
+
+  3. If the active set of the Blend Network for `m` held fewer declarations than
+     the minimal network size of the era of `m` ([Fallback](blend-protocol.md#fallback)),
+     credit each of them that remains with the current epoch.
+      ```python
+      for m in range(parent_epoch, current_epoch):
+          members = active_sets[m][ServiceType.BN]
+          if len(members) < minimum_network_size(m):
+              for declaration_id in members:
+                  if declaration_id in declarations[ServiceType.BN]:
+                      declarations[ServiceType.BN][declaration_id].active = current_epoch
+      ```
+
+  `minimum_network_size(m)` is the `minimum_network_size` of the era of epoch `m` ([Era Parameters](bedrock-eras.md#era-parameters)).
 
 ### SDP_ACTIVE
 
