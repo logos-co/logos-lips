@@ -30,6 +30,7 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2025-08-25 |
 | 1.0.1 | Renamed Nomos to Logos Blockchain | 2026-04-17 |
+| 1.0.2 | In Peer Discovery, the node requests and receives peer lists from bootstrap nodes | 2026-12-03 |
 
 # Introduction
 
@@ -79,7 +80,7 @@ This approach ensures **rapid, secure, and scalable** network participation whil
   `/dns/foo.bar.net/udp/4242/p2p/QmYyQSo1c1Ym7orWxLYvCrM2EmxFTANf8wXmmE7DWjhx5N`
 
 2. Secure Connection: Nodes establish connections to bootstrap nodes announced addresses and verify network identity and protocol compatibility.
-3. Peer Discovery: Requests and receive validated peer lists from bootstrap nodes. Each entry includes connectivity details as per the [Peer Discovery](../draft/p2p-network.md#peer-discovery) protocol engaging after the initial connection.
+3. Peer Discovery: Requests and receive peer lists from bootstrap nodes. Each entry includes connectivity details as per the [Peer Discovery](../draft/p2p-network.md#peer-discovery) protocol engaging after the initial connection.
 4. Network Integration: Iteratively connects to discovered peers. Gradually build peer connections.
 5. Protocol Engagement: Establishes required protocol channels (gossip/consensus/sync). Begins participating in network operations.
 6. Ongoing Maintenance: Continuously evaluates and refreshes peer connections. Ideally removes the connection to the bootstrap node itself. Bootstrap nodes may chose to remove the connection on their side to keep high availability for other nodes.
