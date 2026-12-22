@@ -516,7 +516,7 @@ In every record, `target_peering_degree` is at least 3 and at most 5. Below 3, a
 
 In every record, `verification_rate_per_second` is at most $`2^{63}-1`$. Otherwise $`2V`$, from which $`r_1`$ and $`r_E`$ of [Global Parameters](blend-protocol.md#global-parameters) derive, does not fit 64 bits.
 
-In every record, $`F_1`$ of [Expected Traffic](blend-protocol.md#expected-traffic) is below $`r_1`$ of [Global Parameters](blend-protocol.md#global-parameters). Otherwise a backlog on a connection never drains. Both are computed from the record, where $`F_D`$ and $`F_T`$ derive from `slot_activation_coeff` and `target_transactions_per_block`. $`F_1`$ is not rounded. $`r_1`$ is rounded only by the floors of its definition.
+In every record, $`F_1`$ of [Expected Traffic](blend-protocol.md#expected-traffic) is below $`r_1`$ of [Global Parameters](blend-protocol.md#global-parameters). Otherwise a backlog on a connection never drains. Both are computed from the record. $`F_1`$ is not rounded.
 
 In every record, $`T_E \cdot \Delta_n`$ and $`T \cdot \Delta_n`$ are below $`2^{64}`$ seconds, and $`W`$ is below $`2^{64}`$ rounds, with $`T_E`$ and $`W`$ of [Global Parameters](blend-protocol.md#global-parameters), $`T`$ of [Transition Period](blend-protocol.md#transition-period), and a [round](blend-protocol.md#time) lasting $`\Delta_n`$. Otherwise the time a node gives an edge node to send its message, the transition period or the observation window does not fit 64 bits.
 

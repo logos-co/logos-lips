@@ -270,7 +270,7 @@ EMA_SMOOTHING_PRECISION: uint64 = 10            # P, the scale F is expressed ag
 REWARD_TARGET_FLOOR: uint64 = max(1, -(-EMA_SMOOTHING_FACTOR // (EMA_SMOOTHING_PRECISION - EMA_SMOOTHING_FACTOR)))  # smallest target the retarget returns; see Reward Difficulty
 REWARD_TARGET_CAP: PowTarget = p // 2**26       # largest target the retarget returns, and its genesis value
 BLEND_DIFFICULTY_BASE: PowTarget = p // 2**19   # difficulty_blend at the reference load
-TARGET_TXS_PER_BLOCK: uint64 = 130              # Reference transactions per block, F_T / F_D
+TARGET_TXS_PER_BLOCK: uint64 = 130              # Reference transactions per block
 BLEND_DAMPING_NUM: uint64 = 1                   # a, where the exponent is alpha = a / b
 BLEND_DAMPING_DEN: uint64 = 2                   # b
 BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend may move per epoch
