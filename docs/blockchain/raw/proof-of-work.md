@@ -26,6 +26,7 @@
 | 1.3.1 | The claim of proof of work rewards, `CLAIM_POW_REWARD`, is specified in this document. Links to Mantle point to `bedrock-mantle.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.0 | The note a reward claim creates has the public key of the claim as both its public key and its staking key | 2026-11-25 |
 | 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
+| 1.4.2 | The key a reward claim pays its note to is named `spend_pk`, as in Mantle 2.1.2. The encoding and the ticket do not change | 2026-12-16 |
 | 1.5.0 | Bound `EMA_SMOOTHING_FACTOR`, the damping exponent and `BLEND_DIFFICULTY_BASE`, and compute the difficulty updates in unbounded integers. | 2026-12-22 |
 
 # Introduction
@@ -141,7 +142,7 @@ This Operation claims a reward from the proof of work [reward pool](#reward-pool
 ```python
 class ClaimPowRewardOp:
     block_hash: hash           # Block ID of the recent block the solution is anchored to
-    public_key: ZkPublicKey    # Key the reward note is paid to
+    spend_pk: ZkPublicKey      # Key the reward note is paid to
     nonce: zkhash              # Value searched for a ticket satisfying the reward threshold
 ```
 
@@ -188,7 +189,7 @@ assert 0 <= current_slot - block.slot <= WINDOW
 
 # 3. The ticket must satisfy the reward threshold.
 puzzle_ticket = zkhash(FiniteField(b"POW_CLAIM_V1", byte_order="little", modulus=p),
-                       claim.public_key,
+                       claim.spend_pk,
                        claim.nonce,
                        FiniteField(claim.block_hash, byte_order="little", modulus=p))
 assert puzzle_ticket < difficulty_reward
@@ -202,9 +203,9 @@ assert puzzle_ticket not in pow_nullifiers
 claim_id = derive_op_id(claim)
 output_note = Note(
     value = epoch_pow_reward,
-    nonce = derive_note_nonce(claim_id, 0, epoch_pow_reward, claim.public_key),
-    public_key = claim.public_key,
-    stake_public_key = claim.public_key,
+    nonce = derive_note_nonce(claim_id, 0, epoch_pow_reward, claim.spend_pk),
+    spend_pk = claim.spend_pk,
+    stake_pk = claim.spend_pk,
 )
 ledger.sets[LEDGER_SET].tx_commitment_buffer.append(derive_note_commitment(output_note))
 ```
