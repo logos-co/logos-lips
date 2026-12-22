@@ -17,6 +17,7 @@
 | v9 | Merged master, whose revision 1.5.0 of Bedrock Eras made this change its revision 1.6.0. | 2026-12-22 |
 | v10 | Moved the size of the Blend radicand from the open questions to Details: integers of any size, as the node computes it. | 2026-12-22 |
 | v11 | Moved $`F_1`$ below $`r_1`$ from the open questions to Details as a record rule, with $`F_T`$ read from `target_transactions_per_block`, and added its node check to Implementation. | 2026-12-22 |
+| v12 | Merged master, which now bounds the proof-of-work parameters, the inputs of the core quota and the first slot of every era, computes the difficulty updates in unbounded integers, and writes the window of pooled fees as $`T`$ blocks. Dropped those from this change, and renumbered four revisions above master's. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -33,7 +34,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | 7 | High | [Blend providers and clocks](#7-blend-providers-and-clocks), [Blend Protocol](#affected-specifications) | the provider set that the active-message checks read, and how long it is kept |
 | 8 | High | [Chain data across eras](#8-chain-data-across-eras), [Bedrock Eras](#affected-specifications) | the era of the operation data limit; delays in rounds of the previous era |
 | 9 | High | [Minimum emission rate](#9-minimum-emission-rate), [Block Rewards](#affected-specifications) | the offset inside the clamp; four constants rounded down once |
-| 10 | Medium | [Proof-of-work state and arithmetic](#10-proof-of-work-state-and-arithmetic), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket; the radicand in integers of any size |
+| 10 | Medium | [Proof-of-work state and arithmetic](#10-proof-of-work-state-and-arithmetic), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket |
 | 11 | Medium | [Genesis block](#11-genesis-block), [Bedrock Genesis Block](#affected-specifications) | the recomputed example inscription |
 | 12 | Medium | [Minimum stake](#12-minimum-stake), [Service Declaration Protocol](#affected-specifications) | the reference value, marked as subject to change |
 | 13 | Low | [Message size and block tips](#13-message-size-and-block-tips), [Chores](#chores) | skim |
@@ -57,7 +58,6 @@ Each of these needs a decision before this RFC leaves draft. A decision adds to 
 ## Findings outside this change
 
 - [Transition Period](../blend-protocol.md#transition-period) says that $`\eta = 2`$ defines the network absorption of one hop. [Notation](../blend-protocol.md#notation) defines $`\eta`$ as the maximum time a message sent by a node takes to reach every node.
-- [Block Rewards](../block-rewards.md#deterministic-implementation) still writes the window of pooled fees as 120 blocks in three places, where Genesis now fills it with $`T`$ zeros. `FEE_WINDOW` is $`T`$, which is 120 at the reference.
 - The [analysis](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) that [Minimum Stake](../bedrock-service-declaration-protocol.md#minimum-stake) links to works its example at a maximum supply of 100,000,000 LOGOS, where [Block Rewards](../block-rewards.md#parameters) sets $`S_{cap}`$ at 10 billion LOGOS. At that supply its formula gives 1,000 LOGOS.
 
 # Details
@@ -90,27 +90,18 @@ A recent root records `replaced_at`, the height of the block at whose end it sto
 
 [Era Parameters](../bedrock-eras.md#era-parameters) gains these rules. Each one states what breaks without it.
 
-- In the `cryptarchia` section of every record:
-  - `ema_smoothing_factor` is below `ema_smoothing_precision`;
-  - `damping_num` is at least 1;
-  - `BLEND_DAMPING_DEN`, `damping_num` plus `damping_den_offset`, is at most 4;
-  - `slot_window` is at least 1;
-  - `minimum_difficulty` and `base_difficulty` are at least 1;
-  - `BLEND_DIFFICULTY_BASE` is at least $`2^{16}`$;
-  - `REWARD_TARGET_CAP` is above `REWARD_TARGET_FLOOR`.
-- In every record, `num_blend_layers` is at least 1 and `message_frequency_per_round` is above 0.
+- In every record, `slot_window` is at least 1.
 - In every record, `target_peering_degree` is at least 3 and at most 5.
 - In every record, $`F_1`$ of [Expected Traffic](../blend-protocol.md#expected-traffic) is below $`r_1`$. $`F_D`$ is $`f`$, since a round lasts one slot, and $`F_T`$ is `target_transactions_per_block` times $`F_D`$. Since $`F_1`$ is above 0, the rule implies $`r_1 \ge 1`$, which the rule on `verification_rate_per_second` no longer states.
 
 A size rule of Era Parameters reads a claim transaction. That transaction holds one `TRANSFER`, which spends the claim's note into one output.
 
-[Era Boundaries](../bedrock-eras.md#era-boundaries) gains one rule: in every schedule, `first_slot_of_era(n)` and `start_time_of_era(n)` are below $`2^{64}`$ for every era `n`.
+[Era Boundaries](../bedrock-eras.md#era-boundaries) gains one rule: in every schedule, `start_time_of_era(n)` is below $`2^{64}`$ for every era `n`.
 
 The statements these rules replace are deleted or link to them:
 
-- [Parameters](../proof-of-work.md#parameters) drops the comments $`F < P`$ and $`0 < a \le b`$, and the paragraph that put the cap above the floor. The record encodes the damping denominator as an offset from `damping_num`, so $`a \le b`$ holds in every record.
 - [Expected Traffic](../blend-protocol.md#expected-traffic) links to the record rule in place of stating $`F_1 < r_1`$, and sizes the reference `TARGET_TXS_PER_BLOCK`. [Global Parameters](../blend-protocol.md#global-parameters) derives $`F_T`$ from it, and [Parameters](../proof-of-work.md#parameters) no longer defines it as $`F_T / F_D`$.
-- [Global Parameters](../blend-protocol.md#global-parameters) drops the bound $`3 \le \Phi_{CC} \le 5`$ and links to the record rule. [Core Quota](../blend-protocol.md#core-quota) reads $`C \cdot \beta_{max} \gt 0`$ from the record rule.
+- [Global Parameters](../blend-protocol.md#global-parameters) drops the bound $`3 \le \Phi_{CC} \le 5`$ and links to the record rule.
 
 ## 3. Proof decoding
 
@@ -177,7 +168,6 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 - `REWARD_TARGET_FLOOR` is computed from the smoothing parameters, $`\max(1, \lceil F/(P-F) \rceil)`$, in place of the constant 9. It is 9 at the reference smoothing.
 - `pow_nullifiers` maps each spent ticket to the slot of its claim's referenced block, which the retention rule reads. Execution records that slot.
-- [Puzzle Target](../proof-of-work.md#puzzle-target): the Blend update computes its radicand in integers of any size. Every intermediate of the reward retarget still fits in 512 bits.
 
 ```diff
 -pow_nullifiers: set[zkhash]      # Spent solutions, retained for the acceptance window
@@ -205,9 +195,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 ## Chores
 
-- [Blend Protocol](../blend-protocol.md): $`F_T`$ is 130 messages every 30 rounds, in place of "per slot of 30 rounds".
 - [Mantle Transaction Encoding](../bedrock-mantle-encoding.md): the variant of an `OpProof` is the one that the section of its Operation specifies, in place of the undefined `ProofFor`.
-- [Proof of Work](../proof-of-work.md): the product of the reward retarget is below $`2^{382}`$ for any `UINT64` parameters. The text said $`2^{261}`$, which holds only at the reference values.
 - [Bedrock Eras](../bedrock-eras.md) and [Block Rewards](../block-rewards.md): the constants derived from `block_rewards` fit an unsigned 64-bit integer, and the `int128` comment of `block_reward` points to that record rule.
 
 # Implementation
@@ -220,15 +208,15 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.6.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.8.0 |
 | [Mantle](../bedrock-mantle.md) | Modified | Revision 2.2.0 |
 | [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.3.0 |
 | [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.11.0 |
 | [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.13.0 |
-| [Block Rewards](../block-rewards.md) | Modified | Revision 1.5.0 |
+| [Block Rewards](../block-rewards.md) | Modified | Revision 1.6.0 |
 | [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) | Modified | Revision 1.7.0 |
 | [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.13.0 |
-| [Proof of Work](../proof-of-work.md) | Modified | Revision 1.5.0 |
+| [Proof of Work](../proof-of-work.md) | Modified | Revision 1.6.0 |
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.7.0 |
-| [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.4.1 |
+| [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.4.2 |
 | [Overview Cryptoeconomics](../overview-cryptoeconomics.md) | Modified | Revision 1.5.2 |
