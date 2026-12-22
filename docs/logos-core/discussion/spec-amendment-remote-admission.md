@@ -1,4 +1,7 @@
-# Proposed amendment: remote admission (draft 4, CA-free and profile-extensible)
+# [SUPERSEDED] Proposed amendment: remote admission (draft 4, CA-free and profile-extensible)
+
+> [!NOTE]
+> **Superseded on 2026-12-19 by `draft/logos-core-module-specs` commit `513c8faaeac02b35eb091ba41b5ee12f9cb6262e`** (*"feat: Define Open Admission and remote session renewal in Logos Core"*). Upstream `513c8faa` natively defines Open Admission (`logos.remote.open.tls-tcp` and `logos.remote.open.quic`), post-quantum TLS 1.3 (`X25519MLKEM768` + `ML-DSA-65`), `admission_scope`, `remote_use_scope`, `accepts_admission_reference`, and in-place `SessionRenewal`. **This proposed amendment is no longer needed and is retained only as historical discussion context.**
 
 2026-12-11, planning. Asked by the owner: eliminate all out-of-band runtime communication, introduce no Certificate
 Authority actor into permissionless P2P communication, and keep the specifications open for future permissionless,
