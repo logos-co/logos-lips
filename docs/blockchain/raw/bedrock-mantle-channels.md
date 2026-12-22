@@ -20,8 +20,9 @@
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
 | 1.0.0 | Initial revision: the channel Operations moved from [Mantle](bedrock-mantle.md). | 2026-11-25 |
-| 1.1.0 | The `channels` map holds channels and rollups, each with a kind fixed at its creation: a channel is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels, rollups being specified in [Mantle Rollups](bedrock-mantle-rollups.md). The null channel, `NULL_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and rollup Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key | 2026-11-25 |
-| 1.1.1 | [RFC] The payload of `CHANNEL_INSCRIBE` is named `ChannelInscribe`, `Inscribe` being the payload of the `INSCRIBE` Operation of [Mantle](bedrock-mantle.md#inscribe) | 2026-11-17 |
+| 1.1.0 | The ledger map `channels: dict[ChannelId, ChannelState]` holds channels of two kinds, each with a `ChannelKind` fixed at its creation, `CHANNEL` or `ZK_CHANNEL`: a channel of kind `CHANNEL` is created by its first configuration, a `CHANNEL_CONFIG` whose `parent` is `ZERO`, and the Operations of this document act on existing channels of that kind, ZK channels being specified in [Mantle ZK Channels](bedrock-mantle-zk-channels.md). The genesis channel, `GENESIS_CHANNEL`, is a channel that exists before Genesis, with the note set of index `2`, and every channel and ZK channel Operation rejects it. A `Step` is bound to its `step_id`, hashed under the DST `STEP_V1`. Leading with a channel note takes its nullifier key and its staking secret key, and moving or withdrawing it takes its spending secret key. The tip and the configuration tip of a channel are the `op_id` of its last message and of its last configuration | 2026-11-25 |
+| 1.1.1 | The holder of each deposit output withdraws it alone, and a channel cannot link the nullifier a withdrawal shows to a commitment without the key of the holder | 2026-12-03 |
+| 1.1.2 | [RFC] The payload of `CHANNEL_INSCRIBE` is named `ChannelInscribe`, `Inscribe` being the payload of the `INSCRIBE` Operation of [Mantle](bedrock-mantle.md#inscribe) | 2026-12-21 |
 
 # Introduction
 
@@ -33,7 +34,7 @@ Channels let Zones post their updates on chain and bridge notes between Zones an
 
 A [channel](#channel-operations) is a virtual chain of [messages](#channel_inscribe) that overlays the [Cryptarchia](cryptarchia-protocol.md) blockchain, and the Clients and Followers of a [Zone](bedrock-architecture-overview.md#sovereign-zones) watch its channel to learn the state of that Zone. Each message references its parent through a parent hash, so the [sequencers](#decentralized-sequencing) of a Zone post new updates without waiting for [finality](cryptarchia-protocol.md#latest-immutable-block), and each [configuration](#channel_config) names the configuration it supersedes. See [Message Ordering](#message-ordering).
 
-The `channels` map holds [channels](#message-ordering) and [rollups](bedrock-mantle-rollups.md#rollup-operations), each with a kind fixed at its creation. This document specifies channels, and [Mantle Rollups](bedrock-mantle-rollups.md) specifies rollups. The [null channel](#message-ordering) is a channel that exists before [Genesis](bedrock-genesis-block.md).
+The `channels` map holds [channels](#message-ordering) of two kinds, the kind of each fixed at its creation: `CHANNEL`, which this document specifies, and `ZK_CHANNEL`, the [ZK channels](bedrock-mantle-zk-channels.md#zk-channel-operations) that [Mantle ZK Channels](bedrock-mantle-zk-channels.md) specifies. In this document a channel is of kind `CHANNEL` unless the text names both kinds, and the [channel state](#message-ordering) and the [round-robin](#decentralized-sequencing) serve both kinds. The [genesis channel](#message-ordering) is a channel that exists before [Genesis](bedrock-genesis-block.md).
 
 ## Sequencers
 
@@ -85,21 +86,21 @@ class ChannelState:
     posting_timeout: u32    # number of slots (0 = no timeout)
 
     # Kind and Bridging
-    kind: ChannelKind            # CHANNEL or ROLLUP, fixed at creation
-    note_set: int                # the index of the note set of the channel or rollup in ledger.sets
-    rollup: RollupState | None   # the state of a rollup, None for a channel.
-                                 # RollupState is specified in Mantle Rollups,
-                                 # bedrock-mantle-rollups.md
+    kind: ChannelKind               # CHANNEL or ZK_CHANNEL, fixed at creation
+    note_set: int                   # the index of the note set of the channel in ledger.sets
+    zk_state: ZkChannelState | None # the state of a ZK channel, None for a channel of kind CHANNEL.
+                                    # ZkChannelState is specified in Mantle ZK Channels,
+                                    # bedrock-mantle-zk-channels.md
 
 class ChannelKind(Enum):
     CHANNEL=0
-    ROLLUP=1
+    ZK_CHANNEL=1
 
 def default_channel(block_slot: Slot,
                     keys: list[Ed25519PublicKey],
                     kind: ChannelKind,
                     note_set: int,
-                    rollup: RollupState | None) -> ChannelState:
+                    zk_state: ZkChannelState | None) -> ChannelState:
     return ChannelState(
         tip_hash = ZERO,
         config_tip_hash = ZERO,
@@ -112,7 +113,7 @@ def default_channel(block_slot: Slot,
         configuration_threshold = 1,
         kind = kind,
         note_set = note_set,
-        rollup = rollup)
+        zk_state = zk_state)
 
 def create_channel(channel_id: ChannelId, block_slot: Slot, keys: list[Ed25519PublicKey]):
     # a new channel appends a new note set, so note sets of channels are ordered by creation
@@ -120,9 +121,9 @@ def create_channel(channel_id: ChannelId, block_slot: Slot, keys: list[Ed25519Pu
     channels[channel_id] = default_channel(block_slot, keys, CHANNEL, len(ledger.sets) - 1, None)
 ```
 
-A channel, of kind `CHANNEL`, carries the messages its sequencers inscribe and holds the notes of its users in its note set, which the steps of its inscriptions and the withdrawals of their holders spend. Each Operation of this document checks that the channel it acts on is of kind `CHANNEL`.
+A channel of kind `CHANNEL` carries the messages its sequencers inscribe and holds the notes of its users in its note set, which the steps of its inscriptions and the withdrawals of their holders spend. Each Operation of this document checks that the channel it acts on is of kind `CHANNEL`.
 
-The null channel, whose `ChannelId` `NULL_CHANNEL` is 32 zero bytes, is a channel that exists before Genesis. Its only accredited key is the null key, the Ed25519 public key made of 32 zero bytes, its note set is the note set of index `2` ([Ledger](bedrock-mantle.md#ledger)), and its other fields are those `default_channel` gives at the Genesis slot `0`, its `tip_hash` and `config_tip_hash` being `ZERO`. It exists from the start so that the Cryptarchia inscription of the [Genesis block](bedrock-genesis-block.md) extends it as any inscription extends its channel, with a `parent` of `ZERO`. Every channel and rollup Operation rejects the null channel, since its inscriptions are those of the Genesis block.
+The genesis channel, whose `ChannelId` `GENESIS_CHANNEL` is 32 zero bytes, is a channel that exists before Genesis. Its only accredited key is the null key, the Ed25519 public key made of 32 zero bytes, its note set is the note set of index `2` ([Ledger](bedrock-mantle.md#ledger)), and its other fields are those `default_channel` gives at the Genesis slot `0`, its `tip_hash` and `config_tip_hash` being `ZERO`. It exists from the start so that the Cryptarchia inscription of the [Genesis block](bedrock-genesis-block.md) extends it as any inscription extends its channel, with a `parent` of `ZERO`. Every channel and ZK channel Operation rejects the genesis channel, since its inscriptions are those of the Genesis block.
 
 Note that the user chooses the ChannelId mapping to the ChannelState (but it’s restricted to 32 bytes). We don't currently impose restrictions on it, but we may do so in the future to prevent undesirable behaviors.
 
@@ -265,8 +266,8 @@ block_slot: Slot
 steps = [step for mini_block in msg.mini_blocks for step in mini_block]
 assert len(msg.inscription) + sum(len(step.inscription) for step in steps) <= MAX_OPERATION_DATA_SIZE
 
-# Ensure the channel exists, is not the null channel and is of kind CHANNEL
-assert msg.channel in channels and msg.channel != NULL_CHANNEL
+# Ensure the channel exists, is not the genesis channel and is of kind CHANNEL
+assert msg.channel in channels and msg.channel != GENESIS_CHANNEL
 chan = channels[msg.channel]
 assert chan.kind == CHANNEL
 
@@ -340,10 +341,10 @@ block_slot: Slot
       chan.tip_sequencer = new_sequencer_index
       ```
 
-  3. Update the channel tip.
+  3. Update the channel tip to the [`op_id`](bedrock-mantle.md#note-commitment-and-nullifier) of the message.
       ```python
       chan = channels[msg.channel]
-      chan.tip_hash = hash(encode(msg))
+      chan.tip_hash = derive_op_id(msg)
       chan.tip_slot = block_slot
       ```
 
@@ -400,8 +401,8 @@ assert len(config.keys) < 2**16
 # otherwise the channel would be locked out of any future reconfiguration
 assert config.configuration_threshold <= len(config.keys)
 
-# Ensure the channel is not the null channel
-assert config.channel != NULL_CHANNEL
+# Ensure the channel is not the genesis channel
+assert config.channel != GENESIS_CHANNEL
 
 if config.channel in channels:
     chan = channels[config.channel]
@@ -471,18 +472,18 @@ block_slot: Slot
       chan.posting_timeout = config.posting_timeout
       ```
 
-  3. Update the configuration tip.
+  3. Update the configuration tip to the `op_id` of the configuration.
 
       ```python
       chan = channels[config.channel]
-      chan.config_tip_hash = hash(encode(config))
+      chan.config_tip_hash = derive_op_id(config)
       ```
 
 ### CHANNEL_DEPOSIT
 
 Deposit notes to a channel. The deposit consumes notes of the ledger note set and creates notes of the channel note set, which resets their ageing.
 
-A deposit creates its outputs under the keys its depositor chooses, and the holder of each output withdraws it alone. A Zone should therefore credit in its own state only deposit outputs under a key it holds: a withdrawal shows a nullifier, which the Zone cannot link to a commitment without the key of the holder.
+A deposit creates its outputs under the keys its depositor chooses, and the holder of each output withdraws it alone. A withdrawal shows only a nullifier, which a channel cannot link to a commitment without the key of the holder.
 
 A Zone that credits a deposit in its own state must be sure the deposit really lands on-chain. If the Zone reflects the deposit through a `CHANNEL_INSCRIBE` posted in a separate Mantle Transaction, a reorganization can reorder the two so that the inscription is included while the deposit is not, leaving the Zone crediting funds it never received. Two options avoid this:
 
@@ -534,9 +535,9 @@ ledger: Ledger
       assert len(deposit.inscription) <= MAX_OPERATION_DATA_SIZE
       ```
 
-  2. Verify that the channel exists, is not the null channel and is of kind `CHANNEL`.
+  2. Verify that the channel exists, is not the genesis channel and is of kind `CHANNEL`.
       ```python
-      assert deposit.channel in channels and deposit.channel != NULL_CHANNEL
+      assert deposit.channel in channels and deposit.channel != GENESIS_CHANNEL
       chan = channels[deposit.channel]
       assert chan.kind == CHANNEL
       ```
@@ -631,9 +632,9 @@ ledger: Ledger
 
   *Validate*
 
-  1. Check that the channel exists, is not the null channel and is of kind `CHANNEL`.
+  1. Check that the channel exists, is not the genesis channel and is of kind `CHANNEL`.
       ```python
-      assert withdrawal.channel in channels and withdrawal.channel != NULL_CHANNEL
+      assert withdrawal.channel in channels and withdrawal.channel != GENESIS_CHANNEL
       chan = channels[withdrawal.channel]
       assert chan.kind == CHANNEL
       ```

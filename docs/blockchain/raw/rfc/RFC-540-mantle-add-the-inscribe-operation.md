@@ -10,7 +10,8 @@
 | v2 | An inscription holds at least one byte | 2026-11-18 |
 | v3 | The Operation has no validation, no Execution Gas and no execution: its bounds are in its encoding alone. The delivery inscription and its test value leave Mantle and this RFC | 2026-11-18 |
 | v4 | The bounds of an inscription are stated by its production alone | 2026-11-18 |
-| v5 | Rebased on the channels and rollups of [RFC-553](RFC-553-mantle-channels-and-rollups.md) and the split of Mantle of [RFC-552](RFC-552-mantle-split-the-operations-into-their-protocols.md): the opcode stays `0x02` and `0x01` is reserved, the payload class of `CHANNEL_INSCRIBE` is renamed in Mantle Channels, the test vectors are recomputed over the 14 Operations, and Cryptarchia is revision 1.3.3 | 2026-11-26 |
+| v5 | Rebased on the channels and rollups of [RFC-553](RFC-553-mantle-channels-and-zones.md) and the split of Mantle of [RFC-552](RFC-552-mantle-split-the-operations-into-their-protocols.md): the opcode stays `0x02` and `0x01` is reserved, the payload class of `CHANNEL_INSCRIBE` is renamed in Mantle Channels, the test vectors are recomputed over the 14 Operations, and Cryptarchia is revision 1.3.3 | 2026-11-26 |
+| v6 | Merged master: the test vectors are regenerated on the transaction format with the fork digest and on the 274-byte header, and the revisions are Mantle Channels 1.1.2, Mantle Transaction Encoding 2.3.0 and Cryptarchia Protocol 1.6.1 | 2026-12-21 |
 
 ## Reviewer Orientation
 
@@ -91,7 +92,7 @@ Inscribe = UINT32 1*BYTE ; Min 1 byte, max MAX_OPERATION_DATA_SIZE bytes
 ## 3. Test vectors
 
 - Mantle, [Operation Id](../bedrock-mantle.md#operation-id): a row for `INSCRIBE`, with a payload of 48 bytes after its length.
-- Mantle, [Transaction Hash](../bedrock-mantle.md#transaction-hash): the transaction with one of each Operation holds 14 Operations, 2685 bytes.
+- Mantle, [Transaction Hash](../bedrock-mantle.md#transaction-hash): the transaction with one of each Operation holds 14 Operations, 3404 bytes.
 - Cryptarchia, [Test Vectors](../cryptarchia-protocol.md#test-vectors): the transaction Merkle root has one more leaf, and the two body roots and the block ID follow.
 
 No other vector changes. The thirteen Operation Ids, the transaction hash, the thirteen leaves, the Merkle root, the body roots and the block ID of the base were recomputed and matched before any was replaced.
@@ -113,6 +114,6 @@ No other vector changes. The thirteen Operation Ids, the transaction hash, the t
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Mantle](../bedrock-mantle.md) | Modified | Revision 2.2.0 |
-| [Mantle Channels](../bedrock-mantle-channels.md) | Modified | Revision 1.1.1, payload class name only |
-| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.2.0 |
-| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.3.3, test vectors only |
+| [Mantle Channels](../bedrock-mantle-channels.md) | Modified | Revision 1.1.2, payload class name only |
+| [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.3.0 |
+| [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.6.1, test vectors only |

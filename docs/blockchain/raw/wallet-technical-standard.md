@@ -441,8 +441,8 @@ The reward notes of a wallet leading with a note of the leaf `m/154'/0'/0'/0'` a
 
 | `slot` | `reward_value` | `derive_reward_nonce(staking_sk, slot)` | `reward_commitment` |
 | --- | --- | --- | --- |
-| 1 | 1000 | 0x8adbe762f38ad51d1c2888054f5719365b4ef41d9b0d3ffb45c04e0f62a7722b | 0x3c14a6f0d8868bfe8b626a23fbc60829f5b8536b54b5d71a8fdcac13eaf99f18 |
-| 4886718345 | 1250999896491 | 0xaa6249ac6bd90570c96c60512beba512614d8d37156641e4dfb7deccbb99f317 | 0x31e021cb7207b14e1f911b4653ead305821428fad26bd7ad061d31c15d6b0f0c |
+| 1 | 1000 | 0x8adbe762f38ad51d1c2888054f5719365b4ef41d9b0d3ffb45c04e0f62a7722b | 0x80add47ff807e6046483fcac4bb327a9f052e9a5c22c34c37adadea9ebd3b227 |
+| 4886718345 | 1250999896491 | 0xaa6249ac6bd90570c96c60512beba512614d8d37156641e4dfb7deccbb99f317 | 0x64d945adf9be27dcfabb80cedafab3fc7ef2bfd57f5f0d35c7d83e0a9cb6f203 |
 
 ## Domain Separation Tags as Field Elements
 
