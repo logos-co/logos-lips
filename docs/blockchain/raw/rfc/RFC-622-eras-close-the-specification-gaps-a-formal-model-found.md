@@ -16,6 +16,7 @@
 | v8 | Made the declarations of the Genesis examples stake the minimum stake, and noted the supply of the analysis's worked example. | 2026-12-22 |
 | v9 | Merged master, whose revision 1.5.0 of Bedrock Eras made this change its revision 1.6.0. | 2026-12-22 |
 | v10 | Moved the size of the Blend radicand from the open questions to Details: integers of any size, as the node computes it. | 2026-12-22 |
+| v11 | Moved $`F_1`$ below $`r_1`$ from the open questions to Details as a record rule, with $`F_T`$ read from `target_transactions_per_block`, and added its node check to Implementation. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -41,7 +42,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 
 ## Compatibility
 
-No change alters an encoding or what the node does. Two values of the Genesis examples change: `POW_REWARD_POOL`, which the node already uses, and the `amount` of each declaration, which now reads the minimum stake. Every record of the reference schedule meets the new rules.
+No change alters an encoding. One rule changes what the node does: it refuses an era record whose $`F_1`$ is not below $`r_1`$, which the reference values and the node's shipped era records pass. Two values of the Genesis examples change: `POW_REWARD_POOL`, which the node already uses, and the `amount` of each declaration, which now reads the minimum stake. Every record of the reference schedule meets the new rules.
 
 ## Recent roots
 
@@ -51,8 +52,7 @@ As integers, the new comparisons keep the same roots recent as the old ones. The
 
 Each of these needs a decision before this RFC leaves draft. A decision adds to this change.
 
-1. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
-2. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
+1. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
 
 ## Findings outside this change
 
@@ -100,6 +100,7 @@ A recent root records `replaced_at`, the height of the block at whose end it sto
   - `REWARD_TARGET_CAP` is above `REWARD_TARGET_FLOOR`.
 - In every record, `num_blend_layers` is at least 1 and `message_frequency_per_round` is above 0.
 - In every record, `target_peering_degree` is at least 3 and at most 5.
+- In every record, $`F_1`$ of [Expected Traffic](../blend-protocol.md#expected-traffic) is below $`r_1`$. $`F_D`$ is $`f`$, since a round lasts one slot, and $`F_T`$ is `target_transactions_per_block` times $`F_D`$. Since $`F_1`$ is above 0, the rule implies $`r_1 \ge 1`$, which the rule on `verification_rate_per_second` no longer states.
 
 A size rule of Era Parameters reads a claim transaction. That transaction holds one `TRANSFER`, which spends the claim's note into one output.
 
@@ -108,6 +109,7 @@ A size rule of Era Parameters reads a claim transaction. That transaction holds 
 The statements these rules replace are deleted or link to them:
 
 - [Parameters](../proof-of-work.md#parameters) drops the comments $`F < P`$ and $`0 < a \le b`$, and the paragraph that put the cap above the floor. The record encodes the damping denominator as an offset from `damping_num`, so $`a \le b`$ holds in every record.
+- [Expected Traffic](../blend-protocol.md#expected-traffic) links to the record rule in place of stating $`F_1 < r_1`$, and sizes the reference `TARGET_TXS_PER_BLOCK`. [Global Parameters](../blend-protocol.md#global-parameters) derives $`F_T`$ from it, and [Parameters](../proof-of-work.md#parameters) no longer defines it as $`F_T / F_D`$.
 - [Global Parameters](../blend-protocol.md#global-parameters) drops the bound $`3 \le \Phi_{CC} \le 5`$ and links to the record rule. [Core Quota](../blend-protocol.md#core-quota) reads $`C \cdot \beta_{max} \gt 0`$ from the record rule.
 
 ## 3. Proof decoding
@@ -210,7 +212,8 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 # Implementation
 
-- [ ] No implementation required: the node at master `1c138b09c` computes what each changed rule states, and refuses every record and schedule that the new rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
+- [ ] Refuse an era record whose $`F_1`$ is not below $`r_1`$ ([Details 2](#2-rules-of-a-record-and-a-schedule)). Test it at the reference values: a `target_transactions_per_block` of 130 passes, and 170 and 171 are refused
+- [ ] No implementation required for the other changes: the node at master `1c138b09c` computes what each of them states, and refuses every record and schedule that their rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
