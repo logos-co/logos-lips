@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/b365e56651bdb95919a50f0b8e8158c3e8ace4e4/docs/blockchain/raw/block-rewards.md"><code>b365e56</code></a> — [RFC] Block Rewards: Resize the pooled fees window when an era changes it (#612)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/block-rewards.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/block-rewards.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/block-rewards.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
@@ -211,6 +212,7 @@
 <tr><td>1.4.0</td><td>Computed the reward in exact integers and named the Blend share, the era and the stake it reads (<a href="bedrock-eras.html">Bedrock Eras</a>)</td><td>2026-11-05</td></tr>
 <tr><td>1.4.1</td><td>Links to Block Construction point to <code>bedrock-block-construction.md</code> and links to the Cryptarchia Protocol to <code>cryptarchia-protocol.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.4.2</td><td>Count every amount in LEPTA, which scales three constants of the integer rule by <span class="math-inline" data-tex="10^{9}"></span></td><td>2026-12-02</td></tr>
+<tr><td>1.5.0</td><td>The window of pooled fees holds the <span class="math-inline" data-tex="T"></span> of the era of the block: an era that shrinks <span class="math-inline" data-tex="T"></span> drops the oldest blocks, and one that grows it starts the window over</td><td>2026-12-18</td></tr>
 </tbody></table>
 </div>
 <blockquote>
@@ -352,11 +354,13 @@ This material, including any linked pages or documents, is provided for informat
 <div class="math-block" data-tex="I_{max} \cdot S_{cap} \cdot \Delta_t = \frac{10^{-2}\cdot 10^{19}}{365\cdot 2880} = \frac{62500\cdot 10^9}{657},"></div>
 <p>so the reward of the block is the sum of the reserve release and the pool payout, each rounded down:</p>
 <div class="math-block" data-tex="\iota_t = \min \left\lbrace \left\lfloor \frac{62500\cdot 10^9\cdot A_t&#x27;}{657\cdot 12\cdot 10^{16}} \right\rfloor, \; B_{t-1} \right\rbrace, \qquad&#10;\pi_t = \left\lfloor \frac{(12\cdot 10^{16}-A_t&#x27;)\cdot \sum_{\tau=t-119}^{t} D_{1,\tau}}{120\cdot 12\cdot 10^{16}} \right\rfloor, \qquad&#10;R_t = \iota_t + \pi_t."></div>
-<p>The reserve balance <code>rewards_reserve</code>, the pool balance <code>rewards_pool</code>, the Blend share of the last closed epoch <code>blend_rewards_closed</code> and the Blend share of the current epoch <code>blend_rewards_pending</code> are consensus state, set at Genesis to <span class="math-inline" data-tex="B_0 = 10^{18}"></span>, <span class="math-inline" data-tex="0"></span>, <span class="math-inline" data-tex="0"></span> and <span class="math-inline" data-tex="0"></span>. The nodes also keep <code>pooled_fees_window</code>, the pooled fees of the last <span class="math-inline" data-tex="120"></span> blocks, <code>0</code> for the blocks before the first one. When the leader reward of a block is computed (<a href="bedrock-block-construction.html#block-execution">Block Execution</a>), the pooled fees of the block enter the window, the reserve pays <span class="math-inline" data-tex="\iota_t"></span>, the pool receives the pooled fees of the block and pays <span class="math-inline" data-tex="\pi_t"></span>, the Blend share of the reward waits to be paid, and the proof of work share of the fees of the block is credited to the <a href="proof-of-work.html#reward-pool">Proof of Work Reward Pool</a>:</p>
+<p>The reserve balance <code>rewards_reserve</code>, the pool balance <code>rewards_pool</code>, the Blend share of the last closed epoch <code>blend_rewards_closed</code> and the Blend share of the current epoch <code>blend_rewards_pending</code> are consensus state, set at Genesis to <span class="math-inline" data-tex="B_0 = 10^{18}"></span>, <span class="math-inline" data-tex="0"></span>, <span class="math-inline" data-tex="0"></span> and <span class="math-inline" data-tex="0"></span>. The nodes also keep <code>pooled_fees_window</code>, the pooled fees of the last <span class="math-inline" data-tex="T"></span> blocks, <code>0</code> for the blocks before the first one. <span class="math-inline" data-tex="T"></span> is that of the era of the block. When a block's era sets a smaller <span class="math-inline" data-tex="T"></span> than the window holds, the window drops its oldest blocks. When it sets a larger <span class="math-inline" data-tex="T"></span>, the window starts over with <code>0</code> for every block. When the leader reward of a block is computed (<a href="bedrock-block-construction.html#block-execution">Block Execution</a>), the pooled fees of the block enter the window, the reserve pays <span class="math-inline" data-tex="\iota_t"></span>, the pool receives the pooled fees of the block and pays <span class="math-inline" data-tex="\pi_t"></span>, the Blend share of the reward waits to be paid, and the proof of work share of the fees of the block is credited to the <a href="proof-of-work.html#reward-pool">Proof of Work Reward Pool</a>:</p>
 <pre><code class="language-python"># pooled_fees is D_1_t, the pooled fees of the block, and total_stake is D_0_t
 pow_share: int128 = get_pow_pool_refill(block)
 pooled_fees = get_collected_fees(block) - pow_share
-pooled_fees_window = pooled_fees_window[1:] + [pooled_fees]
+if FEE_WINDOW &gt; len(pooled_fees_window):
+    pooled_fees_window = [0] * FEE_WINDOW
+pooled_fees_window = pooled_fees_window[len(pooled_fees_window) - FEE_WINDOW + 1:] + [pooled_fees]
 release, payout = block_reward(total_stake, pooled_fees_window, rewards_reserve)
 rewards_reserve -= release
 rewards_pool += pooled_fees
@@ -366,7 +370,7 @@ pow_reward_pool += pow_share
 </code></pre>
 <p><code>leader_share</code>, <code>get_collected_fees</code> and <code>get_pow_pool_refill</code> are defined in <a href="overview-cryptoeconomics.html#blend-service-and-consensus-leaders">Blend Service and Consensus Leaders</a> and <a href="overview-cryptoeconomics.html#proof-of-work-reward-pool">Proof of Work Reward Pool</a>.</p>
 <p>At the first block of an epoch, the Blend reward of the epoch before the previous one is paid from <code>blend_rewards_closed</code> (<a href="bedrock-service-reward-distribution.html">Service Reward Distribution Protocol</a>), and what it does not distribute, when no reward is calculated or as the remainder of the division among the nodes, returns to <code>rewards_reserve</code>: the pool pays only what the fee window sets, so a balance left in it would never circulate. <code>blend_rewards_pending</code> then moves into <code>blend_rewards_closed</code> and is reset to <code>0</code>.</p>
-<p>Every pooled fee is paid out at most once across the <span class="math-inline" data-tex="120"></span> blocks of its window, so the pool never goes below zero. The reference implementation is:</p>
+<p>Every pooled fee is paid out at most once across the <span class="math-inline" data-tex="T"></span> blocks of its window, so the pool never goes below zero. The reference implementation is:</p>
 <pre><code class="language-python">LEPTA_PER_LOGOS: int128 = 10**9
 
 A_SCALE: int128 = 120_000_000 * LEPTA_PER_LOGOS      # denominator of A_t
@@ -381,7 +385,7 @@ BLEND_SHARE_DENOMINATOR: int128 = 10     # denominator of the Blend nodes' share
 
 def block_reward(total_stake: TokenValue, pooled_fees_window: list[TokenValue],
                  reserve: TokenValue) -&gt; tuple[TokenValue, TokenValue]:
-    # pooled_fees_window holds the pooled fees of the last 120 blocks, this block last,
+    # pooled_fees_window holds the pooled fees of the last FEE_WINDOW blocks, this block last,
     # 0 for the blocks before the first one. Returns the reserve release and the pool
     # payout of the block, whose sum is the block reward. Intermediates are int128:
     # the pooled fees of a block never exceed the maximum supply of 10**19, so every
