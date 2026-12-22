@@ -11,6 +11,7 @@
 | v3 | Moved the Blend reward after an epoch with no block from the open questions to Details, following the node. Added the Service Reward Distribution Protocol to the Affected Specifications. | 2026-12-21 |
 | v4 | Made Blend's Reward Calculation read its income from the Service Reward Distribution Protocol, named the paying block in SDP Epoch Finalization, and stated when an unpaid share returns to the reserve. Added the Service Declaration Protocol to the Affected Specifications. | 2026-12-21 |
 | v5 | Named the paying block in the Introduction and the Overview of Block Rewards. | 2026-12-21 |
+| v6 | Moved the minimum SDP stake from the open questions to Details: a reference value of 100,000 LOGOS, marked as subject to change. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -29,7 +30,8 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | 9 | High | [Minimum emission rate](#9-minimum-emission-rate), [Block Rewards](#affected-specifications) | the offset inside the clamp; four constants rounded down once |
 | 10 | Medium | [Proof-of-work state](#10-proof-of-work-state), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket |
 | 11 | Medium | [Genesis block](#11-genesis-block), [Bedrock Genesis Block](#affected-specifications) | the recomputed example inscription |
-| 12 | Low | [Message size and block tips](#12-message-size-and-block-tips), [Chores](#chores) | skim |
+| 12 | Medium | [Minimum stake](#12-minimum-stake), [Service Declaration Protocol](#affected-specifications) | the reference value, marked as subject to change |
+| 13 | Low | [Message size and block tips](#13-message-size-and-block-tips), [Chores](#chores) | skim |
 
 # Discussion
 
@@ -45,10 +47,9 @@ As integers, the new comparisons keep the same roots recent as the old ones. The
 
 Each of these needs a decision before this RFC leaves draft. A decision adds to this change.
 
-1. **Minimum SDP stake.** No document gives `min_stake.threshold` a reference value. The node ships 1 LEPTA in one era schedule and $`10^9`$ LEPTA in another. The stake analysis gives 0.001% of the supply at launch, which is $`10^{14}`$ LEPTA if that supply is $`S_{cap}`$. Should the specification state that value, the node's, or none?
-2. **Bounds on the Blend difficulty.** The node refuses a record whose `BLEND_DIFFICULTY_BASE` is below $`2^{16}`$, since a smaller base can drive the difficulty to 0. It also refuses a damping denominator above 4, since the update raises the base to that power. The specification states neither bound. [Puzzle Target](../proof-of-work.md#puzzle-target) also states that every intermediate fits in 512 bits, and the Blend radicand does not under either bound: at the reference base it takes 726 bits at a denominator of 3. The node computes the radicand in unbounded integers. Three choices are open: the bound on the base, the bound on the denominator, and either a bound on the radicand or unbounded integers for it.
-3. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
-4. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
+1. **Bounds on the Blend difficulty.** The node refuses a record whose `BLEND_DIFFICULTY_BASE` is below $`2^{16}`$, since a smaller base can drive the difficulty to 0. It also refuses a damping denominator above 4, since the update raises the base to that power. The specification states neither bound. [Puzzle Target](../proof-of-work.md#puzzle-target) also states that every intermediate fits in 512 bits, and the Blend radicand does not under either bound: at the reference base it takes 726 bits at a denominator of 3. The node computes the radicand in unbounded integers. Three choices are open: the bound on the base, the bound on the denominator, and either a bound on the radicand or unbounded integers for it.
+2. **$`F_1`$ below $`r_1`$ for every record.** [Expected Traffic](../blend-protocol.md#expected-traffic) requires $`F_1 < r_1`$, or a backlog on a connection never drains. $`F_1`$ reads the transaction rate $`F_T`$, which no record holds, so no record rule checks it. The rule could derive $`F_T`$ per era and require it to be at least 0, bound the record fields alone, or apply to the reference values only. The node checks none of these.
+3. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
 
 ## Findings outside this change
 
@@ -183,7 +184,11 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 - `pooled_fees_window` starts with $`T`$ zeros, $`T`$ being the look-back window of the era of Genesis.
 - Both examples set `POW_REWARD_POOL = 50_000_000_000_000_000`, the five thousandths of $`S_{cap}`$ that the document specifies. The example inscription is recomputed.
 
-## 12. Message size and block tips
+## 12. Minimum stake
+
+[Minimum Stake](../bedrock-service-declaration-protocol.md#minimum-stake): the reference value of `threshold` is $`10^{14}`$ LEPTA, which is 100,000 LOGOS, and the text marks it as subject to change. It is the 0.001% of the supply at launch that the [analysis](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) gives, with that supply at $`S_{cap}`$.
+
+## 13. Message size and block tips
 
 - [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md#message-encoding): a `Message` is at most 16 MiB, $`2^{24}`$ bytes. The rule of Bedrock Eras on the largest block links to it in place of repeating the size.
 - [Overview Cryptoeconomics](../overview-cryptoeconomics.md): `get_execution_market_tips(b)` is the sum of the `tx_priority_tip` that step 3 of [Validation](../bedrock-mantle.md#validation) derives for each Mantle Transaction of `b`.
@@ -197,7 +202,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 # Implementation
 
-- [ ] No implementation required: the node at master `1c138b09c` computes what each changed rule states, and refuses every record and schedule that the new rules refuse. It is stricter in two places: the start time of an era, since its date type ends at the year 9999, and the two bounds of [open question 2](#open-questions). The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero
+- [ ] No implementation required: the node at master `1c138b09c` computes what each changed rule states, and refuses every record and schedule that the new rules refuse. It is stricter in two places: the start time of an era, since its date type ends at the year 9999, and the two bounds of [open question 1](#open-questions). The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
