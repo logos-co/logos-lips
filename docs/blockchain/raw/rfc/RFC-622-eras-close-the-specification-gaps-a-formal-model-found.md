@@ -14,6 +14,7 @@
 | v6 | Moved the minimum SDP stake from the open questions to Details: a reference value of 100,000 LOGOS, marked as subject to change. | 2026-12-22 |
 | v7 | Added the node's two bounds on the Blend difficulty to the record rules of Details, and narrowed open question 1 to the size of the Blend radicand. | 2026-12-22 |
 | v8 | Made the declarations of the Genesis examples stake the minimum stake, and noted the supply of the analysis's worked example. | 2026-12-22 |
+| v9 | Merged master, whose revision 1.5.0 of Bedrock Eras made this change its revision 1.6.0. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -215,7 +216,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.5.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.6.0 |
 | [Mantle](../bedrock-mantle.md) | Modified | Revision 2.2.0 |
 | [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.3.0 |
 | [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.11.0 |
