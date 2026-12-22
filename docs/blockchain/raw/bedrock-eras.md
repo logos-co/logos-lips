@@ -26,6 +26,7 @@
 | 1.3.0 | Added schedule fingerprints: a block header carries the first two bytes of the fork digest of the next era of its proposer's schedule, or of the era in force when the schedule holds no later era, which no rule reads, and a node should change the schedule it reports from only at the first slot of an epoch, and keep that schedule across restarts ([Readiness](#readiness), [Schedule Fingerprint](#schedule-fingerprint)). | 2026-12-15 |
 | 1.4.0 | Encoded `target_peering_degree`, `verification_rate_per_second` and `core_handshake_deadline_in_rounds` as `UINT64`, which changes every era digest and fork digest. A record keeps the values [Blend](blend-protocol.md) derives from it within 64 bits and its quotas within the 20 bits of the [Proof of Quota](proof-of-quota.md#public-values), and keeps the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` below $`2^{64}`$. | 2026-12-21 |
 | 1.5.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-22 |
+| 1.6.0 | Every record meets the parameter rules of [Proof of Work](proof-of-work.md) and of the Blend core quota. | 2026-12-22 |
 
 # Introduction
 
@@ -524,6 +525,8 @@ In every record, the ratios of `execution_market` and `storage_market`, and `max
 In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 and `pooled_fees_window` is at least 1. The constants that [Deterministic Implementation](block-rewards.md#deterministic-implementation) derives from `block_rewards` each fit in 64 bits, `A_SCALE` is at least 1, and every step of `block_reward` stays within an `int128` while each pooled fee is at most $`S_{cap}`$. Otherwise deriving the constants divides by zero, or `block_reward` divides by zero or overflows.
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
+
+In every record, the fields of `cryptarchia` meet the rules of [Parameters](proof-of-work.md#parameters) on `EMA_SMOOTHING_FACTOR`, `REWARD_TARGET_CAP`, `BLEND_DAMPING_NUM`, `BLEND_DAMPING_DEN` and `BLEND_DIFFICULTY_BASE`. `num_blend_layers` and `message_frequency_per_round` meet $`C \cdot \beta_{max} \gt 0`$ of [Core Quota](blend-protocol.md#core-quota).
 
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
 
