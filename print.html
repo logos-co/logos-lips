@@ -18903,6 +18903,7 @@ print("Final Prob:", delta)
 </div><!-- timeline:start -->
 <h2 id="timeline-74"><a class="header" href="#timeline-74">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/33e87c378833e690a743b7511e0345523d8963ee/docs/blockchain/raw/cryptarchia-bootstr-sync.md"><code>33e87c3</code></a> — docs(blockchain): compare slots in the orphan LIB check of chain sync (#507)</li>
 <li><strong>2026-12-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/65a9a414109be8c1fe590bffd2e77d0748eee1ea/docs/blockchain/raw/cryptarchia-bootstr-sync.md"><code>65a9a41</code></a> — [RFC] Cryptarchia-Sync: Specify the wire encoding of blocks and sync messages (#590)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/743a5e4639982eb94069c97d1ef980ff49d9c0e3/docs/blockchain/raw/cryptarchia-bootstr-sync.md"><code>743a5e4</code></a> — [RFC] Cryptarchia-Sync: Give up on IBD tips that cannot be downloaded (#605)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/54454ac5a07661fd448e4421a1cf804a2c5c2bf4/docs/blockchain/raw/cryptarchia-bootstr-sync.md"><code>54454ac</code></a> — [RFC] Cryptarchia: Zero bootstrap period for the nodes that start the chain (#567)</li>
@@ -18930,6 +18931,7 @@ print("Final Prob:", delta)
 <tr><td>1.2.1</td><td>The operator of a node that starts the chain, at the launch of the network from Genesis or when the network restarts together after an outage in which no running node extended the chain, should set its <a href="blockchain/raw/cryptarchia-bootstr-sync.html#prolonged-bootstrap-period">Prolonged Bootstrap Period</a> to zero, so it proposes as soon as its Initial Block Download is completed or skipped; the nodes that start the chain should together hold most of the stake; a node proposes once it uses the Online rule, from startup when it chose that rule.</td><td>2026-12-01</td></tr>
 <tr><td>1.3.0</td><td><a href="blockchain/raw/cryptarchia-bootstr-sync.html#initial-block-download">Initial Block Download</a> gives up on a fetched tip that stays out of the local block tree for more than <span class="math-inline" data-tex="N_\text{tip}"></span> rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on.</td><td>2026-12-15</td></tr>
 <tr><td>1.4.0</td><td>Defined the wire encoding of the sync messages and their framing on a stream.</td><td>2026-12-18</td></tr>
+<tr><td>1.4.1</td><td>The orphan check compares the slot of the orphan block with the slot of the latest immutable block.</td><td>2026-12-22</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-10"><a class="header" href="#introduction-10">Introduction</a></h1>
@@ -19084,7 +19086,7 @@ In any case where the node operator is clearly aware that the node has fallen be
 <p>Once <a href="blockchain/raw/cryptarchia-bootstr-sync.html#initial-block-download">Initial Block Download</a> is complete and <a href="blockchain/raw/cryptarchia-bootstr-sync.html#prolonged-bootstrap-period">Prolonged Bootstrap Period</a> is started, a node starts listening for new blocks relayed by its peers.</p>
 <p>Upon receiving a new block, the node tries to validate and add it to its local block tree, as defined in <a href="blockchain/raw/cryptarchia-protocol.html#chain-maintenance">Chain Maintenance</a>.</p>
 <p>If the parent of the block is missing from the local block tree, the block cannot be fully validated and added. These blocks are called <em>orphan blocks</em>. To handle an orphan block, the node downloads missing blocks as described in <a href="blockchain/raw/cryptarchia-bootstr-sync.html#downloading-blocks">Downloading Blocks</a>, from peers selected as defined in <a href="blockchain/raw/cryptarchia-bootstr-sync.html#selecting-peers-for-downloading">Selecting Peers for Downloading</a>. If the download fails, the node may retry with newly selected peers before abandoning the orphan block. The retry policy can be configured by implementers.</p>
-<p>Note that downloading missing blocks does not need to be triggered if it is clear that the orphan block is in a fork diverged before the latest immutable (committed) block, as the node should never revert immutable blocks.</p>
+<p>Note that downloading missing blocks does not need to be triggered if it is clear that the orphan block is in a fork diverged before the latest immutable (committed) block, as the node should never revert immutable blocks. A block whose slot is not greater than the slot of the latest immutable block is not its descendant, since slots increase along a chain (step 4 of <a href="blockchain/raw/cryptarchia-protocol.html#block-header-validation">Block Header Validation</a>).</p>
 <pre><code class="language-python">def listen_and_process_new_blocks(fork_choice: ForkChoice, local_tree: Tree):
     for block in listen_for_new_blocks():
         try:
@@ -19098,7 +19100,7 @@ In any case where the node operator is clearly aware that the node has fallen be
             # because immutable blocks should never be revereted.
             # This check doesn't cover all cases, but the uncovered cases will be handled by
             # the Cryptarchia block validation during the `download_blocks` below.
-            if block.height ≤ local_tree.latest_immutable_block().height:
+            if block.slot ≤ local_tree.latest_immutable_block().slot:
                 continue
             # In real implemention, downloading can be run in background with the retry policy.
             download_blocks(local_tree, target_block=block.id)
