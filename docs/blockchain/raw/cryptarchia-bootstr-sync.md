@@ -35,6 +35,7 @@
 | 1.2.1 | The operator of a node that starts the chain, at the launch of the network from Genesis or when the network restarts together after an outage in which no running node extended the chain, should set its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) to zero, so it proposes as soon as its Initial Block Download is completed or skipped; the nodes that start the chain should together hold most of the stake; a node proposes once it uses the Online rule, from startup when it chose that rule. | 2026-12-01 |
 | 1.3.0 | [Initial Block Download](#initial-block-download) gives up on a fetched tip that stays out of the local block tree for more than $`N_\text{tip}`$ rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on. | 2026-12-15 |
 | 1.4.0 | Defined the wire encoding of the sync messages and their framing on a stream. | 2026-12-18 |
+| 1.5.0 | The first `DownloadBlocksRequest` of a download lists the ancestors of the local tip 1, 2, 4, 8 and 16 blocks below it in `KnownBlocks.additional_blocks`. | 2026-12-21 |
 
 # Introduction
 
@@ -289,7 +290,7 @@ A peer that cannot serve these requests yet (e.g. a peer still performing its ow
 
 Each streamed `Block` carries the headers of the uncles it references, in its `uncle_headers` field ([Block Construction, Validation and Execution](bedrock-block-construction.md#block)). This is what lets a synchronizing node apply the validity rules of [Uncle References](cryptarchia-protocol.md#uncle-references) to every downloaded block, and then reproduce the [Total Stake Inference](cryptarchia-protocol.md#total-stake-inference) of every past epoch from the uncles those blocks carry, even though it never receives the proposals the blocks were reconstructed from.
 
-The responding peer uses `KnownBlocks` to determine the optimal starting block for the response stream, aiming to minimize the number of blocks to be returned. The requesting node can include any block it believes could assist in this process to the `KnownBlocks.additional_blocks`. To avoid spamming responders, the size of `KnownBlocks.additional_blocks` is limited to 5.
+The responding peer uses `KnownBlocks` to determine the optimal starting block for the response stream, aiming to minimize the number of blocks to be returned. To avoid spamming responders, the size of `KnownBlocks.additional_blocks` is limited to 5.
 
 The responding peer finds the latest common ancestor (i.e. LCA) between the `target_block` and each of the known blocks. Then, it returns a stream of blocks, starting from the highest LCA. To mitigate malicious downloading requests, the peer limits the number of blocks to be returned. The detailed implementation is up to implementers, depending on their internal architecture (e.g. storage design).
 
@@ -310,9 +311,10 @@ def download_blocks(local_tree: Tree, target_block: BlockId):
             known_blocks=KnownBlocks(
                 local_tip=local_tree.tip().id,
                 latest_immutable_block=local_tree.latest_immutable_block().id,
-                # Provide the latest downloaded block as well
-                # to avoid downloading duplicate blocks
-                additional_blocks=[latest_downloaded.id] if latest_downloaded is not None else [],
+                # Provide the latest downloaded block, or the ancestors of the local tip
+                # on the first request, to avoid downloading duplicate blocks
+                additional_blocks=[latest_downloaded.id] if latest_downloaded is not None
+                    else tip_ancestors(local_tree),
             )
         )
 
@@ -339,7 +341,18 @@ def download_blocks(local_tree: Tree, target_block: BlockId):
         # Stop if the response contained no block.
         if num_received == 0:
             return
+
+def tip_ancestors(local_tree: Tree) -> list[BlockId]:
+    tip = local_tree.tip()
+    lib = local_tree.latest_immutable_block()
+    return [
+        local_tree.ancestor(tip, depth).id
+        for depth in (1, 2, 4, 8, 16)
+        if tip.height - depth > lib.height
+    ]
 ```
+
+In the first `DownloadBlocksRequest` of a download, the node lists in `KnownBlocks.additional_blocks` the ancestors of its local tip that are 1, 2, 4, 8 and 16 blocks below it. These are the first five powers of two, one for each entry the list allows. The node leaves out each of these ancestors that is not above the latest immutable block. `local_tree.ancestor(block, depth)` is the ancestor of `block` that is `depth` blocks below it.
 
 If the node is continuing from a previous `DownloadBlocksRequest`, it is important to include the latest downloaded block to the `KnownBlocks.additional_blocks` to avoid downloading duplicate blocks. This also lets the next request be answered correctly by a different peer from the one that answered the previous request.
 
