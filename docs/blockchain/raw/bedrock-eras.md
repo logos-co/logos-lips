@@ -534,10 +534,10 @@ In the `cryptarchia` section of every record:
 
 - `ema_smoothing_factor` is below `ema_smoothing_precision`. Otherwise their difference, which weights the claims in the reward retarget and is the divisor of `REWARD_TARGET_FLOOR`, is 0 or negative.
 - `damping_num` is at least 1. Otherwise the Blend difficulty ignores the load.
-- `BLEND_DAMPING_DEN` of [Parameters](proof-of-work.md#parameters), `damping_num` plus `damping_den_offset`, is at most 4. Otherwise [Blend Difficulty](proof-of-work.md#blend-difficulty) can raise `BLEND_DIFFICULTY_BASE` to a power near $`2^{33}`$, which no node can compute.
+- `BLEND_DAMPING_DEN` of [Parameters](proof-of-work.md#parameters), `damping_num` plus `damping_den_offset`, is at most 4. Otherwise [Blend Difficulty](proof-of-work.md#blend-difficulty) can raise `BLEND_DIFFICULTY_BASE` to a power near $`2^{33}`$, a number of up to about $`2^{41}`$ bits.
 - `slot_window` is at least 1. Otherwise no claim is within its acceptance window.
 - `minimum_difficulty` and `base_difficulty` are at least 1. Otherwise `REWARD_TARGET_CAP` or `BLEND_DIFFICULTY_BASE` is $`p`$, and a target must be below $`p`$ ([Puzzle Target](proof-of-work.md#puzzle-target)).
-- `BLEND_DIFFICULTY_BASE` is at least $`2^{16}`$. A load ratio is below $`2^{16}`$, since `max_transactions` is a `UINT16` and `target_transactions_per_block` is at least 1. Otherwise a load ratio above the base gives a target of 0 before the clamp of [Blend Difficulty](proof-of-work.md#blend-difficulty), and a run of such epochs can drive the Blend difficulty to 0, where the clamp keeps it.
+- `BLEND_DIFFICULTY_BASE` is at least $`2^{16}`$. A load ratio is below $`2^{16}`$, since `max_transactions` is a `UINT16` and `target_transactions_per_block` is at least 1. Otherwise, at a damping exponent of 1, a load ratio above the base gives a target of 0 before the clamp of [Blend Difficulty](proof-of-work.md#blend-difficulty), and a run of such epochs can drive the Blend difficulty to 0, where the clamp keeps it.
 - `REWARD_TARGET_CAP` is above `REWARD_TARGET_FLOOR` of [Parameters](proof-of-work.md#parameters). Otherwise every retarget returns `REWARD_TARGET_CAP`, and the reward target cannot move.
 
 In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` are at least 1. Otherwise the mempool retires every transaction as it admits it, or discards a retired transaction before a proposal that selected it can be rebuilt.
