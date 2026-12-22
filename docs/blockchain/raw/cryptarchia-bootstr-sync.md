@@ -35,6 +35,7 @@
 | 1.2.1 | The operator of a node that starts the chain, at the launch of the network from Genesis or when the network restarts together after an outage in which no running node extended the chain, should set its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) to zero, so it proposes as soon as its Initial Block Download is completed or skipped; the nodes that start the chain should together hold most of the stake; a node proposes once it uses the Online rule, from startup when it chose that rule. | 2026-12-01 |
 | 1.3.0 | [Initial Block Download](#initial-block-download) gives up on a fetched tip that stays out of the local block tree for more than $`N_\text{tip}`$ rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on. | 2026-12-15 |
 | 1.4.0 | Defined the wire encoding of the sync messages and their framing on a stream. | 2026-12-18 |
+| 1.5.0 | A download request goes to two selected peers at a time, in random order, and moves to the next peer when a peer fails or does not answer within $`T_\text{resp}`$. A response is used only once its first block is valid, and the other peer's stream is closed. When the used peer fails part-way, the next request starts from the last valid block. | 2026-12-21 |
 
 # Introduction
 
@@ -120,6 +121,7 @@ The node can **propose blocks** once it uses the Online fork choice rule. The op
 | $`N_\text{tip}`$ | IBD Tip Download Attempts | The number of rounds of [Initial Block Download](#initial-block-download) in a row in which a fetched tip may stay out of the local block tree before the node gives up on it. Implementers can choose a different value. | 10 (recommended) |
 | $`N_\text{conn}`$ | Connected Peers per Download | The maximum number of connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
 | $`N_\text{disc}`$ | Discovered Peers per Download | The maximum number of discovered but not connected peers a download request is sent to, as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). Implementers can choose a different value. | 16 (recommended) |
+| $`T_\text{resp}`$ | Response Timeout | The time a peer has to reject a request, begin its response, or send the next item of a response, as defined in [Downloading Blocks](#downloading-blocks). Implementers can choose a different value. | 5 seconds (recommended) |
 
 ## Setting the Fork Choice Rule
 
@@ -285,7 +287,7 @@ class GetTipResponse:
     height: int
 ```
 
-A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them with a failure response ([Message Encoding](#message-encoding)). The requesting node treats the rejection as a failed request.
+A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them with a failure response ([Message Encoding](#message-encoding)). The requesting node treats the rejection as a failed request. A peer **times out** on a request if it neither rejects the request nor begins its response within $`T_\text{resp}`$ of the node sending it. It also times out if the node is reading its `DownloadBlocksResponse` and the next item does not arrive within $`T_\text{resp}`$ of the previous one. The node stops reading from a peer that times out.
 
 Each streamed `Block` carries the headers of the uncles it references, in its `uncle_headers` field ([Block Construction, Validation and Execution](bedrock-block-construction.md#block)). This is what lets a synchronizing node apply the validity rules of [Uncle References](cryptarchia-protocol.md#uncle-references) to every downloaded block, and then reproduce the [Total Stake Inference](cryptarchia-protocol.md#total-stake-inference) of every past epoch from the uncles those blocks carry, even though it never receives the proposals the blocks were reconstructed from.
 
@@ -316,28 +318,32 @@ def download_blocks(local_tree: Tree, target_block: BlockId):
             )
         )
 
-        # Send the request to multiple peers, and take the first valid response.
-        # See the "Selecting Peers for Downloading" section.
+        # Send the request to the selected peers two at a time, and take the first response
+        # whose first block is valid. See the "Selecting Peers for Downloading" section.
         resp = send_request_to_peers(select_peers(), req)
         if resp is None:
-            # No peer responded.
+            # Every selected peer failed.
             return
 
-        num_received = 0
-        for block in resp.blocks():
-            num_received += 1
-            latest_downloaded = block
-            try:
-                # Run the chain maintenance defined in the Cryptarchia spec.
-                local_tree.on_block(block)
+        num_added = 0
+        try:
+            for block in resp.blocks():
+                # Skip a block already in the local tree.
+                if not local_tree.has(block.id):
+                    # Run the chain maintenance defined in the Cryptarchia spec.
+                    local_tree.on_block(block)
+                    num_added += 1
+                latest_downloaded = block
                 # Early stop if the target has been reached.
                 if block == req.target_block:
                     return
-            except:
-                return
+        except:
+            # The used peer sent an invalid block, failed or timed out:
+            # send the next request from the last valid block.
+            pass
 
-        # Stop if the response contained no block.
-        if num_received == 0:
+        # Stop if the response added no block to the local tree.
+        if num_added == 0:
             return
 ```
 
@@ -417,8 +423,11 @@ For each `DownloadBlocksRequest`, including each repeated request of the same do
 1. Consider only peers that support the sync protocol (i.e. that advertise the [Libp2p Protocol ID](#downloading-blocks) above).
 2. Randomly select up to $`N_\text{conn}`$ peers from the connected peers.
 3. Randomly select up to $`N_\text{disc}`$ peers from the peers that are discovered (e.g. via the peer discovery protocol) but not connected. The node connects to them to send the request.
+4. Put all selected peers in one list, in random order.
 
-The node sends the same request to all selected peers concurrently. It reads the first item of each response, and uses the response of the first peer whose first item is not an error. All other responses are dropped. If no peer returns a usable response, the request is considered failed.
+The node sends the request to the first two peers of the list. A peer fails if it cannot be reached, rejects the request, returns an error or `"NoMoreBlock"` as the first item of its response, returns an invalid first block, or times out before its first block. Each time a peer fails, the node sends the request to the next peer of the list, so that the request is open at up to two peers at a time. The node uses the response of the first peer whose first block is valid, and closes the stream of the other peer. If every selected peer fails, the request is considered failed.
+
+If the used peer sends an invalid block, fails or times out after its first block, the request ends, and the node sends its next request from the last valid block ([Downloading Blocks](#downloading-blocks)).
 
 If no peer can be selected, the request fails immediately.
 
@@ -429,17 +438,17 @@ def select_peers() -> List[Node]:
     eligible = sync_protocol_peers()
     connected = connected_peers() & eligible
     discovered = (discovered_peers() & eligible) - connected
-    return random.sample(connected, min(N_conn, len(connected))) \
+    peers = random.sample(connected, min(N_conn, len(connected))) \
         + random.sample(discovered, min(N_disc, len(discovered)))
+    random.shuffle(peers)
+    return peers
 
 def send_request_to_peers(peers: List[Node], req: DownloadBlocksRequest) -> Optional[DownloadBlocksResponse]:
-    # Send the request to all peers concurrently.
-    # Return the first response whose first item is not an error.
-    # Return None if no such response arrives.
+    # Send the request to two peers at a time, in order.
+    # Return the first response whose first block is valid, and close the stream of the other peer.
+    # Return None if every peer fails.
     ...
 ```
-
-Sending one request to many peers costs some duplicate traffic, because peers that respond later have their responses dropped. Implementers can limit this cost by lowering $`N_\text{conn}`$ and $`N_\text{disc}`$, or by closing the dropped streams as early as possible.
 
 ## Proposing New Blocks
 
