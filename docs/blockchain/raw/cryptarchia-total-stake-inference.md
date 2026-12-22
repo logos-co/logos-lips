@@ -32,6 +32,7 @@
 | 1.2.2 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-12-02 |
 | 1.2.3 | Stated the integer arithmetic of the [Algorithm](#algorithm): every division rounds toward zero on `i128`. | 2026-12-01 |
 | 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-12-17 |
+| 1.4.0 | The total stake estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, $`S_{cap}/50`$, which keeps the value of every note below the zero crossing of the lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) | 2026-12-01 |
 
 # Introduction
 
@@ -58,6 +59,7 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 | `beta` | 1/1 | learning rate | Scales each correction of the estimate. |
 | `PERIOD` | *inherited from* [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) | observation period | The length of the observation period in slots. |
 | `f` | *inherited from* [Constants](cryptarchia-protocol.md#constants) | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty. |
+| `MIN_TOTAL_STAKE_ESTIMATE` | $`S_{cap}/50 = 2 \cdot 10^{17}`$ [LEPTA](overview-cryptoeconomics.md#token-units-and-precision) | minimum total stake estimate | The lowest value the total stake estimate takes, a fiftieth of the maximum token supply $`S_{cap}`$ of [Block Rewards](block-rewards.md#parameters). |
 
 ### Functions
 
@@ -77,10 +79,12 @@ def total_stake_inference(total_stake_estimate: int, epoch_slot: int) -> int:
         (beta.den - beta.num) * f.num * PERIOD + beta.num * f.den * measured_density
     )
     denominator = beta.den * f.num * PERIOD
-    return min(max(numerator // denominator, 1), 2**64 - 1)
+    return min(max(numerator // denominator, MIN_TOTAL_STAKE_ESTIMATE), 2**64 - 1)
 ```
 
-`beta.num` and `beta.den` are the numerator and denominator of `beta`, and `f.num` and `f.den` those of `f`. A negative numerator makes the result 1 under either rounding, so truncating division gives the same result. With `total_stake_estimate` and `PERIOD` below $`2^{64}`$ and the parts of `beta` and `f` below $`2^{32}`$, every intermediate value lies strictly between $`-2^{193}`$ and $`2^{193}`$, so a signed 256-bit integer holds each one.
+`beta.num` and `beta.den` are the numerator and denominator of `beta`, and `f.num` and `f.den` those of `f`. A negative numerator makes the result `MIN_TOTAL_STAKE_ESTIMATE` under either rounding, so truncating division gives the same result. With `total_stake_estimate` and `PERIOD` below $`2^{64}`$ and the parts of `beta` and `f` below $`2^{32}`$, every intermediate value lies strictly between $`-2^{193}`$ and $`2^{193}`$, so a signed 256-bit integer holds each one.
+
+The estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, so the value of a note, at most $`S_{cap}`$, is at most $`50`$ times the estimate. The lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) crosses zero near $`59`$ times the estimate, and past that crossing the win probability of a note is unrelated to its value. An observation period with no occupied slot, after a halt of the chain, multiplies the estimate by `1 - beta`, never below this floor. With `beta` at least 1, as for `beta = 1/1`, it sets the estimate to the floor in one epoch. While the stake taking part in the lottery is below `MIN_TOTAL_STAKE_ESTIMATE`, slots fill below `f` in proportion to it.
 
 # Annex
 

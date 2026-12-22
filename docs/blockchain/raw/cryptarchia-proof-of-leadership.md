@@ -30,6 +30,7 @@
 | 1.2.0 | Support the private ledger of Mantle: a note is eligible from any note set of the ledger, committed together in the eligible root, and proven unspent by the non-membership of its nullifier. The proof is bound to its block by `msg`, its block ID, replacing the leader key, and derives the commitment of the leader reward note from the public reward value and a private key and nonce. The commitment, nullifier and eligible tree paths have depth 40 | 2026-11-06 |
 | 1.2.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key. The threshold of the Taylor expansion of order 2 is written once, $`t := v(t_0 + t_1 \cdot v)`$ | 2026-11-25 |
+| 1.4.0 | The corner case of a note value exceeding the inferred total stake states that the floor `MIN_TOTAL_STAKE_ESTIMATE` of the [Total Stake Inference](cryptarchia-total-stake-inference.md) keeps every note below the zero crossing of the lottery threshold | 2026-12-01 |
 
 # Introduction
 
@@ -333,38 +334,8 @@ print(f"t_1_constant = {t_1_constant:#x}")
 Unlike $`\phi_f`$, the order 2 expansion slightly rewards splitting stake: with $`c = -\ln(1-f) \approx 0.034`$ and stakes relative to $`inferred\_total\_stake`$, two notes of stakes $`a`$ and $`b`$ win with a probability higher than one note of stake $`a + b`$ by $`c^3ab(a+b)/2 - c^4a^2b^2/4`$, a third order term that is negligible in practice.
 
 ### Corner Case: Note Value Exceeding Inferred Total Stake
-The lottery threshold approximation relies on a second-order Taylor expansion of $`\phi_f(α)=1−(1−f)^\alpha`$, 
-which is only accurate when $`\alpha=v/\text{inferred\_total\_stake}≪1`$.
-Under normal operation this holds trivially, since no single note can hold a significant fraction of the total stake.
-However, a pathological regime exists where this assumption breaks down.
 
-#### Scenario
-
-Suppose the chain halts and only a small fraction of the original stakers come back online to restart it. 
-The `inferred_total_stake` parameter, which is derived from recent epoch snapshots, may lag far behind the actual participating stake. 
-A note with value $v$ could then satisfy $`v≫\text{inferred\_total\_stake}`$, placing it well outside the valid domain of the approximation.
-
-#### What happens
-The threshold $`t := v(t_0 + t_1 \cdot v)`$ is a downward-opening parabola in the reals.
-It peaks near $`v \approx 29 \cdot \text{inferred\_total\_stake}`$ and crosses zero again near 
-$`v \approx 59 \cdot \text{inferred\_total\_stake}`$.
-Past the second zero crossing, the real-valued threshold becomes negative.
-In $`\mathbb{F}_p`$ this wraps to a large value close to $`p`$, meaning the lottery ticket is almost certain to be below the threshold.
-The note wins nearly every slot.
-Further out, the threshold keeps wrapping around $`p`$ and the behavior becomes an oscillation between near-certain win and near-certain loss depending on the exact ratio $`v/\text{inferred\_total\_stake}`$
-
-#### Severity
-
-This cannot be triggered by a rational adversary under normal conditions, since it requires `inferred_total_stake` to be severely underestimated relative to individual note values. 
-Several scenarios can produce this regime:
-- Chain halt and partial restart: only a fraction of original stakers come back online, so `inferred_total_stake` lags the actual participating stake by a large factor.
-- Mass unstaking: a large coordinated withdrawal in a short period (confidence crisis, protocol migration) deflates `inferred_total_stake` while large notes remain in circulation.
-- Early bootstrap: at genesis or in the first epochs, total stake has not built up yet but individual notes may already carry significant value.
-- Estimation failure: a bug or manipulation in the `inferred_total_stake` derivation mechanism produces a value far below reality.
-
-In all these cases the effect on liveness is arguably beneficial: large-stake notes winning aggressively helps the chain find leaders and recover from the depressed-stake regime.
-Once epochs progress and `inferred_total_stake` converges back toward reality, the lottery returns to its normal operating range.
-No circuit-level mitigation is strictly necessary given the above.
+The approximation holds for $`\alpha = v/\text{inferred\_total\_stake} \ll 1`$. Past $`\alpha = 2/c \approx 59`$, with $`c = -\ln(1-f)`$, the threshold would cross zero and wrap in $`\mathbb{F}_p`$, making the win probability of a note unrelated to its stake. The floor `MIN_TOTAL_STAKE_ESTIMATE` of the [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) keeps $`\alpha \le 50`$ for every note, so this never happens.
 
 ## Benchmarks
 
