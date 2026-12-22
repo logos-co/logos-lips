@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5892df0328a0c6798ad934914e445daca8591c4d/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>5892df0</code></a> — [RFC] Cryptarchia: Infer the total stake without floating point (#529)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/82b6d8a47b46cd5a1f2f9bcc1adbbf596cc1a0fb/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>82b6d8a</code></a> — [RFC] Cryptarchia: Round the total stake inference divisions toward zero (#570)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/34985d076594abe24e7a00ae73466f23053eb96c/docs/blockchain/raw/cryptarchia-total-stake-inference.md"><code>34985d0</code></a> — [RFC] Cryptoeconomics: Define the LEPTON as the indivisible token unit (#503)</li>
@@ -213,6 +214,7 @@
 <tr><td>1.2.1</td><td>Links to the Cryptarchia Protocol point to <code>cryptarchia-protocol.md</code></td><td>2026-11-25</td></tr>
 <tr><td>1.2.2</td><td>Changed <code>tse_p</code> to a signed 128-bit integer, as the stake estimate counts <a href="overview-cryptoeconomics.html#token-units-and-precision">LEPTA</a>.</td><td>2026-12-02</td></tr>
 <tr><td>1.2.3</td><td>Stated the integer arithmetic of the <a href="#algorithm">Algorithm</a>: every division rounds toward zero on <code>i128</code>.</td><td>2026-12-01</td></tr>
+<tr><td>1.3.0</td><td>Computed the next estimate from the ratios <code>beta</code> and <code>f</code> with a single floor division, and capped it at <span class="math-inline" data-tex="2^{64}-1"></span>.</td><td>2026-12-17</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -226,7 +228,7 @@
 <h2 id="definitions"><a class="header" href="#definitions">Definitions</a></h2>
 <h3 id="parameters-and-variables"><a class="header" href="#parameters-and-variables">Parameters and variables</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Symbol</th><th>Value</th><th>Name</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>beta</code></td><td>1.0</td><td>learning rate</td><td>Controls how quickly we adjust to new participation levels.  Lower values for <code>beta</code> give a more stable / gradual adjustment, while higher values give faster convergence but at the cost of less stability.</td></tr>
+<tr><td><code>beta</code></td><td>1/1</td><td>learning rate</td><td>Scales each correction of the estimate.</td></tr>
 <tr><td><code>PERIOD</code></td><td><em>inherited from</em> <a href="cryptarchia-protocol.html#epoch-schedule">Epoch Schedule</a></td><td>observation period</td><td>The length of the observation period in slots.</td></tr>
 <tr><td><code>f</code></td><td><em>inherited from</em> <a href="cryptarchia-protocol.html#constants">Constants</a></td><td>slot activation coefficient</td><td>The target rate of occupied slots. Not all slots contain blocks, many are empty.</td></tr>
 </tbody></table>
@@ -238,31 +240,17 @@
 </ul>
 <h2 id="algorithm"><a class="header" href="#algorithm">Algorithm</a></h2>
 <p>For a current epoch’s estimate <code>total_stake_estimate</code> and the epoch’s first slot <code>epoch_slot</code>, the next epoch’s estimate is calculated as shown below:</p>
-<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>const PRECISION: u64 = 1000;
-fn total_stake_inference(total_stake_estimate: u64, epoch_slot: u64) -&gt; u64 {
-    // beta: f64
-    // f: f64
-    // PERIOD: u64
-    // density_over_slots(u64, u64) -&gt; u64
-
-    let beta_p: u64 = truncate(beta * PRECISION);
-    let f_p: u64 = truncate(f * PRECISION);
-    let tse_p: i128 = (total_stake_estimate as i128) * (PRECISION as i128);
-
-    let measured_density_p: u64 = density_over_slots(epoch_slot, PERIOD) * PRECISION;
-    let expected_density_p: u64 = PERIOD * f_p;
-    let density_diff_p: i128 = (expected_density_p as i128) - (measured_density_p as i128);
-    let slot_activation_error_p: i128 = (tse_p * density_diff_p) / (expected_density_p as i128);
-    let correction_p: i128 = ((beta_p as i128) * slot_activation_error_p) / (PRECISION as i128);
-    let new_total_stake_estimate: i128 = (tse_p - correction_p) / (PRECISION as i128);
-
-    max(new_total_stake_estimate, 1) as u64
-}
-<span class="boring">}</span></code></pre></pre>
-<p>In <code>total_stake_inference</code>, <code>beta</code> and <code>f</code> are IEEE 754 double-precision values, <code>f</code> being the double-precision quotient of its numerator by its denominator. <code>beta * PRECISION</code> and <code>f * PRECISION</code> are double-precision products, and <code>truncate</code> rounds them toward zero.</p>
-<p>For <code>beta = 1.0</code> and <code>f = 1/30</code>, <code>beta_p</code> and <code>f_p</code> are <code>1000</code> and <code>33</code>. The rest is integer arithmetic on the types shown, in the order shown, so that every node infers the same estimate, which sets the <a href="cryptarchia-proof-of-leadership.html#lottery-approximation">lottery thresholds</a> of the next epoch. Every division is the integer division of Rust on <code>i128</code>, which rounds the quotient toward zero. <code>slot_activation_error_p</code> and <code>correction_p</code> are negative whenever the measured density exceeds the expected one, and the division rounds their magnitude down whatever their sign, so deviations of equal size above and below the expected density give corrections of equal size. In a language whose integer division rounds toward negative infinity, such as <code>//</code> in Python, a negative quotient is the negated quotient of the magnitudes. With the parameters above, every intermediate value fits in <code>i128</code>: the largest, <code>tse_p * density_diff_p</code>, is below <code>2^103</code>.</p>
+<pre><code class="language-python">def total_stake_inference(total_stake_estimate: int, epoch_slot: int) -&gt; int:
+    measured_density = density_over_slots(epoch_slot, PERIOD)
+    # total_stake_estimate * (1 - beta + beta * measured_density / (f * PERIOD)),
+    # over a single denominator so that only the last division rounds.
+    numerator = total_stake_estimate * (
+        (beta.den - beta.num) * f.num * PERIOD + beta.num * f.den * measured_density
+    )
+    denominator = beta.den * f.num * PERIOD
+    return min(max(numerator // denominator, 1), 2**64 - 1)
+</code></pre>
+<p><code>beta.num</code> and <code>beta.den</code> are the numerator and denominator of <code>beta</code>, and <code>f.num</code> and <code>f.den</code> those of <code>f</code>. A negative numerator makes the result 1 under either rounding, so truncating division gives the same result. With <code>total_stake_estimate</code> and <code>PERIOD</code> below <span class="math-inline" data-tex="2^{64}"></span> and the parts of <code>beta</code> and <code>f</code> below <span class="math-inline" data-tex="2^{32}"></span>, every intermediate value lies strictly between <span class="math-inline" data-tex="-2^{193}"></span> and <span class="math-inline" data-tex="2^{193}"></span>, so a signed 256-bit integer holds each one.</p>
 <h1 id="annex"><a class="header" href="#annex">Annex</a></h1>
 <p><a href="analysis-total-stake-inference.html">[Analysis] Total Stake Inference</a></p>
 
