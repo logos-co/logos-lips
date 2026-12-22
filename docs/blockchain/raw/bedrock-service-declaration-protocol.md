@@ -41,7 +41,7 @@
 | 1.10.1 | The SDP Operations `SDP_DECLARE`, `SDP_WITHDRAW` and `SDP_ACTIVE`, their common structures and the SDP epoch finalization are specified in this document. Links to Mantle point to `bedrock-mantle.md`, links to the Cryptarchia Protocol to `cryptarchia-protocol.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
 | 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
 | 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
-| 1.13.0 | The rewards of epoch `withdraw_at - 1` are distributed in the block that follows the last block of epoch `withdraw_at` | 2026-12-21 |
+| 1.13.0 | The reference minimum stake is $`10^{14}`$ LEPTA, and the rewards of epoch `withdraw_at - 1` are distributed in the block that follows the last block of epoch `withdraw_at` | 2026-12-22 |
 
 # Introduction
 
@@ -109,6 +109,8 @@ The minimum stake is one `MinStake`, which holds the `threshold`, a [`TokenValue
 class MinStake:
     threshold: TokenValue
 ```
+
+The reference value of `threshold` is $`10^{14}`$ LEPTA, which is 100,000 LOGOS. This value is subject to change.
 
 For more information on how the minimum stake is calculated, please refer to the [\[Analysis\] Static Minimum Stake Estimation for Service Declaration Protocol](analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md).
 
