@@ -26,7 +26,7 @@
 | 1.3.1 | The claim of proof of work rewards, `CLAIM_POW_REWARD`, is specified in this document. Links to Mantle point to `bedrock-mantle.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.0 | The note a reward claim creates has the public key of the claim as both its public key and its staking key | 2026-11-25 |
 | 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
-| 1.5.0 | The parameter rules are rules of the era record, and a spent ticket is kept with the slot of its referenced block | 2026-12-21 |
+| 1.5.0 | The parameter rules are rules of the era record, a spent ticket is kept with the slot of its referenced block, and the Blend update computes its radicand in integers of any size | 2026-12-22 |
 
 # Introduction
 
@@ -282,7 +282,7 @@ The parameters must give an `epoch_pow_reward` above the fee of a claim transact
 
 `PowTarget` is an element of $`\mathbb{F}_p`$, as every ticket is. A ticket satisfies a target when its canonical integer representative in $`[0, p-1]`$ is strictly below the target's; a smaller target is a harder puzzle. A representative is at most 254 bits, so a 256-bit unsigned integer holds any target.
 
-The two updates below multiply and divide targets as integers rather than in the fixed-width types of [Arithmetic](bedrock-mantle.md#arithmetic), and cap their result at or below $`p - 1`$, so that it converts back to a field element without reduction. Every intermediate fits in **512 bits**. The reward retarget's product is below $`2^{382}`$, since it multiplies a target below $`p`$ by two `UINT64` parameters. The Blend radicand reaches $`2^{493}`$. Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
+The two updates below multiply and divide targets as integers rather than in the fixed-width types of [Arithmetic](bedrock-mantle.md#arithmetic), and cap their result at or below $`p - 1`$, so that it converts back to a field element without reduction. Every intermediate of the reward retarget fits in **512 bits**. Its product is below $`2^{382}`$, since it multiplies a target below $`p`$ by two `UINT64` parameters. The Blend update computes its radicand in integers of any size. At the reference parameters, the radicand reaches $`2^{493}`$. Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
 
 ## Reward Pool
 
@@ -332,7 +332,7 @@ The update is multiplicative in the current target, so a target of zero never re
 ```python
 def compute_epoch_blend_difficulty(epoch_blocks: list[Block],   # the blocks of epoch N-2
                                    previous: PowTarget) -> PowTarget:  # difficulty_blend of epoch N-1
-    # 512-bit integers over canonical representatives; see Puzzle Target.
+    # Integers of any size over canonical representatives; see Puzzle Target.
     # Observed load as an exact ratio: num == den at the reference load.
     num = sum(num_transactions(b) for b in epoch_blocks)
     den = TARGET_TXS_PER_BLOCK * len(epoch_blocks)
