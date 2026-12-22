@@ -45,6 +45,7 @@
 | 1.5.5 | The nonce of the Genesis block is $`\eta_\text{GENESIS}`$, the `epoch_nonce` of the Genesis Parameters, from which the first block after Genesis derives its nonce, and `epoch_nonce_at_slot` is the nonce of the last block before a slot, the Genesis block included | 2026-12-01 |
 | 1.5.6 | [Chain Maintenance](#chain-maintenance) passes to the fork choice rule the density check slot window $`s_\text{gen}`$ of [Notation](#notation), the window over which the [Bootstrap Fork Choice Rule](fork-choice.md#bootstrap-fork-choice-rule) measures density | 2026-12-01 |
 | 1.6.0 | Added the `schedule_fingerprint` header field after `slot` ([Readiness](bedrock-eras.md#readiness)), which no rule of [Block Header Validation](#block-header-validation) reads: the header and an uncle entry are 274 bytes, and the [Block ID](#block-id) absorbs the field after `slot`. Listed what the field reveals of a leader among the limitations, and recomputed the test vectors that hash a header. | 2026-12-15 |
+| 1.6.1 | Noted in [Privacy](#privacy) that chain synchronization discloses only publicly disseminated blocks, due to updated [Cryptarchia Bootstrapping & Synchronization](cryptarchia-bootstr-sync.md) (sync view). | 2026-12-21 |
 
 # Introduction
 
@@ -82,7 +83,7 @@ Working to give leaders confidence in this statement has had ripple effects thro
 
 - **The block proposals should not be linkable to a leader**. An adversary should not be able to connect together the block proposals of a leader in order to build a profile. In particular, one should not be able to infer a proposer's stake from their past on-chain activity.
 - **Cryptarchia must not reveal the stake of the leader** - that is, it must be a Private Proof of Stake (PPoS) protocol. If the activity of the leader reveals their stake values (e.g. through weighted voting), then this value can be used to reduce the anonymity set for the leader by bucketing the leader as high/low stake and can open him up to targeting.
-- **Leaders should be protected against network triangulation attacks**. This is outside of the scope of this document, but it suffices to say that in-protocol cryptographic privacy is not sufficient to guarantee a leader's privacy. This topic is dealt with directly in [Blend Protocol](blend-protocol.md).
+- **Leaders should be protected against network triangulation attacks**. This is outside of the scope of this document, but it suffices to say that in-protocol cryptographic privacy is not sufficient to guarantee a leader's privacy. This topic is dealt with directly in [Blend Protocol](blend-protocol.md). For the same reason, chain synchronization discloses only publicly disseminated blocks ([Sync View](cryptarchia-bootstr-sync.md#sync-view)).
 
 ## Limitations of Cryptarchia V1
 

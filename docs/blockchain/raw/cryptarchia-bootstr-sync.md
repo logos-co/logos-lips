@@ -35,6 +35,7 @@
 | 1.2.1 | The operator of a node that starts the chain, at the launch of the network from Genesis or when the network restarts together after an outage in which no running node extended the chain, should set its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) to zero, so it proposes as soon as its Initial Block Download is completed or skipped; the nodes that start the chain should together hold most of the stake; a node proposes once it uses the Online rule, from startup when it chose that rule. | 2026-12-01 |
 | 1.3.0 | [Initial Block Download](#initial-block-download) gives up on a fetched tip that stays out of the local block tree for more than $`N_\text{tip}`$ rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on. | 2026-12-15 |
 | 1.4.0 | Defined the wire encoding of the sync messages and their framing on a stream. | 2026-12-18 |
+| 1.5.0 | Restricted every chain sync disclosure to the [Sync View](#sync-view). | 2026-12-21 |
 
 # Introduction
 
@@ -59,6 +60,7 @@ The protocol consists of the following key components:
 - Determining the fork choice rule ([Bootstrap Fork Choice Rule](fork-choice.md#bootstrap-fork-choice-rule) or [Online Fork Choice Rule](fork-choice.md#online-fork-choice-rule)) at startup
 - Switching the fork choice rule from Bootstrap to Online
 - Downloading blocks from peers
+- Restricting chain sync disclosures to the [sync view](#sync-view)
 
 The details are described in the [Protocol](#protocol). This section provides only a high-level overview.
 
@@ -101,7 +103,7 @@ flowchart TD
 
 Upon startup, a node **determines the fork choice rule**, as defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule). If the Bootstrap rule is selected, it is maintained for the [Prolonged Bootstrap Period](#prolonged-bootstrap-period), after which the node switches to the Online rule.
 
-Using the fork choice rule chosen, the node **downloads blocks** to catch up with the tip of the local chain $`c_{loc}`$ of each peer.
+Using the fork choice rule chosen, the node **downloads blocks** to catch up with the tip that each peer advertises.
 
 After downloading is done, the node starts **listening for new blocks.** Upon receiving a new block, the node validates and adds it to its local block tree. If the ancestors of the block are missing from the local block tree, the node downloads missing ancestors using the same mechanism as above.
 
@@ -140,7 +142,7 @@ Upon startup, a node sets the fork choice rule to the **Bootstrap** rule in one 
 
 ## Initial Block Download
 
-If peers for Initial Block Download (IBD) are configured, a node performs IBD by downloading blocks to catch up with the tip of the local chain $`c_{loc}`$ of each IBD peer using the fork choice rule chosen in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule). If no peer is configured, the node skips IBD. For example, genesis nodes will configure no IBD peer because they have to build a chain from scratch.
+If peers for Initial Block Download (IBD) are configured, a node performs IBD by downloading blocks to catch up with the sync tip each IBD peer advertises ([Sync View](#sync-view)) using the fork choice rule chosen in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule). If no peer is configured, the node skips IBD. For example, genesis nodes will configure no IBD peer because they have to build a chain from scratch.
 
 Blocks are downloaded in parent-to-child order, as defined in the [Downloading Blocks](#downloading-blocks) mechanism. This mechanism applies not only when a node starts from the Genesis block, but also when it already has the local block tree (or a checkpoint block)
 
@@ -223,7 +225,7 @@ Once [Initial Block Download](#initial-block-download) is complete and [Prolonge
 
 Upon receiving a new block, the node tries to validate and add it to its local block tree, as defined in [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance).
 
-If the parent of the block is missing from the local block tree, the block cannot be fully validated and added. These blocks are called *orphan blocks*. To handle an orphan block, the node downloads missing blocks as described in [Downloading Blocks](#downloading-blocks), from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). If the download fails, the node may retry with newly selected peers before abandoning the orphan block. The retry policy can be configured by implementers.
+If the parent of the block is missing from the local block tree, the block cannot be fully validated and added. These blocks are called *orphan blocks*. To handle an orphan block, the node downloads missing blocks as described in [Downloading Blocks](#downloading-blocks), from peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). If the download fails, the node may retry with newly selected peers before abandoning the orphan block. The retry policy can be configured by implementers, but retries should span at least the message traversal time $`T_M`$ ([Transition Period](blend-protocol.md#transition-period)).
 
 Note that downloading missing blocks does not need to be triggered if it is clear that the orphan block is in a fork diverged before the latest immutable (committed) block, as the node should never revert immutable blocks.
 
@@ -247,9 +249,34 @@ def listen_and_process_new_blocks(fork_choice: ForkChoice, local_tree: Tree):
             download_blocks(local_tree, target_block=block.id)
 ```
 
+## Sync View
+
+A node answers sync requests, and builds its own requests, from its **sync view**, so that it does not reveal which blocks it proposed.
+
+A block $`B`$ in the local block tree $`T`$ is **publicly disseminated** for the node holding it if any of the following holds:
+
+- $`B`$ is the Genesis block, or a checkpoint block imported from a trusted provider ([Bootstrapping from Checkpoint](#bootstrapping-from-checkpoint)).
+- The node obtained $`B`$ from another node: from the broadcast channel ([Blend Protocol](blend-protocol.md)), or from a sync peer.
+- The node itself released $`B`$ to the broadcast channel, as the Blend node completing the release or as the proposer broadcasting directly ([Fallback](blend-protocol.md#fallback), [Direct Broadcast](blend-protocol.md#direct-broadcast)).
+- The node holds a publicly disseminated block that descends from $`B`$, or that references $`B`$ as an uncle ([Uncle References](cryptarchia-protocol.md#uncle-references)).
+
+A proposal the node decapsulates as the Blend exit node is not publicly disseminated until its release. Which blocks are publicly disseminated is node-local state, persisted with the block tree no later than the blocks themselves; a block with no record is not publicly disseminated.
+
+The **sync view** $`T_\text{sync} \subseteq T`$ is the set of publicly disseminated blocks of $`T`$.
+
+The **sync chain** $`c_\text{sync}`$ is the chain the node's fork choice rule selects over $`T_\text{sync}`$; the **sync tip** is its tip. $`c_\text{sync}`$ is maintained incrementally like $`c_{loc}`$: each block is fed to the fork choice rule when it enters $`T_\text{sync}`$. It must not be computed by feeding blocks in the order they entered $`T`$, nor by truncating $`c_{loc}`$ to its public prefix. Blocks that become publicly disseminated together are fed in parent-to-child order.
+
+A node observes the following rules:
+
+- It advertises its sync tip, never $`c_{loc}`$, in a `GetTipResponse`.
+- It builds the `KnownBlocks` of a `DownloadBlocksRequest` from $`T_\text{sync}`$ only; `local_tip` is the sync tip, and `latest_immutable_block` is the latest immutable block of $`c_\text{sync}`$.
+- It serves a `DownloadBlocksRequest` from $`T_\text{sync}`$ only: a block outside it is treated as absent — not streamed and not a latest-common-ancestor candidate — and a `target_block` outside it is answered the same way as a block the responder does not have.
+
+The fork choice rule, [Chain Maintenance](cryptarchia-protocol.md#chain-maintenance) and block proposal operate on the full block tree $`T`$. A block received from the broadcast channel is marked publicly disseminated even when it is already in $`T`$ and its application is skipped.
+
 ## Downloading Blocks
 
-For performing [Initial Block Download](#initial-block-download) and handling orphan blocks while [Listening for New Blocks](#listening-for-new-blocks), a node sends a `DownloadBlocksRequest` to peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). A peer must respond with blocks in parent-to-child order. To learn the tip of a peer's local chain $`c_{loc}`$ (e.g. the tips of the IBD peers in [Initial Block Download](#initial-block-download)), a node sends a `GetTipRequest` to the peer. This communication should be implemented based on the [Libp2p streaming](https://github.com/libp2p/rust-libp2p/tree/master/protocols/stream).
+For performing [Initial Block Download](#initial-block-download) and handling orphan blocks while [Listening for New Blocks](#listening-for-new-blocks), a node sends a `DownloadBlocksRequest` to peers selected as defined in [Selecting Peers for Downloading](#selecting-peers-for-downloading). A peer must respond with blocks in parent-to-child order. To learn the tip a peer advertises (e.g. the tips of the IBD peers in [Initial Block Download](#initial-block-download)), a node sends a `GetTipRequest` to the peer. This communication should be implemented based on the [Libp2p streaming](https://github.com/libp2p/rust-libp2p/tree/master/protocols/stream).
 
 **Libp2p Protocol ID**: `/logos-blockchain/<fork_digest>/chainsync`, with `<fork_digest>` defined in [Network Protocol Identity](bedrock-eras.md#network-protocol-identity).
 
@@ -279,7 +306,7 @@ class GetTipRequest:
     pass
 
 class GetTipResponse:
-    # The tip of the responder's local chain.
+    # The responder's sync tip (see the "Sync View" section).
     tip: BlockId
     slot: Slot
     height: int
@@ -308,8 +335,8 @@ def download_blocks(local_tree: Tree, target_block: BlockId):
         req = DownloadBlocksRequest(
             target_block=target_block,
             known_blocks=KnownBlocks(
-                local_tip=local_tree.tip().id,
-                latest_immutable_block=local_tree.latest_immutable_block().id,
+                local_tip=local_tree.sync_tip().id,
+                latest_immutable_block=local_tree.sync_latest_immutable_block().id,
                 # Provide the latest downloaded block as well
                 # to avoid downloading duplicate blocks
                 additional_blocks=[latest_downloaded.id] if latest_downloaded is not None else [],
@@ -345,7 +372,7 @@ If the node is continuing from a previous `DownloadBlocksRequest`, it is importa
 
 ![Diagram](cryptarchia-bootstr-sync/assets/1fd261aa-09df-81c8-b0ff-c858bf97c965.png)
 
-If the requesting node is downloading blocks up to the peer’s tip $`c_{loc}`$ (e.g. [Initial Block Download](#initial-block-download)), the $`c_{loc}`$ may switch while the node is downloading blocks. [Initial Block Download](#initial-block-download) handles this case by fetching the most recent tips of the IBD peers in each round, and downloading blocks up to those tips. Each download starts from the highest LCA between the new tip and the blocks the node already has.
+If the requesting node is downloading blocks up to the tip a peer advertises (e.g. [Initial Block Download](#initial-block-download)), that tip may switch while the node is downloading blocks. [Initial Block Download](#initial-block-download) handles this case by fetching the most recent tips of the IBD peers in each round, and downloading blocks up to those tips. Each download starts from the highest LCA between the new tip and the blocks the node already has.
 
 ![Diagram](cryptarchia-bootstr-sync/assets/1fd261aa-09df-8157-b410-e2246d81a3fb.png)
 
@@ -451,11 +478,11 @@ Instead of bootstrapping from the Genesis block or from the local block tree, a 
 
 A trusted checkpoint provider exposes an HTTPS endpoint, at an address the node operator configures, allowing nodes to download the checkpoint block and the corresponding ledger state. The details are defined in [Checkpoint Provider HTTPS API](#checkpoint-provider-https-api). The node fetches the checkpoint only over HTTPS and rejects the response if the certificate of the provider does not validate: no block header commits to the ledger state, so only the authenticated channel keeps a party on the network path from altering it.
 
-The bootstrapping node imports the downloaded checkpoint block and ledger state before starting bootstrapping. The `checkpoint_ledger_state` carries the recorded chain state defined in [Era Migration](bedrock-eras.md#era-migration), encoded under the era of the slot of the checkpoint block. The imported checkpoint block is used as the latest immutable block $`B_{imm}`$ and the local chain tip $`c_{loc}`$. Starting from the checkpoint block, the same [Initial Block Download](#initial-block-download) is used to downloads blocks up to the tip of the local chain of each peer. As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), the Bootstrap fork choice rule must be used upon startup.
+The bootstrapping node imports the downloaded checkpoint block and ledger state before starting bootstrapping. The `checkpoint_ledger_state` carries the recorded chain state defined in [Era Migration](bedrock-eras.md#era-migration), encoded under the era of the slot of the checkpoint block. The imported checkpoint block is used as the latest immutable block $`B_{imm}`$ and the local chain tip $`c_{loc}`$. Starting from the checkpoint block, the same [Initial Block Download](#initial-block-download) is used to downloads blocks up to the tip each peer advertises. As defined in [Setting the Fork Choice Rule](#setting-the-fork-choice-rule), the Bootstrap fork choice rule must be used upon startup.
 
 ![Diagram](cryptarchia-bootstr-sync/assets/1fd261aa-09df-817b-883e-df4c9ca6ae54.png)
 
-If it turns out that none of the peers’ local chains are connected to the checkpoint block, the node is terminated with an error, allowing the node operator to select a new checkpoint.
+If it turns out that none of the chains the peers serve are connected to the checkpoint block, the node is terminated with an error, allowing the node operator to select a new checkpoint.
 
 ![Diagram](cryptarchia-bootstr-sync/assets/1fd261aa-09df-8138-99a6-eab12e93aeb6.png)
 
