@@ -10,6 +10,7 @@
 | v2 | Discussion states where a floor of `S_cap/50` lets a note wrap as `f` grows, adds the low-participation figures at `f = 1/20`, the region of falling thresholds under `S_cap/50`, and the floor after a halt | 2026-12-17 |
 | v3 | Discussion bounds the win probability of any split between the order 2 expansion and `φ_f` below the zero crossing, and shows that the estimate does not settle where the threshold falls | 2026-12-18 |
 | v4 | Bedrock Eras bounds `slot_activation_coeff` below `1 - 1/e`, which replaces the 64-bit rule on the floor and implies it; Cryptarchia Protocol links `f` to the bound | 2026-12-18 |
+| v5 | Base updated: the Bedrock Eras row becomes 1.6.0 | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -173,6 +174,6 @@ The floor brackets on `t0` match the integer division the code already performs.
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.5.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.5.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.6.0 |
 | [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | Revision 1.6.1 |
 | [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | Revision 1.5.0 |

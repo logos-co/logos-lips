@@ -31,7 +31,7 @@
 | 1.2.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.2.2 | Changed `tse_p` to a signed 128-bit integer, as the stake estimate counts [LEPTA](overview-cryptoeconomics.md#token-units-and-precision). | 2026-12-02 |
 | 1.2.3 | Stated the integer arithmetic of the [Algorithm](#algorithm): every division rounds toward zero on `i128`. | 2026-12-01 |
-| 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-11-10 |
+| 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-12-17 |
 | 1.4.0 | The total stake estimate never falls below `MIN_TOTAL_STAKE_ESTIMATE`, $`S_{cap}/50`$, which keeps the value of every note below the zero crossing of the lottery threshold of the [Proof of Leadership](cryptarchia-proof-of-leadership.md#corner-case-note-value-exceeding-inferred-total-stake) | 2026-12-01 |
 | 1.5.0 | `MIN_TOTAL_STAKE_ESTIMATE` derives from `f`, $`\lceil S_{cap} \cdot f/(2(1-f)) \rceil`$, which keeps the value of every note below the zero crossing of the lottery threshold for every `f` | 2026-12-17 |
 

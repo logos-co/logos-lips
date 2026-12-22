@@ -34,6 +34,7 @@
 | 1.2.0 | A restarting node starts with the Online rule only if it establishes that it has been offline for at most $`T_\text{offline}`$ since it last used the Online rule, and with the Bootstrap rule in every other case, including when it cannot measure how long it has been offline. | 2026-12-03 |
 | 1.2.1 | The operator of a node that starts the chain, at the launch of the network from Genesis or when the network restarts together after an outage in which no running node extended the chain, should set its [Prolonged Bootstrap Period](#prolonged-bootstrap-period) to zero, so it proposes as soon as its Initial Block Download is completed or skipped; the nodes that start the chain should together hold most of the stake; a node proposes once it uses the Online rule, from startup when it chose that rule. | 2026-12-01 |
 | 1.3.0 | [Initial Block Download](#initial-block-download) gives up on a fetched tip that stays out of the local block tree for more than $`N_\text{tip}`$ rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on. | 2026-12-15 |
+| 1.4.0 | Defined the wire encoding of the sync messages and their framing on a stream. | 2026-12-18 |
 
 # Introduction
 
@@ -271,8 +272,8 @@ class KnownBlocks:
 class DownloadBlocksResponse:
     # A stream of blocks in parent-to-child order.
     # The max number of blocks to be returned can be limited by implementers.
-    # A requester can read the stream until the stream returns "NoMoreBlock".
-    blocks: Stream[Block | "NoMoreBlock"]
+    # A requester can read the stream until the stream returns "NoMoreBlock" or a failure.
+    blocks: Stream[Block | "NoMoreBlock" | "Failure"]
 
 class GetTipRequest:
     pass
@@ -284,7 +285,7 @@ class GetTipResponse:
     height: int
 ```
 
-A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them. The requesting node treats the rejection as a failed request.
+A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them with a failure response ([Message Encoding](#message-encoding)). The requesting node treats the rejection as a failed request.
 
 Each streamed `Block` carries the headers of the uncles it references, in its `uncle_headers` field ([Block Construction, Validation and Execution](bedrock-block-construction.md#block)). This is what lets a synchronizing node apply the validity rules of [Uncle References](cryptarchia-protocol.md#uncle-references) to every downloaded block, and then reproduce the [Total Stake Inference](cryptarchia-protocol.md#total-stake-inference) of every past epoch from the uncles those blocks carry, even though it never receives the proposals the blocks were reconstructed from.
 
@@ -347,6 +348,65 @@ If the node is continuing from a previous `DownloadBlocksRequest`, it is importa
 If the requesting node is downloading blocks up to the peer’s tip $`c_{loc}`$ (e.g. [Initial Block Download](#initial-block-download)), the $`c_{loc}`$ may switch while the node is downloading blocks. [Initial Block Download](#initial-block-download) handles this case by fetching the most recent tips of the IBD peers in each round, and downloading blocks up to those tips. Each download starts from the highest LCA between the new tip and the blocks the node already has.
 
 ![Diagram](cryptarchia-bootstr-sync/assets/1fd261aa-09df-8157-b410-e2246d81a3fb.png)
+
+### Message Encoding
+
+The rules of [Canonical Encoding](bedrock-block-construction.md#canonical-encoding) apply to the messages of [Downloading Blocks](#downloading-blocks), and the terminals and the `Slot` and `Block` rules of its schema are used here.
+
+A requester opens one stream per request and writes one request frame to it. The responder writes its response frames to the same stream and then closes it:
+
+- to a `GetTipRequest`, one `GetTipResponse`;
+- to a `DownloadBlocksRequest`, one `BlockResponse` per block in parent-to-child order, ending with one `NoMoreBlock` or one `DownloadBlocksFailure`.
+
+A requester treats a stream that closes before `NoMoreBlock` or `DownloadBlocksFailure` as a failed request.
+
+```schema
+Frame                  = FrameLength Message
+FrameLength            = UINT32           ; length of Message in bytes
+Message                = Request / GetTipResponse / DownloadBlocksResponse
+
+Request                = DownloadBlocksRequest / GetTipRequest
+DownloadBlocksRequest  = %x00 TargetBlock KnownBlocks
+GetTipRequest          = %x01
+TargetBlock            = Hash32
+KnownBlocks            = LocalTip LatestImmutableBlock AdditionalBlocks
+LocalTip               = Hash32
+LatestImmutableBlock   = Hash32
+AdditionalBlocks       = AdditionalCount *Hash32
+AdditionalCount        = Byte             ; MUST NOT exceed 5
+
+GetTipResponse         = Tip / GetTipFailure
+Tip                    = %x00 Hash32 Slot Height
+Height                 = UINT64
+GetTipFailure          = %x01 GetTipFailureReason
+GetTipFailureReason    = %x00 / %xFF
+
+DownloadBlocksResponse = BlockResponse / NoMoreBlock / DownloadBlocksFailure
+BlockResponse          = %x00 Block
+NoMoreBlock            = %x01
+DownloadBlocksFailure  = %x02 DownloadBlocksFailureReason
+DownloadBlocksFailureReason = %x00 Hash32 / %x01 / %x02
+```
+
+- A `Message` must take exactly `FrameLength` bytes. A receiver knows from the stream which of the three messages to decode.
+- `AdditionalBlocks` lists its block IDs in strictly increasing order, comparing their bytes lexicographically. A responder rejects a request whose list is out of order or repeats an ID.
+- A receiver reads `FrameLength` first. If it exceeds the largest encoding of the message the receiver expects, the receiver rejects the frame without reading the rest.
+
+| Message | Largest `FrameLength` |
+| --- | --- |
+| `Request` | `1 + 32 + 32 + 32 + (1 + 5 × 32)` = 258 |
+| `GetTipResponse` | `1 + 32 + 8 + 8` = 49 |
+| `DownloadBlocksResponse` | `1` plus the largest `Block` ([Canonical Encoding](bedrock-block-construction.md#canonical-encoding)) of any era the node knows |
+
+The failure reasons are:
+
+| Message | Reason | Meaning |
+| --- | --- | --- |
+| `GetTipFailure` | `0` | The responder cannot serve requests yet. |
+| `GetTipFailure` | `255` | Any other failure. |
+| `DownloadBlocksFailure` | `0` | The responder does not know the `target_block`, whose ID follows. |
+| `DownloadBlocksFailure` | `1` | The responder finds no block in `known_blocks` to start the stream from. |
+| `DownloadBlocksFailure` | `2` | Any other failure. |
 
 ### Selecting Peers for Downloading
 
