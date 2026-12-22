@@ -53,6 +53,7 @@
 | 1.10.1 | Updated `Max_Payload_Length` to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
 | 1.11.0 | The activity lottery hashes the selection randomness $`\rho`$ of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-16 |
 | 1.12.0 | The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases. | 2026-12-18 |
+| 1.12.1 | Connection Details follows [Transport Security](../draft/p2p-network.md#transport-security). | 2026-12-21 |
 
 # Introduction
 
@@ -525,7 +526,7 @@ Implementations should choose a default based on the deployment they operate in,
 
 ### Connection Details
 
-The connections are established using libp2p with TLS version 1.3 (not older). The cryptographic scheme is Ed25519 with ephemeral keys**.** The libp2p protocol name is `/logos-blockchain/<fork_digest>/blend` ([Network Protocol Identity](bedrock-eras.md#network-protocol-identity)).
+The connections follow [Transport Security](../draft/p2p-network.md#transport-security). The libp2p protocol name is `/logos-blockchain/<fork_digest>/blend` ([Network Protocol Identity](bedrock-eras.md#network-protocol-identity)).
 
 ### Neighbor Distinction Process
 
