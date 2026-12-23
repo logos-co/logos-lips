@@ -554,7 +554,7 @@
     "title": "Common Cryptographic Components",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-22",
+    "updated": "2026-12-23",
     "path": "blockchain/raw/common-cryptographic-components.html"
   },
   {
@@ -986,7 +986,7 @@
     "title": "Message Formatting",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-16",
+    "updated": "2026-12-23",
     "path": "blockchain/raw/message-formatting.html"
   },
   {
@@ -1004,7 +1004,7 @@
     "title": "Message Encapsulation Mechanism",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-22",
+    "updated": "2026-12-23",
     "path": "blockchain/raw/message-encapsulation.html"
   },
   {
@@ -1040,7 +1040,7 @@
     "title": "Blend Protocol",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-12-18",
+    "updated": "2026-12-23",
     "path": "blockchain/raw/blend-protocol.html"
   },
   {

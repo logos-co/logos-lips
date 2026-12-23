@@ -41452,6 +41452,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 </div><!-- timeline:start -->
 <h2 id="timeline-138"><a class="header" href="#timeline-138">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e8725c01ca69243c6066ef29133cf29b69129003/docs/blockchain/raw/blend-protocol.md"><code>e8725c0</code></a> — [RFC] Blend: Sign the private header, and correct the decapsulation checks (#580)</li>
 <li><strong>2026-12-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b7681065aef62cb56298a43e20fa1fe074d9d0a/docs/blockchain/raw/blend-protocol.md"><code>5b76810</code></a> — [RFC] Blend: Count the payload's broadcast in the message traversal time (#528)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/806ef00560485c474d704540495f23d834d19395/docs/blockchain/raw/blend-protocol.md"><code>806ef00</code></a> — [RFC] Blend: Hash only the selection randomness in the activity lottery (#564)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/blend-protocol.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
@@ -41514,6 +41515,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <tr><td>1.10.1</td><td>Updated <code>Max_Payload_Length</code> to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the <code>schedule_fingerprint</code> header field (<a href="blockchain/raw/bedrock-block-construction.html">Block Construction, Validation and Execution</a>).</td><td>2026-12-15</td></tr>
 <tr><td>1.11.0</td><td>The activity lottery hashes the selection randomness <span class="math-inline" data-tex="\rho"></span> of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it</td><td>2026-12-16</td></tr>
 <tr><td>1.12.0</td><td>The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases.</td><td>2026-12-18</td></tr>
+<tr><td>1.13.0</td><td>Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs.</td><td>2026-12-21</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-75"><a class="header" href="#introduction-75">Introduction</a></h1>
@@ -41896,7 +41898,6 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <li>The message is decapsulated as defined in the decapsulation section of the <a href="blockchain/raw/message-encapsulation.html">Message Encapsulation Mechanism</a>. This means the node successfully decrypted the <em>blending header</em> and can now read and process it.</li>
 <li>If decapsulation succeeds, the decrypted <em>blending header</em> is processed:
 <ol>
-<li>If the proof of selection is invalid, discard the message.</li>
 <li>Information is extracted from the message and saved as proof of processing a blending token and is used to claim rewards.</li>
 <li>If the <em>last flag</em> of the decrypted <em>blending header</em> is turned on, <strong>the message is completely decapsulated.</strong> The <em>payload</em> can then be processed according to the <a href="blockchain/raw/payload-formatting.html">Payload Formatting</a>:
 <ol>
@@ -41907,9 +41908,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 </li>
 <li>Otherwise, examine the decapsulated header:
 <ol>
-<li>Verify the proof of quota is valid; if not, discard the message.</li>
-<li>Verify the signature is valid; if not, discard the message.</li>
-<li>Verify the public key is unique; if not, discard the message.</li>
+<li>Verify the PoQ nullifier of the decapsulated public header was not already seen; if it was, discard the message.</li>
 <li>Format the message according to the <a href="blockchain/raw/message-formatting.html">Message Formatting</a>.</li>
 <li>Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.</li>
 <li>If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.</li>
@@ -42258,7 +42257,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <ol>
 <li><span class="math-inline" data-tex="K^{n}_i"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_i"></span> from the <span class="math-inline" data-tex="\mathbf K^n_h"></span> and contains its PoQ nullifier <span class="math-inline" data-tex="\nu_i"></span>.</li>
-<li><span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf P_i)"></span>, a signature of the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
+<li><span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i)"></span>, a signature of the concatenation of the private header <span class="math-inline" data-tex="\mathbf h"></span> and the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
 </ol>
 </li>
 <li>
@@ -42266,7 +42265,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <ol>
 <li><span class="math-inline" data-tex="K^{n}_{l}"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l}}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_l"></span> from the <span class="math-inline" data-tex="\mathbf K^n_h"></span> and contains its PoQ nullifier <span class="math-inline" data-tex="\nu_l"></span>.</li>
-<li><span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf P_l)"></span>, a signature of the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
+<li><span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf h|\mathbf P_l)"></span>, a signature of the concatenation of the private header <span class="math-inline" data-tex="\mathbf h"></span> and the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l+1},m_{l+1}}_{S}"></span>, a proof of selection of the node index <span class="math-inline" data-tex="m_{l+1}"></span> assuming a public key <span class="math-inline" data-tex="K^{n}_{l+1}"></span>.</li>
 <li><span class="math-inline" data-tex="\Omega"></span>, a flag that indicates that this is the last blending header.</li>
 </ol>
@@ -42316,7 +42315,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <li>If the neighbor is an edge node, then close the connection with the neighbor.</li>
 <li>If the header of the message is incorrect, then discard the message, close the connection and blacklist the neighbor (<a href="blockchain/raw/blend-protocol.html#connectivity-maintenance">Connectivity Maintenance</a>). We assume that an adversary cannot inject any spoofed message to the connection.</li>
 <li>If the PoQ nullifier <span class="math-inline" data-tex="\nu_i \in \mathbf H"></span> from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the <a href="blockchain/raw/blend-protocol.html#transition-period">Transition Period</a>. The node also adds to the cache, when it releases them, the PoQ nullifier of every message it generates or processes, so that a copy coming back from a neighbor is a duplicate.</li>
-<li>If the signature <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H"></span> from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted (<a href="blockchain/raw/blend-protocol.html#connectivity-maintenance">Connectivity Maintenance</a>).</li>
+<li>If the signature <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i) \in \mathbf H"></span> from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted (<a href="blockchain/raw/blend-protocol.html#connectivity-maintenance">Connectivity Maintenance</a>).</li>
 <li>If the proof of quota <span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q} \in \mathbf H"></span> from the public header is invalid, then the message must be discarded and must not be relayed. The node reacts to the neighbor as defined in <a href="blockchain/raw/blend-protocol.html#connectivity-maintenance">Connectivity Maintenance</a>.</li>
 </ol>
 </li>
@@ -42337,10 +42336,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <p>If the decapsulation is successful, then:</p>
 <ol>
 <li>
-<p>If the proof of selection (<span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S} \in \mathbf b_1"></span>) is invalid, then the message is discarded. A valid proof of selection points to the index of the node <span class="math-inline" data-tex="l"></span> on the <a href="blockchain/raw/blend-protocol.html#notation">list of core nodes</a> of the epoch the message was generated in.</p>
-</li>
-<li>
-<p>Store the blending token which is the collection of the proof of quota from the header (<span class="math-inline" data-tex="\pi^{K^{n}_l}_{Q} \in \mathbf H"></span>), and the proof of selection from the private header (<span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h"></span>):</p>
+<p>Store the blending token which is the collection of the proof of quota from the public header of the message as it was received (<span class="math-inline" data-tex="\pi^{K^{n}_l}_{Q} \in \mathbf H"></span>), and the proof of selection from the private header (<span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h"></span>):</p>
 <div class="math-block" data-tex="       t = ( \pi^{K^{n}_l}_{Q} \in \mathbf H, \pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h).&#10;       "></div>
 </li>
 <li>
@@ -42354,13 +42350,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <li>
 <p>Else:</p>
 <ol>
-<li>Examine the decapsulated public header:
-<ol>
-<li>If the PoQ nullifier <span class="math-inline" data-tex="\nu_i \in \mathbf H"></span> from the public header of the message was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by <a href="blockchain/raw/blend-protocol.html#relaying">Relaying</a>.</li>
-<li>If the signature <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H"></span> from the public header of the message is invalid, then the message must be discarded.</li>
-<li>If the proof of quota <span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q} \in \mathbf H"></span> from the public header of the message is not correct, then the message must be discarded.</li>
-</ol>
-</li>
+<li>If the PoQ nullifier <span class="math-inline" data-tex="\nu_i \in \mathbf H"></span> from the decapsulated public header was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by <a href="blockchain/raw/blend-protocol.html#relaying">Relaying</a>.</li>
 <li>Format the message according to the <a href="blockchain/raw/message-formatting.html">Message Formatting</a>.</li>
 <li>Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.</li>
 <li>If the decapsulation fails (meaning no more layers remain), randomly delay the message and release the formatted message according to the <a href="blockchain/raw/blend-protocol.html#releasing">Releasing</a> logic.</li>
@@ -42669,6 +42659,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 </div><!-- timeline:start -->
 <h2 id="timeline-140"><a class="header" href="#timeline-140">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e8725c01ca69243c6066ef29133cf29b69129003/docs/blockchain/raw/message-encapsulation.md"><code>e8725c0</code></a> — [RFC] Blend: Sign the private header, and correct the decapsulation checks (#580)</li>
 <li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/00fc539b86eb8bd2ad7364cc37e8d782e16be2d7/docs/blockchain/raw/message-encapsulation.md"><code>00fc539</code></a> — [RFC] Blend: Encrypt the private header with one key stream (#578)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/message-encapsulation.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b163c2b28d5c7f20bb483b1ac39403b4ee67266/docs/blockchain/raw/message-encapsulation.md"><code>5b163c2</code></a> — [RFC] Blend: Order the list of core nodes by zk_id (#563)</li>
@@ -42694,6 +42685,7 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 <tr><td>1.4.2</td><td>The nodes a node index selects are in the order of the list of core nodes of the Blend Protocol</td><td>2026-12-01</td></tr>
 <tr><td>1.4.3</td><td><code>PAYLOAD_BODY_SIZE</code> is 17757 bytes at the reference limits, following the addition of the <code>schedule_fingerprint</code> header field (<a href="blockchain/raw/bedrock-block-construction.html">Block Construction, Validation and Execution</a>).</td><td>2026-12-15</td></tr>
 <tr><td>1.5.0</td><td>Encrypt the private header with one key stream, sliced by blending header position</td><td>2026-12-21</td></tr>
+<tr><td>1.6.0</td><td>Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks</td><td>2026-12-21</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-77"><a class="header" href="#introduction-77">Introduction</a></h1>
@@ -42717,7 +42709,9 @@ We are interested in the random variable <span class="math-inline" data-tex="c_i
 Ed25519PrivateKey = bytes
 KEY_SIZE = 32
 ProofOfQuota = bytes
-PROOF_OF_QUOTA_SIZE = 160
+KEY_NULLIFIER_SIZE = 32
+PROOF_SIZE = 128
+PROOF_OF_QUOTA_SIZE = KEY_NULLIFIER_SIZE + PROOF_SIZE
 
 KeyCollection = List[KeyPair]
 
@@ -42727,8 +42721,8 @@ class KeyPair:
     proof_of_quota: ProofOfQuota
 
 class ProofOfQuota:
-    key_nullifier: zkhash # 32 bytes
-    proof: bytes # 128 bytes
+    key_nullifier: zkhash
+    proof: bytes
 </code></pre>
 <p>For more information about key generation mechanism please refer to <a href="blockchain/raw/key-types-and-generation.html">Key Types and Generation</a>.</p>
 <p>For more information about proof of quota please refer to <a href="blockchain/raw/blend-protocol.html#proof-of-quota">Proof of Quota</a>.</p>
@@ -42855,7 +42849,7 @@ def keystream_at(stream: bytes, position: int) -&gt; bytes:
 <ol>
 <li><span class="math-inline" data-tex="K^{n}_i"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_i"></span> from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span> and contains its proof nullifier.</li>
-<li><span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)"></span>, a signature of the concatenation of the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span> and the private header <span class="math-inline" data-tex="\mathbf h"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
+<li><span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)"></span>, a signature over the <span class="math-inline" data-tex="|\mathbf h|"></span> bytes of the private header followed by the bytes of the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, in that order, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
 </ol>
 <pre><code class="language-python">Signature = bytes
 SIGNATURE_SIZE = 64
@@ -42864,6 +42858,8 @@ class PublicHeader:
     signing_public_key: Ed25519PublicKey
     proof_of_quota: ProofOfQuota
     signature: Signature
+
+    SIZE = KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
 </code></pre>
 </li>
 <li>
@@ -42871,9 +42867,9 @@ class PublicHeader:
 <ol>
 <li><span class="math-inline" data-tex="K^{n}_{l}"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l}}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_l"></span> from the <span class="math-inline" data-tex="\mathbf K^n_h"></span> and contains its proof nullifier.</li>
-<li><span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)"></span>, a signature of the concatenation of the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span> and the private header <span class="math-inline" data-tex="\mathbf h"></span>, that can be verified by public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
+<li><span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)"></span>, a signature over the <span class="math-inline" data-tex="|\mathbf h|"></span> bytes of the private header followed by the bytes of the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, in that order, that can be verified by public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l+1},m_{l+1}}_{S}"></span>, a proof of selection of the node index <span class="math-inline" data-tex="m_{l+1}"></span> assuming public key <span class="math-inline" data-tex="K^{n}_{l+1}"></span>.</li>
-<li><span class="math-inline" data-tex="\Omega"></span>, a flag that indicates that this is the last blending header.</li>
+<li><span class="math-inline" data-tex="\Omega"></span>, a flag that indicates that this is the last blending header. It is <span class="math-inline" data-tex="0"></span> or <span class="math-inline" data-tex="1"></span>.</li>
 </ol>
 <pre><code class="language-python">PrivateHeader = List[EncryptedBlendingHeader]  # length: ENCAPSULATION_COUNT
 EncryptedBlendingHeader = bytes
@@ -43100,8 +43096,8 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p><span class="math-inline" data-tex="(K^n_0, k^n_0) \notin \mathbf K^n_h"></span>.</p>
 </li>
 <li>
-<p>Calculate the signature of the concatenation of the <em>current</em> header and payload:</p>
-<p><span class="math-inline" data-tex="\sigma_{K^{n}_{i-1}}(\mathbf h_{i-1}| \mathbf P_{i-1})"></span>.</p>
+<p>Calculate the signature of the concatenation of the header and payload as the previous layer left them:</p>
+<p><span class="math-inline" data-tex="\sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}| \mathbf P_{i-1})"></span>.</p>
 </li>
 <li>
 <p>Using the shared key <span class="math-inline" data-tex="\kappa^{n,l_i}_i"></span>, encrypt the payload:</p>
@@ -43120,8 +43116,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p>If <span class="math-inline" data-tex="i=1"></span> then:</p>
 <ol>
 <li>
-<p>Fill the proof of quota with random data:</p>
-<p><span class="math-inline" data-tex="\pi^{K^{n}_0}_{Q}= \text {CSPRBG}(H_\mathbf{I}(k^{n}_0))_{|\pi^{K}_{Q}|}"></span></p>
+<p>Fill the proof of quota with a key nullifier, which is <span class="math-inline" data-tex="32"></span> random bytes reduced into the field of <a href="blockchain/raw/common-cryptographic-components.html#poseidon2-zk-friendly-hash-function"><span class="math-inline" data-tex="\text{zkhash}"></span></a>, and with random bytes in place of the proof.</p>
 </li>
 <li>
 <p>Set the last flag to 1:</p>
@@ -43134,7 +43129,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p><span class="math-inline" data-tex="\Omega = 0"></span></p>
 </li>
 <li>
-<p><span class="math-inline" data-tex="\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{i-1}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}"></span>.</p>
+<p><span class="math-inline" data-tex="\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}"></span>.</p>
 </li>
 </ol>
 </li>
@@ -43143,7 +43138,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p><span class="math-inline" data-tex="\mathbf{h}_{E_{i}} = E_{H_{\mathbf b}(\kappa^{n,l_i}_i)}(\mathbf{h}_i) = \mathbf{h}_i \oplus \text {CSPRBG}(H_{\mathbf b}(\kappa^{n,l_i}_i))_{[0,~ |\mathbf h|)}"></span>.</p>
 </li>
 </ol>
-<p>Fill in the public header: <span class="math-inline" data-tex="\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf P_h) \}"></span>.</p>
+<p>Fill in the public header: <span class="math-inline" data-tex="\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf h_{E_h}|\mathbf P_h) \}"></span>.</p>
 <p>The message is encapsulated.</p>
 <pre><code class="language-python">def encapsulate(
         private_header: PrivateHeader,
@@ -43153,7 +43148,13 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
         list_of_pos: List[ProofOfSelection]
 ) -&gt; bytes:
     # Step 1 ~ 6: Encapsulate private header and payload
+    # Step 5.1: the innermost blending header carries a fresh key and, in place of a
+    # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
+    nullifier = FiniteField(entropy(), byte_order="little", modulus=p)
+    prev_keypair.proof_of_quota = nullifier.to_bytes(
+        KEY_NULLIFIER_SIZE, "little"
+    ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
     is_first_selected = True
     for shared_key, keypair, proof_of_selection) in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
@@ -43229,21 +43230,21 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <p><span class="math-inline" data-tex="\kappa^{n,l}_l = K^{n}_l \cdot p^l"></span>.</p>
 </li>
 <li>
-<p>Decrypt the private header using the shared key <span class="math-inline" data-tex="\kappa^{n,l}_l"></span>, with one key stream:</p>
+<p>If fewer than <span class="math-inline" data-tex="|\mathbf h|"></span> bytes follow the public header, discard the message. Otherwise decrypt the private header using the shared key <span class="math-inline" data-tex="\kappa^{n,l}_l"></span>, with one key stream:</p>
 <p><span class="math-inline" data-tex="\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}"></span>.</p>
 </li>
 <li>
 <p>Verify the header:</p>
 <ol>
-<li>If the proof <span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S}\in \mathbf b_1"></span> is not correct, discard the message. That is, if the node index <span class="math-inline" data-tex="l"></span> does not correspond to the <span class="math-inline" data-tex="K^{n}_l\in \mathbf H"></span>, then the message must be rejected.</li>
-<li>If the key <span class="math-inline" data-tex="K^{n}_l \in \mathbf b_1"></span> was already seen, discard the message.</li>
-<li>If the proof <span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{Q} \in \mathbf b_1"></span> is incorrect, discard the message.</li>
-<li>If <span class="math-inline" data-tex="\Omega \in \mathbf b_1"></span> equals <span class="math-inline" data-tex="1"></span>, then stop processing the message and process the payload.</li>
+<li>If the proof <span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S}\in \mathbf b_1"></span> is not correct, discard the message. Every condition of the <a href="blockchain/raw/blend-protocol.html#proof-of-selection">Proof of Selection</a> is verified, including the one that ties it to the proof of quota of the public header.</li>
+<li>If the key <span class="math-inline" data-tex="K^{n}_{l-1} \in \mathbf b_1"></span> was already seen, discard the message. A key enters the set of seen keys once the message is accepted, not when it is looked up.</li>
+<li>If <span class="math-inline" data-tex="\Omega \in \mathbf b_1"></span> is neither <span class="math-inline" data-tex="0"></span> nor <span class="math-inline" data-tex="1"></span>, discard the message.</li>
+<li>If <span class="math-inline" data-tex="\Omega \in \mathbf b_1"></span> equals <span class="math-inline" data-tex="0"></span> and the proof of quota the blending header carries, for the key <span class="math-inline" data-tex="K^{n}_{l-1}"></span> it also carries, is incorrect, discard the message. This is <span class="math-inline" data-tex="\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1"></span>, not the proof of quota of the public header.</li>
 </ol>
 </li>
 <li>
 <p>Using the blending header <span class="math-inline" data-tex="\mathbf b_1"></span>, set the public header:</p>
-<p><span class="math-inline" data-tex="\mathbf H_l = \{K^{n}_l \in \mathbf b_1,\pi^{K^{n}_l,l}_{Q} \in \mathbf b_1 ,\sigma_{K^{n}_l}(\mathbf {h|P}) \in \mathbf b_1\}"></span>.</p>
+<p><span class="math-inline" data-tex="\mathbf H_l = \{K^{n}_{l-1} \in \mathbf b_1, \pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1, \sigma_{K^{n}_{l-1}}(\mathbf h_{E_{l-1}}|\mathbf P_{l-1}) \in \mathbf b_1\}"></span>.</p>
 </li>
 <li>
 <p>Decrypt the payload, using the shared key <span class="math-inline" data-tex="\kappa^{n,l}_l"></span>:</p>
@@ -43269,18 +43270,18 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <p><span class="math-inline" data-tex="\mathbf b_z \rightarrow \mathbf b_{z-1}"></span> for <span class="math-inline" data-tex="z \in \{ 1,…,\beta_{max} \}"></span>. The first blending header is truncated, and the last blending header is empty.</p>
 </li>
 <li>
-<p>Reconstruct the private header:</p>
-<p><span class="math-inline" data-tex="\mathbf h_{E_{l}} = \{"></span> <span class="math-inline" data-tex="…"></span> <span class="math-inline" data-tex="\mathbf{b}_{\beta_{max}} = \hat b"></span>, <span class="math-inline" data-tex="\}"></span>.</p>
+<p>Reconstruct the private header. This is the header as layer <span class="math-inline" data-tex="l-1"></span> left it:</p>
+<p><span class="math-inline" data-tex="\mathbf h_{E_{l-1}} = \{"></span> <span class="math-inline" data-tex="…"></span> <span class="math-inline" data-tex="\mathbf{b}_{\beta_{max}} = \hat b"></span>, <span class="math-inline" data-tex="\}"></span>.</p>
 </li>
 <li>
-<p>If the signature from the public header does not match the signature of the reconstructed header and the decrypted payload, discard the message:</p>
-<p><span class="math-inline" data-tex="\text{verify\_sig}(\sigma_{K^n_l}(\mathbf{h}_{E_l}| \mathbf{P}_l), \mathbf{h}| \mathbf{P},{K^n_l})"></span>.</p>
+<p>If the signature carried by the blending header <span class="math-inline" data-tex="\mathbf b_1"></span> does not match the reconstructed header and the decrypted payload, discard the message:</p>
+<p><span class="math-inline" data-tex="\text{verify\_sig}(\sigma_{K^{n}_{l-1}}(\mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}) \in \mathbf b_1, \mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}, K^{n}_{l-1} \in \mathbf b_1)"></span>.</p>
 </li>
 <li>
 <p>The message is decapsulated.</p>
 </li>
 <li>
-<p>Follow the message processing logic: <a href="blockchain/raw/blend-protocol.html#processing">Processing</a>.</p>
+<p>Follow the message processing logic: <a href="blockchain/raw/blend-protocol.html#processing">Processing</a>. A node that read <span class="math-inline" data-tex="\Omega = 1"></span> is the last node there.</p>
 </li>
 </ol>
 <pre><code class="language-python">def decapsulate(
@@ -43442,7 +43443,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})"></span></td></tr>
 </tbody></table>
 </div>
-<p>The last table is the state of step 4, which is <span class="math-inline" data-tex="\mathbf h_{E_0}"></span>. Each decapsulation table is the encapsulation table of the layer below it.</p>
+<p>The last table is the state of step 4, which is <span class="math-inline" data-tex="\mathbf h_{E_0}"></span>. Each hop's reconstruction is the state the sender signed for that layer, which step 10 verifies.</p>
 <h2 id="test-vectors-5"><a class="header" href="#test-vectors-5">Test Vectors</a></h2>
 <h3 id="header-key-stream"><a class="header" href="#header-key-stream">Header Key Stream</a></h3>
 <p>The ESK seed of the sender is 32 bytes of <code>0x01</code>, and the NSK seed of the node is 32 bytes of <code>0x02</code>. With the keys derived by <code>derive_x25519</code> (<a href="blockchain/raw/key-types-and-generation.html#x25519-key-derivation">X25519 Key Derivation</a>), the shared key <span class="math-inline" data-tex="\kappa"></span> is <code>4181d7302557342bdb6d061c4b1eebea828ecb625c3368b7111680793307220b</code>. With <span class="math-inline" data-tex="\beta_{max} = 3"></span>, the key stream of the reconstructed blending header, <span class="math-inline" data-tex="\mathbf s_{\beta_{max}+1}(H_\mathbf{b}(\kappa))"></span>, is the bytes <span class="math-inline" data-tex="[867,~1156)"></span> of the <span class="math-inline" data-tex="1156"></span>-byte key stream:</p>
@@ -43460,6 +43461,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 </div><!-- timeline:start -->
 <h2 id="timeline-141"><a class="header" href="#timeline-141">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e8725c01ca69243c6066ef29133cf29b69129003/docs/blockchain/raw/message-formatting.md"><code>e8725c0</code></a> — [RFC] Blend: Sign the private header, and correct the decapsulation checks (#580)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/message-formatting.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/message-formatting.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-12-02</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9a395085a8b67e53107378334e94db75f458ea27/docs/blockchain/raw/message-formatting.md"><code>9a39508</code></a> — [RFC] Eras: Introduce era-based protocol versioning (#439)</li>
@@ -43478,6 +43480,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <tr><td>1.1.1</td><td>Updated <code>Max_Payload_Length</code> to 18190 bytes, following the removal of the <code>bedrock_version</code> header field (<a href="blockchain/raw/bedrock-eras.html">Bedrock Eras</a>).</td><td>2026-09-04</td></tr>
 <tr><td>1.1.2</td><td>Updated the derived <code>Max_Payload_Length</code> to 17750 bytes, following the removal of the leader key and of the signatures from block proposals, and the addition of the reward value to their headers</td><td>2026-10-14</td></tr>
 <tr><td>1.1.3</td><td>Updated the derived <code>Max_Payload_Length</code> to 17760 bytes, following the addition of the <code>schedule_fingerprint</code> header field (<a href="blockchain/raw/bedrock-block-construction.html">Block Construction, Validation and Execution</a>).</td><td>2026-12-15</td></tr>
+<tr><td>1.2.0</td><td>Stated the byte order of the public header and blending header signature fields: the private header followed by the payload.</td><td>2026-12-21</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-78"><a class="header" href="#introduction-78">Introduction</a></h1>
@@ -43505,7 +43508,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <ul>
 <li><code>public_key</code> is <span class="math-inline" data-tex="K^{n}_i"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span> as defined in the <a href="blockchain/raw/message-encapsulation.html">Message Encapsulation</a> spec.</li>
 <li><code>proof_of_quota</code> is <span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_i"></span> from the <span class="math-inline" data-tex="\mathbf K^n_h"></span> it also contains the key nullifier.</li>
-<li><code>signature</code> is <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)"></span>, a signature of the concatenation of the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span> and the private header <span class="math-inline" data-tex="\mathbf h"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
+<li><code>signature</code> is <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)"></span>, a signature over the bytes of the private header <span class="math-inline" data-tex="\mathbf h"></span> followed by the bytes of the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, in that order, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
 </ul>
 <h3 id="private-header"><a class="header" href="#private-header">Private Header</a></h3>
 <p>The <code>private_header</code> must be generated as the outcome of the <a href="blockchain/raw/message-encapsulation.html">Message Encapsulation Mechanism</a>.</p>
@@ -43525,7 +43528,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <ul>
 <li><code>public_key</code> is <span class="math-inline" data-tex="K^{n}_{l}"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><code>proof_of_quota</code> is <span class="math-inline" data-tex="\pi^{K^{n}_l}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_l"></span> from the <span class="math-inline" data-tex="\mathbf K^n_h"></span> it also contains the key nullifier.</li>
-<li><code>signature</code> is <span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)"></span>, a signature of the concatenation of <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span> and the private header <span class="math-inline" data-tex="\mathbf h"></span>, that can be verified by public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
+<li><code>signature</code> is <span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)"></span>, a signature over the bytes of the private header <span class="math-inline" data-tex="\mathbf h"></span> followed by the bytes of the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, in that order, that can be verified by public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
 <li><code>proof_of_selection</code> is <span class="math-inline" data-tex="\pi^{K^{n}_{l+1},m_{l+1}}_{S}"></span>, a proof of selection of the node index <span class="math-inline" data-tex="m_{l+1}"></span> assuming valid proof of quota <span class="math-inline" data-tex="\pi^{K^{n}_{l}}_{Q}"></span>.</li>
 <li><code>is_last</code> is <span class="math-inline" data-tex="\Omega"></span>, a flag that indicates that this is the last encapsulation.</li>
 </ul>
@@ -44008,6 +44011,7 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 </div><!-- timeline:start -->
 <h2 id="timeline-145"><a class="header" href="#timeline-145">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e8725c01ca69243c6066ef29133cf29b69129003/docs/blockchain/raw/common-cryptographic-components.md"><code>e8725c0</code></a> — [RFC] Blend: Sign the private header, and correct the decapsulation checks (#580)</li>
 <li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f5f5a5e17eba1cdca0c1b73902078067ff258df5/docs/blockchain/raw/common-cryptographic-components.md"><code>f5f5a5e</code></a> — [RFC] Bedrock: Name the note keys _sk and _pk (#607)</li>
 <li><strong>2026-12-11</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9d1e928d8020554c9270f2de47d7f1acfaa1b1f2/docs/blockchain/raw/common-cryptographic-components.md"><code>9d1e928</code></a> — [RFC] Mantle: Private UTXO ledger (#480)</li>
 <li><strong>2026-09-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/d788723992a805b395f377de6e6cf59859b47168/docs/blockchain/raw/common-cryptographic-components.md"><code>d788723</code></a> — docs(blockchain): strict EdDSA verification (#461)</li>
@@ -44030,6 +44034,7 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 <tr><td>1.4.1</td><td>EdDSA: point encoding and decoding, and the complete verification rule: <code>S &lt; ℓ</code>, no small-order <code>A</code> or <code>R</code>, <code>k</code> reduced modulo <code>ℓ</code>, <code>R</code> compared by its canonical encoding</td><td>2026-12-01</td></tr>
 <tr><td>1.4.2</td><td>Poseidon2: width 3, with rate 1 and capacity 2; the S-box and the linear layers, the hash and compression modes step by step, the bytes to field conversion for any length up to 32 bytes; Groth16 proof size for BN254; test values padded to 32 bytes</td><td>2026-12-03</td></tr>
 <tr><td>1.4.3</td><td>The nullifier key derivation reads <code>zkhash(NF_KDF_V1, spend_sk)</code>, as in Mantle 2.1.2</td><td>2026-12-16</td></tr>
+<tr><td>1.5.0</td><td>Every Ed25519 public key a structure carries, and the key of every EdDSA verification, is of order <code>ℓ</code>, but for the Genesis null key; a key of mixed order no longer verifies</td><td>2026-12-21</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction-82"><a class="header" href="#introduction-82">Introduction</a></h1>
@@ -44201,13 +44206,16 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 <p>Point Encoding: with <span class="math-inline" data-tex="p = 2^{255} - 19"></span> and <span class="math-inline" data-tex="d = -121665/121666"></span>, the canonical encoding of a point <span class="math-inline" data-tex="(x, y)"></span>, <span class="math-inline" data-tex="x, y \in [0, p)"></span>, is the 32-byte little-endian encoding of <span class="math-inline" data-tex="y"></span> with bit 255 set to the least significant bit of <span class="math-inline" data-tex="x"></span>. Decoding 32 bytes takes bit 255 as <span class="math-inline" data-tex="x_0"></span> and the integer of the other 255 bits, reduced modulo <span class="math-inline" data-tex="p"></span>, as <span class="math-inline" data-tex="y"></span>. It fails when <span class="math-inline" data-tex="(y^2 - 1)/(d y^2 + 1)"></span> is not a square modulo <span class="math-inline" data-tex="p"></span>, and otherwise takes as <span class="math-inline" data-tex="x"></span> the square root whose least significant bit is <span class="math-inline" data-tex="x_0"></span> when one exists, and <span class="math-inline" data-tex="0"></span> when the only square root is <span class="math-inline" data-tex="0"></span>. Decoding thus accepts the non-canonical encodings, <span class="math-inline" data-tex="y \geq p"></span> or <span class="math-inline" data-tex="x = 0"></span> with <span class="math-inline" data-tex="x_0 = 1"></span>; accepting them is harmless, since verification hashes a public key as its 32 bytes and accepts only the canonical encoding of <span class="math-inline" data-tex="R"></span>.</p>
 </li>
 <li>
-<p>Verification: <span class="math-inline" data-tex="B"></span> is the base point of Ed25519 (<a href="https://datatracker.ietf.org/doc/html/rfc8032#section-5.1">RFC 8032 §5.1</a>) and <span class="math-inline" data-tex="\ell = 2^{252} + 27742317777372353535851937790883648493"></span> its prime order; a point <span class="math-inline" data-tex="P"></span> is of small order when <span class="math-inline" data-tex="[8]P"></span> is the neutral element (order 1, 2, 4 or 8). A signature <span class="math-inline" data-tex="\underline{R} \| \underline{S}"></span> on a message <span class="math-inline" data-tex="M"></span> under the public key <span class="math-inline" data-tex="\underline{A}"></span> is valid if and only if:</p>
+<p>Verification: <span class="math-inline" data-tex="B"></span> is the base point of Ed25519 (<a href="https://datatracker.ietf.org/doc/html/rfc8032#section-5.1">RFC 8032 §5.1</a>) and <span class="math-inline" data-tex="\ell = 2^{252} + 27742317777372353535851937790883648493"></span> its prime order; a point <span class="math-inline" data-tex="P"></span> is of small order when <span class="math-inline" data-tex="[8]P"></span> is the neutral element (order 1, 2, 4 or 8), and of order <span class="math-inline" data-tex="\ell"></span> when <span class="math-inline" data-tex="[\ell]P"></span> is the neutral element and <span class="math-inline" data-tex="P"></span> is not. A signature <span class="math-inline" data-tex="\underline{R} \| \underline{S}"></span> on a message <span class="math-inline" data-tex="M"></span> under the public key <span class="math-inline" data-tex="\underline{A}"></span> is valid if and only if:</p>
 <ol>
 <li><span class="math-inline" data-tex="S &lt; \ell"></span>;</li>
-<li><span class="math-inline" data-tex="\underline{A}"></span> and <span class="math-inline" data-tex="\underline{R}"></span> decode to points <span class="math-inline" data-tex="A"></span> and <span class="math-inline" data-tex="R"></span>, neither of small order;</li>
+<li><span class="math-inline" data-tex="\underline{A}"></span> decodes to a point <span class="math-inline" data-tex="A"></span> of order <span class="math-inline" data-tex="\ell"></span>, and <span class="math-inline" data-tex="\underline{R}"></span> to a point <span class="math-inline" data-tex="R"></span> not of small order;</li>
 <li>the canonical encoding of <span class="math-inline" data-tex="[S]B - [k]A"></span> equals <span class="math-inline" data-tex="\underline{R}"></span> byte for byte, where <span class="math-inline" data-tex="k"></span> is the digest <span class="math-inline" data-tex="\text{SHA-512}(\underline{R} \| \underline{A} \| M)"></span> read as a 512-bit little-endian integer and reduced modulo <span class="math-inline" data-tex="\ell"></span>.</li>
 </ol>
-<p>So <span class="math-inline" data-tex="\underline{R}"></span> is the canonical encoding of <span class="math-inline" data-tex="R"></span>, and <span class="math-inline" data-tex="[S]B = R + [k]A"></span> holds without the cofactor, with <span class="math-inline" data-tex="k"></span> reduced modulo <span class="math-inline" data-tex="\ell"></span>. A point of mixed order, a point of order <span class="math-inline" data-tex="\ell"></span> plus a point of small order other than the neutral element, passes check 2: under these checks it signs only for whoever knows the discrete logarithm of its order-<span class="math-inline" data-tex="\ell"></span> part, so verification needs no prime-order check. This rule is <code>VerifyingKey::verify_strict</code> of <code>ed25519-dalek</code> 2, without its <code>legacy_compatibility</code> feature, on the point decoding of <code>curve25519-dalek</code> 4. Ed25519 implementations differ on the reduction of <span class="math-inline" data-tex="k"></span>, on the encodings they accept and on points of small and mixed order (<a href="https://eprint.iacr.org/2020/1244">Taming the many EdDSAs</a>), and a signature that some nodes accept and others reject splits the chain, so every node applies exactly these checks.</p>
+<p>So <span class="math-inline" data-tex="\underline{R}"></span> is the canonical encoding of <span class="math-inline" data-tex="R"></span>, and <span class="math-inline" data-tex="[S]B = R + [k]A"></span> holds without the cofactor, with <span class="math-inline" data-tex="k"></span> reduced modulo <span class="math-inline" data-tex="\ell"></span>. This rule is <code>VerifyingKey::verify_strict</code> of <code>ed25519-dalek</code> 2, without its <code>legacy_compatibility</code> feature, on the point decoding of <code>curve25519-dalek</code> 4, with <span class="math-inline" data-tex="A"></span> also torsion-free (<code>EdwardsPoint::is_torsion_free</code>). Ed25519 implementations differ on the reduction of <span class="math-inline" data-tex="k"></span>, on the encodings they accept and on points of small and mixed order (<a href="https://eprint.iacr.org/2020/1244">Taming the many EdDSAs</a>), and a signature that some nodes accept and others reject splits the chain, so every node applies exactly these checks.</p>
+</li>
+<li>
+<p>Public keys: every Ed25519 public key a structure carries decodes to a point of order <span class="math-inline" data-tex="\ell"></span>, and a structure carrying any other key is invalid. The one exception is the null key, the 32 zero bytes, in two places only: as the signer of the Genesis inscriptions and as the only accredited key of the genesis channel (<a href="blockchain/raw/bedrock-genesis-block.html#genesis-parameters">Genesis Parameters</a>).</p>
 </li>
 </ul>
 <p>Use in the Logos Blockchain:</p>
@@ -44223,7 +44231,7 @@ key_nullifier = zkhash(b"KEY_NULLIFIER_V1", selection_randomness)
 <ul>
 <li>Standard security assumptions: discrete logarithm hardness on Curve25519.</li>
 <li>Resistant to timing and side-channel attacks due to uniform implementation characteristics.</li>
-<li>Small-order public keys are rejected because anyone can produce a signature under them without knowing a secret key. Honestly generated keys are never of small order. Such a key may still appear where no signature is verified, e.g. the all-zero null key of the Genesis inscription.</li>
+<li>Public keys not of order <span class="math-inline" data-tex="\ell"></span> are rejected. Anyone can produce a signature under a key of small order without knowing a secret key, and whoever knows the secret key of a key <span class="math-inline" data-tex="A"></span> of order <span class="math-inline" data-tex="\ell"></span> can also sign under <span class="math-inline" data-tex="A"></span> plus any point of small order. Honestly generated keys are always of order <span class="math-inline" data-tex="\ell"></span>.</li>
 <li>Requiring <span class="math-inline" data-tex="S &lt; \ell"></span> and the canonical encoding of <span class="math-inline" data-tex="R"></span> leaves each valid signature a single valid encoding, so nobody can re-encode a valid signature into another valid one.</li>
 </ul>
 <h2 id="references-65"><a class="header" href="#references-65">References</a></h2>

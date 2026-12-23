@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e8725c01ca69243c6066ef29133cf29b69129003/docs/blockchain/raw/message-encapsulation.md"><code>e8725c0</code></a> — [RFC] Blend: Sign the private header, and correct the decapsulation checks (#580)</li>
 <li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/00fc539b86eb8bd2ad7364cc37e8d782e16be2d7/docs/blockchain/raw/message-encapsulation.md"><code>00fc539</code></a> — [RFC] Blend: Encrypt the private header with one key stream (#578)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/message-encapsulation.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
 <li><strong>2026-12-15</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b163c2b28d5c7f20bb483b1ac39403b4ee67266/docs/blockchain/raw/message-encapsulation.md"><code>5b163c2</code></a> — [RFC] Blend: Order the list of core nodes by zk_id (#563)</li>
@@ -217,6 +218,7 @@
 <tr><td>1.4.2</td><td>The nodes a node index selects are in the order of the list of core nodes of the Blend Protocol</td><td>2026-12-01</td></tr>
 <tr><td>1.4.3</td><td><code>PAYLOAD_BODY_SIZE</code> is 17757 bytes at the reference limits, following the addition of the <code>schedule_fingerprint</code> header field (<a href="bedrock-block-construction.html">Block Construction, Validation and Execution</a>).</td><td>2026-12-15</td></tr>
 <tr><td>1.5.0</td><td>Encrypt the private header with one key stream, sliced by blending header position</td><td>2026-12-21</td></tr>
+<tr><td>1.6.0</td><td>Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks</td><td>2026-12-21</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -240,7 +242,9 @@
 Ed25519PrivateKey = bytes
 KEY_SIZE = 32
 ProofOfQuota = bytes
-PROOF_OF_QUOTA_SIZE = 160
+KEY_NULLIFIER_SIZE = 32
+PROOF_SIZE = 128
+PROOF_OF_QUOTA_SIZE = KEY_NULLIFIER_SIZE + PROOF_SIZE
 
 KeyCollection = List[KeyPair]
 
@@ -250,8 +254,8 @@ class KeyPair:
     proof_of_quota: ProofOfQuota
 
 class ProofOfQuota:
-    key_nullifier: zkhash # 32 bytes
-    proof: bytes # 128 bytes
+    key_nullifier: zkhash
+    proof: bytes
 </code></pre>
 <p>For more information about key generation mechanism please refer to <a href="key-types-and-generation.html">Key Types and Generation</a>.</p>
 <p>For more information about proof of quota please refer to <a href="blend-protocol.html#proof-of-quota">Proof of Quota</a>.</p>
@@ -378,7 +382,7 @@ def keystream_at(stream: bytes, position: int) -&gt; bytes:
 <ol>
 <li><span class="math-inline" data-tex="K^{n}_i"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_i"></span> from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span> and contains its proof nullifier.</li>
-<li><span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)"></span>, a signature of the concatenation of the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span> and the private header <span class="math-inline" data-tex="\mathbf h"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
+<li><span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf {h|P}_i)"></span>, a signature over the <span class="math-inline" data-tex="|\mathbf h|"></span> bytes of the private header followed by the bytes of the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, in that order, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
 </ol>
 <pre><code class="language-python">Signature = bytes
 SIGNATURE_SIZE = 64
@@ -387,6 +391,8 @@ class PublicHeader:
     signing_public_key: Ed25519PublicKey
     proof_of_quota: ProofOfQuota
     signature: Signature
+
+    SIZE = KEY_SIZE + PROOF_OF_QUOTA_SIZE + SIGNATURE_SIZE
 </code></pre>
 </li>
 <li>
@@ -394,9 +400,9 @@ class PublicHeader:
 <ol>
 <li><span class="math-inline" data-tex="K^{n}_{l}"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l}}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_l"></span> from the <span class="math-inline" data-tex="\mathbf K^n_h"></span> and contains its proof nullifier.</li>
-<li><span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)"></span>, a signature of the concatenation of the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span> and the private header <span class="math-inline" data-tex="\mathbf h"></span>, that can be verified by public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
+<li><span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf {h|P}_l)"></span>, a signature over the <span class="math-inline" data-tex="|\mathbf h|"></span> bytes of the private header followed by the bytes of the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, in that order, that can be verified by public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l+1},m_{l+1}}_{S}"></span>, a proof of selection of the node index <span class="math-inline" data-tex="m_{l+1}"></span> assuming public key <span class="math-inline" data-tex="K^{n}_{l+1}"></span>.</li>
-<li><span class="math-inline" data-tex="\Omega"></span>, a flag that indicates that this is the last blending header.</li>
+<li><span class="math-inline" data-tex="\Omega"></span>, a flag that indicates that this is the last blending header. It is <span class="math-inline" data-tex="0"></span> or <span class="math-inline" data-tex="1"></span>.</li>
 </ol>
 <pre><code class="language-python">PrivateHeader = List[EncryptedBlendingHeader]  # length: ENCAPSULATION_COUNT
 EncryptedBlendingHeader = bytes
@@ -623,8 +629,8 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p><span class="math-inline" data-tex="(K^n_0, k^n_0) \notin \mathbf K^n_h"></span>.</p>
 </li>
 <li>
-<p>Calculate the signature of the concatenation of the <em>current</em> header and payload:</p>
-<p><span class="math-inline" data-tex="\sigma_{K^{n}_{i-1}}(\mathbf h_{i-1}| \mathbf P_{i-1})"></span>.</p>
+<p>Calculate the signature of the concatenation of the header and payload as the previous layer left them:</p>
+<p><span class="math-inline" data-tex="\sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}| \mathbf P_{i-1})"></span>.</p>
 </li>
 <li>
 <p>Using the shared key <span class="math-inline" data-tex="\kappa^{n,l_i}_i"></span>, encrypt the payload:</p>
@@ -643,8 +649,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p>If <span class="math-inline" data-tex="i=1"></span> then:</p>
 <ol>
 <li>
-<p>Fill the proof of quota with random data:</p>
-<p><span class="math-inline" data-tex="\pi^{K^{n}_0}_{Q}= \text {CSPRBG}(H_\mathbf{I}(k^{n}_0))_{|\pi^{K}_{Q}|}"></span></p>
+<p>Fill the proof of quota with a key nullifier, which is <span class="math-inline" data-tex="32"></span> random bytes reduced into the field of <a href="common-cryptographic-components.html#poseidon2-zk-friendly-hash-function"><span class="math-inline" data-tex="\text{zkhash}"></span></a>, and with random bytes in place of the proof.</p>
 </li>
 <li>
 <p>Set the last flag to 1:</p>
@@ -657,7 +662,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p><span class="math-inline" data-tex="\Omega = 0"></span></p>
 </li>
 <li>
-<p><span class="math-inline" data-tex="\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{i-1}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}"></span>.</p>
+<p><span class="math-inline" data-tex="\mathbf{b}_1 = \{ K^n_{i-1}, \pi^{K^{n}_{i-1}}_{Q}, \sigma_{K^{n}_{i-1}}(\mathbf h_{E_{i-1}}|\mathbf P_{i-1}), \pi^{K^{n}_i,l_i}_{S}, \Omega \}"></span>.</p>
 </li>
 </ol>
 </li>
@@ -666,7 +671,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p><span class="math-inline" data-tex="\mathbf{h}_{E_{i}} = E_{H_{\mathbf b}(\kappa^{n,l_i}_i)}(\mathbf{h}_i) = \mathbf{h}_i \oplus \text {CSPRBG}(H_{\mathbf b}(\kappa^{n,l_i}_i))_{[0,~ |\mathbf h|)}"></span>.</p>
 </li>
 </ol>
-<p>Fill in the public header: <span class="math-inline" data-tex="\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf P_h) \}"></span>.</p>
+<p>Fill in the public header: <span class="math-inline" data-tex="\mathbf H=\{ K^{n}_h, \pi^{K^{n}_h}_{Q}, \sigma_{K^{n}_h}(\mathbf h_{E_h}|\mathbf P_h) \}"></span>.</p>
 <p>The message is encapsulated.</p>
 <pre><code class="language-python">def encapsulate(
         private_header: PrivateHeader,
@@ -676,7 +681,13 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
         list_of_pos: List[ProofOfSelection]
 ) -&gt; bytes:
     # Step 1 ~ 6: Encapsulate private header and payload
+    # Step 5.1: the innermost blending header carries a fresh key and, in place of a
+    # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
+    nullifier = FiniteField(entropy(), byte_order="little", modulus=p)
+    prev_keypair.proof_of_quota = nullifier.to_bytes(
+        KEY_NULLIFIER_SIZE, "little"
+    ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
     is_first_selected = True
     for shared_key, keypair, proof_of_selection) in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
@@ -752,21 +763,21 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <p><span class="math-inline" data-tex="\kappa^{n,l}_l = K^{n}_l \cdot p^l"></span>.</p>
 </li>
 <li>
-<p>Decrypt the private header using the shared key <span class="math-inline" data-tex="\kappa^{n,l}_l"></span>, with one key stream:</p>
+<p>If fewer than <span class="math-inline" data-tex="|\mathbf h|"></span> bytes follow the public header, discard the message. Otherwise decrypt the private header using the shared key <span class="math-inline" data-tex="\kappa^{n,l}_l"></span>, with one key stream:</p>
 <p><span class="math-inline" data-tex="\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}"></span>.</p>
 </li>
 <li>
 <p>Verify the header:</p>
 <ol>
-<li>If the proof <span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S}\in \mathbf b_1"></span> is not correct, discard the message. That is, if the node index <span class="math-inline" data-tex="l"></span> does not correspond to the <span class="math-inline" data-tex="K^{n}_l\in \mathbf H"></span>, then the message must be rejected.</li>
-<li>If the key <span class="math-inline" data-tex="K^{n}_l \in \mathbf b_1"></span> was already seen, discard the message.</li>
-<li>If the proof <span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{Q} \in \mathbf b_1"></span> is incorrect, discard the message.</li>
-<li>If <span class="math-inline" data-tex="\Omega \in \mathbf b_1"></span> equals <span class="math-inline" data-tex="1"></span>, then stop processing the message and process the payload.</li>
+<li>If the proof <span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S}\in \mathbf b_1"></span> is not correct, discard the message. Every condition of the <a href="blend-protocol.html#proof-of-selection">Proof of Selection</a> is verified, including the one that ties it to the proof of quota of the public header.</li>
+<li>If the key <span class="math-inline" data-tex="K^{n}_{l-1} \in \mathbf b_1"></span> was already seen, discard the message. A key enters the set of seen keys once the message is accepted, not when it is looked up.</li>
+<li>If <span class="math-inline" data-tex="\Omega \in \mathbf b_1"></span> is neither <span class="math-inline" data-tex="0"></span> nor <span class="math-inline" data-tex="1"></span>, discard the message.</li>
+<li>If <span class="math-inline" data-tex="\Omega \in \mathbf b_1"></span> equals <span class="math-inline" data-tex="0"></span> and the proof of quota the blending header carries, for the key <span class="math-inline" data-tex="K^{n}_{l-1}"></span> it also carries, is incorrect, discard the message. This is <span class="math-inline" data-tex="\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1"></span>, not the proof of quota of the public header.</li>
 </ol>
 </li>
 <li>
 <p>Using the blending header <span class="math-inline" data-tex="\mathbf b_1"></span>, set the public header:</p>
-<p><span class="math-inline" data-tex="\mathbf H_l = \{K^{n}_l \in \mathbf b_1,\pi^{K^{n}_l,l}_{Q} \in \mathbf b_1 ,\sigma_{K^{n}_l}(\mathbf {h|P}) \in \mathbf b_1\}"></span>.</p>
+<p><span class="math-inline" data-tex="\mathbf H_l = \{K^{n}_{l-1} \in \mathbf b_1, \pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1, \sigma_{K^{n}_{l-1}}(\mathbf h_{E_{l-1}}|\mathbf P_{l-1}) \in \mathbf b_1\}"></span>.</p>
 </li>
 <li>
 <p>Decrypt the payload, using the shared key <span class="math-inline" data-tex="\kappa^{n,l}_l"></span>:</p>
@@ -792,18 +803,18 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <p><span class="math-inline" data-tex="\mathbf b_z \rightarrow \mathbf b_{z-1}"></span> for <span class="math-inline" data-tex="z \in \{ 1,…,\beta_{max} \}"></span>. The first blending header is truncated, and the last blending header is empty.</p>
 </li>
 <li>
-<p>Reconstruct the private header:</p>
-<p><span class="math-inline" data-tex="\mathbf h_{E_{l}} = \{"></span> <span class="math-inline" data-tex="…"></span> <span class="math-inline" data-tex="\mathbf{b}_{\beta_{max}} = \hat b"></span>, <span class="math-inline" data-tex="\}"></span>.</p>
+<p>Reconstruct the private header. This is the header as layer <span class="math-inline" data-tex="l-1"></span> left it:</p>
+<p><span class="math-inline" data-tex="\mathbf h_{E_{l-1}} = \{"></span> <span class="math-inline" data-tex="…"></span> <span class="math-inline" data-tex="\mathbf{b}_{\beta_{max}} = \hat b"></span>, <span class="math-inline" data-tex="\}"></span>.</p>
 </li>
 <li>
-<p>If the signature from the public header does not match the signature of the reconstructed header and the decrypted payload, discard the message:</p>
-<p><span class="math-inline" data-tex="\text{verify\_sig}(\sigma_{K^n_l}(\mathbf{h}_{E_l}| \mathbf{P}_l), \mathbf{h}| \mathbf{P},{K^n_l})"></span>.</p>
+<p>If the signature carried by the blending header <span class="math-inline" data-tex="\mathbf b_1"></span> does not match the reconstructed header and the decrypted payload, discard the message:</p>
+<p><span class="math-inline" data-tex="\text{verify\_sig}(\sigma_{K^{n}_{l-1}}(\mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}) \in \mathbf b_1, \mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}, K^{n}_{l-1} \in \mathbf b_1)"></span>.</p>
 </li>
 <li>
 <p>The message is decapsulated.</p>
 </li>
 <li>
-<p>Follow the message processing logic: <a href="blend-protocol.html#processing">Processing</a>.</p>
+<p>Follow the message processing logic: <a href="blend-protocol.html#processing">Processing</a>. A node that read <span class="math-inline" data-tex="\Omega = 1"></span> is the last node there.</p>
 </li>
 </ol>
 <pre><code class="language-python">def decapsulate(
@@ -965,7 +976,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})"></span></td></tr>
 </tbody></table>
 </div>
-<p>The last table is the state of step 4, which is <span class="math-inline" data-tex="\mathbf h_{E_0}"></span>. Each decapsulation table is the encapsulation table of the layer below it.</p>
+<p>The last table is the state of step 4, which is <span class="math-inline" data-tex="\mathbf h_{E_0}"></span>. Each hop's reconstruction is the state the sender signed for that layer, which step 10 verifies.</p>
 <h2 id="test-vectors"><a class="header" href="#test-vectors">Test Vectors</a></h2>
 <h3 id="header-key-stream"><a class="header" href="#header-key-stream">Header Key Stream</a></h3>
 <p>The ESK seed of the sender is 32 bytes of <code>0x01</code>, and the NSK seed of the node is 32 bytes of <code>0x02</code>. With the keys derived by <code>derive_x25519</code> (<a href="key-types-and-generation.html#x25519-key-derivation">X25519 Key Derivation</a>), the shared key <span class="math-inline" data-tex="\kappa"></span> is <code>4181d7302557342bdb6d061c4b1eebea828ecb625c3368b7111680793307220b</code>. With <span class="math-inline" data-tex="\beta_{max} = 3"></span>, the key stream of the reconstructed blending header, <span class="math-inline" data-tex="\mathbf s_{\beta_{max}+1}(H_\mathbf{b}(\kappa))"></span>, is the bytes <span class="math-inline" data-tex="[867,~1156)"></span> of the <span class="math-inline" data-tex="1156"></span>-byte key stream:</p>

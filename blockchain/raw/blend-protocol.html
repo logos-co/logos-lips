@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e8725c01ca69243c6066ef29133cf29b69129003/docs/blockchain/raw/blend-protocol.md"><code>e8725c0</code></a> — [RFC] Blend: Sign the private header, and correct the decapsulation checks (#580)</li>
 <li><strong>2026-12-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b7681065aef62cb56298a43e20fa1fe074d9d0a/docs/blockchain/raw/blend-protocol.md"><code>5b76810</code></a> — [RFC] Blend: Count the payload's broadcast in the message traversal time (#528)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/806ef00560485c474d704540495f23d834d19395/docs/blockchain/raw/blend-protocol.md"><code>806ef00</code></a> — [RFC] Blend: Hash only the selection randomness in the activity lottery (#564)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/blend-protocol.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
@@ -254,6 +255,7 @@
 <tr><td>1.10.1</td><td>Updated <code>Max_Payload_Length</code> to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the <code>schedule_fingerprint</code> header field (<a href="bedrock-block-construction.html">Block Construction, Validation and Execution</a>).</td><td>2026-12-15</td></tr>
 <tr><td>1.11.0</td><td>The activity lottery hashes the selection randomness <span class="math-inline" data-tex="\rho"></span> of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it</td><td>2026-12-16</td></tr>
 <tr><td>1.12.0</td><td>The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases.</td><td>2026-12-18</td></tr>
+<tr><td>1.13.0</td><td>Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs.</td><td>2026-12-21</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -636,7 +638,6 @@
 <li>The message is decapsulated as defined in the decapsulation section of the <a href="message-encapsulation.html">Message Encapsulation Mechanism</a>. This means the node successfully decrypted the <em>blending header</em> and can now read and process it.</li>
 <li>If decapsulation succeeds, the decrypted <em>blending header</em> is processed:
 <ol>
-<li>If the proof of selection is invalid, discard the message.</li>
 <li>Information is extracted from the message and saved as proof of processing a blending token and is used to claim rewards.</li>
 <li>If the <em>last flag</em> of the decrypted <em>blending header</em> is turned on, <strong>the message is completely decapsulated.</strong> The <em>payload</em> can then be processed according to the <a href="payload-formatting.html">Payload Formatting</a>:
 <ol>
@@ -647,9 +648,7 @@
 </li>
 <li>Otherwise, examine the decapsulated header:
 <ol>
-<li>Verify the proof of quota is valid; if not, discard the message.</li>
-<li>Verify the signature is valid; if not, discard the message.</li>
-<li>Verify the public key is unique; if not, discard the message.</li>
+<li>Verify the PoQ nullifier of the decapsulated public header was not already seen; if it was, discard the message.</li>
 <li>Format the message according to the <a href="message-formatting.html">Message Formatting</a>.</li>
 <li>Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.</li>
 <li>If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.</li>
@@ -998,7 +997,7 @@
 <ol>
 <li><span class="math-inline" data-tex="K^{n}_i"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_i"></span> from the <span class="math-inline" data-tex="\mathbf K^n_h"></span> and contains its PoQ nullifier <span class="math-inline" data-tex="\nu_i"></span>.</li>
-<li><span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf P_i)"></span>, a signature of the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
+<li><span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i)"></span>, a signature of the concatenation of the private header <span class="math-inline" data-tex="\mathbf h"></span> and the <span class="math-inline" data-tex="i"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{i}"></span>.</li>
 </ol>
 </li>
 <li>
@@ -1006,7 +1005,7 @@
 <ol>
 <li><span class="math-inline" data-tex="K^{n}_{l}"></span>, a public key from the set <span class="math-inline" data-tex="\mathbf K^n_h"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l}}_{Q}"></span>, a corresponding proof of quota for the key <span class="math-inline" data-tex="K^{n}_l"></span> from the <span class="math-inline" data-tex="\mathbf K^n_h"></span> and contains its PoQ nullifier <span class="math-inline" data-tex="\nu_l"></span>.</li>
-<li><span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf P_l)"></span>, a signature of the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
+<li><span class="math-inline" data-tex="\sigma_{K^{n}_{l}}(\mathbf h|\mathbf P_l)"></span>, a signature of the concatenation of the private header <span class="math-inline" data-tex="\mathbf h"></span> and the <span class="math-inline" data-tex="l"></span>-th encapsulation of the payload <span class="math-inline" data-tex="\mathbf P"></span>, that can be verified by the public key <span class="math-inline" data-tex="K^{n}_{l}"></span>.</li>
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l+1},m_{l+1}}_{S}"></span>, a proof of selection of the node index <span class="math-inline" data-tex="m_{l+1}"></span> assuming a public key <span class="math-inline" data-tex="K^{n}_{l+1}"></span>.</li>
 <li><span class="math-inline" data-tex="\Omega"></span>, a flag that indicates that this is the last blending header.</li>
 </ol>
@@ -1056,7 +1055,7 @@
 <li>If the neighbor is an edge node, then close the connection with the neighbor.</li>
 <li>If the header of the message is incorrect, then discard the message, close the connection and blacklist the neighbor (<a href="#connectivity-maintenance">Connectivity Maintenance</a>). We assume that an adversary cannot inject any spoofed message to the connection.</li>
 <li>If the PoQ nullifier <span class="math-inline" data-tex="\nu_i \in \mathbf H"></span> from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the <a href="#transition-period">Transition Period</a>. The node also adds to the cache, when it releases them, the PoQ nullifier of every message it generates or processes, so that a copy coming back from a neighbor is a duplicate.</li>
-<li>If the signature <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H"></span> from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted (<a href="#connectivity-maintenance">Connectivity Maintenance</a>).</li>
+<li>If the signature <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i) \in \mathbf H"></span> from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted (<a href="#connectivity-maintenance">Connectivity Maintenance</a>).</li>
 <li>If the proof of quota <span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q} \in \mathbf H"></span> from the public header is invalid, then the message must be discarded and must not be relayed. The node reacts to the neighbor as defined in <a href="#connectivity-maintenance">Connectivity Maintenance</a>.</li>
 </ol>
 </li>
@@ -1077,10 +1076,7 @@
 <p>If the decapsulation is successful, then:</p>
 <ol>
 <li>
-<p>If the proof of selection (<span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S} \in \mathbf b_1"></span>) is invalid, then the message is discarded. A valid proof of selection points to the index of the node <span class="math-inline" data-tex="l"></span> on the <a href="#notation">list of core nodes</a> of the epoch the message was generated in.</p>
-</li>
-<li>
-<p>Store the blending token which is the collection of the proof of quota from the header (<span class="math-inline" data-tex="\pi^{K^{n}_l}_{Q} \in \mathbf H"></span>), and the proof of selection from the private header (<span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h"></span>):</p>
+<p>Store the blending token which is the collection of the proof of quota from the public header of the message as it was received (<span class="math-inline" data-tex="\pi^{K^{n}_l}_{Q} \in \mathbf H"></span>), and the proof of selection from the private header (<span class="math-inline" data-tex="\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h"></span>):</p>
 <div class="math-block" data-tex="       t = ( \pi^{K^{n}_l}_{Q} \in \mathbf H, \pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h).&#10;       "></div>
 </li>
 <li>
@@ -1094,13 +1090,7 @@
 <li>
 <p>Else:</p>
 <ol>
-<li>Examine the decapsulated public header:
-<ol>
-<li>If the PoQ nullifier <span class="math-inline" data-tex="\nu_i \in \mathbf H"></span> from the public header of the message was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by <a href="#relaying">Relaying</a>.</li>
-<li>If the signature <span class="math-inline" data-tex="\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H"></span> from the public header of the message is invalid, then the message must be discarded.</li>
-<li>If the proof of quota <span class="math-inline" data-tex="\pi^{K^{n}_i}_{Q} \in \mathbf H"></span> from the public header of the message is not correct, then the message must be discarded.</li>
-</ol>
-</li>
+<li>If the PoQ nullifier <span class="math-inline" data-tex="\nu_i \in \mathbf H"></span> from the decapsulated public header was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by <a href="#relaying">Relaying</a>.</li>
 <li>Format the message according to the <a href="message-formatting.html">Message Formatting</a>.</li>
 <li>Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.</li>
 <li>If the decapsulation fails (meaning no more layers remain), randomly delay the message and release the formatted message according to the <a href="#releasing">Releasing</a> logic.</li>
