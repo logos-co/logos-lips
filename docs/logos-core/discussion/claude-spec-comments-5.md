@@ -11,7 +11,7 @@ This document lists contradictions, gaps and unclear rules in the text that revi
   CONFIG, COMMITMENT, HASH, cdCDDLe, SECURITY, BCP, CREDENTIAL (Credential Store). `l.N` is a line of the
   specification file at `513c8faa` (`git show 513c8faa:docs/logos-core/raw/<file>` gives the text,
   whatever revision a working tree holds).
-- The findings of this document are `VF-01` to `VF-08`. Other identifiers name items of the earlier
+- The findings of this document are `VF-01` to `VF-09`. Other identifiers name items of the earlier
   documents.
 - Roles are neutral: consumer C, provider P, source Runtime S (C's Runtime), target Runtime T (P's
   Runtime).
@@ -29,6 +29,7 @@ This document lists contradictions, gaps and unclear rules in the text that revi
 | VF-06 | A connection that sends no Hello has no required time bound on an open listener | gap |
 | VF-07 | How Capability Authority learns the export of an admission reference is not stated | gap |
 | VF-08 | Editorial points | editorial |
+| VF-09 | A Control association that stops answering stays live with no time bound, and C cannot leave it | gap |
 
 VF-01, VF-03 and VF-05 most need an answer: each decides what an implementation or a deployment builds.
 VF-01 in one sentence: a consumer cannot renew an Open Admission at the same provider without losing
@@ -111,6 +112,42 @@ its routes and subscriptions.
 - **Suggested resolution:** State that the export is the one of the initial evaluation under the same
   binding generation, and define how T tells the provider that a reference is no longer in use; or
   carry the export in every evaluation for an admitted consumer.
+
+### VF-09 — A Control association that stops answering stays live with no time bound, and C cannot leave it
+- **In one sentence:** when the Control connection of an Open Admission stops answering without an
+  error, S must go on sharing it and C has no operation that gives it up, so C can be held on a dead
+  association until the admission's deadline.
+- **Specs:** RUNTIME §9.3.1 l.1905, §9.3.9.2 l.2985, l.2988-2989, l.2992, §9.3.16 l.3648; TRANSPORT §3.2
+  l.605-608, §8.4.3.1 l.1501, l.1504
+- **Issue:** S holds one association for a consumer initialization, target Runtime and export:
+  "The source Runtime MUST share one live association across bindings for the same consumer initialization, target Runtime and export." (RUNTIME l.2985).
+  The association lasts as long as something needs it:
+  "Releasing one binding does not end an association still needed by another binding, a route or an operation in progress." (RUNTIME l.2988).
+  "The source Runtime closes the association when none remain or when the consumer initialization ends." (RUNTIME l.2989).
+  Its loss ends the admission (l.2992), but no rule says when a connection that carries nothing any more
+  counts as lost. TRANSPORT names an idle timeout as one way to lose it, and asks for keepalives only to
+  avoid that timeout, only from S, and only while a provider session depends on the association:
+  "Loss of the Control stream or its connection, including through an idle timeout, ends admission and dependent access under LOGOS-MODULE-RUNTIME Section 9.3.9.2." (TRANSPORT l.1501).
+  "While a provider session depends on the association, the source Runtime SHOULD use transport keepalives when needed to avoid an idle timeout on the Control connection." (TRANSPORT l.1504).
+  Neither Runtime is required to find out that its peer is gone, and under the TLS/TCP profile there is
+  no idle timeout unless an implementation adds one.
+  C's own way to end the association is to release its bindings and close its routes. `close_route` is
+  forwarded to T (RUNTIME l.1905), and its effect is stated for one outcome:
+  "If successful for a route that is not in a terminal state, Runtime MUST set the route state to `closed` and prevent new ordinary calls through it." (RUNTIME l.3648).
+  What S does with its record of the route when no Response arrives is not stated. The call then ends
+  with an outcome that is unknown (TRANSPORT l.605-608), and the route can still count as one that
+  needs the association.
+- **Impact:** A C whose path to T has died silently gets the same association from every
+  `connect_remote`: a device that changed network, or a T whose process has stopped while its system
+  still acknowledges. Each operation on it waits for C's own time limit. This lasts until the
+  admission's deadline, which T's policy sets, or until C starts a new consumer initialization. At T the
+  association and its sessions keep their places for the same time (see VF-06). Implementations can
+  differ: one S drops the route after an unanswered `close_route` and opens a fresh association, another
+  keeps both.
+- **Suggested resolution:** Require each Runtime to bound, by a documented time, how long a Control
+  connection may show no sign of its peer before it counts as lost: keepalive probes or an idle limit
+  under TLS/TCP, the idle timeout under QUIC. State that when a forwarded `close_route` ends without a
+  Response, S treats its own record of the route as `closed`, so that l.2989 can apply.
 
 ## 2. Remote transport
 
