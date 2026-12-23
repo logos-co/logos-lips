@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/81c1ef8bf30b2a165aafc8981fcc1d08c2c66464/docs/blockchain/raw/blend-protocol.md"><code>81c1ef8</code></a> — [RFC] Blend: Correct the message encapsulation reference pseudocode (#581)</li>
 <li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e8725c01ca69243c6066ef29133cf29b69129003/docs/blockchain/raw/blend-protocol.md"><code>e8725c0</code></a> — [RFC] Blend: Sign the private header, and correct the decapsulation checks (#580)</li>
 <li><strong>2026-12-18</strong> — <a href="https://github.com/logos-co/logos-lips/blob/5b7681065aef62cb56298a43e20fa1fe074d9d0a/docs/blockchain/raw/blend-protocol.md"><code>5b76810</code></a> — [RFC] Blend: Count the payload's broadcast in the message traversal time (#528)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/806ef00560485c474d704540495f23d834d19395/docs/blockchain/raw/blend-protocol.md"><code>806ef00</code></a> — [RFC] Blend: Hash only the selection randomness in the activity lottery (#564)</li>
@@ -256,6 +257,7 @@
 <tr><td>1.11.0</td><td>The activity lottery hashes the selection randomness <span class="math-inline" data-tex="\rho"></span> of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it</td><td>2026-12-16</td></tr>
 <tr><td>1.12.0</td><td>The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases.</td><td>2026-12-18</td></tr>
 <tr><td>1.13.0</td><td>Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs.</td><td>2026-12-21</td></tr>
+<tr><td>1.13.1</td><td>Named the generator <span class="math-inline" data-tex="\text{CSPRBG}"></span>, as <a href="message-encapsulation.html">Message Encapsulation</a> names it.</td><td>2026-12-21</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -717,7 +719,7 @@
 <li><span class="math-inline" data-tex="\mathcal{N} = \text{SDP}(e)"></span> denote a set of core nodes providing the Blend service for the epoch <span class="math-inline" data-tex="e"></span> returned by the SDP protocol (<a href="bedrock-service-declaration-protocol.html">Service Declaration Protocol</a>);</li>
 <li><span class="math-inline" data-tex="N = |\mathcal N|"></span> denote a number of core nodes providing the Blend service;</li>
 <li>the list of core nodes denotes the nodes of <span class="math-inline" data-tex="\mathcal N"></span> ordered by their <code>zk_id</code> (<a href="bedrock-service-declaration-protocol.html#identifiers">Identifiers</a>) from the smallest to the biggest, each <code>zk_id</code> compared as the integer value of its field element, and indexed from <span class="math-inline" data-tex="0"></span> to <span class="math-inline" data-tex="N-1"></span>. This is the order of the leaves of the Merkle tree of core nodes in the <a href="proof-of-quota.html#constraints">Proof of Quota</a>, so the index of a node on the list is the index of its <code>zk_id</code> leaf. Senders, recipients and the ledger read the same <code>zk_id</code>s from the SDP and derive the same index for each node, and the <code>zk_id</code>s of a service are unique (<a href="bedrock-service-declaration-protocol.html#identifier-uniqueness">Identifier Uniqueness</a>), so no two nodes share an index;</li>
-<li><span class="math-inline" data-tex="\text {CSPRNG}()"></span> is a cryptographically secure pseudo-random number generator, implemented as a <a href="common-cryptographic-components.html#chacha20-based-prng-construction">ChaCha20-Based PRNG Construction</a>;</li>
+<li><span class="math-inline" data-tex="\text {CSPRBG}()"></span> is a cryptographically secure pseudo-random number generator, implemented as a <a href="common-cryptographic-components.html#chacha20-based-prng-construction">ChaCha20-Based PRNG Construction</a>;</li>
 <li><span class="math-inline" data-tex="\eta"></span> denotes the network absorption, the maximum time a message sent by a node takes to reach every node;</li>
 <li><span class="math-inline" data-tex="T_M"></span> denotes the message traversal time, the time a message takes to cross the network;</li>
 <li><span class="math-inline" data-tex="T_C"></span> denotes the largest clock difference between two honest nodes, in rounds;</li>
@@ -964,11 +966,11 @@
 <p>The PoSel (<span class="math-inline" data-tex="\pi^{K^{n}_{i},m_{i}}_{S}"></span>) is true when all of the following conditions are met:</p>
 <ul>
 <li>
-<p><span class="math-inline" data-tex="m_i = \text{CSPRNG(}H_{\mathbf N}(\rho))_{8} \mod N"></span>, where:</p>
+<p><span class="math-inline" data-tex="m_i = \text{CSPRBG(}H_{\mathbf N}(\rho))_{8} \mod N"></span>, where:</p>
 <ul>
 <li><span class="math-inline" data-tex="\rho"></span> is secret selection randomness that is encoded using little-endian,</li>
 <li><span class="math-inline" data-tex="m_i"></span> is the index of the recipient node on the <a href="#notation">list of core nodes</a>, encoded as little-endian,</li>
-<li><span class="math-inline" data-tex="\text {CSPRNG}()_{8}"></span> is the cryptographically secure pseudo-random number generator defined in <a href="#notation">Notation</a>, whose output is restricted to <span class="math-inline" data-tex="8"></span> bytes which is encoded using little-endian,</li>
+<li><span class="math-inline" data-tex="\text {CSPRBG}()_{8}"></span> is the cryptographically secure pseudo-random number generator defined in <a href="#notation">Notation</a>, whose output is restricted to <span class="math-inline" data-tex="8"></span> bytes which is encoded using little-endian,</li>
 <li><span class="math-inline" data-tex="H_{\mathbf N}()"></span> is a domain separated <code>blake2b</code> hash function,</li>
 <li>and <span class="math-inline" data-tex="N"></span> is the number of core nodes.</li>
 </ul>

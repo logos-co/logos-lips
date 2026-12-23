@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/81c1ef8bf30b2a165aafc8981fcc1d08c2c66464/docs/blockchain/raw/message-encapsulation.md"><code>81c1ef8</code></a> — [RFC] Blend: Correct the message encapsulation reference pseudocode (#581)</li>
 <li><strong>2026-12-23</strong> — <a href="https://github.com/logos-co/logos-lips/blob/e8725c01ca69243c6066ef29133cf29b69129003/docs/blockchain/raw/message-encapsulation.md"><code>e8725c0</code></a> — [RFC] Blend: Sign the private header, and correct the decapsulation checks (#580)</li>
 <li><strong>2026-12-22</strong> — <a href="https://github.com/logos-co/logos-lips/blob/00fc539b86eb8bd2ad7364cc37e8d782e16be2d7/docs/blockchain/raw/message-encapsulation.md"><code>00fc539</code></a> — [RFC] Blend: Encrypt the private header with one key stream (#578)</li>
 <li><strong>2026-12-16</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f490fbf24e0f463ac66c5761b29685dab36b06ff/docs/blockchain/raw/message-encapsulation.md"><code>f490fbf</code></a> — [RFC] Eras: Add schedule fingerprint to block header (#579)</li>
@@ -219,6 +220,7 @@
 <tr><td>1.4.3</td><td><code>PAYLOAD_BODY_SIZE</code> is 17757 bytes at the reference limits, following the addition of the <code>schedule_fingerprint</code> header field (<a href="bedrock-block-construction.html">Block Construction, Validation and Execution</a>).</td><td>2026-12-15</td></tr>
 <tr><td>1.5.0</td><td>Encrypt the private header with one key stream, sliced by blending header position</td><td>2026-12-21</td></tr>
 <tr><td>1.6.0</td><td>Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks</td><td>2026-12-21</td></tr>
+<tr><td>1.6.1</td><td>Corrected the reference pseudocode, and gave each symbol one quantity</td><td>2026-12-21</td></tr>
 </tbody></table>
 </div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
@@ -241,12 +243,10 @@
 <pre><code class="language-python">Ed25519PublicKey = bytes
 Ed25519PrivateKey = bytes
 KEY_SIZE = 32
-ProofOfQuota = bytes
 KEY_NULLIFIER_SIZE = 32
 PROOF_SIZE = 128
 PROOF_OF_QUOTA_SIZE = KEY_NULLIFIER_SIZE + PROOF_SIZE
 
-KeyCollection = List[KeyPair]
 
 class KeyPair:
     signing_public_key: Ed25519PublicKey
@@ -266,8 +266,6 @@ For more information about Service Declaration Protocol please refer to <a href=
 </li>
 <li>
 <p><span class="math-inline" data-tex="\mathcal{N} = \text{SDP}(e)"></span> is the set of nodes globally accessible using the SDP, indexed in the order of the <a href="blend-protocol.html#notation">list of core nodes</a>.</p>
-<pre><code class="language-python">Nodes = list[Ed25519PublicKey]  # signing public keys, in the order of the list of core nodes
-</code></pre>
 </li>
 <li>
 <p><span class="math-inline" data-tex="N =|\mathcal{N}|"></span> is the number of nodes globally accessible using the SDP.</p>
@@ -285,31 +283,22 @@ PROOF_OF_SELECTION_SIZE = 32
 <p>For more information about the proof of selection, please refer to <a href="blend-protocol.html#proof-of-selection">Proof of Selection</a>.</p>
 </li>
 <li>
-<p><span class="math-inline" data-tex="H_{\mathbf N}()"></span> is a domain-separated hash function dedicated to the node index selection (the implementation of the hash function is <code>blake2b</code>).</p>
-<pre><code class="language-python">def hashds(domain=b"BlendNode", data: bytes) -&gt; bytes:
-    return Blake2B.hash256(domain + data)
-</code></pre>
+<p><span class="math-inline" data-tex="H_{\mathbf N}()"></span> is <a href="common-cryptographic-components.html#blake2bgeneral-purpose-hashing">Hash</a> with the domain separation tag <code>b"BlendNode"</code>, dedicated to the node index selection.</p>
 </li>
 <li>
-<p><span class="math-inline" data-tex="H_\mathbf{I}()"></span> is a domain-separated hash function dedicated to the initialization of the blend header (the implementation of the hash function is <code>blake2b</code>).</p>
-<pre><code class="language-python">def hashds(domain=b"BlendInitialization", data: bytes) -&gt; bytes:
-    return Blake2b.hash256(domain + data)
-</code></pre>
+<p><span class="math-inline" data-tex="H_\mathbf{I}()"></span> is <a href="common-cryptographic-components.html#blake2bgeneral-purpose-hashing">Hash</a> with the domain separation tag <code>b"BlendInitialization"</code>, dedicated to the initialization of the blend header.</p>
 </li>
 <li>
-<p><span class="math-inline" data-tex="H_\mathbf{b}()"></span> is a domain-separated hash function dedicated to the blend header encryption operations (the implementation of the hash function is <code>blake2b</code>).</p>
-<pre><code class="language-python">def hashds(domain=b"BlendHeader", data: bytes) -&gt; bytes:
-    return Blake2b.hash256(domain + data)
-</code></pre>
+<p><span class="math-inline" data-tex="H_\mathbf{b}()"></span> is <a href="common-cryptographic-components.html#blake2bgeneral-purpose-hashing">Hash</a> with the domain separation tag <code>b"BlendHeader"</code>, dedicated to the blend header encryption operations.</p>
 </li>
 <li>
-<p><span class="math-inline" data-tex="H_\mathbf{P}()"></span> is a domain-separated hash function dedicated to the payload encryption operations (the implementation of the hash function is <code>blake2b</code>).</p>
-<pre><code class="language-python">def hashds(domain=b"BlendPayload", data: bytes) -&gt; bytes:
-    return Blake2b.hash256(domain + data)
-</code></pre>
+<p><span class="math-inline" data-tex="H_\mathbf{P}()"></span> is <a href="common-cryptographic-components.html#blake2bgeneral-purpose-hashing">Hash</a> with the domain separation tag <code>b"BlendPayload"</code>, dedicated to the payload encryption operations.</p>
 </li>
 <li>
-<p><span class="math-inline" data-tex="\beta_{max}"></span> is the maximal number of blending headers in the private header.</p>
+<p><span class="math-inline" data-tex="H_\mathbf{R}()"></span> is <a href="common-cryptographic-components.html#blake2bgeneral-purpose-hashing">Hash</a> with the domain separation tag <code>b"BlendRandom"</code>, dedicated to the randomization of a private header.</p>
+</li>
+<li>
+<p><span class="math-inline" data-tex="\beta_{max}"></span> is the maximal number of blending headers in the private header (<a href="blend-protocol.html#global-parameters">Global Parameters</a>).</p>
 <pre><code class="language-python">ENCAPSULATION_COUNT: int
 </code></pre>
 </li>
@@ -319,7 +308,7 @@ PROOF_OF_SELECTION_SIZE = 32
 <li>
 <p><span class="math-inline" data-tex="\text {CSPRBG}()_{x}"></span> is a cryptographically secure pseudo-random bytes generator whose output is restricted to <span class="math-inline" data-tex="x"></span> bytes, it is implemented as <a href="common-cryptographic-components.html#chacha20-based-prng-construction">ChaCha20-Based PRNG Construction</a>.</p>
 <pre><code class="language-python">def pseudo_random(domain: bytes, key: bytes, size: int) -&gt; bytes:
-    rand = ChaCha20Rng.from_seed(hashds(domain, key)).generate(size)
+    rand = ChaCha20Rng.from_seed(Blake2b.hash256(domain + key)).generate(size)
     assert len(rand) == size
     return rand
 </code></pre>
@@ -352,17 +341,12 @@ def keystream_at(stream: bytes, position: int) -&gt; bytes:
 </code></pre>
 </li>
 <li>
-<p><span class="math-inline" data-tex="E_{k}(x)=\text{CSPRBG}(k) \oplus x"></span> is an encryption that uses a cryptographically secure pseudo-random bytes generator with a secret <span class="math-inline" data-tex="k"></span> and payload <span class="math-inline" data-tex="x"></span>.</p>
+<p><span class="math-inline" data-tex="E_{k}(x)=D_{k}(x)=\text{CSPRBG}(k) \oplus x"></span> encrypts and decrypts the payload <span class="math-inline" data-tex="x"></span> under the key stream of the secret <span class="math-inline" data-tex="k"></span>. One operation serves both, because the exclusive-or is its own inverse.</p>
 <pre><code class="language-python">def encrypt(data: bytes, keystream: bytes) -&gt; bytes:
     assert len(keystream) == len(data)
     return xor(data, keystream)
-</code></pre>
-</li>
-<li>
-<p><span class="math-inline" data-tex="D_{k}(x)=\text{CSPRBG}(k) \oplus x"></span> is a decryption that uses using cryptographically secure pseudo-random bytes generator with a secret <span class="math-inline" data-tex="k"></span> and payload <span class="math-inline" data-tex="x"></span>.</p>
-<pre><code class="language-python">def decrypt(data: bytes, keystream: bytes) -&gt; bytes:
-    assert len(keystream) == len(data)
-    return xor(data, keystream)
+
+decrypt = encrypt
 </code></pre>
 </li>
 </ul>
@@ -370,6 +354,7 @@ def keystream_at(stream: bytes, position: int) -&gt; bytes:
 <h2 id="message-structure"><a class="header" href="#message-structure">Message Structure</a></h2>
 <p>We start with a definition of the message structure that must be used to provide the protocol with the envisioned capabilities.</p>
 <p>A node <span class="math-inline" data-tex="n"></span> constructs a message <span class="math-inline" data-tex="\mathbf M = (\mathbf H, \mathbf h, \mathbf P)"></span> according to the format presented below.</p>
+<p>A structure is encoded as its fields in the order declared below, each at its stated size. <code>bytes()</code> writes a structure, <code>from_bytes()</code> reads one, and <code>validate()</code> checks the fields of a decoded structure.</p>
 <p><img src="message-encapsulation/assets/215261aa-09df-818e-9ffd-ed2d35b9d288.jpg" alt="Diagram" /></p>
 <pre><code class="language-python">class Message:
     public_header: PublicHeader
@@ -404,8 +389,8 @@ class PublicHeader:
 <li><span class="math-inline" data-tex="\pi^{K^{n}_{l+1},m_{l+1}}_{S}"></span>, a proof of selection of the node index <span class="math-inline" data-tex="m_{l+1}"></span> assuming public key <span class="math-inline" data-tex="K^{n}_{l+1}"></span>.</li>
 <li><span class="math-inline" data-tex="\Omega"></span>, a flag that indicates that this is the last blending header. It is <span class="math-inline" data-tex="0"></span> or <span class="math-inline" data-tex="1"></span>.</li>
 </ol>
-<pre><code class="language-python">PrivateHeader = List[EncryptedBlendingHeader]  # length: ENCAPSULATION_COUNT
-EncryptedBlendingHeader = bytes
+<pre><code class="language-python">EncryptedBlendingHeader = bytes
+PrivateHeader = List[EncryptedBlendingHeader]  # length: ENCAPSULATION_COUNT
 
 class BlendingHeader:
     signing_public_key: Ed25519PublicKey
@@ -494,15 +479,11 @@ class PayloadType(Enum):
 </li>
 <li>
 <p>Select <span class="math-inline" data-tex="h"></span> nodes from the set of nodes <span class="math-inline" data-tex="\mathcal{N}"></span> in a random and verifiable manner. For <span class="math-inline" data-tex="i \in \{1,…,h\}"></span>, select <span class="math-inline" data-tex="l_i = \text{CSPRBG}(H_{\mathbf N}(\rho))_{8} \mod N"></span>, where <span class="math-inline" data-tex="\rho"></span> is a <a href="proof-of-quota.html">selection randomness</a> (using little-endian encoding), a shared secret derived during Proof of Quota generation, the output of the <span class="math-inline" data-tex="\text{CSPRBG}()_8"></span> is returns 8 bytes (little-endian).</p>
-<pre><code class="language-python">def select_nodes(key_collection: List[KeyPair], nodes: List[Node]) -&gt; List[Node]:
+<pre><code class="language-python">def select_nodes(selection_randomness: List[bytes], nodes: List[Node]) -&gt; List[Node]:
     selected_nodes = []
-    for keypair in key_collection:
-        rand = pseudo_random(
-            b"BlendNode",
-            selection_randomness,
-            8
-        )
-        index = modular_bytes(rand, NUM_NODES)
+    for randomness in selection_randomness:
+        rand = pseudo_random(b"BlendNode", randomness, 8)
+        index = modular_bytes(rand, len(nodes))
         selected_nodes.append(nodes[index])
     return selected_nodes
 
@@ -547,7 +528,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <p>Create an empty message <span class="math-inline" data-tex="\mathbf M"></span> (filled with zeros).</p>
 </li>
 <li>
-<p>Randomize the private header: For <span class="math-inline" data-tex="\mathbf b_i \in \mathbf h = (\mathbf b_{1},...,\mathbf b_{\beta_{max}})"></span>, set <span class="math-inline" data-tex="\mathbf b_{i} = \text {CSPRBG}( \rho_{i})_{|\mathbf b|}"></span>, where <span class="math-inline" data-tex="\rho_i"></span> is some random value.</p>
+<p>Randomize the private header: For <span class="math-inline" data-tex="\mathbf b_i \in \mathbf h = (\mathbf b_{1},...,\mathbf b_{\beta_{max}})"></span>, set <span class="math-inline" data-tex="\mathbf b_{i} = \text {CSPRBG}(H_\mathbf{R}(\rho_{i}))_{|\mathbf b|}"></span>, where <span class="math-inline" data-tex="\rho_i"></span> is some random value.</p>
 <pre><code class="language-python">def randomize_private_header() -&gt; PrivateHeader:
     blending_headers = []
     for _ in range(ENCAPSULATION_COUNT):
@@ -557,17 +538,16 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 </code></pre>
 </li>
 <li>
-<p>Fill the last <span class="math-inline" data-tex="h"></span> blend headers with reconstructable payloads: For <span class="math-inline" data-tex="i = \{ 1+\beta_{max}-h,...,\beta_{max})"></span>, do the following:</p>
+<p>Fill the last <span class="math-inline" data-tex="h"></span> blend headers with reconstructable payloads. For <span class="math-inline" data-tex="i = \{ 1,...,h \}"></span>, with <span class="math-inline" data-tex="q=\beta_{max}-i+1"></span> the position of the blend header <span class="math-inline" data-tex="\mathbf b_q"></span>:</p>
 <ol>
-<li><span class="math-inline" data-tex="t=\beta_{max} - i + 1"></span></li>
-<li><span class="math-inline" data-tex="r_{t,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,t}_t|1))_{|K|}"></span></li>
-<li><span class="math-inline" data-tex="r_{t,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,t}_t|2))_{|\pi^{K}_{Q}|}"></span></li>
-<li><span class="math-inline" data-tex="r_{t,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,t}_t|3))_{|\sigma_{K}(\mathbf P)|}"></span></li>
-<li><span class="math-inline" data-tex="r_{t,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,t}_t|4))_{|\pi^{K,k}_{S}|}"></span></li>
+<li><span class="math-inline" data-tex="r_{i,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|1))_{|K|}"></span></li>
+<li><span class="math-inline" data-tex="r_{i,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|2))_{|\pi_{Q}|}"></span></li>
+<li><span class="math-inline" data-tex="r_{i,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|3))_{|\sigma|}"></span></li>
+<li><span class="math-inline" data-tex="r_{i,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l_i}_i|4))_{|\pi_{S}|}"></span></li>
 <li><span class="math-inline" data-tex="\Omega=0"></span></li>
-<li><span class="math-inline" data-tex="\mathbf{b}_i = \{ r_{t,1}, r_{t,2}, r_{t,3}, r_{t,4}, \Omega\}"></span>.</li>
+<li><span class="math-inline" data-tex="\mathbf{b}_q = \{ r_{i,1}, r_{i,2}, r_{i,3}, r_{i,4}, \Omega\}"></span>.</li>
 </ol>
-<pre><code class="language-python">def fill_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKeys]) -&gt; PrivateHeader:
+<pre><code class="language-python">def fill_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKey]) -&gt; PrivateHeader:
     assert len(private_header) == ENCAPSULATION_COUNT
     assert len(shared_keys) &lt;= ENCAPSULATION_COUNT
 
@@ -578,7 +558,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
         r3 = pseudo_random(b"BlendInitialization", shared_key + b"\x03", SIGNATURE_SIZE)
         r4 = pseudo_random(b"BlendInitialization", shared_key + b"\x04", PROOF_OF_SELECTION_SIZE)
         is_last = False
-        pseudo_random_blending_headers.append(r1 + r2 + r3 + r4 + is_last)
+        pseudo_random_blending_headers.append(r1 + r2 + r3 + r4 + bytes([is_last]))
 
     # Replace the last `len(shared_keys)` blending headers. Position
     # `ENCAPSULATION_COUNT - i + 1` holds the one built from the i-th shared key,
@@ -595,7 +575,7 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <li><span class="math-inline" data-tex="\mathbf{b}_q=\mathbf{b}_q \oplus \mathbf s_{\beta_{max}+1}(H_{\mathbf{b}}(\kappa^{n,l_i}_{i}))"></span>.</li>
 <li>For <span class="math-inline" data-tex="j=\{1, ..., i-1 \}"></span>, <span class="math-inline" data-tex="\mathbf{b}_q=\mathbf{b}_q \oplus \mathbf s_{q+j}(H_{\mathbf{b}}(\kappa^{n,l_j}_{j}))"></span>.</li>
 </ol>
-<pre><code class="language-python">def encrypt_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKeys]) -&gt; PrivateHeader:
+<pre><code class="language-python">def encrypt_last_blending_headers(private_header: PrivateHeader, shared_keys: List[SharedKey]) -&gt; PrivateHeader:
     assert len(private_header) == ENCAPSULATION_COUNT
     assert len(shared_keys) &lt;= ENCAPSULATION_COUNT
 
@@ -617,7 +597,6 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 
     return private_header
 </code></pre>
-<p>This prevents leakage of the encryption sequence when a message is encapsulated less than <span class="math-inline" data-tex="\beta_{max}"></span> times, and enables us to encode the header in a way that it can be reconstructed during the decapsulation.</p>
 </li>
 </ol>
 <h2 id="message-encapsulation"><a class="header" href="#message-encapsulation"><strong>Message Encapsulation</strong></a></h2>
@@ -635,7 +614,6 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <li>
 <p>Using the shared key <span class="math-inline" data-tex="\kappa^{n,l_i}_i"></span>, encrypt the payload:</p>
 <p><span class="math-inline" data-tex="\mathbf{P}_i = E_{H_\mathbf{P}( \kappa^{n,l_i}_i)}(\mathbf P_{i-1})=\mathbf{P}_{i-1} \oplus \text {CSPRBG}(H_\mathbf{P}(\kappa^{n,l_i}_i))"></span></p>
-<p>Note that the uniqueness of the key stream is preserved as the encryption is done on a domain separated checksum of the shared key, which renders a different key stream than the encryption of the header.</p>
 </li>
 <li>
 <p>Shift blending headers by one downward:</p>
@@ -676,11 +654,12 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
 <pre><code class="language-python">def encapsulate(
         private_header: PrivateHeader,
         payload: Payload,
-        shared_keys: List[SharedKeys],
+        shared_keys: List[SharedKey],
         key_collection: List[KeyPair],
         list_of_pos: List[ProofOfSelection]
 ) -&gt; bytes:
     # Step 1 ~ 6: Encapsulate private header and payload
+    payload = payload.bytes()
     # Step 5.1: the innermost blending header carries a fresh key and, in place of a
     # proof of quota, a key nullifier in F_p and random bytes.
     prev_keypair = KeyPair.random()
@@ -689,10 +668,10 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
         KEY_NULLIFIER_SIZE, "little"
     ) + pseudo_random(b"BlendRandom", entropy(), PROOF_SIZE)
     is_first_selected = True
-    for shared_key, keypair, proof_of_selection) in zip(shared_keys, key_collection, list_of_pos):
+    for shared_key, keypair, proof_of_selection in zip(shared_keys, key_collection, list_of_pos):
         private_header, payload = encapsulate_private_part(
             private_header,
-            payload.bytes(),
+            payload,
             shared_key,
             prev_keypair.signing_private_key,
             prev_keypair.proof_of_quota,
@@ -701,16 +680,18 @@ def modular_bytes(data: bytes, modulus: int) -&gt; int:
             is_last=is_first_selected,
         )
         prev_keypair = keypair
-        is_first = False
+        is_first_selected = False
 
     # Fill in the public header
     public_header = PublicHeader(
-        prev_keypair.signing_public_key,
-        prev_keypair.proof_of_quota,
-        signature=sign(private_part, prev_keypair.signing_private_key),
+        signing_public_key=prev_keypair.signing_public_key,
+        proof_of_quota=prev_keypair.proof_of_quota,
+        signature=sign(
+            signing_body(private_header, payload), prev_keypair.signing_private_key
+        ),
     )
 
-    return public_header.bytes() + b"".join(private_headers) + payload
+    return public_header.bytes() + b"".join(private_header) + payload
 
 def encapsulate_private_part(
     private_header: PrivateHeader,
@@ -720,7 +701,7 @@ def encapsulate_private_part(
     proof_of_quota: ProofOfQuota,
     proof_of_selection: ProofOfSelection,
     is_last: bool
-) -&gt; bytes:
+) -&gt; tuple[PrivateHeader, EncryptedPayload]:
     # Step 2: Calculate a signature on `private_header + payload`.
     signature = sign(
         signing_body(private_header, payload),
@@ -728,7 +709,7 @@ def encapsulate_private_part(
     )
     # Step 3: Encrypt the payload
     payload = encrypt(payload, pseudo_random(b"BlendPayload", shared_key, len(payload)))
-    # Step 4: Shift blending headers by one rightward.
+    # Step 4: Shift blending headers by one downward.
     private_header.pop()  # Remove the last blending header
     # Step 5: Add the new blending header to the front.
     blending_header = BlendingHeader(
@@ -753,7 +734,7 @@ def encapsulate_private_part(
 
 
 def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt; bytes:
-    return b"".join(private_headers) + payload
+    return b"".join(private_header) + payload
 </code></pre>
 <h2 id="message-decapsulation"><a class="header" href="#message-decapsulation">Message Decapsulation</a></h2>
 <p>If a message <span class="math-inline" data-tex="\mathbf M"></span> is received by the node and its public header is correct - that is, it was verified according to the relay logic defined here: <a href="blend-protocol.html#relaying">Relaying</a> - then the node <span class="math-inline" data-tex="l"></span> executes the following logic:</p>
@@ -787,9 +768,9 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <p>Reconstruct the blend header:</p>
 <ol>
 <li><span class="math-inline" data-tex="r_{l,1} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|1))_{|K|}"></span></li>
-<li><span class="math-inline" data-tex="r_{l,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|2))_{|\pi^{K}_{Q}|}"></span></li>
-<li><span class="math-inline" data-tex="r_{l,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|3))_{|\sigma_{K}(\mathbf P)|}"></span></li>
-<li><span class="math-inline" data-tex="r_{l,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|4))_{|\pi^{K,k}_{S}|}"></span></li>
+<li><span class="math-inline" data-tex="r_{l,2} = \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|2))_{|\pi_{Q}|}"></span></li>
+<li><span class="math-inline" data-tex="r_{l,3}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|3))_{|\sigma|}"></span></li>
+<li><span class="math-inline" data-tex="r_{l,4}= \text {CSPRBG}(H_\mathbf{I}(\kappa^{n,l}_l|4))_{|\pi_{S}|}"></span></li>
 <li><span class="math-inline" data-tex="\Omega=0"></span></li>
 <li><span class="math-inline" data-tex="b = \{ r_{l,1}, r_{l,2}, r_{l,3}, r_{l,4}, \Omega \}"></span>.</li>
 </ol>
@@ -820,22 +801,18 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <pre><code class="language-python">def decapsulate(
     message: bytes,
     signing_private_key: Ed25519PrivateKey
-) -&gt; bytes:
+) -&gt; tuple[BlendingHeader, bytes]:
     # Step 1: Derive the shared key.
     encryption_private_key = signing_private_key.derive_x25519()
-    public_header = PublicHeader.from_bytes(
-        message[0 : PublicHeader.SIZE]
-    )
+    public_header = PublicHeader.from_bytes(message[: PublicHeader.SIZE])
+    private_part = message[PublicHeader.SIZE :]
     shared_key = diffie_hellman(
         encryption_private_key,
         public_header.signing_public_key.derive_x25519()
     )
 
     # Step 2: Decrypt the private header with one key stream.
-    private_header_bytes = message[
-        PublicHeader.SIZE:
-        PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
-    ]
+    private_header_bytes = private_part[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
     stream = header_keystream(shared_key)
     decrypted = decrypt(
         private_header_bytes, stream[: BlendingHeader.SIZE * ENCAPSULATION_COUNT]
@@ -845,22 +822,22 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
         for i in range(ENCAPSULATION_COUNT)
     ]
 
-    # Step 3: Verify the first blending header
+    # Step 3: Verify the first blending header. This covers the check on the flag
+    # only. The proof of selection, the seen key and the proof of quota are verified
+    # by the caller, which holds the node set, the seen keys and the chain that this
+    # function is not given; the blending header is returned so the caller has them.
     first_blending_header = BlendingHeader.from_bytes(private_header[0])
     first_blending_header.validate()
 
     # Step 4: Construct the new public header
     public_header = PublicHeader(
-        first_blending_header.signing_public_key,
-        first_blending_header.proof_of_quota,
-        first_blending_header.signature,
+        signing_public_key=first_blending_header.signing_public_key,
+        proof_of_quota=first_blending_header.proof_of_quota,
+        signature=first_blending_header.signature,
     )
 
     # Step 5: Decrypt the payload
-    payload_offset = (
-        PublicHeader.SIZE + (BlendingHeader.SIZE * ENCAPSULATION_COUNT)
-    )
-    payload = message[payload_offset:]
+    payload = private_part[BlendingHeader.SIZE * ENCAPSULATION_COUNT :]
     payload = decrypt(payload, pseudo_random(b"BlendPayload", shared_key, len(payload)))
 
     # Step 6: Reconstruct the new blending header
@@ -876,7 +853,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
         keystream_at(stream, ENCAPSULATION_COUNT + 1),
     )
 
-    # Step 8: Shift blending headers by one leftward.
+    # Step 8: Shift blending headers by one upward.
     private_header.pop(0)  # Remove the first blending header.
 
     # Step 9: Add the new blending header to the end.
@@ -885,11 +862,14 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
     # Step 10: Verify the signature
     verify_signature(
         first_blending_header.signature,
-        signing_body(private_header, payload)
+        signing_body(private_header, payload),
         first_blending_header.signing_public_key,
     )
 
-    return public_header.bytes() + b"".join(private_header) + payload
+    return (
+        first_blending_header,
+        public_header.bytes() + b"".join(private_header) + payload,
+    )
 </code></pre>
 <h1 id="appendix"><a class="header" href="#appendix">Appendix</a></h1>
 <h2 id="example"><a class="header" href="#example"><strong>Example</strong></a></h2>
@@ -902,15 +882,15 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <h3 id="initialization"><a class="header" href="#initialization"><strong>Initialization</strong></a></h3>
 <p>Step 2 randomizes the private header:</p>
 <div class="table-wrapper"><table><thead><tr><th>Position</th><th>Blending header</th></tr></thead><tbody>
-<tr><td><span class="math-inline" data-tex="1"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
-<tr><td><span class="math-inline" data-tex="2"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{2})_{</td></tr>
-<tr><td><span class="math-inline" data-tex="3"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{3})_{</td></tr>
-<tr><td><span class="math-inline" data-tex="4"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{4})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="1"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
+<tr><td><span class="math-inline" data-tex="2"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{2}))_{</td></tr>
+<tr><td><span class="math-inline" data-tex="3"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{3}))_{</td></tr>
+<tr><td><span class="math-inline" data-tex="4"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{4}))_{</td></tr>
 </tbody></table>
 </div>
 <p>Step 3 fills the last <span class="math-inline" data-tex="h"></span> blending headers, position <span class="math-inline" data-tex="\beta_{max}-i+1"></span> taking <span class="math-inline" data-tex="\mathbf R_i"></span>:</p>
 <div class="table-wrapper"><table><thead><tr><th>Position</th><th>Blending header</th></tr></thead><tbody>
-<tr><td><span class="math-inline" data-tex="1"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="1"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
 <tr><td><span class="math-inline" data-tex="2"></span></td><td><span class="math-inline" data-tex="\mathbf R_{3}"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="3"></span></td><td><span class="math-inline" data-tex="\mathbf R_{2}"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{1}"></span></td></tr>
@@ -918,7 +898,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 </div>
 <p>Step 4 pre-encrypts them. Each one carries the key stream of the position it holds when each earlier layer encrypts it, and the key stream of position <span class="math-inline" data-tex="\beta_{max}+1"></span> under the layer that removes it. This state is <span class="math-inline" data-tex="\mathbf h_{E_0}"></span>:</p>
 <div class="table-wrapper"><table><thead><tr><th>Position</th><th>Blending header</th></tr></thead><tbody>
-<tr><td><span class="math-inline" data-tex="1"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="1"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
 <tr><td><span class="math-inline" data-tex="2"></span></td><td><span class="math-inline" data-tex="\mathbf R_{3} \oplus \mathbf s_{3}(\kappa_{1}) \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="3"></span></td><td><span class="math-inline" data-tex="\mathbf R_{2} \oplus \mathbf s_{4}(\kappa_{1}) \oplus \mathbf s_{5}(\kappa_{2})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})"></span></td></tr>
@@ -928,7 +908,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <p>Layer <span class="math-inline" data-tex="i=1"></span> signs <span class="math-inline" data-tex="\mathbf h_{E_{0}}|\mathbf P_{0}"></span>, encrypts the payload to <span class="math-inline" data-tex="\mathbf P_{1}"></span>, removes the blending header at position <span class="math-inline" data-tex="\beta_{max}"></span>, inserts <span class="math-inline" data-tex="\mathbf B_{1}"></span> at position <span class="math-inline" data-tex="1"></span>, and encrypts every position under <span class="math-inline" data-tex="\kappa^{n,l_{1}}_{1}"></span>. This gives <span class="math-inline" data-tex="\mathbf h_{E_{1}}"></span>:</p>
 <div class="table-wrapper"><table><thead><tr><th>Position</th><th>Blending header</th></tr></thead><tbody>
 <tr><td><span class="math-inline" data-tex="1"></span></td><td><span class="math-inline" data-tex="\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1})"></span></td></tr>
-<tr><td><span class="math-inline" data-tex="2"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="2"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
 <tr><td><span class="math-inline" data-tex="3"></span></td><td><span class="math-inline" data-tex="\mathbf R_{3} \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{2} \oplus \mathbf s_{5}(\kappa_{2})"></span></td></tr>
 </tbody></table>
@@ -937,7 +917,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <div class="table-wrapper"><table><thead><tr><th>Position</th><th>Blending header</th></tr></thead><tbody>
 <tr><td><span class="math-inline" data-tex="1"></span></td><td><span class="math-inline" data-tex="\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="2"></span></td><td><span class="math-inline" data-tex="\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2})"></span></td></tr>
-<tr><td><span class="math-inline" data-tex="3"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="3"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{3} \oplus \mathbf s_{5}(\kappa_{3})"></span></td></tr>
 </tbody></table>
 </div>
@@ -946,7 +926,7 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <tr><td><span class="math-inline" data-tex="1"></span></td><td><span class="math-inline" data-tex="\mathbf B_{3} \oplus \mathbf s_{1}(\kappa_{3})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="2"></span></td><td><span class="math-inline" data-tex="\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2}) \oplus \mathbf s_{2}(\kappa_{3})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="3"></span></td><td><span class="math-inline" data-tex="\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2}) \oplus \mathbf s_{3}(\kappa_{3})"></span></td></tr>
-<tr><td><span class="math-inline" data-tex="4"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="4"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
 </tbody></table>
 </div>
 <p>The message leaves the sender as <span class="math-inline" data-tex="\mathbf M = (\mathbf H, \mathbf h_{E_{3}}, \mathbf P_{3})"></span>, with <span class="math-inline" data-tex="\mathbf H = (K^{n}_{3},~ \pi^{K^{n}_{3}}_Q,~ \sigma_{K^{n}_{3}}(\mathbf h_{E_{3}}|\mathbf P_{3}))"></span>.</p>
@@ -956,21 +936,21 @@ def signing_body(private_header: PrivateHeader, payload: EncryptedPayload) -&gt;
 <div class="table-wrapper"><table><thead><tr><th>Position</th><th>Blending header</th></tr></thead><tbody>
 <tr><td><span class="math-inline" data-tex="1"></span></td><td><span class="math-inline" data-tex="\mathbf B_{2} \oplus \mathbf s_{1}(\kappa_{2})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="2"></span></td><td><span class="math-inline" data-tex="\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1}) \oplus \mathbf s_{2}(\kappa_{2})"></span></td></tr>
-<tr><td><span class="math-inline" data-tex="3"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="3"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{3} \oplus \mathbf s_{5}(\kappa_{3})"></span></td></tr>
 </tbody></table>
 </div>
 <p>Node <span class="math-inline" data-tex="l_{2}"></span> reveals <span class="math-inline" data-tex="\mathbf B_{2}"></span> at position <span class="math-inline" data-tex="1"></span> and reconstructs <span class="math-inline" data-tex="\mathbf h_{E_{1}}"></span>:</p>
 <div class="table-wrapper"><table><thead><tr><th>Position</th><th>Blending header</th></tr></thead><tbody>
 <tr><td><span class="math-inline" data-tex="1"></span></td><td><span class="math-inline" data-tex="\mathbf B_{1} \oplus \mathbf s_{1}(\kappa_{1})"></span></td></tr>
-<tr><td><span class="math-inline" data-tex="2"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="2"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
 <tr><td><span class="math-inline" data-tex="3"></span></td><td><span class="math-inline" data-tex="\mathbf R_{3} \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{2} \oplus \mathbf s_{5}(\kappa_{2})"></span></td></tr>
 </tbody></table>
 </div>
 <p>Node <span class="math-inline" data-tex="l_{1}"></span> reveals <span class="math-inline" data-tex="\mathbf B_{1}"></span> at position <span class="math-inline" data-tex="1"></span> and reconstructs <span class="math-inline" data-tex="\mathbf h_{E_{0}}"></span>:</p>
 <div class="table-wrapper"><table><thead><tr><th>Position</th><th>Blending header</th></tr></thead><tbody>
-<tr><td><span class="math-inline" data-tex="1"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}( \rho_{1})_{</td></tr>
+<tr><td><span class="math-inline" data-tex="1"></span></td><td>&lt;span class="math-inline" data-tex="\text {CSPRBG}(H_\mathbf{R}(\rho_{1}))_{</td></tr>
 <tr><td><span class="math-inline" data-tex="2"></span></td><td><span class="math-inline" data-tex="\mathbf R_{3} \oplus \mathbf s_{3}(\kappa_{1}) \oplus \mathbf s_{4}(\kappa_{2}) \oplus \mathbf s_{5}(\kappa_{3})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="3"></span></td><td><span class="math-inline" data-tex="\mathbf R_{2} \oplus \mathbf s_{4}(\kappa_{1}) \oplus \mathbf s_{5}(\kappa_{2})"></span></td></tr>
 <tr><td><span class="math-inline" data-tex="4"></span></td><td><span class="math-inline" data-tex="\mathbf R_{1} \oplus \mathbf s_{5}(\kappa_{1})"></span></td></tr>
