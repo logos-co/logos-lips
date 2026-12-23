@@ -178,6 +178,13 @@ its routes and subscriptions.
 - A differing binding input on a live association fails with `NOT_READY` (RUNTIME l.2986-2987). The
   condition lasts until C releases its other bindings, and `NOT_READY` is also the code for a state that
   passes by itself. C cannot tell which of the two it has.
+- RUNTIME l.3266 requires S to verify each returned route "against the request". The sentences that
+  follow name the consumer reference, the Runtime of the provider, the descriptor and, under Open
+  Admission, the admitted provider and listener (l.3267-3271). None names a field of the request
+  (l.2075-2081). Whether a route with another `expected_contract` than the requested `contract`, with
+  another provider than the one the request named (l.3279), or with more access than was requested, is
+  an "inconsistent result" (l.3272) is left to inference. One S refuses it with `TRANSPORT_ERROR`;
+  another gives C a route it did not ask for.
 - TRANSPORT l.1560 fixes a TLS exporter label that begins with `EXPERIMENTAL`, and l.1303 takes a
   normative code point from a reference listed as work in progress (l.1667). Both are worth a note on
   what happens when the label is registered or the draft changes.
