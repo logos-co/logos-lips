@@ -1,16 +1,17 @@
 # Logos Core module specs — findings in the text added at `513c8faa`
 
-This document lists gaps in the text that revision `513c8faa` ("Define Open Admission and remote session
-renewal in Logos Core") adds to the Logos Core module specs (`docs/logos-core/raw/spec-*.md`). It holds
-one finding so far; further findings on that revision are added under later numbers. The open points of
-the earlier audits are in `claude-spec-comments-3.md` and `claude-spec-comments-4.md`, which cite the
-preceding revision `6cac8335`.
+This document lists contradictions, gaps and unclear rules in the text that revision `513c8faa`
+("Define Open Admission and remote session renewal in Logos Core") adds to the Logos Core module specs
+(`docs/logos-core/raw/spec-*.md`). The open points of the earlier audits are in
+`claude-spec-comments-3.md` and `claude-spec-comments-4.md`, which cite the preceding revision
+`6cac8335`.
 
 **Conventions.**
-- Short names: RUNTIME, CA (Capability Authority). `l.N` is a line of the specification file at
-  `513c8faa` (`git show 513c8faa:docs/logos-core/raw/<file>` gives the text, whatever revision a working
-  tree holds).
-- The findings of this document are numbered `VF-`. Other identifiers name items of the earlier
+- Short names: RUNTIME, INTERFACE, TRANSPORT, LOADER, CA (Capability Authority), PM (Package Manager),
+  CONFIG, COMMITMENT, HASH, cdCDDLe, SECURITY, BCP, CREDENTIAL (Credential Store). `l.N` is a line of the
+  specification file at `513c8faa` (`git show 513c8faa:docs/logos-core/raw/<file>` gives the text,
+  whatever revision a working tree holds).
+- The findings of this document are `VF-01` to `VF-08`. Other identifiers name items of the earlier
   documents.
 - Roles are neutral: consumer C, provider P, source Runtime S (C's Runtime), target Runtime T (P's
   Runtime).
@@ -21,6 +22,17 @@ preceding revision `6cac8335`.
 | Item | Subject | Kind |
 |---|---|---|
 | VF-01 | An Open Admission cannot be renewed or replaced before it ends, so C loses its routes and subscriptions at every deadline | gap |
+| VF-02 | The code for exhausted evaluation capacity depends on where T checks it | unclear rule |
+| VF-03 | No evidence is defined for carrying a marked method on a remote route | gap |
+| VF-04 | The remote transport profiles keep their identifiers across an incompatible change | contradiction |
+| VF-05 | The manifest schema root changes and no earlier root is listed as accepted | contradiction |
+| VF-06 | A connection that sends no Hello has no required time bound on an open listener | gap |
+| VF-07 | How Capability Authority learns the export of an admission reference is not stated | gap |
+| VF-08 | Editorial points | editorial |
+
+VF-01, VF-03 and VF-05 most need an answer: each decides what an implementation or a deployment builds.
+VF-01 in one sentence: a consumer cannot renew an Open Admission at the same provider without losing
+its routes and subscriptions.
 
 ## 1. Open Admission
 
@@ -55,8 +67,125 @@ preceding revision `6cac8335`.
   initialization and export while the predecessor is live, bounded by T's limits; or state that the
   interruption is intended, so that contracts used under Open Admission are designed for it.
 
-## 2. What was checked
+### VF-02 — The code for exhausted evaluation capacity depends on where T checks it
+- **Specs:** TRANSPORT §3.1 l.551-553, l.559-564; RUNTIME §9.3.9.1 l.2964-2965
+- **Issue:** T must limit the evaluation rate and the number of outstanding evaluations before it submits
+  a request (RUNTIME l.2964). TRANSPORT lets T apply such a limit at either of two points:
+  "For an Open Admission Control Hello, the callee may first check evaluation capacity independently of the requested export." (TRANSPORT l.551).
+  A refusal at that point is `MODULE_ERROR` (l.559-562). After it,
+  "Once export validation begins, every failure to establish admission produces the same refusal, including policy denial, evaluation failure and capacity exhaustion." (TRANSPORT l.553),
+  and that refusal is `NOT_AUTHORISED` (l.554).
+- **Impact:** For the same overload, one T answers `MODULE_ERROR` and another `NOT_AUTHORISED`. C cannot
+  tell a refusal that a later attempt may cure from a policy denial. A consumer that treats
+  `NOT_AUTHORISED` as final stops using a provider that was only busy.
+- **Suggested resolution:** Require the export-independent check for the limits of RUNTIME l.2964, so
+  that `NOT_AUTHORISED` covers only capacity that depends on the export; or state how S and C should
+  treat `NOT_AUTHORISED` from an Open Admission Hello.
+
+### VF-06 — A connection that sends no Hello has no required time bound on an open listener
+- **Specs:** TRANSPORT §8.4.3 l.1480-1482, §8.6 l.1583-1591; RUNTIME §9.3.9.2 l.2990; SECURITY §10 l.402
+- **Issue:** Under Open Admission the peer is unauthenticated when its handshake completes (TRANSPORT
+  l.1480-1481). The limits that apply to it then are counts:
+  "Implementations MUST enforce and document finite limits on connections (including incomplete Hello exchanges), outstanding calls, subscriptions, retained correlation and identifier-history state, and bytes retained for Transport input and output." (TRANSPORT l.1583).
+  "Both Runtimes MUST bound resources for pending and live associations and their dependent sessions." (RUNTIME l.2990).
+  No rule requires T to end a connection that has completed its handshake and sends no Hello, or an
+  association that holds no route. The residual risk in SECURITY names evaluation and audit capacity
+  only (l.402).
+- **Impact:** A peer that completes handshakes and then stays silent holds the connection count at no
+  further cost, and other callers are refused. Whether an open listener stays available depends on an
+  implementation choice that the documentation duty of l.1583 does not name.
+- **Suggested resolution:** Require a finite, documented time bound for an incomplete Hello on an Open
+  Admission listener, and add the case to the residual risk.
+
+### VF-07 — How Capability Authority learns the export of an admission reference is not stated
+- **Specs:** CA §2 l.92-98, §3.6 l.469-471, §8 l.933-935, l.1026
+- **Issue:** The initial evaluation carries the export in its one scope (l.470). Later evaluations for the
+  same admitted consumer do not: "Subsequent evaluations of that consumer's authority under the same admission use the same reference." (CA l.94).
+  For those, "When policy depends on the admitted export, Capability Authority MUST establish the exact export for that admission reference and Authority binding generation from authenticated context." (CA l.98).
+  No text says what that context contains. The request schema has `consumer` and scopes, so the only
+  defined source is the initial request, which the provider would have to retain for every reference,
+  including one reserved for an attempt that was denied. No method tells the provider that an admission
+  has ended, so it cannot know when to drop that state.
+- **Impact:** A Capability Authority provider written against the contract alone cannot meet l.98 for a
+  route request, or meets it with state that grows with the number of attempts.
+- **Suggested resolution:** State that the export is the one of the initial evaluation under the same
+  binding generation, and define how T tells the provider that a reference is no longer in use; or
+  carry the export in every evaluation for an admitted consumer.
+
+## 2. Remote transport
+
+### VF-03 — No evidence is defined for carrying a marked method on a remote route
+- **Specs:** RUNTIME §9.3.1 l.1877, §9.3.12 l.3149-3153; TRANSPORT §8.4 l.1315-1318
+- **Issue:** A remote route may now permit a method whose request or response is marked `_sensitive`, if T
+  can establish that every participant on the invocation path supports the handling requirements
+  (RUNTIME l.3149-3150). "Neither Mutual Runtime Enrollment nor Open Admission establishes that support by itself." (RUNTIME l.3151).
+  "The target Runtime MUST verify evidence of support for the selected implementations independently of the admission decision." (RUNTIME l.3152).
+  "Transport profile selection, peer authentication and unverified claims of conformance do not establish that support." (TRANSPORT l.1318).
+  No specification defines that evidence: who issues it, how it reaches T and S, or how it is bound to
+  the participants of one path. Under Open Admission S is a participant, and T does not identify it.
+- **Impact:** Two conforming Runtimes disagree on whether such a route can be established: one answers
+  `INVALID_PARAMS` (l.1877), the other establishes it. A contract with a marked method is usable across
+  Runtimes only inside one deployment's private arrangement.
+- **Suggested resolution:** Define the evidence, or require a named deployment profile to define it and
+  add it to the BCP documentation list. State whether Open Admission can ever satisfy the rule.
+
+### VF-04 — The remote transport profiles keep their identifiers across an incompatible change
+- **Specs:** TRANSPORT §1.1 l.96-97, §8.4 l.1295-1303, §10 l.1635-1638; RUNTIME §9.3.7 l.2713-2714
+- **Issue:** "An incompatible change requires a separately named transport profile whose specification defines its complete framing and message maps." (TRANSPORT l.1638).
+  This revision adds message kinds 10 and 11 (l.96-97), and a peer must reject a kind it does not know:
+  "Peers MUST reject unknown fields and unknown or unallocated message-kind values with ProtocolError `INVALID_PARAMS` when possible and then close." (TRANSPORT l.1637).
+  It also makes one key-exchange group and one signature algorithm mandatory (l.1295, l.1303), where the
+  earlier text admitted other credentials. The identifiers `logos.remote.tls-tcp` and `logos.remote.quic`
+  are unchanged.
+- **Impact:** The identifier no longer says which protocol a peer speaks. A trust record provisioned for
+  one of these profiles with a key of another algorithm stays well formed and active (RUNTIME
+  l.2713-2714) and can never authenticate; nothing rejects it at provisioning.
+- **Suggested resolution:** Rename the two profiles, or state in §10 from which revision the rule applies.
+  Require Runtime to reject a trust record whose keys the named profile cannot use.
+
+## 3. Package Manager
+
+### VF-05 — The manifest schema root changes and no earlier root is listed as accepted
+- **Specs:** PM §4 l.367-372, §11 l.1219-1221, §14 l.1511
+- **Issue:** The assigned manifest schema root at l.367 differs from the one of the preceding revision,
+  while the `logos.package_manifest.manifest` subtree root at l.368 is the same value as before.
+  "A Package Manager conforming to this revision MUST support the manifest schema identified by the roots above and MUST NOT accept a manifest under any other pair of roots." (PM l.371).
+  "A later revision that changes the manifest schema lists the earlier manifest schema roots that remain accepted and defines how their manifests are presented through the Package Manager contract." (PM l.372).
+  This revision lists none. An installed package is affected as well:
+  "An installed record whose retained manifest commitment names such a schema is ineligible in the same way and is not an artifact-integrity failure." (PM l.1220).
+  The meaning given for the error points the wrong way for an older package: "a Package Manager implementing a later revision may accept the package." (PM l.1511).
+- **Impact:** Every package signed under the earlier root, and every installed record made from one, is
+  ineligible after an upgrade, although its manifest has the same shape. A consumer that receives
+  `unsupported-manifest` is told to expect a later Package Manager to accept it.
+- **Suggested resolution:** List the earlier root as accepted, since the manifest subtree root is the
+  same; or state that this revision accepts no earlier root, and widen the wording of l.1511.
+
+## 4. Editorial
+
+### VF-08 — Editorial points
+- `renew_route` reports two different situations with one value. The table at RUNTIME l.3627-3632 has two
+  rows for `not-continued`; they differ only in whether `route.invocation` is present, and the first row
+  allows it to be absent. A module that receives `not-continued` without a descriptor cannot tell whether
+  no exchange was attempted or one was refused.
+- A keyed `start_module` has no stated key scope. "A retained `request_key` is reused within its specified scope for different request fields or a different operation." (RUNTIME l.1876)
+  gives `INVALID_PARAMS`. The scope is specified for `create_module` (l.3795) and for route operations
+  (l.3308), and not for `start_module` (l.3816-3820). The caller must use a fresh key for each keyed
+  start (l.3817); what Runtime answers when the same key arrives for another instance is left to
+  inference.
+- CA l.420-422 names three trust actions. A same-revision conflict is resolved by "authorized
+  provisioning" (RUNTIME l.2736-2737); whether the resolving record needs `provision` or `refresh` depends
+  on whether a conflicting record counts as "an active record", which no text says.
+- A differing binding input on a live association fails with `NOT_READY` (RUNTIME l.2986-2987). The
+  condition lasts until C releases its other bindings, and `NOT_READY` is also the code for a state that
+  passes by itself. C cannot tell which of the two it has.
+- TRANSPORT l.1560 fixes a TLS exporter label that begins with `EXPERIMENTAL`, and l.1303 takes a
+  normative code point from a reference listed as work in progress (l.1667). Both are worth a note on
+  what happens when the label is registered or the draft changes.
+
+## 5. What was checked
 
 All thirteen specification files were read as annotated diffs from the preceding revision to `513c8faa`,
-and the passages cited here were read again in the full text. The section numbers were checked by
-program against the headings of the file they name.
+and the passages cited here were read again in the full text. Section references in the added lines were
+checked by program against the section headings of the file they name; all resolve. The references to
+external documents (RFC and FIPS numbers, the draft, the code points `0x11EC` and `0x0905`) were not
+checked against their sources.
