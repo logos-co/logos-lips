@@ -26,6 +26,8 @@
 | 1.3.1 | The claim of proof of work rewards, `CLAIM_POW_REWARD`, is specified in this document. Links to Mantle point to `bedrock-mantle.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.0 | The note a reward claim creates has the public key of the claim as both its public key and its staking key | 2026-11-25 |
 | 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
+| 1.4.2 | The key a reward claim pays its note to is named `spend_pk`, as in Mantle 2.1.2. The encoding and the ticket do not change | 2026-12-16 |
+| 1.5.0 | Bound `EMA_SMOOTHING_FACTOR`, the damping exponent and `BLEND_DIFFICULTY_BASE`, and compute the difficulty updates in unbounded integers. | 2026-12-22 |
 
 # Introduction
 
@@ -140,7 +142,7 @@ This Operation claims a reward from the proof of work [reward pool](#reward-pool
 ```python
 class ClaimPowRewardOp:
     block_hash: hash           # Block ID of the recent block the solution is anchored to
-    public_key: ZkPublicKey    # Key the reward note is paid to
+    spend_pk: ZkPublicKey      # Key the reward note is paid to
     nonce: zkhash              # Value searched for a ticket satisfying the reward threshold
 ```
 
@@ -187,7 +189,7 @@ assert 0 <= current_slot - block.slot <= WINDOW
 
 # 3. The ticket must satisfy the reward threshold.
 puzzle_ticket = zkhash(FiniteField(b"POW_CLAIM_V1", byte_order="little", modulus=p),
-                       claim.public_key,
+                       claim.spend_pk,
                        claim.nonce,
                        FiniteField(claim.block_hash, byte_order="little", modulus=p))
 assert puzzle_ticket < difficulty_reward
@@ -201,9 +203,9 @@ assert puzzle_ticket not in pow_nullifiers
 claim_id = derive_op_id(claim)
 output_note = Note(
     value = epoch_pow_reward,
-    nonce = derive_note_nonce(claim_id, 0, epoch_pow_reward, claim.public_key),
-    public_key = claim.public_key,
-    stake_public_key = claim.public_key,
+    nonce = derive_note_nonce(claim_id, 0, epoch_pow_reward, claim.spend_pk),
+    spend_pk = claim.spend_pk,
+    stake_pk = claim.spend_pk,
 )
 ledger.sets[LEDGER_SET].tx_commitment_buffer.append(derive_note_commitment(output_note))
 ```
@@ -262,27 +264,33 @@ WINDOW: uint64 = 300                            # acceptance window, in slots
 POW_SHARE: uint64 = 10                          # beta, as the fraction POW_SHARE / SHARE_DEN
 SHARE_DEN: uint64 = 100
 EMA_SMOOTHING_FACTOR: uint64 = 9                # F, the weight given to the previous estimate
-EMA_SMOOTHING_PRECISION: uint64 = 10            # P, the scale F is expressed against; F < P
+EMA_SMOOTHING_PRECISION: uint64 = 10            # P, the scale F is expressed against
 REWARD_TARGET_FLOOR: uint64 = 9                 # smallest target the retarget returns; see Reward Difficulty
 REWARD_TARGET_CAP: PowTarget = p // 2**26       # largest target the retarget returns, and its genesis value
 BLEND_DIFFICULTY_BASE: PowTarget = p // 2**19   # difficulty_blend at the reference load
 TARGET_TXS_PER_BLOCK: uint64 = 130              # Reference transactions per block, F_T / F_D
 BLEND_DAMPING_NUM: uint64 = 1                   # a, where the exponent is alpha = a / b
-BLEND_DAMPING_DEN: uint64 = 2                   # b, with 0 < a <= b so that alpha <= 1
+BLEND_DAMPING_DEN: uint64 = 2                   # b
 BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend may move per epoch
 ```
 
 The parameters must give an `epoch_pow_reward` above the fee of a claim transaction, which pays for the claim and the `TRANSFER` that spends its note, or a claim cannot pay its own fee.
 
+`EMA_SMOOTHING_FACTOR` must be below `EMA_SMOOTHING_PRECISION`. Otherwise $`P - F`$, the divisor in `REWARD_TARGET_FLOOR` of [Reward Difficulty](#reward-difficulty), is not positive, and the retarget stops lowering the target as claims rise.
+
 `REWARD_TARGET_CAP` must be above `REWARD_TARGET_FLOOR` and at most $`p - 1`$, as [Puzzle Target](#puzzle-target) requires. At or below the floor, every retarget would return `REWARD_TARGET_CAP`, so the target could not move.
 
 `TARGET_TXS_PER_BLOCK` is the transaction rate the Blend network carries, $`F_T / F_D = 130`$ transactions per block ([Global Parameters](blend-protocol.md#global-parameters)).
+
+`BLEND_DAMPING_NUM` must be at least 1, and `BLEND_DAMPING_DEN` at least `BLEND_DAMPING_NUM` and at most 4. With $`a = 0`$, `difficulty_blend` does not follow the load. With $`a \gt b`$, $`\alpha`$ exceeds 1, and the bound on `BLEND_DIFFICULTY_BASE` no longer keeps `difficulty_blend` above 0. Without an upper bound, $`b`$ can exceed $`2^{32}`$ in an era record, and `BLEND_DIFFICULTY_BASE ** b` cannot be computed.
+
+`BLEND_DIFFICULTY_BASE` must be at least $`2^{16}`$ and at most $`p - 1`$. A block holds fewer than $`2^{16}`$ transactions, as `max_transactions` of [Era Parameters](bedrock-eras.md#era-parameters) is a `UINT16`. With `TARGET_TXS_PER_BLOCK` at least 1, the load ratio of [Blend Difficulty](#blend-difficulty) is below $`2^{16}`$, and with $`\alpha \le 1`$ the target before the clamp is at least 1. With a smaller base and $`\alpha = 1`$, a load ratio above the base gives a target of 0 before the clamp. A run of such epochs can drive `difficulty_blend` to 0, and the clamp of every later update keeps it there. Above $`p - 1`$, the base is not a field element.
 
 ## Puzzle Target
 
 `PowTarget` is an element of $`\mathbb{F}_p`$, as every ticket is. A ticket satisfies a target when its canonical integer representative in $`[0, p-1]`$ is strictly below the target's; a smaller target is a harder puzzle. A representative is at most 254 bits, so a 256-bit unsigned integer holds any target.
 
-The two updates below multiply and divide targets as integers rather than in the fixed-width types of [Arithmetic](bedrock-mantle.md#arithmetic), and cap their result at or below $`p - 1`$, so that it converts back to a field element without reduction. Every intermediate fits in **512 bits**: the reward retarget's product reaches $`2^{261}`$ and the Blend radicand $`2^{493}`$. Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
+The two updates below multiply and divide targets as unbounded integers rather than in the fixed-width types of [Arithmetic](bedrock-mantle.md#arithmetic), and cap their result at or below $`p - 1`$, so that it converts back to a field element without reduction. Each operation is integer addition, multiplication, floor division or comparison, and `integer_nth_root` returns the exact floor, so two implementations agree exactly.
 
 ## Reward Pool
 
@@ -311,7 +319,7 @@ A claim's referenced block must be on the chain the block including the claim ex
 ```python
 def compute_new_reward_difficulty(claims_in_block: uint64,
                                   current_target: PowTarget) -> PowTarget:
-    # 512-bit integers over canonical representatives; see Puzzle Target.
+    # Unbounded integers over canonical representatives; see Puzzle Target.
     # The demand implied by this block, reconstructed from the target that produced
     # it and smoothed against the target rate; floored at 1 so the division is defined.
     demand = max(1, (EMA_SMOOTHING_PRECISION - EMA_SMOOTHING_FACTOR) * claims_in_block
@@ -332,7 +340,7 @@ The update is multiplicative in the current target, so a target of zero never re
 ```python
 def compute_epoch_blend_difficulty(epoch_blocks: list[Block],   # the blocks of epoch N-2
                                    previous: PowTarget) -> PowTarget:  # difficulty_blend of epoch N-1
-    # 512-bit integers over canonical representatives; see Puzzle Target.
+    # Unbounded integers over canonical representatives; see Puzzle Target.
     # Observed load as an exact ratio: num == den at the reference load.
     num = sum(num_transactions(b) for b in epoch_blocks)
     den = TARGET_TXS_PER_BLOCK * len(epoch_blocks)

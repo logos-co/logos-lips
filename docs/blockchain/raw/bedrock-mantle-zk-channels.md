@@ -20,6 +20,7 @@
 | **Version** | **Changes** | **Date** |
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2026-11-25 |
+| 1.0.1 | The deposit note sets the `Note` fields `spend_pk` and `stake_pk`, named as in Mantle 2.1.2 | 2026-12-16 |
 
 # Introduction
 
@@ -513,8 +514,8 @@ block_slot: Slot
       if total > 0:
           deposit_note = Note(value=total,
                               nonce=derive_note_nonce(k, 0, total, PK0),
-                              public_key=PK0,
-                              stake_public_key=0)
+                              spend_pk=PK0,
+                              stake_pk=0)
           deposit_outputs = [derive_note_commitment(deposit_note)]
       ```
 
@@ -613,8 +614,8 @@ block_slot: Slot
       if total > 0:
           note_set.execute_adding([derive_note_commitment(Note(value=total,
                                                                nonce=derive_note_nonce(k, 0, total, PK0),
-                                                               public_key=PK0,
-                                                               stake_public_key=0))])
+                                                               spend_pk=PK0,
+                                                               stake_pk=0))])
       ```
 
   2. Apply the transfers, in their order: consume their inputs and create their outputs in the ZK channel note set, and create their payouts in the ledger note set.
