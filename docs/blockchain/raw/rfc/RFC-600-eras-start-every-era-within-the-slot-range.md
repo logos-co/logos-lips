@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-17 |
+| v2 | Synced with master: the Bedrock Eras row becomes 1.7.0. | 2026-12-22 |
 
 ## Reviewer Orientation
 
@@ -37,15 +38,9 @@ An era that starts past slot `2^64` needs about 584 billion years of 1-second sl
 In [Era Boundaries](../bedrock-eras.md#era-boundaries), after the paragraph that defines a slot and a time:
 
 ```diff
- `SCHEDULE` is the era schedule of the node's network. ... `wallclock_time().to_slot()` of
- Block Header Validation is `slot_of_time(wallclock_time())`.
+ `wallclock_time().to_slot()` of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) is `slot_of_time(wallclock_time())`.
 +
-+In every schedule, every era starts before slot 2^64: for every era n, the sum over the
-+eras before it of their number of epochs times their epoch length is below 2^64.
-+Otherwise `first_slot_of_era(n)` does not fit the `uint64` it returns, and era n starts
-+at a slot that the `slot` of a Block Header cannot hold. An epoch whose first slot would
-+be 2^64 or more does not exist, so `first_slot_of_epoch` is defined only for epochs that
-+start before it.
++In every schedule, every era starts before slot $`2^{64}`$: for every era $`n`$, the sum over the eras before it of their number of epochs times their epoch length is below $`2^{64}`$. Otherwise `first_slot_of_era(n)` does not fit the `uint64` it returns, and era $`n`$ starts at a slot that the `slot` of a [Block Header](cryptarchia-protocol.md#block-header) cannot hold. An epoch whose first slot would be $`2^{64}`$ or more does not exist, so `first_slot_of_epoch` is defined only for epochs that start before it.
 ```
 
 A schedule with an era that starts at slot `2^64` or later becomes invalid.
@@ -59,4 +54,4 @@ A schedule with an era that starts at slot `2^64` or later becomes invalid.
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.5.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.7.0 |
