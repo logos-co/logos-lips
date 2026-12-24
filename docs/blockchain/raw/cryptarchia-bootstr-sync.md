@@ -354,7 +354,7 @@ class GetTipResponse:
     height: int
 ```
 
-A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them with a failure response ([Message Encoding](#message-encoding)). The requesting node treats the rejection as a failed request. It also treats a `DownloadBlocksResponse` stream that stops before `"NoMoreBlock"` as a failed request. A request dropped at the end of an [Era Transition Period](bedrock-eras.md#era-transition-period) is not a failed request, and a `GetTipRequest` dropped there is sent again over the identifiers of the era in force.
+A peer that cannot serve these requests yet (e.g. a peer still performing its own [Initial Block Download](#initial-block-download)) may reject them with a failure response ([Message Encoding](#message-encoding)). The requesting node treats the rejection as a failed request. A request dropped at the end of an [Era Transition Period](bedrock-eras.md#era-transition-period) is not a failed request, and a `GetTipRequest` dropped there is sent again over the identifiers of the era in force.
 
 The target block can be on a fork. A peer answers from its whole block tree, not only from its local chain.
 
