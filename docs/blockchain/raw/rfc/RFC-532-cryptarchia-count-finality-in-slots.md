@@ -22,13 +22,13 @@
 | | [Reproducing the figures](#reproducing-the-figures) links the published study and the folder that holds every script behind the figures | |
 | v4 | A restart that loads the Online rule and a tip at most `K` behind its clock skips the Prolonged Bootstrap Period, where v3 silenced every node for 24 hours after a common stop ([A restart after a short absence](#a-restart-after-a-short-absence)) | 2026-11-27 |
 | | A node that starts from Genesis before slot `K` uses the Online rule, where v3 left the chain without an honest block for its first 24 hours ([A start from Genesis](#a-start-from-genesis)) | |
-| v5 | Blend's message traversal time counts the last blend node's broadcast, 17 rounds, and a sender broadcasts directly at `T_M − η`, so a payload reaches every node within `T_M` on either path ([§7](#7-blend-counts-the-broadcast-of-the-payload)). `φ` is 1,238 | 2026-11-30 |
+| v5 | Blend's message traversal time counts the last blend node's broadcast, 17 rounds, and a sender broadcasts directly at `T_M − η`, so a payload reaches every node within `T_M` on either path ([§7](#7-blends-deadline-for-a-direct-broadcast)). `φ` is 1,238 | 2026-11-30 |
 | | The conditions on `K` move to a Finality Window subsection that names the event, the bound, the coalition's powers, the slot convention of lateness and `D` in each disturbance | |
 | | On equal density the Bootstrap rule takes the longer chain. Corrected how other rules read finality: SDP's snapshot, Blend's provider set at genesis, the oracle zone's waits, the record stored after the switch's `commit`, and the proposing rule | |
 | v6 | `K` is 21 hours and `φ` is 1,457, with `T_M` at 17 s. [What the finality window holds](#what-the-finality-window-holds) names the bound its figures read, and every figure follows. `T_offline` gains a lower bound, and a node does not start outside its two bounds | 2026-12-17 |
 | | A node that restarts under the Online rule runs `commit` only when Initial Block Download completes or is skipped ([The restart path](#the-restart-path)) | |
 | | Merged master: the text follows its zero Prolonged Bootstrap Period and its completion of Initial Block Download | |
-| v7 | Merged master and the uncle references branch: the specifications' versions follow master's revisions | 2026-12-24 |
+| v7 | Merged master and the uncle references branch: the specifications' versions follow master's revisions, and the text no longer claims the Blend traversal time, the orphan check by slot and the rules of a failed download that master now carries | 2026-12-24 |
 
 ## Reviewer Orientation
 
@@ -42,7 +42,7 @@ Read the PR's Motivation first.
 | 4 | High | [Cryptarchia Protocol](#affected-specifications): [the epoch schedule](#4-each-waiting-phase-lasts-longer-than-the-finality-window) | every epoch value stays as it is |
 | 5 | Medium | [Cryptarchia Protocol, Fork Choice Rule, Bootstrapping & Synchronization](#affected-specifications): [two periods](#5-two-periods-stay-within-the-finality-window) | two density windows within `K`, and `T_offline` |
 | 6 | Medium | [Total Stake Inference](#affected-specifications): [the count](#6-the-count-of-occupied-slots-takes-a-chain) | the inference's own count does not change |
-| 7 | High | [Blend Protocol](#affected-specifications): [the traversal time](#7-blend-counts-the-broadcast-of-the-payload) | `T_M` counts the last broadcast; the sender's deadline stays at 15 rounds and is now `T_M − η` |
+| 7 | High | [Blend Protocol](#affected-specifications): [the deadline](#7-blends-deadline-for-a-direct-broadcast) | the sender's deadline stays at 15 rounds and is now `T_M − η` |
 | 8 | Low | [Chores](#chores) | skim |
 
 # Discussion
@@ -553,8 +553,7 @@ def last_round(ibd_peers, local_tree, recorded):
 - For each peer the node asks the tip, downloads up to it from that peer, and waits `T_round`, until the tip it gets is in the local block tree. A tip request that fails is followed by the same wait, and the node is not terminated if no tip arrives.
 - When the Prolonged Bootstrap Period starts, the node records the latest block of `c_loc` whose slot lies at least `K` behind the slot of its tip, or `B_imm` if there is none. Each request names that block in `KnownBlocks.additional_blocks`.
 - The requests of a download also name the last valid block that the peer delivered in an earlier download of the round. If it has delivered none, they name the latest blocks of `c_loc` whose slots lie at least `T_offline`, `s_gen` and `K` behind the slot of its tip, where each exists.
-- In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a responder ignores a known block that it does not hold, rejects the request if it holds none of the known blocks, and starts its stream at the block after the highest LCA on the chain of `target_block`. The round relies on this.
-- In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a `DownloadBlocksResponse` stream that stops before `"NoMoreBlock"` is a failed request.
+- In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a responder ignores a known block that it does not hold and starts its stream at the block after the highest LCA on the chain of `target_block`. The round relies on this.
 - In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a `GetTipRequest` dropped at the end of an [Era Transition Period](../bedrock-eras.md#era-transition-period) is sent again over the identifiers of the era in force.
 - The handling of an IBD peer ends when `T_offline` has passed since the round started, or since the peer last delivered a block that counts, whichever is later. A block counts if it is valid and no download from the peer delivered it earlier in the round. The handling of any other peer ends `T_offline` after the round started. What is running then is cancelled, and the blocks it delivered stay.
 - The requests name each block once, since a block can be both the recorded block and one of the three behind the tip.
@@ -607,18 +606,13 @@ The phases stay their entries of `epoch_config` times `⌊k/f⌋` slots. `s` is 
 
 The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, which is `density_over_slots(c, s, p)` with only the entries `u` of each block `A` for which `valid_uncle(u, A)` holds. It passes `s = sl_C + 1` and `p = sl_tip − sl_C`, so `C` itself does not count and the tip does. The inference's function takes the tip of the chain the estimate is derived on as its first argument, `total_stake_inference(tip, total_stake_estimate, epoch_slot)`, and passes it on.
 
-## 7. Blend counts the broadcast of the payload
+## 7. Blend's deadline for a direct broadcast
 
-`K` and `φ` read the message traversal time `T_M` as the delivery delay of a block. [Transition Period](../blend-protocol.md#transition-period) now counts in it the sending by the sender and the last blend node's broadcast of the payload to every node:
-
-```diff
--T_M = β_max · (Δ_max + η) = 3 · (3 + 2) = 15 rounds
-+T_M = β_max · (η + Δ_max) + η = 3 · (2 + 3) + 2 = 17 rounds
-```
+`K` and `φ` read the message traversal time `T_M` as the delivery delay of a block. [Transition Period](../blend-protocol.md#transition-period) counts in it the last blend node's broadcast of the payload, 17 rounds.
 
 - [Detection](../blend-protocol.md#detection): a sender treats its message as lost when it has not observed the payload `T_M − η` rounds after the round of its release, where it waited `T_M`. The deadline stays at 15 rounds.
 - [Direct Broadcast](../blend-protocol.md#direct-broadcast): the deadline leaves `η` rounds for the direct broadcast, so a payload reaches every node within `T_M` rounds of its release on either path, and a directly broadcast payload still never reaches the network earlier than a delivered one.
-- The `T_M` row of [Global Parameters](../blend-protocol.md#global-parameters) reads 17, and says that a change of `T_M` requires the finality window to be checked again and the finality floor to be derived again.
+- The `T_M` row of [Global Parameters](../blend-protocol.md#global-parameters) says that a change of `T_M` requires the finality window to be checked again and the finality floor to be derived again.
 
 ## Chores
 
@@ -644,18 +638,16 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 - [ ] Replace the depth test of the Bootstrap fork choice with the test on the common ancestor's slot, and run it on every block, including one that extends the local chain
 - [ ] Visit the tips in increasing order of block ID in both fork choice rules
 - [ ] In the Bootstrap fork choice, take the longer chain when the densities are equal
-- [ ] Set `T_M` to 17 rounds, and broadcast a payload directly when it is not observed `T_M − η` rounds after its release
+- [ ] Broadcast a payload directly when it is not observed `T_M − η` rounds after its release
 - [ ] Before the switch to Online, run the last round: for every IBD peer and every other connected peer in parallel, ask its tip, download the blocks up to it from that peer, wait `T_round` and repeat until the tip is in the local block tree, without terminating if no peer answers
 - [ ] Record, when the Prolonged Bootstrap Period starts, the block `K` behind the local tip, and name it in every request of the last round. Name with it the last valid block the peer delivered in an earlier download, or the three blocks behind the local tip if it delivered none. Name each block once
 - [ ] As a responder, ignore a known block that is not held
-- [ ] As a requester, treat a `DownloadBlocksResponse` stream that stops before `"NoMoreBlock"` as a failed request
 - [ ] As a requester, send a `GetTipRequest` dropped at the end of an Era Transition Period again over the identifiers of the era in force
 - [ ] In the last round, end the handling of an IBD peer when `T_offline` passes without a valid block it has not delivered before, and the handling of any other peer `T_offline` after the round started
 - [ ] At the switch, run `commit` before any further block
 - [ ] Refuse to start when `T_offline` is not shorter than `K`, or is below `2·T_M + n` slots, at the slot length and `f` of any era, with `n` computed exactly as the least whole number for which `(1 − f)^n ≤ ε`
 - [ ] After a start under the Online rule, run no `commit` until Initial Block Download completes or is skipped, then, if still under the Online rule, run it on the local chain before any further block
 - [ ] Store the tip, `B_imm` and the fork choice rule as one record: after the rule is set at startup, after each block, and after the switch's `commit`. Restart with the Bootstrap rule when the record holds it
-- [ ] In the orphan check of listening, compare the block's slot with the slot of `B_imm`
 - [ ] Propose only after the switch to the Online rule, not when the Prolonged Bootstrap Period ends
 - [ ] Restart with the Bootstrap rule when the time offline cannot be read, or when no record of it exists
 - [ ] At a start from Genesis before slot `K`, use the Online rule and propose from the first slot
