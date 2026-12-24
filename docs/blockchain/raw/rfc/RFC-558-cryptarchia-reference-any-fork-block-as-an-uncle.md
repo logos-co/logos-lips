@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-27 |
 | v2 | Aligned the Details with the specifications: step 7, the widest uncle window `w` and the bounds of Bedrock Eras on the window, fork pruning that removes every fork, the proposal, sizes and test vectors against master, and the affected documents | 2026-12-17 |
+| v3 | Merged master: the specifications' versions follow master's revisions, and the block encoding master added carries the uncle entries | 2026-12-24 |
 
 ## Reviewer Orientation
 
@@ -207,6 +208,9 @@ Step 7 of [Block Header Validation](../cryptarchia-protocol.md#block-header-vali
  UncleCount        = Byte            ; MUST NOT exceed MAX_UNCLES
 +UncleReference    = BlockId Slot
 +BlockId           = Hash32
+ ...
+-Block             = Header UncleHeaders Transactions
++Block             = Header Uncles Transactions
 ```
 
 - `Block` carries the same `uncles` list, verbatim from the proposal.
@@ -289,6 +293,7 @@ In Bedrock Eras:
 | Value | Before | After | Specification |
 | --- | --- | --- | --- |
 | Largest proposal | 17,757 bytes | 16,821 bytes | Block Construction, Validation and Execution |
+| Largest block | 2,098,525 bytes | 2,097,589 bytes | Block Construction, Validation and Execution |
 | `Max_Body_Length` | 17,757 | 16,821 | Payload Formatting |
 | `Max_Payload_Length` | 17,760 | 16,824 | Message Formatting |
 | Blend message | 18,883 bytes | 17,947 bytes | Blend Protocol |
@@ -324,13 +329,13 @@ In Bedrock Eras:
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.7.0 |
-| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.10.0 |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.4.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.6.0 |
+| [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | 1.11.0 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.5.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.8.0 |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.3.1 |
 | [Payload Formatting](../payload-formatting.md) | Modified | 1.2.5 |
-| [Message Formatting](../message-formatting.md) | Modified | 1.1.4 |
-| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | 1.4.4 |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.11.1 |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.1 |
-| [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | 1.3.1 |
+| [Message Formatting](../message-formatting.md) | Modified | 1.2.1 |
+| [Message Encapsulation Mechanism](../message-encapsulation.md) | Modified | 1.6.2 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.13.2 |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.2 |
+| [Proof of Leadership](../cryptarchia-proof-of-leadership.md) | Modified | 1.3.2 |
