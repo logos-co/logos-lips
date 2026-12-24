@@ -208,6 +208,9 @@ Step 7 of [Block Header Validation](../cryptarchia-protocol.md#block-header-vali
  UncleCount        = Byte            ; MUST NOT exceed MAX_UNCLES
 +UncleReference    = BlockId Slot
 +BlockId           = Hash32
+ ...
+-Block             = Header UncleHeaders Transactions
++Block             = Header Uncles Transactions
 ```
 
 - `Block` carries the same `uncles` list, verbatim from the proposal.
@@ -290,6 +293,7 @@ In Bedrock Eras:
 | Value | Before | After | Specification |
 | --- | --- | --- | --- |
 | Largest proposal | 17,757 bytes | 16,821 bytes | Block Construction, Validation and Execution |
+| Largest block | 2,098,525 bytes | 2,097,589 bytes | Block Construction, Validation and Execution |
 | `Max_Body_Length` | 17,757 | 16,821 | Payload Formatting |
 | `Max_Payload_Length` | 17,760 | 16,824 | Message Formatting |
 | Blend message | 18,883 bytes | 17,947 bytes | Blend Protocol |
