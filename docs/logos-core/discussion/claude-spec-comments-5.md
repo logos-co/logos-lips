@@ -329,6 +329,19 @@ its routes and subscriptions.
   `route-timeout` (l.2522), but l.3182 applies it when the policy "ends the route", not the admission.
   One T records `authority-revoked` for an idle admission; another times out its routes first and
   records `route-timeout`. C cannot tell from the first that it may simply connect again.
+- An end too far ahead to compute with has a stated consequence in one place only. A `timestamp` is
+  any `uint64` of milliseconds (CA l.568, l.614), and a decision's `valid_until` only "MUST be later than
+  `issued_at`" and not later than the expiry of a supporting grant (CA l.626-627). For a session's
+  replacement, where each peer "MUST bound monotonic validity" (RUNTIME l.3618), the text says what
+  follows when that cannot be computed: "an elapsed bound or arithmetic overflow forbids replacement"
+  (l.3619), and S "MUST NOT install a successor whose remaining validity cannot be expressed as a
+  positive `valid_for_ms`." (l.3641). A Runtime that keeps a monotonic bound for the other uses of a
+  decision, so that it does not use one again "after a backward clock adjustment" (CA l.643), meets
+  the same arithmetic for a cached decision, a route's `expires_at`, an Open Admission's deadline and
+  an execution's authorization, and nothing is said there. Such a decision is not in the list of what
+  "is malformed and MUST fail closed as an evaluation failure" (CA l.638). One Runtime uses it with a
+  shorter monotonic bound; another refuses it. A longest accepted validity, or one sentence on an end
+  a Runtime cannot represent, would settle it.
 - TRANSPORT l.1560 fixes a TLS exporter label that begins with `EXPERIMENTAL`, and l.1303 takes a
   normative code point from a reference listed as work in progress (l.1667). Both are worth a note on
   what happens when the label is registered or the draft changes.
