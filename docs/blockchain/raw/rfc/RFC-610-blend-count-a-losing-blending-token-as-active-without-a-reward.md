@@ -7,6 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-12-18 |
+| v2 | Master merged: the rows become Blend Protocol 1.14.0 and Bedrock Eras 1.8.0. | 2026-12-24 |
 
 ## Reviewer Orientation
 
@@ -68,7 +69,7 @@ In the [Active Message](../blend-protocol.md#active-message) section of the Blen
 +An accepted message sets the `active` field of its declaration ([Active](bedrock-service-declaration-protocol.md#active)), whatever the Hamming distance of its blending token. For epoch $`e`$, the ledger keeps the `provider_id` of every accepted active message, which check 6 reads. It keeps the Hamming distance of the blending token only when that distance is within the [Activity Threshold](#activity-threshold) $`{\mathcal A}_{\epsilon}`$ of epoch $`e`$. The [Reward Calculation](#reward-calculation) counts each kept distance as a true activity proof.
 ```
 
-- The Blend Protocol revision is 1.12.0, a minor revision: a validity rule changes.
+- The Blend Protocol revision is 1.14.0, a minor revision: a validity rule changes.
 
 ## 2. Only a true activity proof earns a reward
 
@@ -117,7 +118,7 @@ In [Chain Data](../bedrock-eras.md#chain-data), [Era of Chain Data](../bedrock-e
 +A node verifies an active message ([Active Message](blend-protocol.md#active-message)), and calculates its reward ([Reward Calculation](blend-protocol.md#reward-calculation)), under the rules of the era of the epoch it is for, whatever the era of the block that carries it or distributes its reward. ...
 ```
 
-- The Bedrock Eras revision is 1.4.0, a minor revision.
+- The Bedrock Eras revision is 1.8.0, a minor revision.
 
 # Chores
 
@@ -140,5 +141,5 @@ In [Chain Data](../bedrock-eras.md#chain-data), [Era of Chain Data](../bedrock-e
 
 | Specification | Status | Note |
 | --- | --- | --- |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.12.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.4.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.14.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.8.0 |
