@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-27 |
 | v2 | Splits the epoch into `3K` + `3K`; describes θ = 0, the Storage Markets rates and the Eras record; the figures follow `ℓ`, the stake limit `L`, the exact inference rule and the Epoch Schedule's bound at 17 s; the analysis of the gap between blocks is restated for 216,000 slots; states how a node checks `ℓ` and `L` | 2026-12-17 |
+| v3 | Master merged: the rows become Proof of Work 1.6.0, Blend Protocol 1.14.0, Block Rewards 1.5.1 and Bedrock Eras 1.10.0. | 2026-12-24 |
 
 ## Reviewer Orientation
 
@@ -322,10 +323,10 @@ In [Protocol Constants](../storage-markets.md#protocol-constants) and [Implement
 | --- | --- | --- |
 | [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.10.0 |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.5.0 |
-| [Proof of Work](../proof-of-work.md) | Modified | 1.5.0 |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.12.0 |
-| [Block Rewards](../block-rewards.md) | Modified | 1.4.3 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.8.0 |
+| [Proof of Work](../proof-of-work.md) | Modified | 1.6.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.14.0 |
+| [Block Rewards](../block-rewards.md) | Modified | 1.5.1 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.10.0 |
 | [Storage Markets](../storage-markets.md) | Modified | 1.4.0 |
 | [\[Overview\] Cryptoeconomics](../overview-cryptoeconomics.md) | Modified | 1.5.2 |
 | [\[Analysis\] Resilience and Anonymity](../analysis-resilience-and-anonymity.md) | Modified | 1.1.0 |
