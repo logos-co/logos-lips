@@ -318,7 +318,7 @@ def download_blocks(local_tree: Tree, target_block: BlockId, known: List[BlockId
                 latest_immutable_block=local_tree.latest_immutable_block().id,
                 # Provide the latest downloaded block as well
                 # to avoid downloading duplicate blocks
-                additional_blocks=known + ([latest_downloaded.id] if latest_downloaded is not None else []),
+                additional_blocks=sorted(set(known + ([latest_downloaded.id] if latest_downloaded is not None else []))),
             )
         )
 
