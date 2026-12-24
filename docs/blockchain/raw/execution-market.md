@@ -31,7 +31,6 @@
 | 1.4.0 | The base fee update uses the $`q`$, $`\phi`$ and $`G_{\max}`$ of the era of the block ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
 | 1.4.1 | Links to Block Construction point to `bedrock-block-construction.md` | 2026-11-25 |
 | 1.4.2 | Correct the reachable floor of the base fee from 1 to $`\lceil 1/\phi \rceil - 1`$, which is 7 | 2026-12-02 |
-| 1.4.3 | The block construction example sorts the valid transactions by their priority tip and packs them by their Execution Gas | 2026-12-24 |
 
 > Disclaimer:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -125,34 +124,35 @@ A rational, profit-maximizing block builder must follow this algorithm to constr
 
 Algorithm Steps:
 
-1. Fetch State: Retrieve the current base fee for the block to be built, $`b_{\mathrm{exec}}[s]`$, and its permanent storage gas price.
-2. Filter Mempool: From the set of all available transactions, keep only those that are valid as the first transaction of the block.
-3. Sort Candidates: Sort the valid transactions in descending order of their priority tip.
+1. Fetch State: Retrieve the current base fee for the block to be built, $`b_{\mathrm{exec}}[s]`$.
+2. Filter Mempool: From the set of all available transactions $`\mathcal{M}`$, create a candidate set $`\mathcal{M}'`$ containing only valid transactions where the user's Execution Gas price cap is sufficient to pay the base fee.
+
+$$
+\mathcal{M}' = \{\,t \in \mathcal{M} \mid c_t \ge b_{\mathrm{exec}}[s] \,\}
+$$
+
+3. Sort Candidates: Sort the valid transactions in $`\mathcal{M}'`$ in descending order of revenue
 4. Greedy Inclusion: Initialize an empty block and a running total for Execution Gas used, current_block_gas = 0. Iterate through the sorted transactions and add them to the block one by one, as long as the block's total Execution Gas does not exceed the $`G_{\max}`$ limit and the transaction is valid in the state left by the previously selected transactions.
 
 Pseudocode for Block Construction:
 
 ```python
-def construct_block(mempool, base_fee, storage_price, G_max):
+def construct_block(mempool, base_fee, gt, G_max):
     # Step 2: Filter Mempool
-    valid_txs = [tx for tx in mempool if applies(tx, [])]
-    # Step 3: Sort Candidates by priority tip (descending)
-    valid_txs.sort(key=lambda tx: priority_tip(tx, base_fee, storage_price), reverse=True)
+    valid_txs = [tx for tx in mempool if tx.execution_gas_price >= base_fee]
+    # Step 3: Sort Candidates by priority fee (descending)
+    valid_txs.sort(key=lambda tx: tx.revenue, reverse=True)
     # Step 4: Greedy Inclusion
     block_txs = []
     current_block_gas = 0
     for tx in valid_txs:
-        if applies(tx, block_txs) and current_block_gas + execution_gas(tx, block_txs) <= G_max:
-            current_block_gas += execution_gas(tx, block_txs)
+        if current_block_gas + tx.gas_limit <= G_max and applies(tx, block_txs):
             block_txs.append(tx)
+            current_block_gas += tx.gas_limit # Using gas_limit for packing
     return block_txs
 ```
 
 `applies(tx, block_txs)` holds when `tx` is valid in the state left by the previously selected transactions, per [Block Proposal Validation](bedrock-block-construction.md#block-proposal-validation).
-
-`priority_tip(tx, base_fee, storage_price)` is `tx_priority_tip` of [Validation](bedrock-mantle.md#validation) for `tx` validated first in the block. It reads `base_fee` as `execution_gas_base_price` and `storage_price` as `permanent_storage_gas_price`.
-
-`execution_gas(tx, block_txs)` is `tx_execution_gas` of [Validation](bedrock-mantle.md#validation) for `tx` validated after `block_txs`.
 
 ## On-Chain Rules: Fee Update and Revenue
 
