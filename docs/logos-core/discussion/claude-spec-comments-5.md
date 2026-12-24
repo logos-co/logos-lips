@@ -222,6 +222,14 @@ its routes and subscriptions.
   another provider than the one the request named (l.3279), or with more access than was requested, is
   an "inconsistent result" (l.3272) is left to inference. One S refuses it with `TRANSPORT_ERROR`;
   another gives C a route it did not ask for.
+- An admission that T ends under its own limits has no cause of its own. T must bound the resources of
+  live associations (RUNTIME l.2990), so it may end one that nothing uses. For the routes that go with an
+  admission, l.3003-3004 name its expiry, a disabled listener and a disabled export, and then:
+  "Otherwise it records `authority-revoked`." (l.3005). That cause means "The route authority has been
+  explicitly withdrawn." (l.2510), and nothing was withdrawn here. An idle-time policy has a cause,
+  `route-timeout` (l.2522), but l.3182 applies it when the policy "ends the route", not the admission.
+  One T records `authority-revoked` for an idle admission; another times out its routes first and
+  records `route-timeout`. C cannot tell from the first that it may simply connect again.
 - TRANSPORT l.1560 fixes a TLS exporter label that begins with `EXPERIMENTAL`, and l.1303 takes a
   normative code point from a reference listed as work in progress (l.1667). Both are worth a note on
   what happens when the label is registered or the draft changes.
