@@ -20,6 +20,7 @@
 | v12 | Merged master, which now bounds the proof-of-work parameters, the inputs of the core quota and the first slot of every era, computes the difficulty updates in unbounded integers, and writes the window of pooled fees as $`T`$ blocks. Dropped those from this change, and renumbered four revisions above master's. | 2026-12-22 |
 | v13 | Added the passing value 169 to the test of the traffic rule, and renamed Details 10 after its arithmetic moved to master. | 2026-12-22 |
 | v14 | Merged master, whose revisions 1.13.0 and 1.13.1 of Blend Protocol made this change its revision 1.14.0. | 2026-12-24 |
+| v15 | Moved transaction selection from the open questions to Details: the block construction example of Execution Market sorts the valid transactions by their priority tip and packs them by their Execution Gas. | 2026-12-24 |
 
 ## Reviewer Orientation
 
@@ -40,6 +41,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | 11 | Medium | [Genesis block](#11-genesis-block), [Bedrock Genesis Block](#affected-specifications) | the recomputed example inscription |
 | 12 | Medium | [Minimum stake](#12-minimum-stake), [Service Declaration Protocol](#affected-specifications) | the reference value, marked as subject to change |
 | 13 | Low | [Message size and block tips](#13-message-size-and-block-tips), [Chores](#chores) | skim |
+| 14 | Low | [Transaction selection](#14-transaction-selection), [Execution Market](#affected-specifications) | the tip and the gas read in the state Mantle validates each transaction against |
 
 # Discussion
 
@@ -50,12 +52,6 @@ No change alters an encoding. One rule changes what the node does: it refuses an
 ## Recent roots
 
 As integers, the new comparisons keep the same roots recent as the old ones. The old ones compute `block_height - ROOT_WINDOW`, which is negative below height 1,024. In a `uint64` it wraps, and a block then finds the Genesis root not recent. The new ones subtract nothing.
-
-## Open questions
-
-Each of these needs a decision before this RFC leaves draft. A decision adds to this change.
-
-1. **Transaction selection.** The block construction example of [Execution Market](../execution-market.md) filters on `tx.execution_gas_price`, which a Mantle Transaction does not have. The node takes transactions in mempool order and computes no price per gas. The example could define that price as the balance over the execution gas, or follow the node.
 
 ## Findings outside this change
 
@@ -195,6 +191,32 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 - [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md#message-encoding): a `Message` is at most 16 MiB, $`2^{24}`$ bytes. The rule of Bedrock Eras on the largest block links to it in place of repeating the size.
 - [Overview Cryptoeconomics](../overview-cryptoeconomics.md): `get_execution_market_tips(b)` is the sum of the `tx_priority_tip` that step 3 of [Validation](../bedrock-mantle.md#validation) derives for each Mantle Transaction of `b`.
 
+## 14. Transaction selection
+
+[Execution Market](../execution-market.md#block-builder-mechanism-block-construction): the block construction example keeps the transactions that are valid as the first transaction of the block. It sorts them by their priority tip and packs them by their Execution Gas. Validity replaces the filter on a price per gas, which a Mantle Transaction does not carry: a valid transaction pays its mandatory fees.
+
+```diff
+-def construct_block(mempool, base_fee, gt, G_max):
++def construct_block(mempool, base_fee, storage_price, G_max):
+     # Step 2: Filter Mempool
+-    valid_txs = [tx for tx in mempool if tx.execution_gas_price >= base_fee]
+-    # Step 3: Sort Candidates by priority fee (descending)
+-    valid_txs.sort(key=lambda tx: tx.revenue, reverse=True)
++    valid_txs = [tx for tx in mempool if applies(tx, [])]
++    # Step 3: Sort Candidates by priority tip (descending)
++    valid_txs.sort(key=lambda tx: priority_tip(tx, base_fee, storage_price), reverse=True)
+     # Step 4: Greedy Inclusion
+     # ...
+-        if current_block_gas + tx.gas_limit <= G_max and applies(tx, block_txs):
+-            block_txs.append(tx)
+-            current_block_gas += tx.gas_limit # Using gas_limit for packing
++        if applies(tx, block_txs) and current_block_gas + execution_gas(tx, block_txs) <= G_max:
++            current_block_gas += execution_gas(tx, block_txs)
++            block_txs.append(tx)
+```
+
+`priority_tip` reads `tx_priority_tip` of [Validation](../bedrock-mantle.md#validation) for the transaction validated first in the block. `execution_gas` reads `tx_execution_gas` for the transaction validated after those already selected, since the Execution Gas of an Operation depends on the state it is validated against.
+
 ## Chores
 
 - [Mantle Transaction Encoding](../bedrock-mantle-encoding.md): the variant of an `OpProof` is the one that the section of its Operation specifies, in place of the undefined `ProofFor`.
@@ -203,7 +225,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 # Implementation
 
 - [ ] Refuse an era record whose $`F_1`$ is not below $`r_1`$ ([Details 2](#2-rules-of-a-record-and-a-schedule)). Test it at the reference values: a `target_transactions_per_block` of 130 or 169 passes, and 170 and 171 are refused
-- [ ] No implementation required for the other changes: the node at master `1c138b09c` computes what each of them states, and refuses every record and schedule that their rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
+- [ ] No implementation required for the other changes: the node at master `1c138b09c` computes what each of them states, and refuses every record and schedule that their rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values. The node's block builder takes transactions in mempool order, where the example of [Details 14](#14-transaction-selection) sorts them by their priority tip. No validation rule checks how a block's transactions were chosen
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
@@ -222,3 +244,4 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.7.0 |
 | [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.4.2 |
 | [Overview Cryptoeconomics](../overview-cryptoeconomics.md) | Modified | Revision 1.5.2 |
+| [Execution Market](../execution-market.md) | Modified | Revision 1.4.3 |
