@@ -274,7 +274,6 @@ def last_round(ibd_peers: List[Node], local_tree: Tree, recorded: BlockId):
                 last = last_delivered(peer)
                 known = [recorded] + ([last] if last is not None else
                                       local_tree.blocks_behind_tip([T_offline, s_gen, K]))
-                known = list(dict.fromkeys(known))
                 download_blocks(local_tree, target_block=tip, peers=[peer], known=known)
                 download_missing_uncles(local_tree)
             sleep(T_round)
