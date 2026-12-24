@@ -204,6 +204,16 @@ its routes and subscriptions.
   rows for `not-continued`; they differ only in whether `route.invocation` is present, and the first row
   allows it to be absent. A module that receives `not-continued` without a descriptor cannot tell whether
   no exchange was attempted or one was refused.
+- After a renewal whose session was not continued, the session of C's next handle is not stated. S
+  "MUST use at most one live provider session for all handles" of a remote route (RUNTIME l.742) and
+  returns a new handle on it if it "satisfies current authorization" (l.743). A session without the
+  renewal "remains subject to its previous decision and expiry", and "a newly returned invocation
+  descriptor establishes a replacement session using its fresh ticket." (l.3590-3591). Whether a
+  session under its previous decision satisfies current authorization is left to inference. If it
+  does, the descriptor cannot be used before the old session ends, and the new handle ends at the old
+  expiry. If it does not, the replacement ends the old session and every other handle on it (l.744).
+  One S returns a handle on the old session; another replaces the session. `materialize_route` has no
+  output for an expiry (INTERFACE l.3757-3764), so C cannot tell which it got.
 - A keyed `start_module` has no stated key scope. "A retained `request_key` is reused within its specified scope for different request fields or a different operation." (RUNTIME l.1876)
   gives `INVALID_PARAMS`. The scope is specified for `create_module` (l.3795) and for route operations
   (l.3308), and not for `start_module` (l.3816-3820). The caller must use a fresh key for each keyed
