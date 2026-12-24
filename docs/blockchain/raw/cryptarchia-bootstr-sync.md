@@ -360,7 +360,7 @@ The target block can be on a fork. A peer answers from its whole block tree, not
 
 The responding peer uses `KnownBlocks` to determine the optimal starting block for the response stream, aiming to minimize the number of blocks to be returned. The requesting node can include any block it believes could assist in this process to the `KnownBlocks.additional_blocks`. To avoid spamming responders, the size of `KnownBlocks.additional_blocks` is limited to 5.
 
-The responding peer finds the latest common ancestor (i.e. LCA) between the `target_block` and each of the known blocks that it holds. It ignores a known block that it does not hold. If it holds none of the known blocks, it rejects the request. Then, it returns a stream of blocks, starting from the block after the highest LCA on the chain of `target_block`. To mitigate malicious downloading requests, the peer limits the number of blocks to be returned. The detailed implementation is up to implementers, depending on their internal architecture (e.g. storage design).
+The responding peer finds the latest common ancestor (i.e. LCA) between the `target_block` and each of the known blocks that it holds. It ignores a known block that it does not hold. Then, it returns a stream of blocks, starting from the block after the highest LCA on the chain of `target_block`. To mitigate malicious downloading requests, the peer limits the number of blocks to be returned. The detailed implementation is up to implementers, depending on their internal architecture (e.g. storage design).
 
 ![Diagram](cryptarchia-bootstr-sync/assets/1fd261aa-09df-8138-b041-c737c9e0071c.png)
 
