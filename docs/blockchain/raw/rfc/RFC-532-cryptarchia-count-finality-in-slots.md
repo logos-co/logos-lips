@@ -28,6 +28,7 @@
 | v6 | `K` is 21 hours and `φ` is 1,457, with `T_M` at 17 s. [What the finality window holds](#what-the-finality-window-holds) names the bound its figures read, and every figure follows. `T_offline` gains a lower bound, and a node does not start outside its two bounds | 2026-12-17 |
 | | A node that restarts under the Online rule runs `commit` only when Initial Block Download completes or is skipped ([The restart path](#the-restart-path)) | |
 | | Merged master: the text follows its zero Prolonged Bootstrap Period and its completion of Initial Block Download | |
+| v7 | Merged master and the uncle references branch: the specifications' versions follow master's revisions | 2026-12-24 |
 
 ## Reviewer Orientation
 
@@ -673,12 +674,12 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 | --- | --- | --- |
 | [Cryptarchia Protocol](../cryptarchia-protocol.md) | Modified | 1.8.0 |
 | [Cryptarchia Fork Choice Rule](../fork-choice.md) | Modified | 1.2.0 |
-| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.5.0 |
+| [Cryptarchia Bootstrapping & Synchronization](../cryptarchia-bootstr-sync.md) | Modified | 1.6.0 |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | 1.4.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.7.0 |
-| [Blend Protocol](../blend-protocol.md) | Modified | 1.11.2 |
-| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.12.1 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | 1.9.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | 1.13.3 |
+| [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | 1.12.2 |
 | [\[Overview\] Bedrock Architecture](../bedrock-architecture-overview.md) | Modified | 1.2.2 |
-| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.2 |
+| [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | 1.6.3 |
 | [\[Analysis\] Total Stake Inference](../analysis-total-stake-inference.md) | Modified | 1.0.2 |
 | [Logos Oracle Network (LON) Oracle Zone](../../../anoncomms/raw/logos-oracle-zone.md) | Modified |  |
