@@ -41,7 +41,8 @@
 | 1.5.2 | The `epoch_nonce` of the Genesis Parameters is also the nonce of the Genesis block, from which the first block after Genesis derives its nonce | 2026-12-01 |
 | 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
 | 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
-| 1.6.1 | Renamed the `uncle_headers` list that `body_root` covers to `uncles`, due to updated [Block Construction, Validation and Execution](bedrock-block-construction.md). | 2026-12-17 |
+| 1.6.1 | The initial notes are created under `spend_pk` and the Genesis declarations name `note_spend_pk`, as in Mantle 2.1.2. Genesis does not change | 2026-12-16 |
+| 1.6.2 | Renamed the `uncle_headers` list that `body_root` covers to `uncles`, due to updated [Block Construction, Validation and Execution](bedrock-block-construction.md). | 2026-12-24 |
 
 # Introduction
 
@@ -65,7 +66,7 @@ Initial tokens will be distributed through one note for each initial stakeholder
 
 The distribution inscription is the number of notes as one byte, followed by the value (`UINT64`) and the public key (`ZkPublicKey`) of each note, in order, encoded as in [Mantle Transaction Encoding](bedrock-mantle-encoding.md#common-structures).
 
-The note at index `i` takes the nonce `derive_note_nonce(op_id, i, value, public_key)`, as every note the ledger creates ([Note Commitment and Nullifier](bedrock-mantle.md#note-commitment-and-nullifier)), `op_id` being the `op_id` of the distribution inscription. That inscription names the inscription of the Genesis Parameters as its parent, so no other Operation shares its `op_id`, and no two initial notes share a nonce.
+The note at index `i` takes the nonce `derive_note_nonce(op_id, i, value, spend_pk)`, as every note the ledger creates ([Note Commitment and Nullifier](bedrock-mantle.md#note-commitment-and-nullifier)), `op_id` being the `op_id` of the distribution inscription. That inscription names the inscription of the Genesis Parameters as its parent, so no other Operation shares its `op_id`, and no two initial notes share a nonce.
 
 In order to participate in the Cryptarchia lottery, stakeholders must generate their note keys in accordance with the Proof of Leadership protocol specified at [Protocol](cryptarchia-proof-of-leadership.md#protocol).
 
@@ -82,8 +83,8 @@ STAKE_DISTRIBUTION = [
 ]
 
 distribution = len(STAKE_DISTRIBUTION).to_bytes(1, "little")
-for (value, public_key) in STAKE_DISTRIBUTION:
-    distribution += value.to_bytes(8, "little") + public_key.to_bytes(32, "little")
+for (value, spend_pk) in STAKE_DISTRIBUTION:
+    distribution += value.to_bytes(8, "little") + spend_pk.to_bytes(32, "little")
 
 DISTRIBUTION_INSCRIPTION = Inscribe(
     channel=bytes(32),
@@ -96,10 +97,10 @@ DISTRIBUTION_INSCRIPTION = Inscribe(
 distribution_op_id = derive_op_id(DISTRIBUTION_INSCRIPTION)
 STAKE_DISTRIBUTION_NOTES = [
     Note(value=value,
-         nonce=derive_note_nonce(distribution_op_id, i, value, public_key),
-         public_key=public_key,
-         stake_public_key=public_key)
-    for i, (value, public_key) in enumerate(STAKE_DISTRIBUTION)
+         nonce=derive_note_nonce(distribution_op_id, i, value, spend_pk),
+         spend_pk=spend_pk,
+         stake_pk=spend_pk)
+    for i, (value, spend_pk) in enumerate(STAKE_DISTRIBUTION)
 ]
 ```
 
@@ -119,7 +120,7 @@ Blend Network MUST initialize its set of providers. This is done through a set o
 
 Blend enforces a minimal network size for the service to be active. Thus, in order to have an active Blend service at Genesis, we MUST have at least as many declarations in the Genesis block to meet Blend service’s minimal network size [Minimal Network Size](blend-protocol.md#minimal-network-size).
 
-Each declaration names in `note_pk` and `note_stake_pk` the keys its service note is created under, as any [`SDP_DECLARE`](bedrock-service-declaration-protocol.md#sdp_declare) does.
+Each declaration names in `note_spend_pk` and `note_stake_pk` the keys its service note is created under, as any [`SDP_DECLARE`](bedrock-service-declaration-protocol.md#sdp_declare) does.
 
 **Example**
 
@@ -130,7 +131,7 @@ BLEND_DECLARATIONS = [
         locators=["/ip4/1.1.1.1/tcp/3000"],
         provider_id=PROVIDER_ID_0,
         zk_id=ZK_ID_0,
-        note_pk=NOTE_PK_0,
+        note_spend_pk=NOTE_SPEND_PK_0,
         note_stake_pk=NOTE_STAKE_PK_0,
         inputs=[],
         commitment_root=EMPTY_MMR_ROOT,
@@ -304,8 +305,8 @@ GENESIS_INSCRIPTION = Inscribe(
 
 # publish the initial distribution, from which the initial notes are created
 distribution = len(STAKE_DISTRIBUTION).to_bytes(1, "little")
-for (value, public_key) in STAKE_DISTRIBUTION:
-    distribution += value.to_bytes(8, "little") + public_key.to_bytes(32, "little")
+for (value, spend_pk) in STAKE_DISTRIBUTION:
+    distribution += value.to_bytes(8, "little") + spend_pk.to_bytes(32, "little")
 
 DISTRIBUTION_INSCRIPTION = Inscribe(
     channel=bytes(32),
@@ -322,7 +323,7 @@ BLEND_DECLARATIONS = [
         locators=["/ip4/1.1.1.1/tcp/3000"],
         provider_id=PROVIDER_ID_0,
         zk_id=ZK_ID_0,
-        note_pk=NOTE_PK_0,
+        note_spend_pk=NOTE_SPEND_PK_0,
         note_stake_pk=NOTE_STAKE_PK_0,
         inputs=[],
         commitment_root=EMPTY_MMR_ROOT,
@@ -388,7 +389,7 @@ The Genesis block is not an occupied slot in [Total Stake Inference](cryptarchia
 
 Before Genesis, the Ledger holds three [note sets](bedrock-mantle.md#ledger), the ledger note set, the SDP note set and the note set of the genesis channel, of index `2`. Each is empty: its commitment MMR is empty and its root is the only commitment root of a recent block, and its [Nullifier Indexed Merkle Tree](bedrock-mantle.md#nullifier-indexed-merkle-tree) has a single leaf, the sentinel `NullifierLeaf(0, 0)`. The list of pending withdrawals is empty. The state also holds the [genesis channel](bedrock-mantle-channels.md#message-ordering), a channel whose only accredited key is the null key, whose `tip_hash` is `ZERO` and whose note set is the note set of index `2`, and no other channel.
 
-When the distribution inscription is executed, the commitment of each initial note, `derive_note_commitment(Note(value, derive_note_nonce(op_id, i, value, public_key), public_key, public_key))` for the value and public key published at index `i`, as both the public key and the staking key of the note, and the `op_id` of that inscription, is appended in order to the commitment MMR of the ledger note set, as `execute_adding` does ([Creating Output Notes Execution](bedrock-mantle.md#creating-output-notes-execution)). This step creates the initial notes, which no Operation could create without consuming notes.
+When the distribution inscription is executed, the commitment of each initial note, `derive_note_commitment(Note(value, derive_note_nonce(op_id, i, value, spend_pk), spend_pk, spend_pk))` for the value and public key published at index `i`, as both the public key and the staking key of the note, and the `op_id` of that inscription, is appended in order to the commitment MMR of the ledger note set, as `execute_adding` does ([Creating Output Notes Execution](bedrock-mantle.md#creating-output-notes-execution)). This step creates the initial notes, which no Operation could create without consuming notes.
 
 The pow reward pool is initialized at the same time:
 

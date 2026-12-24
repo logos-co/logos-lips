@@ -52,7 +52,10 @@
 | 1.10.0 | [RFC] The activity-proof lottery hashes the domain separation tag `BLENDING_TOKEN_EVALUATION_V1` before the blending token and before the epoch randomness, hashes the token in its 224-byte encoding, and gives an example | 2026-12-15 |
 | 1.10.1 | Updated `Max_Payload_Length` to 17760 bytes in the overhead calculation, and an encapsulated message to 18883 bytes, following the addition of the `schedule_fingerprint` header field ([Block Construction, Validation and Execution](bedrock-block-construction.md)). | 2026-12-15 |
 | 1.11.0 | The activity lottery hashes the selection randomness $`\rho`$ of the blending token in place of its 224-byte encoding, so a holder cannot grind the digest by re-randomizing the proof of quota and a relay cannot compute it | 2026-12-16 |
-| 1.11.1 | Updated the message size to 17947 bytes, due to updated [Payload Formatting](payload-formatting.md). | 2026-12-17 |
+| 1.12.0 | The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases. | 2026-12-18 |
+| 1.13.0 | Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs. | 2026-12-21 |
+| 1.13.1 | Named the generator $`\text{CSPRBG}`$, as [Message Encapsulation](message-encapsulation.md) names it. | 2026-12-21 |
+| 1.13.2 | Updated the message size to 17947 bytes, due to updated [Payload Formatting](payload-formatting.md). | 2026-12-24 |
 
 # Introduction
 
@@ -397,19 +400,16 @@ Every message that passes Relaying verification is processed as follows:
 
 1. The message is decapsulated as defined in the decapsulation section of the [Message Encapsulation Mechanism](message-encapsulation.md). This means the node successfully decrypted the *blending header* and can now read and process it.
 2. If decapsulation succeeds, the decrypted *blending header* is processed:
-    1. If the proof of selection is invalid, discard the message.
-    2. Information is extracted from the message and saved as proof of processing a blending token and is used to claim rewards.
-    3. If the *last flag* of the decrypted *blending header* is turned on, **the message is completely decapsulated.** The *payload* can then be processed according to the [Payload Formatting](payload-formatting.md):
+    1. Information is extracted from the message and saved as proof of processing a blending token and is used to claim rewards.
+    2. If the *last flag* of the decrypted *blending header* is turned on, **the message is completely decapsulated.** The *payload* can then be processed according to the [Payload Formatting](payload-formatting.md):
         1. If the type is a block proposal, add the payload to the broadcasting queue.
         2. If the type is a transaction, submit the payload to the mempool; a payload that does not parse as a transaction is discarded.
         3. If the type is a cover message, discard the payload.
-    4. Otherwise, examine the decapsulated header:
-        1. Verify the proof of quota is valid; if not, discard the message.
-        2. Verify the signature is valid; if not, discard the message.
-        3. Verify the public key is unique; if not, discard the message.
-        4. Format the message according to the [Message Formatting](message-formatting.md).
-        5. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
-        6. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.
+    3. Otherwise, examine the decapsulated header:
+        1. Verify the PoQ nullifier of the decapsulated public header was not already seen; if it was, discard the message.
+        2. Format the message according to the [Message Formatting](message-formatting.md).
+        3. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
+        4. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.
 3. If decapsulation fails, return the appropriate decapsulation failure message.
 
 For a complete description of the processing logic, refer to [Processing](#processing).
@@ -478,8 +478,8 @@ Every active core node receives a reward. The activity of a node is verified in 
 - $`\mathcal{N} = \text{SDP}(e)`$ denote a set of core nodes providing the Blend service for the epoch $`e`$ returned by the SDP protocol ([Service Declaration Protocol](bedrock-service-declaration-protocol.md));
 - $`N = |\mathcal N|`$ denote a number of core nodes providing the Blend service;
 - the list of core nodes denotes the nodes of $`\mathcal N`$ ordered by their `zk_id` ([Identifiers](bedrock-service-declaration-protocol.md#identifiers)) from the smallest to the biggest, each `zk_id` compared as the integer value of its field element, and indexed from $`0`$ to $`N-1`$. This is the order of the leaves of the Merkle tree of core nodes in the [Proof of Quota](proof-of-quota.md#constraints), so the index of a node on the list is the index of its `zk_id` leaf. Senders, recipients and the ledger read the same `zk_id`s from the SDP and derive the same index for each node, and the `zk_id`s of a service are unique ([Identifier Uniqueness](bedrock-service-declaration-protocol.md#identifier-uniqueness)), so no two nodes share an index;
-- $`\text {CSPRNG}()`$ is a cryptographically secure pseudo-random number generator, implemented as a [ChaCha20-Based PRNG Construction](common-cryptographic-components.md#chacha20-based-prng-construction);
-- $`\eta`$ denotes the network absorption, the maximum time a message spends crossing the network on one hop;
+- $`\text {CSPRBG}()`$ is a cryptographically secure pseudo-random number generator, implemented as a [ChaCha20-Based PRNG Construction](common-cryptographic-components.md#chacha20-based-prng-construction);
+- $`\eta`$ denotes the network absorption, the maximum time a message sent by a node takes to reach every node;
 - $`T_M`$ denotes the message traversal time, the time a message takes to cross the network;
 - $`T_C`$ denotes the largest clock difference between two honest nodes, in rounds;
 
@@ -488,8 +488,8 @@ Every active core node receives a reward. The activity of a node is verified in 
 - $`\Delta_{max}=3`$, as defined in the [Delaying](#delaying) section below.
 - $E=648000$, the number of rounds per epoch.
 - $`\beta_{max} = 3`$, the maximum number of blending operations of a single message.
-- $`\eta=2`$ rounds, the network absorption of one hop.
-- $`T_M = 15`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section.
+- $`\eta=2`$ rounds, the network absorption.
+- $`T_M = 17`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section.
 - $`W = \lceil M_W / (F_C \cdot (1 + R_C) \cdot \beta_{max}) \rceil = 30`$ rounds, the observation window: the rounds in which a core connection carries $`M_W`$ messages from cover traffic alone ([Expected Traffic](#expected-traffic)).
 - $`M_W = \lambda \cdot (\Phi_{CC} - 1) / (\Phi_{CC} - 2) = 90`$ messages. A neighbor sends a node every message except the ones it first received from that node ([Releasing](#releasing)). A neighbor holds at least $`\Phi_{CC} - 1`$ connections, so on average at most one message in $`\Phi_{CC} - 1`$ reaches it first from that node ([Connectivity Maintenance](#connectivity-maintenance)).
 - $`\lambda = 60`$ messages. For deliveries arriving at random, an honest neighbor delivers nothing within $`W`$ rounds with probability at most $`e^{-\lambda}`$, and is closed as not live ([Connectivity Maintenance](#connectivity-maintenance)). A larger $`\lambda`$ lengthens $`W`$: a neighbor that delivers nothing holds a connection slot for longer, a neighbor closed as not live is refused for longer, and a blacklist entry lasts longer.
@@ -599,10 +599,10 @@ Each entry carries the identity of the neighbor and the reason.
 
 When a new epoch begins, the set of public information checked against proofs embedded in messages changes, which renders some messages invalid. However, these messages may still contain valid payloads that must reach their destination. Therefore, we implement a Transition Period (TP, $`T`$) during which the network can gracefully react to the change and allow these messages to safely exit the network.
 
-A message crosses $`\beta_{max}`$ blend nodes, each holding it for at most $`\Delta_{max}`$ and the network carrying it for $`\eta`$:
+A message is sent by its sender and by each of the $`\beta_{max}`$ blend nodes it crosses, the last of which sends its payload to every node ([Broadcasting](#broadcasting)). Each sending reaches every node within $`\eta`$, and each blend node holds the message for at most $`\Delta_{max}`$:
 
 $$
-T_M = \beta_{max} \cdot (\Delta_{max} + \eta) = 3 \cdot (3 + 2) = 15 \text{ rounds}
+T_M = \beta_{max} \cdot (\eta + \Delta_{max}) + \eta = 3 \cdot (2 + 3) + 2 = 17 \text{ rounds}
 $$
 
 where:
@@ -614,7 +614,7 @@ where:
 The transition period is the larger of $`\lfloor 1/f \rfloor`$ rounds, with $`f`$ the slot activation coefficient of [Constants](cryptarchia-protocol.md#constants), and the message traversal time plus one round:
 
 $$
-T = \max(\lfloor 1/f \rfloor, T_M + 1) = \max(30, 16) = 30 \text{ rounds}
+T = \max(\lfloor 1/f \rfloor, T_M + 1) = \max(30, 18) = 30 \text{ rounds}
 $$
 
 After this period, all old connections can be safely terminated, and messages for the past epoch must not be processed anymore.
@@ -824,10 +824,10 @@ Where $`\rho`$ is the secret selection randomness generated by the $`\pi_{Q}^{K_
 
 The PoSel ($`\pi^{K^{n}_{i},m_{i}}_{S}`$) is true when all of the following conditions are met:
 
-- $`m_i = \text{CSPRNG(}H_{\mathbf N}(\rho))_{8} \mod N`$, where:
+- $`m_i = \text{CSPRBG(}H_{\mathbf N}(\rho))_{8} \mod N`$, where:
   - $`\rho`$ is secret selection randomness that is encoded using little-endian,
   - $`m_i`$ is the index of the recipient node on the [list of core nodes](#notation), encoded as little-endian,
-  - $`\text {CSPRNG}()_{8}`$ is the cryptographically secure pseudo-random number generator defined in [Notation](#notation), whose output is restricted to $`8`$ bytes which is encoded using little-endian,
+  - $`\text {CSPRBG}()_{8}`$ is the cryptographically secure pseudo-random number generator defined in [Notation](#notation), whose output is restricted to $`8`$ bytes which is encoded using little-endian,
   - $`H_{\mathbf N}()`$ is a domain separated `blake2b` hash function,
   - and $`N`$ is the number of core nodes.
 
@@ -862,12 +862,12 @@ A node $`n`$ constructs a message $`\mathbf M = (\mathbf H, \mathbf h, \mathbf P
 1. $`\mathbf H`$ is a public header:
     1. $`K^{n}_i`$, a public key from the set $`\mathbf K^n_h`$.
     2. $`\pi^{K^{n}_i}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_i`$ from the $`\mathbf K^n_h`$ and contains its PoQ nullifier $`\nu_i`$.
-    3. $`\sigma_{K^{n}_{i}}(\mathbf P_i)`$, a signature of the $`i`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{i}`$.
+    3. $`\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i)`$, a signature of the concatenation of the private header $`\mathbf h`$ and the $`i`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{i}`$.
 
 2. $`\mathbf h = (\mathbf b_1,...,\mathbf b_{\beta_{max}})`$ is an encrypted private header $`\mathbf b_l`$, which contains:
     1. $`K^{n}_{l}`$, a public key from the set $`\mathbf K^n_h`$.
     2. $`\pi^{K^{n}_{l}}_{Q}`$, a corresponding proof of quota for the key $`K^{n}_l`$ from the $`\mathbf K^n_h`$ and contains its PoQ nullifier $`\nu_l`$.
-    3. $`\sigma_{K^{n}_{l}}(\mathbf P_l)`$, a signature of the $`l`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{l}`$.
+    3. $`\sigma_{K^{n}_{l}}(\mathbf h|\mathbf P_l)`$, a signature of the concatenation of the private header $`\mathbf h`$ and the $`l`$-th encapsulation of the payload $`\mathbf P`$, that can be verified by the public key $`K^{n}_{l}`$.
     4. $`\pi^{K^{n}_{l+1},m_{l+1}}_{S}`$, a proof of selection of the node index $`m_{l+1}`$ assuming a public key $`K^{n}_{l+1}`$.
     5. $`\Omega`$, a flag that indicates that this is the last blending header.
 
@@ -911,8 +911,8 @@ The relaying logic is defined as follows:
     1. If the neighbor is a core node, then the message counts towards the liveness of the connection and towards its share ([Connectivity Maintenance](#connectivity-maintenance)).
     2. If the neighbor is an edge node, then close the connection with the neighbor.
     3. If the header of the message is incorrect, then discard the message, close the connection and blacklist the neighbor ([Connectivity Maintenance](#connectivity-maintenance)). We assume that an adversary cannot inject any spoofed message to the connection.
-    4. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the [Transition Period](#transition-period).
-    5. If the signature $`\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H`$ from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted ([Connectivity Maintenance](#connectivity-maintenance)).
+    4. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the [Transition Period](#transition-period). The node also adds to the cache, when it releases them, the PoQ nullifier of every message it generates or processes, so that a copy coming back from a neighbor is a duplicate.
+    5. If the signature $`\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i) \in \mathbf H`$ from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted ([Connectivity Maintenance](#connectivity-maintenance)).
     6. If the proof of quota $`\pi^{K^{n}_i}_{Q} \in \mathbf H`$ from the public header is invalid, then the message must be discarded and must not be relayed. The node reacts to the neighbor as defined in [Connectivity Maintenance](#connectivity-maintenance).
 2. Release the message according to the [Releasing](#releasing) logic.
 3. Concurrently to the above step, add the message to the processing queue, where it is handled by the [Processing](#processing) logic.
@@ -939,22 +939,18 @@ When a message $`\mathbf M`$ has passed the [Relaying](#relaying) checks, it is 
 
 1. Decapsulate the message as defined in the decapsulation section of the [Message Encapsulation Mechanism](message-encapsulation.md).
 2. If the decapsulation is successful, then:
-    1. If the proof of selection ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1`$) is invalid, then the message is discarded. A valid proof of selection points to the index of the node $`l`$ on the [list of core nodes](#notation) of the epoch the message was generated in.
-    2. Store the blending token which is the collection of the proof of quota from the header ($`\pi^{K^{n}_l}_{Q} \in \mathbf H`$), and the proof of selection from the private header ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h`$):
+    1. Store the blending token which is the collection of the proof of quota from the public header of the message as it was received ($`\pi^{K^{n}_l}_{Q} \in \mathbf H`$), and the proof of selection from the private header ($`\pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h`$):
        $$
        t = ( \pi^{K^{n}_l}_{Q} \in \mathbf H, \pi^{K^{n}_l,l}_{S} \in \mathbf b_1 \in \mathbf h).
        $$
 
-    3. If the last flag is set ($`\Omega == 1`$) then examine the header type of the payload as defined in the [Payload Formatting](payload-formatting.md), then:
+    2. If the last flag is set ($`\Omega == 1`$) then examine the header type of the payload as defined in the [Payload Formatting](payload-formatting.md), then:
         1. If the payload is a block proposal, then the payload structure is verified and broadcast, as defined in the [Broadcasting](#broadcasting) section.
         2. If the payload is a transaction, then the payload structure is verified and the transaction is submitted to the node's mempool, which disseminates it as its own rules specify. As with a block proposal, only the structure is checked here; whether the transaction is valid against the ledger is decided by Mantle and is out of scope for this protocol. A transaction must fit within the fixed payload body defined in [Payload Formatting](payload-formatting.md), so one that does not is not sendable over this protocol at all.
         3. If the payload is a cover message, then the payload is discarded.
 
-    4. Else:
-        1. Examine the decapsulated public header:
-            1. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the public header of the message was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by [Relaying](#relaying).
-            2. If the signature $`\sigma_{K^{n}_{i}}(\mathbf P_i) \in \mathbf H`$ from the public header of the message is invalid, then the message must be discarded.
-            3. If the proof of quota $`\pi^{K^{n}_i}_{Q} \in \mathbf H`$ from the public header of the message is not correct, then the message must be discarded.
+    3. Else:
+        1. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the decapsulated public header was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by [Relaying](#relaying).
         2. Format the message according to the [Message Formatting](message-formatting.md).
         3. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
         4. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release the formatted message according to the [Releasing](#releasing) logic.

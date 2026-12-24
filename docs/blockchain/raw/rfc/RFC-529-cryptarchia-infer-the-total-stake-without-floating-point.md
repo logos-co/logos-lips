@@ -7,7 +7,7 @@
 | **Revision** | **Description** | **Date** |
 | --- | --- | --- |
 | v1 | Initial RFC | 2026-11-10 |
-| v2 | Master merged: the Bedrock Eras row becomes 1.4.0, and Details 1 replaces the statement that the divisions round toward zero. | 2026-12-17 |
+| v2 | Master merged: the Bedrock Eras row becomes 1.5.0, and Details 1 replaces the statement that the divisions round toward zero. | 2026-12-22 |
 | v3 | The record bounds the epoch length, which the lower bound on `f` bounded before this change. | 2026-12-11 |
 | v4 | The epoch-length rule bounds the product itself, and the tracker states that the node already computes `PERIOD` in integers. | 2026-12-11 |
 | v5 | The core-quota check refuses a long epoch only at the default Blend settings, and the tracker adds Blend's rounds per epoch, which overflows at the epoch lengths the record now admits. | 2026-12-11 |
@@ -161,4 +161,4 @@ A record with an `f` below 1/1000 becomes valid, unless its epoch length reaches
 | Specification | Status | Note |
 | --- | --- | --- |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | Revision 1.3.0 |
-| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.4.0 |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.5.0 |
