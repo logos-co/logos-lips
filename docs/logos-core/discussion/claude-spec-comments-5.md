@@ -11,7 +11,7 @@ This document lists contradictions, gaps and unclear rules in the text that revi
   CONFIG, COMMITMENT, HASH, cdCDDLe, SECURITY, BCP, CREDENTIAL (Credential Store). `l.N` is a line of the
   specification file at `513c8faa` (`git show 513c8faa:docs/logos-core/raw/<file>` gives the text,
   whatever revision a working tree holds).
-- The findings of this document are `VF-01` to `VF-09`. Other identifiers name items of the earlier
+- The findings of this document are `VF-01` to `VF-11`. Other identifiers name items of the earlier
   documents.
 - Roles are neutral: consumer C, provider P, source Runtime S (C's Runtime), target Runtime T (P's
   Runtime).
@@ -30,6 +30,8 @@ This document lists contradictions, gaps and unclear rules in the text that revi
 | VF-07 | How Capability Authority learns the export of an admission reference is not stated | gap |
 | VF-08 | Editorial points | editorial |
 | VF-09 | A Control association that stops answering stays live with no time bound, and C cannot leave it | gap |
+| VF-10 | A continued provider session ends at a remote-use deadline that S has already replaced | unclear rule |
+| VF-11 | Which remote-use decisions a route depends on is not stated when T is reached at more than one address | gap |
 
 VF-01, VF-03 and VF-05 most need an answer: each decides what an implementation or a deployment builds.
 VF-01 in one sentence: a consumer cannot renew an Open Admission at the same provider without losing
@@ -180,7 +182,94 @@ its routes and subscriptions.
 - **Suggested resolution:** Rename the two profiles, or state in §10 from which revision the rule applies.
   Require Runtime to reject a trust record whose keys the named profile cannot use.
 
-## 3. Package Manager
+## 3. Remote-use authority
+
+### VF-10 — A continued provider session ends at a remote-use deadline that S has already replaced
+- **In one sentence:** a remote provider session that is continued takes the deadline of S's current
+  remote-use decision into a fixed bound, so it ends at that deadline although S replaces the decision
+  in time, and a session that was never continued does not.
+- **Specs:** RUNTIME §9.3.8 l.2834-2835, l.2841, §9.3.11 l.3102-3103, §9.3.16 l.3612-3614, l.3636,
+  l.3640-3642; CA §3.7 l.482; INTERFACE §5.2 l.3757-3764
+- **Issue:** Remote-use authority is standing authority that S keeps current. S checks it at each use:
+  "The source Runtime MUST verify current remote-use authority for the same module and exact binding input before each dependent operation or event delivery." (RUNTIME l.2834).
+  "This includes forwarding Runtime Control requests and establishing or using provider sessions." (RUNTIME l.2835).
+  S replaces a decision without C taking part:
+  "The source Runtime may request a fresh decision for the same consumer and binding without a new consumer request." (CA l.482).
+  A session ends when the authority is not replaced:
+  "If continued use is denied, remote-use authority is withdrawn or it expires without replacement, the source Runtime MUST terminate dependent sessions and subscriptions." (RUNTIME l.2841).
+  Session continuation puts the same deadline into the session's own bound:
+  "The consumer's effective successor wall expiry is the earliest of the provider's reported expiry, local renewed route authority expiry and the remote-use deadlines in force at installation." (RUNTIME l.3614).
+  That bound stays until the next continuation:
+  "Until installation, the predecessor's verified bound remains the limit." (RUNTIME l.3636).
+  A later replacement of the remote-use decision therefore does not move it. Three things follow.
+  1. A continued session ends at a remote-use deadline that S replaced in time. A session that was never
+     continued does not, by l.2841. Renewing a route shortens its session.
+  2. The bound depends on where S's replacement of its decision stands at installation: anything between
+     the full validity of a remote-use decision and almost nothing. C learns the result (l.3640) and
+     cannot influence it.
+  3. No rule states this bound for a session as first established. If the rule of l.3614 is meant there
+     too, C cannot learn the bound: a route's `expires_at` is the end of the route's authorization
+     (l.3102-3103), and `materialize_route` has no output for an expiry (INTERFACE l.3757-3764).
+- **Impact:** Take remote-use decisions that are valid for 5 minutes and a route that is valid for 60. S
+  replaces its decision shortly before each end. At minute 54 C renews the route and the session is
+  continued. The result reports a validity of at most 5 minutes, and possibly of a few seconds. From then
+  on C must renew the route within each such interval (l.3612, l.3642), or the session ends with the
+  subscriptions on it, although the route is valid for another hour and S held current remote-use
+  authority throughout. Before the renewal, the same session ran for 54 minutes under the same
+  succession of decisions. Implementations can differ: one S ends a continued session at the fixed
+  bound, another only checks the authority at each use.
+- **Suggested resolution:** Remove "and the remote-use deadlines in force at installation" from l.3614,
+  so that remote-use authority gates the use of a session (l.2834) and ends it only under l.2841; this is
+  the smallest change and agrees with the other passages. Or state that the remote-use part of a
+  session's bound follows the current decision, and what `expires_at` and `valid_for_ms` then report. Or
+  keep the fixed value, state it for the first session as well, report it to C at establishment, and
+  require S to obtain a fresh decision at installation.
+
+### VF-11 — Which remote-use decisions a route depends on is not stated when T is reached at more than one address
+- **Specs:** RUNTIME §9.3.8 l.2814, l.2818, l.2824, l.2834, l.2837, l.2839-2841, §9.3.13 l.3249-3250,
+  l.3274-3276, l.3308-3311, §9.3.16 l.3614; CA §3.7 l.480, l.488-489
+- **Issue:** Under Mutual Runtime Enrollment a route can rest on two remote-use decisions: one for the
+  input of the Control binding (l.2834), and one for the invocation endpoint when its address differs.
+  "Authority to contact a Runtime Control endpoint alone does not authorize contact with a different invocation endpoint." (RUNTIME l.3275).
+  "Under Mutual Runtime Enrollment, contact with a different invocation address requires remote-use authority for the same consumer and target Runtime with that address in `binding.address`." (CA l.488).
+  That two decisions are needed is clear. Three things about them are not stated.
+  1. Which Control input a route depends on. T may publish several addresses (l.2814), and C may hold a
+     binding over each. Each needs its own decision:
+     "A remote-use scope contains another if and only if the Logos deterministic-CBOR encodings of their `binding` values are identical." (CA l.489).
+     A route established through one binding can be returned through the other. The request key is
+     "scoped to the verified consumer reference and Runtime instance" (l.3308), a replay returns the
+     retained result (l.3311), and S resolves a route identifier "against that binding's target Runtime
+     and verified consumer reference" (l.3250), not against its address. Whether the route then depends
+     on the first input, the second, both or either is not stated. The question returns after a release:
+     "Releasing the binding neither revokes remote-use authority nor removes this requirement for surviving routes." (RUNTIME l.2837).
+     "The module can renew or close a route through the same binding that returned it." (RUNTIME l.3249).
+     Whether a later binding with the same input, or a binding over another address of T, can renew or
+     close the surviving route is left to inference; l.3250 suggests that it can.
+  2. Whether the invocation address's decision is kept current like the other. S verifies it "Before
+     resolving, contacting or reusing an invocation endpoint" (l.3274). The duties to block new
+     operations and deliveries when a decision is invalidated (l.2839), and to end sessions and
+     subscriptions when it is denied, withdrawn or not replaced (l.2841), stand in the paragraphs on the
+     Control binding's input. That an open session over an invocation address depends on that address's
+     decision in the same way is left to inference. The plural of "the remote-use deadlines in force at
+     installation" (l.3614) suggests that it does.
+  3. The scope is defined for a Control binding and reused for an invocation address. `address` "selects
+     its Runtime Control listener and transport profile" (l.2818), the scope "covers acquisition and
+     continued use of a remote Runtime Control binding and its dependent routes" (CA l.480), and
+     `connect_remote` needs an allow for "the calling module and the exact `remote_binding_input`"
+     (l.2824). An allow that lets C reach an invocation address is therefore also an allow for
+     `connect_remote` to that address. This point is editorial.
+- **Impact:** Low in each case, and implementations can differ. When the allow for one Control address is
+  withdrawn, one S ends a route that C also holds through a binding over another address, and another S
+  keeps it. When the allow for an invocation address is withdrawn, one S ends the open session, and
+  another delivers events on it until the next contact. An operator cannot allow an invocation address
+  without also allowing a Control connection to it.
+- **Suggested resolution:** State which binding input a route depends on when more than one binding of C
+  returns it, for example the input of the binding that returned it last, and that a binding with the
+  same input can renew or close a route that outlived its binding. State that l.2839-2841 apply to every
+  remote-use decision that a session depends on. Give the invocation address a scope of its own, or say
+  that the shared scope is intended.
+
+## 4. Package Manager
 
 ### VF-05 — The manifest schema root changes and no earlier root is listed as accepted
 - **Specs:** PM §4 l.367-372, §11 l.1219-1221, §14 l.1511
@@ -197,7 +286,7 @@ its routes and subscriptions.
 - **Suggested resolution:** List the earlier root as accepted, since the manifest subtree root is the
   same; or state that this revision accepts no earlier root, and widen the wording of l.1511.
 
-## 4. Editorial
+## 5. Editorial
 
 ### VF-08 — Editorial points
 - `renew_route` reports two different situations with one value. The table at RUNTIME l.3627-3632 has two
@@ -244,7 +333,7 @@ its routes and subscriptions.
   normative code point from a reference listed as work in progress (l.1667). Both are worth a note on
   what happens when the label is registered or the draft changes.
 
-## 5. What was checked
+## 6. What was checked
 
 All thirteen specification files were read as annotated diffs from the preceding revision to `513c8faa`,
 and the passages cited here were read again in the full text. Section references in the added lines were
