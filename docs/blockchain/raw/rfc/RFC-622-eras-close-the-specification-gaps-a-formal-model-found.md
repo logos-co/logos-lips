@@ -19,6 +19,7 @@
 | v11 | Moved $`F_1`$ below $`r_1`$ from the open questions to Details as a record rule, with $`F_T`$ read from `target_transactions_per_block`, and added its node check to Implementation. | 2026-12-22 |
 | v12 | Merged master, which now bounds the proof-of-work parameters, the inputs of the core quota and the first slot of every era, computes the difficulty updates in unbounded integers, and writes the window of pooled fees as $`T`$ blocks. Dropped those from this change, and renumbered four revisions above master's. | 2026-12-22 |
 | v13 | Added the passing value 169 to the test of the traffic rule, and renamed Details 10 after its arithmetic moved to master. | 2026-12-22 |
+| v14 | Merged master, whose revisions 1.13.0 and 1.13.1 of Blend Protocol made this change its revision 1.14.0. | 2026-12-24 |
 
 ## Reviewer Orientation
 
@@ -213,7 +214,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 | [Mantle](../bedrock-mantle.md) | Modified | Revision 2.2.0 |
 | [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.3.0 |
 | [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.11.0 |
-| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.13.0 |
+| [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.14.0 |
 | [Block Rewards](../block-rewards.md) | Modified | Revision 1.6.0 |
 | [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) | Modified | Revision 1.7.0 |
 | [Service Declaration Protocol](../bedrock-service-declaration-protocol.md) | Modified | Revision 1.13.0 |
