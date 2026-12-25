@@ -28,6 +28,7 @@
 | 1.1.0 | Remove references to DA Replace Nomos with Logos Blockchain | 2026-01-14 |
 | 1.2.0 | Fees and funds are carried by Transfer Operations over private notes, and every channel has a note set of its own. The figure of a Mantle Transaction shows only Operations | 2026-11-06 |
 | 1.2.1 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.2.2 | Stated finality by the finality window and the finality floor. | 2026-12-11 |
 
 # Introduction
 
@@ -100,7 +101,7 @@ sequenceDiagram
     SZ-->>SZ: Order, Execute and Bundle Tx's into an Inscription
     SZ ->> Mempool: Inscription Mantle Transaction
     Mempool ->> Cryptarchia: Leader includes transaction in next block
-    Cryptarchia -->> Cryptarchia: Block finalizes after being buried by 2160 blocks
+    Cryptarchia -->> Cryptarchia: Commit makes the block immutable by the finality window<br/>and the finality floor
     Cryptarchia ->> C: Client observes the SR Inscription finalized (finality)
 ```
 

@@ -56,6 +56,7 @@
 | 1.13.0 | Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs. | 2026-12-21 |
 | 1.13.1 | Named the generator $`\text{CSPRBG}`$, as [Message Encapsulation](message-encapsulation.md) names it. | 2026-12-21 |
 | 1.13.2 | Updated the message size to 17947 bytes, due to updated [Payload Formatting](payload-formatting.md). | 2026-12-24 |
+| 1.13.3 | Set the deadline of a direct broadcast to $`T_M - \eta`$, and pointed from $`T_M`$ to the finality window and the finality floor in [Constants](cryptarchia-protocol.md#constants). | 2026-12-24 |
 
 # Introduction
 
@@ -429,7 +430,7 @@ This section defines how a node detects that the Blend network is not delivering
 
 ### Detection
 
-**Delivery failure.** The sender of a data message knows its payload: the identifier of the block it proposed, or the hash of the transaction it submitted. If the sender does not observe that payload on the broadcasting channel within the message traversal time $`T_M`$ ([Transition Period](#transition-period)), counted from the round in which the message was released, it must treat the message as lost.
+**Delivery failure.** The sender of a data message knows its payload: the identifier of the block it proposed, or the hash of the transaction it submitted. If the sender does not observe that payload on the broadcasting channel within $`T_M - \eta`$ rounds, counted from the round in which the message was released, it must treat the message as lost. $`T_M`$ is the message traversal time ([Transition Period](#transition-period)), and $`\eta`$ the network absorption of one hop ([Global Parameters](#global-parameters)).
 
 ### Direct Broadcast
 
@@ -437,7 +438,7 @@ Nodes that value privacy above block rewards should disable this fallback and ab
 
 When a sender **detects** a Blend network failure to broadcast, the sender broadcasts the payload directly to the Logos Blockchain broadcasting channel.
 
-The deadline is the message traversal time, so a directly broadcast payload never reaches the network earlier than a delivered one. [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) assumes that delay for the transactions a proposal references.
+The deadline leaves $`\eta`$ rounds for the direct broadcast. A payload therefore reaches every node within $`T_M`$ rounds of its release, whether it is delivered or broadcast directly, and a directly broadcast payload never reaches the network earlier than a delivered one. [Block Proposal Reconstruction](bedrock-block-construction.md#block-proposal-reconstruction) assumes that delay for the transactions a proposal references.
 
 ## Rewarding
 
@@ -489,7 +490,7 @@ Every active core node receives a reward. The activity of a node is verified in 
 - $E=648000$, the number of rounds per epoch.
 - $`\beta_{max} = 3`$, the maximum number of blending operations of a single message.
 - $`\eta=2`$ rounds, the network absorption.
-- $`T_M = 17`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section.
+- $`T_M = 17`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section. A change of $`T_M`$ requires the finality window to be checked again and the finality floor to be derived again ([Constants](cryptarchia-protocol.md#constants)).
 - $`W = \lceil M_W / (F_C \cdot (1 + R_C) \cdot \beta_{max}) \rceil = 30`$ rounds, the observation window: the rounds in which a core connection carries $`M_W`$ messages from cover traffic alone ([Expected Traffic](#expected-traffic)).
 - $`M_W = \lambda \cdot (\Phi_{CC} - 1) / (\Phi_{CC} - 2) = 90`$ messages. A neighbor sends a node every message except the ones it first received from that node ([Releasing](#releasing)). A neighbor holds at least $`\Phi_{CC} - 1`$ connections, so on average at most one message in $`\Phi_{CC} - 1`$ reaches it first from that node ([Connectivity Maintenance](#connectivity-maintenance)).
 - $`\lambda = 60`$ messages. For deliveries arriving at random, an honest neighbor delivers nothing within $`W`$ rounds with probability at most $`e^{-\lambda}`$, and is closed as not live ([Connectivity Maintenance](#connectivity-maintenance)). A larger $`\lambda`$ lengthens $`W`$: a neighbor that delivers nothing holds a connection slot for longer, a neighbor closed as not live is refused for longer, and a blacklist entry lasts longer.
