@@ -522,7 +522,7 @@ In every record, $`T_E \cdot \Delta_n`$, $`T_H \cdot \Delta_n`$ and $`T \cdot \D
 
 In every record, the leadership quota $`Q_L`$ of [Leadership Quota](blend-protocol.md#leadership-quota) is at most $`2^{20}-1`$, and so is the core quota $`Q_C`$ of [Core Quota](blend-protocol.md#core-quota) at $`N`$ = `minimum_network_size`, the largest core quota of an epoch in which Blend runs ([Minimal Network Size](blend-protocol.md#minimal-network-size)). Otherwise a quota does not fit the 20 bits that the [Proof of Quota](proof-of-quota.md#public-values) gives it.
 
-In every record, `minimum_network_size` is at least 1. Otherwise Blend runs in an epoch with no core node, and $`Q_C`$ of [Core Quota](blend-protocol.md#core-quota) divides by zero.
+In every record, `minimum_network_size` is at least 2. Otherwise Blend can run in an epoch with one core node, which has no other core node to connect to ([Connectivity Maintenance](blend-protocol.md#connectivity-maintenance)).
 
 In every record, `expected_deliveries_per_observation_window` is at least 1. Otherwise the observation window $`W`$ of [Global Parameters](blend-protocol.md#global-parameters) is 0 rounds.
 

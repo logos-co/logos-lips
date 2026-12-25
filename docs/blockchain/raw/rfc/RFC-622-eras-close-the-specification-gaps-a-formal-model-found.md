@@ -48,7 +48,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 
 ## Compatibility
 
-No change alters an encoding. Some rules change what the node does. It refuses an era record whose $`F_1`$ is not below $`r_1`$, whose `minimum_network_size` is 0, whose `min_emission_rate` is not below `max_emission_rate`, whose $`T_H \cdot \Delta_n`$ is not below $`2^{64}`$ seconds, or whose `ema_smoothing_precision` is below 2. The reference values and the node's shipped era records pass all five. It rejects a `key_nullifier` not less than $`p`$. Two values of the Genesis examples change: `POW_REWARD_POOL`, which the node already uses, and the `amount` of each declaration, which now reads the minimum stake. Every record of the reference schedule meets the new rules.
+No change alters an encoding. Some rules change what the node does. It refuses an era record whose $`F_1`$ is not below $`r_1`$, whose `min_emission_rate` is not below `max_emission_rate`, whose $`T_H \cdot \Delta_n`$ is not below $`2^{64}`$ seconds, or whose `ema_smoothing_precision` is below 2. The reference values and the node's shipped era records pass all four. The node already refuses a `minimum_network_size` below 2. It rejects a `key_nullifier` not less than $`p`$. Two values of the Genesis examples change: `POW_REWARD_POOL`, which the node already uses, and the `amount` of each declaration, which now reads the minimum stake. Every record of the reference schedule meets the new rules.
 
 ## Recent roots
 
@@ -90,7 +90,7 @@ A recent root records `replaced_at`, the height of the block at whose end it sto
 
 - In every record, `slot_window` is at least 1.
 - In every record, `target_peering_degree` is at least 3 and at most 5.
-- In every record, `minimum_network_size` is at least 1.
+- In every record, `minimum_network_size` is at least 2.
 - In every record, `min_emission_rate` is below `max_emission_rate`.
 - In every record, $`T_H \cdot \Delta_n`$ is below $`2^{64}`$ seconds, beside $`T_E \cdot \Delta_n`$ and $`T \cdot \Delta_n`$.
 - In every record, $`F_1`$ of [Expected Traffic](../blend-protocol.md#expected-traffic) is below $`r_1`$. $`F_D`$ is $`f`$, since a round lasts one slot, and $`F_T`$ is `target_transactions_per_block` times $`F_D`$. Since $`F_1`$ is above 0, the rule implies $`r_1 \ge 1`$, which the rule on `verification_rate_per_second` no longer states.
@@ -209,9 +209,9 @@ The [analysis](../analysis-static-minimum-stake-estimation-for-service-declarati
 # Implementation
 
 - [ ] Refuse an era record whose $`F_1`$ is not below $`r_1`$ ([Details 2](#2-rules-of-a-record-and-a-schedule)). Test it at the reference values: a `target_transactions_per_block` of 130 or 169 passes, and 170 and 171 are refused
-- [ ] Refuse an era record whose `minimum_network_size` is 0, whose `min_emission_rate` is not below `max_emission_rate`, whose $`T_H \cdot \Delta_n`$ is not below $`2^{64}`$ seconds ([Details 2](#2-rules-of-a-record-and-a-schedule)), or whose `ema_smoothing_precision` is below 2 ([Details 10](#10-reward-floor-and-spent-tickets))
+- [ ] Refuse an era record whose `min_emission_rate` is not below `max_emission_rate`, whose $`T_H \cdot \Delta_n`$ is not below $`2^{64}`$ seconds ([Details 2](#2-rules-of-a-record-and-a-schedule)), or whose `ema_smoothing_precision` is below 2 ([Details 10](#10-reward-floor-and-spent-tickets))
 - [ ] Reject a `key_nullifier` not less than $`p`$ on every decoding path ([Details 3](#3-proof-decoding))
-- [ ] No implementation required for the other changes: the node at master `1c138b09c` computes what each of them states, and refuses every record and schedule that their rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
+- [ ] No implementation required for the other changes: the node at master `1c138b09c` computes what each of them states, and refuses every record and schedule that their rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. It already refuses a `minimum_network_size` below 2. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
 - [ ] Verify the implementation matches this specification
 
 # Affected Specifications
