@@ -22,7 +22,7 @@
 | v14 | Merged master, whose revisions 1.13.0 and 1.13.1 of Blend Protocol made this change its revision 1.14.0. | 2026-12-24 |
 | v15 | Moved transaction selection from the open questions to Details: the block construction example of Execution Market sorts the valid transactions by their priority tip and packs them by their Execution Gas. | 2026-12-24 |
 | v16 | Took transaction selection out of this change: restored master's block construction example of Execution Market, and recorded its conflict with the block building of Mempool under Findings outside this change. | 2026-12-24 |
-| v17 | Added record rules on the minimal network size, the minimum emission rate, the core handshake deadline and the smoothing precision of proof of work, stated the size of the claim transaction, made the `key_nullifier` of a Proof of Quota a `FieldElement`, and defined $`\eta`$ once in Blend Protocol. | 2026-12-25 |
+| v17 | Added record rules on the minimal network size, the minimum emission rate, the core handshake deadline and the smoothing precision of proof of work, stated the size of the claim transaction, made the `key_nullifier` of a Proof of Quota a `FieldElement`, and defined $`\eta`$ once in Blend Protocol. Reworked the example of the minimum-stake analysis at $`S_{cap}`$, made the timing tables of the Service Declaration Protocol state that every epoch has a block, and corrected the window of pooled fees after it starts over and the coverage of the Mantle opcode table. | 2026-12-25 |
 
 ## Reviewer Orientation
 
@@ -41,7 +41,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | 9 | High | [Minimum emission rate](#9-minimum-emission-rate), [Block Rewards](#affected-specifications) | the offset inside the clamp; four constants rounded down once |
 | 10 | Medium | [Reward floor and spent tickets](#10-reward-floor-and-spent-tickets), [Proof of Work](#affected-specifications) | the derived floor; the slot kept with a spent ticket |
 | 11 | Medium | [Genesis block](#11-genesis-block), [Bedrock Genesis Block](#affected-specifications) | the recomputed example inscription |
-| 12 | Medium | [Minimum stake](#12-minimum-stake), [Service Declaration Protocol](#affected-specifications) | the reference value, marked as subject to change |
+| 12 | Medium | [Minimum stake](#12-minimum-stake), [Service Declaration Protocol](#affected-specifications), [Static Minimum Stake Estimation](#affected-specifications) | the reference value, marked as subject to change |
 | 13 | Low | [Message size and block tips](#13-message-size-and-block-tips), [Chores](#chores) | skim |
 
 # Discussion
@@ -56,7 +56,6 @@ As integers, the new comparisons keep the same roots recent as the old ones. The
 
 ## Findings outside this change
 
-- The [analysis](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) that [Minimum Stake](../bedrock-service-declaration-protocol.md#minimum-stake) links to works its example at a maximum supply of 100,000,000 LOGOS, where [Block Rewards](../block-rewards.md#parameters) sets $`S_{cap}`$ at 10 billion LOGOS. At that supply its formula gives 1,000 LOGOS.
 - [Block Builder Mechanism](../execution-market.md#block-builder-mechanism-block-construction) of Execution Market sorts the candidate transactions by revenue, and its example reads `tx.execution_gas_price`, `tx.revenue` and `tx.gas_limit`, which a Mantle Transaction does not have. [Block Building Input](../mempool.md#block-building-input) of Mempool has a leader pass over the pending transactions in admission order, and include those that depend on each other. The node follows Mempool.
 
 # Details
@@ -132,7 +131,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 - The [Service Reward Distribution Protocol](../bedrock-service-reward-distribution.md) distributes the rewards of epoch $`N`$ in the block that follows the last block of epoch $`N+1`$, in place of the first block of epoch $`N+2`$. [Rewarding Distribution Logic](../blend-protocol.md#rewarding-distribution-logic), [SDP Epoch Finalization](../bedrock-service-declaration-protocol.md#sdp-epoch-finalization) and the Introduction and Overview of Block Rewards name the same block.
 - Step 4 of [Reward Calculation](../blend-protocol.md#reward-calculation) takes $`I`$ from [Service Reward Calculation](../bedrock-service-reward-distribution.md#service-reward-calculation), in place of naming a block.
 - When epoch $`N+1`$ holds no block, no block pays the reward of epoch $`N`$. Its share moves into `blend_rewards_closed` at the next first block of an epoch, and returns to `rewards_reserve` at the one after, where no reward is calculated.
-- The summaries in [Overview Cryptoeconomics](../overview-cryptoeconomics.md), the Overview diagram of the Service Reward Distribution Protocol and the timelines of the Service Declaration Protocol show every epoch holding a block, and are unchanged.
+- The summaries in [Overview Cryptoeconomics](../overview-cryptoeconomics.md) and the Overview diagram of the Service Reward Distribution Protocol show every epoch holding a block, and are unchanged. The timing tables of [Message Timing](../bedrock-service-declaration-protocol.md#message-timing) state that they assume it, and link to the paying rule.
 
 ## 7. Blend providers and clocks
 
@@ -192,6 +191,8 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 [Minimum Stake](../bedrock-service-declaration-protocol.md#minimum-stake): the reference value of `threshold` is $`10^{14}`$ LEPTA, which is 100,000 LOGOS, and the text marks it as subject to change. It is the 0.001% of the supply at launch that the [analysis](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) gives, with that supply at $`S_{cap}`$.
 
+The [analysis](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md#minimum-stake-in-fiat-terms-textstaketextfiat) works its example at a maximum supply of $`S_{cap}`$, 10 billion LOGOS, in place of 100,000,000. Its minimum stake is then 100,000 LOGOS, still valued at 0.001% of the FDV. The example supplies of its Generic Model scale to match.
+
 ## 13. Message size and block tips
 
 - [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md#message-encoding): a `Message` is at most 16 MiB, $`2^{24}`$ bytes. The rule of Bedrock Eras on the largest block links to it in place of repeating the size.
@@ -199,6 +200,8 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 ## Chores
 
+- [Block Rewards](../block-rewards.md): the average pooled reward, the window state and the comment of `block_reward` count `0` for the blocks before the window last started over, as the update of the window already does.
+- [Mantle](../bedrock-mantle.md#opcodes): the opcode table, the gas table and the test vectors do not give the two ZK channel gas values that [Gas Determination](../bedrock-mantle.md#gas-determination) leaves to their measurement.
 - [Blend Protocol](../blend-protocol.md): $`\eta`$ is defined once, in [Notation](../blend-protocol.md#notation). [Global Parameters](../blend-protocol.md#global-parameters) links to it, and [Transition Period](../blend-protocol.md#transition-period) no longer calls it the absorption of one hop.
 - [Mantle Transaction Encoding](../bedrock-mantle-encoding.md): the variant of an `OpProof` is the one that the section of its Operation specifies, in place of the undefined `ProofFor`.
 - [Bedrock Eras](../bedrock-eras.md) and [Block Rewards](../block-rewards.md): the constants derived from `block_rewards` fit an unsigned 64-bit integer, and the `int128` comment of `block_reward` points to that record rule.
@@ -228,3 +231,4 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | Revision 1.7.0 |
 | [Cryptarchia Bootstrapping and Synchronization](../cryptarchia-bootstr-sync.md) | Modified | Revision 1.4.2 |
 | [Overview Cryptoeconomics](../overview-cryptoeconomics.md) | Modified | Revision 1.5.2 |
+| [Static Minimum Stake Estimation](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) | Modified | Revision 1.0.4 |

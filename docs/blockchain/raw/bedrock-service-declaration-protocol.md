@@ -42,7 +42,7 @@
 | 1.11.0 | A declaration names the staking key `note_stake_pk` of its service note, and its `DeclarationInfo` keeps `note_pk` and `note_stake_pk`, the keys the rewards of the validator are created under. The `zk_id` is the key the validator proves in the Proof of Quota and holds no funds | 2026-11-25 |
 | 1.12.0 | [RFC] The `declaration_id` hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id`, a 50-byte preimage | 2026-12-15 |
 | 1.12.1 | A declaration names the public key of its service note `note_spend_pk`, as Mantle 2.1.2 names the keys of a note. The encoding does not change | 2026-12-16 |
-| 1.13.0 | The reference minimum stake is $`10^{14}`$ LEPTA, and the rewards of epoch `withdraw_at - 1` are distributed in the block that follows the last block of epoch `withdraw_at` | 2026-12-22 |
+| 1.13.0 | The reference minimum stake is $`10^{14}`$ LEPTA, and the rewards of epoch `withdraw_at - 1` are distributed in the block that follows the last block of epoch `withdraw_at`; the timing tables assume that every epoch has a block | 2026-12-25 |
 
 # Introduction
 
@@ -137,7 +137,7 @@ Epochs 0 and 1 read the snapshot at the genesis block, because the chain has not
 
 ### Message Timing
 
-The tables below trace each SDP message from the epoch `e` of the block that contained it. Reward timing follows the [Service Reward Distribution Protocol](bedrock-service-reward-distribution.md).
+The tables below trace each SDP message from the epoch `e` of the block that contained it. Reward timing follows the [Service Reward Distribution Protocol](bedrock-service-reward-distribution.md). The tables assume that every epoch has a block. Otherwise [Deterministic Implementation](block-rewards.md#deterministic-implementation) of Block Rewards gives the block that pays a reward.
 
 #### Declaration timing
 
