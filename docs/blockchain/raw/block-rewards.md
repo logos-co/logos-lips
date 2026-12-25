@@ -29,6 +29,7 @@
 | 1.4.1 | Links to Block Construction point to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.2 | Count every amount in LEPTA, which scales three constants of the integer rule by $`10^{9}`$ | 2026-12-02 |
 | 1.5.0 | The window of pooled fees holds the $`T`$ of the era of the block: an era that shrinks $`T`$ drops the oldest blocks, and one that grows it starts the window over | 2026-12-18 |
+| 1.5.1 | The [Supply Projection](#supply-projection) reads the inferred total stake every $`7,200`$ blocks, once per epoch of the [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) | 2026-12-24 |
 
 > Disclaimer:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -320,21 +321,21 @@ def block_reward(total_stake: TokenValue, pooled_fees_window: list[TokenValue],
 The projection simulates the reward of every block over $`10`$ years with the [Parameters](#parameters) above, computing $`A_t`$ and $`R_t`$ as specified for each block, and the reserve and pool balances as in [Pool Accounting and Supply Dynamics](#pool-accounting-and-supply-dynamics). It assumes the following behavior of the network:
 
 - Blocks: $`2880`$ per day, for $`10`$ years.
-- Inferred total stake: it is read once per epoch of $`10 \lfloor k/f \rfloor`$ slots of [Cryptarchia](cryptarchia-protocol.md), that is every $`21,600`$ blocks. Its deviation $`\delta_t`$ starts at $`1`$, no stake, and converges to $`0`$, entering $`(-I_{max}, I_{max})`$ after $`2`$ years: $`\delta_t = e^{-t/\tau}`$ with $`\tau = 2 / \ln(100)`$ years. It carries a Gaussian noise of standard deviation $`0.1`$, drawn per epoch.
+- Inferred total stake: it is read once per epoch of the [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule). Its deviation $`\delta_t`$ starts at $`1`$, no stake, and converges to $`0`$, entering $`(-I_{max}, I_{max})`$ after $`2`$ years: $`\delta_t = e^{-t/\tau}`$ with $`\tau = 2 / \ln(100)`$ years. It carries a Gaussian noise of standard deviation $`0.1`$, drawn per epoch.
 - Pooling rate: the fees pooled per year converge to $`0.5\%`$ of the maximum supply with the same time constant $`\tau`$, with a daily log-normal noise of volatility $`10\%`$. The fees of a block are drawn from a Poisson number of transactions, $`100`$ per block on average, so the fees vary from one block to the next around that rate. The fees are net of the share diverted to the proof of work reward pool, whose claims are not modeled.
 
 Net circulating growth is the release from the reserve minus what the pool keeps of the fees, in percent of the maximum supply:
 
 | Fees per block | Net circulating growth after 10 years, mean of 20 runs | Lowest run | Highest run |
 | --- | --- | --- | --- |
-| Poisson, 100 transactions on average | $`3.00\%`$ | $`2.81\%`$ | $`3.18\%`$ |
-| Poisson, 10 transactions on average | $`3.00\%`$ | $`2.81\%`$ | $`3.18\%`$ |
-| Equal for every block of a day | $`3.00\%`$ | $`2.81\%`$ | $`3.18\%`$ |
+| Poisson, 100 transactions on average | $`3.03\%`$ | $`2.92\%`$ | $`3.21\%`$ |
+| Poisson, 10 transactions on average | $`3.03\%`$ | $`2.92\%`$ | $`3.21\%`$ |
+| Equal for every block of a day | $`3.03\%`$ | $`2.92\%`$ | $`3.21\%`$ |
 
 ![Released, pooled and net circulating supply, and the emission rate factor, over 10 years](block-rewards/assets/supply_projection.png)
 
-> <sub>One run of the first scenario: $`5.39\%`$ of the maximum supply is released from the reserve, $`2.49\%`$ is kept by the pool, and the net circulating growth is $`2.90\%`$.</sub>
+> <sub>One run of the first scenario: $`5.82\%`$ of the maximum supply is released from the reserve, $`2.71\%`$ is kept by the pool, and the net circulating growth is $`3.12\%`$.</sub>
 
-During the first year the stake is far below its target, $`A_t = 1`$, and the reserve releases at its maximum rate of $`1\%`$ of the maximum supply per year while the pool keeps the fees. Once the stake has settled, $`A_t`$ averages about one half. The stake term dominates it: one unit of deviation weighs $`\alpha_d / I_{max} = 25`$, so the noise of the inferred stake pushes $`A_t`$ to $`0`$ or $`1`$ from one epoch to the next, while the pooled fees add $`\alpha_a \cdot 0.5\% / I_{max} = 0.5`$ on average. The release then runs at about $`0.5\%`$ per year and the pool keeps about half of the fees, about $`0.25\%`$ per year, for a net circulating growth of about $`0.25\%`$ per year.
+During the first eight months the stake is far below its target, $`A_t = 1`$, and the reserve releases at its maximum rate of $`1\%`$ of the maximum supply per year while the pool keeps the fees. Once the stake has settled, $`A_t`$ averages about one half. The stake term dominates it: one unit of deviation weighs $`\alpha_d / I_{max} = 25`$, so the noise of the inferred stake pushes $`A_t`$ to $`0`$ or $`1`$ from one epoch to the next, while the pooled fees add $`\alpha_a \cdot 0.5\% / I_{max} = 0.5`$ on average. The release then runs at about $`0.5\%`$ per year and the pool keeps about half of the fees, about $`0.25\%`$ per year, for a net circulating growth of about $`0.25\%`$ per year.
 
-How the fees vary from one block to the next does not change the result: the moving average over $`T = 120`$ blocks smooths them out of $`A_t`$ and of the payout, and the three scenarios agree to the second decimal. The noise of the inferred stake does change it, as it pulls $`A_t`$ toward one half while the stake settles: the net circulating growth after 10 years is $`3.25\%`$ without that noise, $`3.10\%`$ with half of it and $`2.94\%`$ with twice as much.
+How the fees vary from one block to the next does not change the result: the moving average over $`T = 120`$ blocks smooths them out of $`A_t`$ and of the payout, and the three scenarios agree to the second decimal. The noise of the inferred stake does change it, as it pulls $`A_t`$ toward one half while the stake settles: the net circulating growth after 10 years is $`3.23\%`$ without that noise, $`3.10\%`$ with half of it and $`2.96\%`$ with twice as much.

@@ -34,6 +34,7 @@
 | 1.3.0 | Computed the next estimate from the ratios `beta` and `f` with a single floor division, and capped it at $`2^{64}-1`$. | 2026-12-17 |
 | 1.3.1 | Counted an uncle at the slot its entry holds, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-17 |
 | 1.4.0 | `density_over_slots` and the inference take the chain they count, so that [Commit](cryptarchia-protocol.md#commit) can read the count. | 2026-12-17 |
+| 1.5.0 | The learning rate `beta` is 1/2. The next estimate keeps at least `gamma` = 3/4 of the current one, a share bounded by the stake limit of [Finality Window](cryptarchia-protocol.md#finality-window). | 2026-12-17 |
 
 # Introduction
 
@@ -57,7 +58,8 @@ This algorithm has been analyzed and shown to have good accuracy, precision and 
 
 | Symbol | Value | Name | Description |
 | --- | --- | --- | --- |
-| `beta` | 1/1 | learning rate | Scales each correction of the estimate. |
+| `beta` | 1/2 | learning rate | Scales each correction of the estimate. `beta` must be above 0, or the estimate never changes. It must be at most 2, or the estimate can fail the [Stability Condition](analysis-total-stake-inference.md#stability-condition) of the analysis (see [The stake inference](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-559-cryptarchia-shorten-the-epoch-to-60-hours.md#the-stake-inference) for the choice of 1/2). |
+| `gamma` | 3/4 | retained share | The least share of the current estimate that the next estimate keeps, rounded down to a whole unit. `gamma` must be below 1, or the estimate cannot fall. An observation period without an occupied slot keeps the share max(1 − `beta`, `gamma`) of the estimate. That share must be at least $`1/\sqrt{L}`$, with $`L`$ the stake limit of [Finality Window](cryptarchia-protocol.md#finality-window). Otherwise two observation periods in a row without an occupied slot, as during a halt of block production, let the total active stake exceed $`L`$ times the estimate. The Late blocks state of Finality Window is assumed not to coincide with a total active stake above the estimate times the limit that Finality Window gives with honest blocks at most $`T_M`$ late. |
 | `PERIOD` | *inherited from* [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) | observation period | The length of the observation period in slots. |
 | `f` | *inherited from* [Constants](cryptarchia-protocol.md#constants) | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty. |
 
@@ -74,15 +76,16 @@ For the tip `tip` of the chain the estimate is derived on, a current epoch’s e
 def total_stake_inference(tip: Block, total_stake_estimate: int, epoch_slot: int) -> int:
     measured_density = density_over_slots(tip, epoch_slot, PERIOD)
     # total_stake_estimate * (1 - beta + beta * measured_density / (f * PERIOD)),
-    # over a single denominator so that only the last division rounds.
+    # over a single denominator, so that it is rounded once.
     numerator = total_stake_estimate * (
         (beta.den - beta.num) * f.num * PERIOD + beta.num * f.den * measured_density
     )
     denominator = beta.den * f.num * PERIOD
-    return min(max(numerator // denominator, 1), 2**64 - 1)
+    retained = gamma.num * total_stake_estimate // gamma.den
+    return min(max(numerator // denominator, retained, 1), 2**64 - 1)
 ```
 
-`beta.num` and `beta.den` are the numerator and denominator of `beta`, and `f.num` and `f.den` those of `f`. A negative numerator makes the result 1 under either rounding, so truncating division gives the same result. With `total_stake_estimate` and `PERIOD` below $`2^{64}`$ and the parts of `beta` and `f` below $`2^{32}`$, every intermediate value lies strictly between $`-2^{193}`$ and $`2^{193}`$, so a signed 256-bit integer holds each one.
+`beta.num` and `beta.den` are the numerator and denominator of `beta`, `gamma.num` and `gamma.den` those of `gamma`, and `f.num` and `f.den` those of `f`. A negative `numerator` makes its quotient at most 0 under either rounding, below the 1 that `max` also takes, so truncating division gives the same result. With `total_stake_estimate` and `PERIOD` below $`2^{64}`$ and the parts of `beta`, `gamma` and `f` below $`2^{32}`$, every intermediate value lies strictly between $`-2^{193}`$ and $`2^{193}`$, so a signed 256-bit integer holds each one.
 
 # Annex
 

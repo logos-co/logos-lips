@@ -30,6 +30,7 @@
 | 1.7.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-22 |
 | 1.8.0 | Bounded the uncle reference window of each record by its Lottery Constants Finalization phase and by `T_M`, and of each era by the Lottery Constants Finalization phase of the era before it, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-24 |
 | 1.9.0 | Added the finality window `K` and the finality floor `φ` to the `cryptarchia` section. The rules on fork choice and the latest immutable block read `K`. | 2026-12-24 |
+| 1.10.0 | `epoch_config` counts the phases in multiples of `K`, and the first two phases together last at least the `ℓ` of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule). The new `retained_share` holds `gamma` of [Total Stake Inference](cryptarchia-total-stake-inference.md), due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (epoch schedule). | 2026-12-24 |
 
 # Introduction
 
@@ -404,12 +405,13 @@ A field holds the value of its source constant under the rules of the era. The E
 | `blend` | `core_handshake_deadline_in_rounds` | `UINT64` | $`T_H`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `expected_deliveries_per_observation_window` | `UINT64` | $`\lambda`$ of [Global Parameters](blend-protocol.md#global-parameters) |
 | `blend` | `activity_threshold_sensitivity` | `UINT64` | $`\theta`$ of [Activity Threshold](blend-protocol.md#activity-threshold) |
-| `cryptarchia` | `epoch_config` | `phases` | The lengths of the three phases of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule), in multiples of $`\lfloor k/f \rfloor`$ |
+| `cryptarchia` | `epoch_config` | `phases` | The lengths of the three phases of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule), in multiples of $`K`$ |
 | `cryptarchia` | `security_param` | `UINT32` | $`k`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `slot_activation_coeff` | `ratio` | $`f`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `finality_window_in_slots` | `UINT64` | $`K`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `finality_floor_in_slots` | `UINT64` | $`\phi`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `learning_rate` | `ratio` | `beta` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
+| `cryptarchia` | `retained_share` | `ratio` | `gamma` of [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) |
 | `cryptarchia` | `uncle_reference_window_in_block` | `UINT32` | $`W`$ of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `max_uncles` | `UINT8` | `MAX_UNCLES` of [Constants](cryptarchia-protocol.md#constants) |
 | `cryptarchia` | `max_transactions` | `UINT16` | `MAX_BLOCK_TXS` of [Constants](cryptarchia-protocol.md#constants) |
@@ -493,21 +495,23 @@ def encode(p: EraParameters) -> bytes:
 
 `FIELDS` maps each section of the table above, in table order, to its rows, as pairs of a field and its encoding. A ratio's parts are `num` and `den`, encoded as the record gives them, without reduction. `service_params` is an array with one entry per [`ServiceType`](bedrock-service-declaration-protocol.md#service-types): the entry at index `i` holds the `inactivity_period` of the service type whose byte is `i`. `min_stake` has `threshold`. A record that `encode` rejects is invalid.
 
-In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise `epoch_length(n)` or $`\textbf{slot}(t)`$ divides by zero.
+In every record, the numerator of `slot_activation_coeff` and the slot length $`\Delta_n`$ are at least 1. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{slot}(t)`$ divides by zero.
 
-In every record, each entry of `epoch_config` is at least 1. Otherwise `PERIOD` of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) or the epoch length $`L_n`$ can be 0, and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) or $`\textbf{epoch}(sl)`$ divides by zero.
+In every record, the third entry of `epoch_config` is at least 2. Otherwise, with $`K`$ above 1, the Lottery Constants Finalization phase of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) is shorter than the $`2K - 1`$ slots that Epoch Schedule requires.
 
-In every record, the sum of the entries of `epoch_config` times $`\lfloor k/f \rfloor`$ is below $`2^{64}`$. Otherwise `epoch_length(n)` does not fit the `uint64` it returns, and the bound [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) states on its intermediate values no longer holds.
+In every record, the Stake Distribution Snapshot and Buffer phases of [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule) together last at least the $`\ell`$ that Epoch Schedule derives under the record's values. Otherwise a condition that Epoch Schedule sets on these phases can fail with a chance above $`\varepsilon`$, or `PERIOD` can be 0 and [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) divides by zero.
+
+In every record, the sum of the entries of `epoch_config` times $`K`$ is below $`2^{64}`$. Otherwise `epoch_length(n)` does not fit the `uint64` it returns, and the bound [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) states on its intermediate values no longer holds.
 
 In every record, `slot_activation_coeff` is below 1. Otherwise the lottery constants $`t_0`$ and $`t_1`$ of [Proof of Leadership](cryptarchia-proof-of-leadership.md#zero-knowledge-proof-statement) take the logarithm of 0.
-
-In every record, `learning_rate` is above 0 and at most 2. Otherwise [Total Stake Inference](cryptarchia-total-stake-inference.md#algorithm) never changes the estimate, or can fail the [Stability Condition](analysis-total-stake-inference.md#stability-condition) of its analysis, which holds for every learning rate up to 2.
 
 In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$ of [Fork Choice](fork-choice.md#definitions) is 0, and the density check of the bootstrap rule compares empty windows.
 
 In every record, `finality_window_in_slots` meets the conditions of [Finality Window](cryptarchia-protocol.md#finality-window) under the record's values. Otherwise a bound that Finality Window lists breaks, or a block is displaced with a chance above $`\varepsilon`$.
 
 In every record, `finality_floor_in_slots` is the value that [Finality Floor](cryptarchia-protocol.md#finality-floor) derives from `finality_window_in_slots`, `slot_activation_coeff` and $`T_M`$ ([Transition Period](blend-protocol.md#transition-period)) under the record's values. Otherwise the chain misses the floor with a chance above $`\varepsilon`$, or [Commit](cryptarchia-protocol.md#commit) makes blocks immutable on a sparser chain than the derivation allows.
+
+In every record, `learning_rate` and `retained_share` meet the bounds that [Parameters and variables](cryptarchia-total-stake-inference.md#parameters-and-variables) sets for `beta` and `gamma`, with the stake limit of [Finality Window](cryptarchia-protocol.md#finality-window) under the record's values.
 
 In every record, `max_transactions` is at least 1. Otherwise no block can carry a transaction.
 
@@ -555,8 +559,7 @@ def first_epoch(n: int) -> EpochNumber:
 
 def epoch_length(n: int) -> uint64:
     p = SCHEDULE[n][1].cryptarchia
-    f = p.slot_activation_coeff
-    return sum(p.epoch_config) * (p.security_param * f.den // f.num)
+    return sum(p.epoch_config) * p.finality_window_in_slots
 
 def slot_length(n: int) -> uint64:
     return SCHEDULE[n][1].time.slot_duration_in_seconds

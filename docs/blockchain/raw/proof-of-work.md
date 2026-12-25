@@ -28,6 +28,7 @@
 | 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
 | 1.4.2 | The key a reward claim pays its note to is named `spend_pk`, as in Mantle 2.1.2. The encoding and the ticket do not change | 2026-12-16 |
 | 1.5.0 | Bound `EMA_SMOOTHING_FACTOR`, the damping exponent and `BLEND_DIFFICULTY_BASE`, and compute the difficulty updates in unbounded integers. | 2026-12-22 |
+| 1.6.0 | Set `EXPECTED_BLOCKS_PER_EPOCH` to 7,200 and the distribution rate `ρ` to 1/600, for an epoch of 216,000 slots. | 2026-12-24 |
 
 # Introduction
 
@@ -251,15 +252,14 @@ pow_nullifiers: set[zkhash]
 | $`F`$, $`P`$ | smoothing factor and precision | `EMA_SMOOTHING_FACTOR` and `EMA_SMOOTHING_PRECISION`; the reward update weighs the previous estimate $`F`$ out of $`P`$. |
 | $`\alpha = a / b`$ | damping exponent | `BLEND_DAMPING_NUM / BLEND_DAMPING_DEN`, the Blend update's response to the load ratio. |
 | $`f`$ | slot activation coefficient | The probability that a slot has a leader, $`1/30`$, from [Constants](cryptarchia-protocol.md#constants). |
-| $`k`$ | security parameter | $`2160`$, from [Constants](cryptarchia-protocol.md#constants). |
 
 ## Parameters
 
 ```python
 EPOCH_POW_DISTRIBUTION_RATE_NUM: uint64 = 1     # rho, as a fraction NUM / DEN
-EPOCH_POW_DISTRIBUTION_RATE_DEN: uint64 = 200
+EPOCH_POW_DISTRIBUTION_RATE_DEN: uint64 = 600
 TARGET_CLAIMS_PER_BLOCK: uint64 = 10            # T
-EXPECTED_BLOCKS_PER_EPOCH: uint64 = 21_600      # N_b, 10 k at the reference phases
+EXPECTED_BLOCKS_PER_EPOCH: uint64 = 7_200       # N_b
 WINDOW: uint64 = 300                            # acceptance window, in slots
 POW_SHARE: uint64 = 10                          # beta, as the fraction POW_SHARE / SHARE_DEN
 SHARE_DEN: uint64 = 100
@@ -275,6 +275,8 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 ```
 
 The parameters must give an `epoch_pow_reward` above the fee of a claim transaction, which pays for the claim and the `TRANSFER` that spends its note, or a claim cannot pay its own fee.
+
+$`\rho / N_b`$ is 1/4,320,000, so that at the target rate the pool pays out 1/4,320,000 of itself per expected block. When $`N_b`$ changes, $`\rho`$ must change in the same proportion, or the reward of a claim changes.
 
 `EMA_SMOOTHING_FACTOR` must be below `EMA_SMOOTHING_PRECISION`. Otherwise $`P - F`$, the divisor in `REWARD_TARGET_FLOOR` of [Reward Difficulty](#reward-difficulty), is not positive, and the retarget stops lowering the target as claims rise.
 
