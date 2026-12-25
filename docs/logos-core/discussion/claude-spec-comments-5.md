@@ -367,6 +367,25 @@ its routes and subscriptions.
   P's primary contract. Is that intended? If it is, a sentence saying that a `discover` refusal does
   not keep an implemented interface's document from a consumer of the primary contract would close
   the question. If it is not, the text does not say what `logos.schema` answers in that case.
+- What the end of a peer's enrollment does to a route is not stated. At a trust update each verifier
+  rechecks its connections: the peer's enrollment "must remain active" (TRANSPORT l.1353), and when
+  authentication no longer holds the verifier closes the connection "and its dependent sessions"
+  (l.1357). A `revoked` record "permits no new or existing authenticated session for that key"
+  (RUNTIME l.2738). For Open Admission the text goes on to the routes: loss of the Control association
+  "ends the admission and all dependent access" (l.2773), T "revokes its dependent routes" (l.2998)
+  under a failure code the text names (l.3003-3005), and "A fresh admission does not restore prior
+  routes, handles or subscriptions." (l.3001). Under Mutual Runtime Enrollment the text names nothing
+  beyond the sessions. Whether the route between C and P then ends, at S when T's enrollment ends and
+  at T when S's does, or stays `ready` without a session, can be read both ways. If a remote Runtime
+  "is not enrolled or otherwise accepted by authority policy", the local one "MUST NOT use it for
+  remote-module facades or remote routes." (l.1701-1702), and Runtime "MUST revoke or fail routes
+  whose selected provider is no longer usable" (l.3360). But "Provider session loss alone need not end
+  the logical route" (l.3584), and where a remote-use decision is invalidated S only blocks, "until a
+  fresh allow covers the same consumer and binding" (l.2839). The reading decides whether C can renew
+  the route once the peer is enrolled again, which failure code the route records, and whether C's
+  handle reports withdrawn authority or a transport failure (l.1271, l.1274). One implementation left
+  such a route `ready` and reported a transport failure. A sentence for Mutual Runtime Enrollment like
+  l.3001 and l.3003-3005 would settle it.
 - TRANSPORT l.1560 fixes a TLS exporter label that begins with `EXPERIMENTAL`, and l.1303 takes a
   normative code point from a reference listed as work in progress (l.1667). Both are worth a note on
   what happens when the label is registered or the draft changes.
