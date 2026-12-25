@@ -342,6 +342,31 @@ its routes and subscriptions.
   "is malformed and MUST fail closed as an evaluation failure" (CA l.638). One Runtime uses it with a
   shorter monotonic bound; another refuses it. A longest accepted validity, or one sentence on an end
   a Runtime cannot represent, would settle it.
+- INTERFACE l.171 can be read as widening a route, which RUNTIME and TRANSPORT exclude.
+  "`_implements` makes the referenced interface's methods and events part of the concrete module's exposed callable surface." (INTERFACE l.171)
+  does not say through which route, and the primary contract and the implemented interfaces share one
+  space of bare method names (l.722-724). Read alone, this says that a route which C selects through
+  P's primary contract also carries the methods and events of the interfaces P implements. The other
+  specs say that it does not. Such a route "exposes only methods and events defined by that primary
+  contract" (RUNTIME l.878); each contract view "uses its own exact-contract route rather than one
+  multi-contract route" (l.418); and for a name outside the selected contract the provider-side
+  boundary "MUST NOT resolve against the backing provider's other contracts." (TRANSPORT l.1057). The
+  whole surface is what a module-selected call binding presents, by one route for each view
+  (RUNTIME l.882). One implementation read l.171 the wide way and served the interfaces' methods on a
+  route selected through the primary contract, under that route's one decision. A clause in l.171, such
+  as "each through a route that selects that contract", or a pointer to RUNTIME Section 4.2, would
+  settle it. This text is older than `513c8faa`, as is that of the next point.
+- A question on `discover` and `logos.schema`. Before Runtime discloses P's complete call surface
+  through a module-selected call binding it needs "one `discover` allow decision for the selected
+  provider and each exact primary or interface contract in its validated call surface" (CA l.297), and
+  one refusal fails the request (l.298-300). These decisions "authorize metadata visibility only."
+  (l.301). A route through P's primary contract needs no `discover` (l.304-305), and `logos.schema` on
+  it returns "all and only the interface documents selected by its `_implements` entries" (INTERFACE
+  l.3252), which route access may not filter (CA l.313). So a C that is refused `discover` for an
+  interface P implements reads that interface's document all the same, once it holds a route through
+  P's primary contract. Is that intended? If it is, a sentence saying that a `discover` refusal does
+  not keep an implemented interface's document from a consumer of the primary contract would close
+  the question. If it is not, the text does not say what `logos.schema` answers in that case.
 - TRANSPORT l.1560 fixes a TLS exporter label that begins with `EXPERIMENTAL`, and l.1303 takes a
   normative code point from a reference listed as work in progress (l.1667). Both are worth a note on
   what happens when the label is registered or the draft changes.
