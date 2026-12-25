@@ -22,6 +22,7 @@
 | v14 | Merged master, whose revisions 1.13.0 and 1.13.1 of Blend Protocol made this change its revision 1.14.0. | 2026-12-24 |
 | v15 | Moved transaction selection from the open questions to Details: the block construction example of Execution Market sorts the valid transactions by their priority tip and packs them by their Execution Gas. | 2026-12-24 |
 | v16 | Took transaction selection out of this change: restored master's block construction example of Execution Market, and recorded its conflict with the block building of Mempool under Findings outside this change. | 2026-12-24 |
+| v17 | Added record rules on the minimal network size, the minimum emission rate, the core handshake deadline and the smoothing precision of proof of work, stated the size of the claim transaction, made the `key_nullifier` of a Proof of Quota a `FieldElement`, and defined $`\eta`$ once in Blend Protocol. | 2026-12-25 |
 
 ## Reviewer Orientation
 
@@ -31,7 +32,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 | --- | --- | --- | --- |
 | 1 | Critical | **Start here**: [Recent roots and the block height](#1-recent-roots-and-the-block-height), [Mantle](#affected-specifications) | the window compares sums and keeps the same roots recent |
 | 2 | Critical | **Start here**: [Rules of a record and a schedule](#2-rules-of-a-record-and-a-schedule), [Bedrock Eras](#affected-specifications) | the traffic rule, which the node does not check yet; each other bound against the derivation it protects |
-| 3 | Critical | [Proof decoding](#3-proof-decoding), [Mantle Transaction Encoding](#affected-specifications) | the two rejections that now apply to every `Groth16Proof` |
+| 3 | Critical | [Proof decoding](#3-proof-decoding), [Mantle Transaction Encoding](#affected-specifications), [Proof of Quota](#affected-specifications) | the two rejections that now apply to every `Groth16Proof`, and the field-element rule on the `key_nullifier` |
 | 4 | Critical | [Full note set trees](#4-full-note-set-trees), [Mantle](#affected-specifications) | a block that adds to a full tree is invalid |
 | 5 | Critical | [Step 1 of Block Execution](#5-step-1-of-block-execution), [Block Construction](#affected-specifications) | step 1 runs only at the first block of an epoch |
 | 6 | Critical | [Blend reward after an epoch with no block](#6-blend-reward-after-an-epoch-with-no-block), [Block Rewards](#affected-specifications) | the epoch paid when the parent lies two or more epochs back |
@@ -47,7 +48,7 @@ Read the PR's Motivation first. The changes are independent of each other. The n
 
 ## Compatibility
 
-No change alters an encoding. One rule changes what the node does: it refuses an era record whose $`F_1`$ is not below $`r_1`$, which the reference values and the node's shipped era records pass. Two values of the Genesis examples change: `POW_REWARD_POOL`, which the node already uses, and the `amount` of each declaration, which now reads the minimum stake. Every record of the reference schedule meets the new rules.
+No change alters an encoding. Some rules change what the node does. It refuses an era record whose $`F_1`$ is not below $`r_1`$, whose `minimum_network_size` is 0, whose `min_emission_rate` is not below `max_emission_rate`, whose $`T_H \cdot \Delta_n`$ is not below $`2^{64}`$ seconds, or whose `ema_smoothing_precision` is below 2. The reference values and the node's shipped era records pass all five. It rejects a `key_nullifier` not less than $`p`$. Two values of the Genesis examples change: `POW_REWARD_POOL`, which the node already uses, and the `amount` of each declaration, which now reads the minimum stake. Every record of the reference schedule meets the new rules.
 
 ## Recent roots
 
@@ -55,7 +56,6 @@ As integers, the new comparisons keep the same roots recent as the old ones. The
 
 ## Findings outside this change
 
-- [Transition Period](../blend-protocol.md#transition-period) says that $`\eta = 2`$ defines the network absorption of one hop. [Notation](../blend-protocol.md#notation) defines $`\eta`$ as the maximum time a message sent by a node takes to reach every node.
 - The [analysis](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) that [Minimum Stake](../bedrock-service-declaration-protocol.md#minimum-stake) links to works its example at a maximum supply of 100,000,000 LOGOS, where [Block Rewards](../block-rewards.md#parameters) sets $`S_{cap}`$ at 10 billion LOGOS. At that supply its formula gives 1,000 LOGOS.
 - [Block Builder Mechanism](../execution-market.md#block-builder-mechanism-block-construction) of Execution Market sorts the candidate transactions by revenue, and its example reads `tx.execution_gas_price`, `tx.revenue` and `tx.gas_limit`, which a Mantle Transaction does not have. [Block Building Input](../mempool.md#block-building-input) of Mempool has a leader pass over the pending transactions in admission order, and include those that depend on each other. The node follows Mempool.
 
@@ -91,9 +91,12 @@ A recent root records `replaced_at`, the height of the block at whose end it sto
 
 - In every record, `slot_window` is at least 1.
 - In every record, `target_peering_degree` is at least 3 and at most 5.
+- In every record, `minimum_network_size` is at least 1.
+- In every record, `min_emission_rate` is below `max_emission_rate`.
+- In every record, $`T_H \cdot \Delta_n`$ is below $`2^{64}`$ seconds, beside $`T_E \cdot \Delta_n`$ and $`T \cdot \Delta_n`$.
 - In every record, $`F_1`$ of [Expected Traffic](../blend-protocol.md#expected-traffic) is below $`r_1`$. $`F_D`$ is $`f`$, since a round lasts one slot, and $`F_T`$ is `target_transactions_per_block` times $`F_D`$. Since $`F_1`$ is above 0, the rule implies $`r_1 \ge 1`$, which the rule on `verification_rate_per_second` no longer states.
 
-A size rule of Era Parameters reads a claim transaction. That transaction holds one `TRANSFER`, which spends the claim's note into one output.
+A size rule of Era Parameters reads a claim transaction. That transaction holds one `TRANSFER`, which spends the claim's note into one output, and is 365 bytes.
 
 [Era Boundaries](../bedrock-eras.md#era-boundaries) gains one rule: in every schedule, `start_time_of_era(n)` is below $`2^{64}`$ for every era `n`.
 
@@ -108,7 +111,8 @@ The statements these rules replace are deleted or link to them:
 
 - A decoder MUST reject a `Groth16Proof` whose `pi_a`, `pi_b` or `pi_c` has bit 6 set or a coordinate not less than $`q`$. These are the two rejections that the point encoding states.
 - $`q`$, the modulus of the base field of BN254, is `0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd47`.
-- The `proof_of_selection` of a `BlendActivityProof` is a `FieldElement`.
+- The `proof_of_selection` of a `BlendActivityProof` is a `FieldElement`. Its `proof_of_quota` is a `ProofOfQuota`, which ends in a `Groth16Proof`.
+- [Proof Serialization](../proof-of-quota.md#proof-serialization) of Proof of Quota: the `key_nullifier` is a `FieldElement`.
 - The length of a `Locator` is a `UINT16`, in place of `2Byte`.
 
 ## 4. Full note set trees
@@ -166,6 +170,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 [Proof of Work](../proof-of-work.md):
 
 - `REWARD_TARGET_FLOOR` is computed from the smoothing parameters, $`\max(1, \lceil F/(P-F) \rceil)`$, in place of the constant 9. It is 9 at the reference smoothing.
+- `EMA_SMOOTHING_PRECISION` is at least 2, and the record rule of [Bedrock Eras](../bedrock-eras.md#era-parameters) on the fields of `cryptarchia` names it.
 - `pow_nullifiers` maps each spent ticket to the slot of its claim's referenced block, which the retention rule reads. Execution records that slot.
 
 ```diff
@@ -194,12 +199,15 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 
 ## Chores
 
+- [Blend Protocol](../blend-protocol.md): $`\eta`$ is defined once, in [Notation](../blend-protocol.md#notation). [Global Parameters](../blend-protocol.md#global-parameters) links to it, and [Transition Period](../blend-protocol.md#transition-period) no longer calls it the absorption of one hop.
 - [Mantle Transaction Encoding](../bedrock-mantle-encoding.md): the variant of an `OpProof` is the one that the section of its Operation specifies, in place of the undefined `ProofFor`.
 - [Bedrock Eras](../bedrock-eras.md) and [Block Rewards](../block-rewards.md): the constants derived from `block_rewards` fit an unsigned 64-bit integer, and the `int128` comment of `block_reward` points to that record rule.
 
 # Implementation
 
 - [ ] Refuse an era record whose $`F_1`$ is not below $`r_1`$ ([Details 2](#2-rules-of-a-record-and-a-schedule)). Test it at the reference values: a `target_transactions_per_block` of 130 or 169 passes, and 170 and 171 are refused
+- [ ] Refuse an era record whose `minimum_network_size` is 0, whose `min_emission_rate` is not below `max_emission_rate`, whose $`T_H \cdot \Delta_n`$ is not below $`2^{64}`$ seconds ([Details 2](#2-rules-of-a-record-and-a-schedule)), or whose `ema_smoothing_precision` is below 2 ([Details 10](#10-reward-floor-and-spent-tickets))
+- [ ] Reject a `key_nullifier` not less than $`p`$ on every decoding path ([Details 3](#3-proof-decoding))
 - [ ] No implementation required for the other changes: the node at master `1c138b09c` computes what each of them states, and refuses every record and schedule that their rules refuse. It is stricter on the start time of an era, since its date type ends at the year 9999. The bound on $`T_C`$ constrains the clocks of nodes and has no code. The node's Genesis builder writes the placeholder proofs as zeros, and no check requires them to be zero. Its two first-era records set `threshold` to 1 LEPTA and to $`10^{9}`$ LEPTA, as deployment values
 - [ ] Verify the implementation matches this specification
 
@@ -210,6 +218,7 @@ Step 1 of [Block Execution](../bedrock-block-construction.md#block-execution) ru
 | [Bedrock Eras](../bedrock-eras.md) | Modified | Revision 1.8.0 |
 | [Mantle](../bedrock-mantle.md) | Modified | Revision 2.2.0 |
 | [Mantle Transaction Encoding](../bedrock-mantle-encoding.md) | Modified | Revision 2.3.0 |
+| [Proof of Quota](../proof-of-quota.md) | Modified | Revision 1.6.0 |
 | [Block Construction, Validation and Execution](../bedrock-block-construction.md) | Modified | Revision 1.11.0 |
 | [Blend Protocol](../blend-protocol.md) | Modified | Revision 1.14.0 |
 | [Block Rewards](../block-rewards.md) | Modified | Revision 1.6.0 |

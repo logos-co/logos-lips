@@ -28,7 +28,7 @@
 | 1.5.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-22 |
 | 1.6.0 | Every record meets the parameter rules of [Proof of Work](proof-of-work.md) and of the Blend core quota. | 2026-12-22 |
 | 1.7.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-22 |
-| 1.8.0 | Bounded the claim window, the Blend peering degree and the traffic of a connection in every record and the start time of every era, and excepted `MAX_OPERATION_DATA_SIZE` from the era a transaction is parsed under. | 2026-12-22 |
+| 1.8.0 | Bounded the claim window, the Blend peering degree, the traffic of a connection, the core handshake deadline, the minimal network size and the minimum emission rate in every record and the start time of every era, and excepted `MAX_OPERATION_DATA_SIZE` from the era a transaction is parsed under. | 2026-12-25 |
 
 # Introduction
 
@@ -504,7 +504,7 @@ In every record, $`\lfloor k/(4f) \rfloor`$ is at least 1. Otherwise $`s_{gen}`$
 
 In every record, `max_transactions` is at least 1. Otherwise no block can carry a transaction.
 
-In every record, the largest [Block Proposal](bedrock-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and one `TRANSFER` that spends its note into one output fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
+In every record, the largest [Block Proposal](bedrock-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and one `TRANSFER` that spends its note into one output, 365 bytes, fits `max_transactions_size`. Otherwise a reward claim can reach no block.
 
 In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a [synchronization message](cryptarchia-bootstr-sync.md#message-encoding). Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
 
@@ -518,9 +518,11 @@ In every record, `verification_rate_per_second` is at most $`2^{63}-1`$. Otherwi
 
 In every record, $`F_1`$ of [Expected Traffic](blend-protocol.md#expected-traffic) is below $`r_1`$ of [Global Parameters](blend-protocol.md#global-parameters). Otherwise a backlog on a connection never drains. Both are computed from the record. $`F_1`$ is not rounded.
 
-In every record, $`T_E \cdot \Delta_n`$ and $`T \cdot \Delta_n`$ are below $`2^{64}`$ seconds, and $`W`$ is below $`2^{64}`$ rounds, with $`T_E`$ and $`W`$ of [Global Parameters](blend-protocol.md#global-parameters), $`T`$ of [Transition Period](blend-protocol.md#transition-period), and a [round](blend-protocol.md#time) lasting $`\Delta_n`$. Otherwise the time a node gives an edge node to send its message, the transition period or the observation window does not fit 64 bits.
+In every record, $`T_E \cdot \Delta_n`$, $`T_H \cdot \Delta_n`$ and $`T \cdot \Delta_n`$ are below $`2^{64}`$ seconds, and $`W`$ is below $`2^{64}`$ rounds, with $`T_E`$, $`T_H`$ and $`W`$ of [Global Parameters](blend-protocol.md#global-parameters), $`T`$ of [Transition Period](blend-protocol.md#transition-period), and a [round](blend-protocol.md#time) lasting $`\Delta_n`$. Otherwise the time a node gives an edge node to send its message, the time it gives a core node handshake to complete, the transition period or the observation window does not fit 64 bits.
 
 In every record, the leadership quota $`Q_L`$ of [Leadership Quota](blend-protocol.md#leadership-quota) is at most $`2^{20}-1`$, and so is the core quota $`Q_C`$ of [Core Quota](blend-protocol.md#core-quota) at $`N`$ = `minimum_network_size`, the largest core quota of an epoch in which Blend runs ([Minimal Network Size](blend-protocol.md#minimal-network-size)). Otherwise a quota does not fit the 20 bits that the [Proof of Quota](proof-of-quota.md#public-values) gives it.
+
+In every record, `minimum_network_size` is at least 1. Otherwise Blend runs in an epoch with no core node, and $`Q_C`$ of [Core Quota](blend-protocol.md#core-quota) divides by zero.
 
 In every record, `expected_deliveries_per_observation_window` is at least 1. Otherwise the observation window $`W`$ of [Global Parameters](blend-protocol.md#global-parameters) is 0 rounds.
 
@@ -528,11 +530,13 @@ In every record, `max_gas_per_block` is at least 2. Otherwise $`G_{\mathrm{targe
 
 In every record, the ratios of `execution_market` and `storage_market`, and `max_emission_rate`, `stake_target` and `blend_share`, lie strictly between 0 and 1. Otherwise a price can fall to 0 or stop following usage, an average can stop smoothing usage, the reserve releases nothing or at least the supply cap in a year, the stake target is 0 or at least the supply cap, or the Blend nodes or the leaders receive no share of the block reward.
 
+In every record, `min_emission_rate` is below `max_emission_rate`. Otherwise [`block_reward`](block-rewards.md#deterministic-implementation) releases the maximum from the reserve at every stake up to the stake target, and pays nothing from the pool there.
+
 In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 and `pooled_fees_window` is at least 1. The constants that [Deterministic Implementation](block-rewards.md#deterministic-implementation) derives from `block_rewards` each fit an unsigned 64-bit integer, `A_SCALE` is at least 1, and every step of `block_reward` stays within an `int128` while each pooled fee is at most $`S_{cap}`$. Otherwise deriving the constants divides by zero, or `block_reward` divides by zero or overflows.
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
 
-In every record, the fields of `cryptarchia` meet the rules of [Parameters](proof-of-work.md#parameters) on `EMA_SMOOTHING_FACTOR`, `REWARD_TARGET_CAP`, `BLEND_DAMPING_NUM`, `BLEND_DAMPING_DEN` and `BLEND_DIFFICULTY_BASE`. `num_blend_layers` and `message_frequency_per_round` meet $`C \cdot \beta_{max} \gt 0`$ of [Core Quota](blend-protocol.md#core-quota).
+In every record, the fields of `cryptarchia` meet the rules of [Parameters](proof-of-work.md#parameters) on `EMA_SMOOTHING_FACTOR`, `EMA_SMOOTHING_PRECISION`, `REWARD_TARGET_CAP`, `BLEND_DAMPING_NUM`, `BLEND_DAMPING_DEN` and `BLEND_DIFFICULTY_BASE`. `num_blend_layers` and `message_frequency_per_round` meet $`C \cdot \beta_{max} \gt 0`$ of [Core Quota](blend-protocol.md#core-quota).
 
 In every record, `slot_window` is at least 1. Otherwise no claim is within its [acceptance window](proof-of-work.md#acceptance-window).
 

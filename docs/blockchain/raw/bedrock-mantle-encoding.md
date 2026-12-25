@@ -43,7 +43,7 @@
 | 2.2.1 | Every decompressed point of a `Groth16Proof` lies on its curve and in its prime-order subgroup, or the proof is invalid | 2026-12-03 |
 | 2.2.2 | The `BlockHash` of `ClaimPowReward` is the Block ID of the recent block the solution is anchored to | 2026-12-01 |
 | 2.2.3 | The `NotePk` production of `SDPDeclare` is renamed `NoteSpendPk`. The bytes do not change | 2026-12-16 |
-| 2.3.0 | A decoder applies the point rules to every `Groth16Proof` and the field-element rule to `proof_of_selection`, and the length of a `Locator` is a `UINT16` | 2026-12-22 |
+| 2.3.0 | A decoder applies the point rules to every `Groth16Proof` and the field-element rule to `proof_of_selection` and the `key_nullifier` of `proof_of_quota`, and the length of a `Locator` is a `UINT16` | 2026-12-25 |
 
 # Introduction
 
@@ -173,7 +173,7 @@ ActivityMetadataType    = Byte ; 0x01 = Blend
 ActivityMetadataPayload = BlendActivityProof ; Selected by ActivityMetadataType
 ```
 
-`ActivityMetadataType` is a one-byte discriminant. The only currently valid value is `0x01`, which selects `BlendActivityProof`; a decoder MUST reject any other value. `BlendActivityProof` is the 228-byte concatenation of `epoch_number`, `signing_key`, `proof_of_quota`, and `proof_of_selection` defined in [Blend Protocol — Active Message](blend-protocol.md#active-message), excluding that section's `metadata_type` byte, which is encoded here as `ActivityMetadataType`. Its `proof_of_selection` is a `FieldElement`.
+`ActivityMetadataType` is a one-byte discriminant. The only currently valid value is `0x01`, which selects `BlendActivityProof`; a decoder MUST reject any other value. `BlendActivityProof` is the 228-byte concatenation of `epoch_number`, `signing_key`, `proof_of_quota`, and `proof_of_selection` defined in [Blend Protocol — Active Message](blend-protocol.md#active-message), excluding that section's `metadata_type` byte, which is encoded here as `ActivityMetadataType`. Its `proof_of_quota` is a `ProofOfQuota` of [Proof Serialization](proof-of-quota.md#proof-serialization), which ends in a `Groth16Proof`, and its `proof_of_selection` is a `FieldElement`.
 
 The current Blend variant occupies 229 bytes including its discriminant. Its encoding and validation follow the selected variant's rules; `MAX_OPERATION_DATA_SIZE` does not apply to `SDPActive.Metadata`.
 

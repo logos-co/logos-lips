@@ -55,7 +55,7 @@
 | 1.12.0 | The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases. | 2026-12-18 |
 | 1.13.0 | Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs. | 2026-12-21 |
 | 1.13.1 | Named the generator $`\text{CSPRBG}`$, as [Message Encapsulation](message-encapsulation.md) names it. | 2026-12-21 |
-| 1.14.0 | The provider set of an epoch is kept through the epoch that accepts its active messages, the clock bound is one round of every era, and $`F_T`$ derives from `TARGET_TXS_PER_BLOCK` and $`f`$ of the era. | 2026-12-24 |
+| 1.14.0 | The provider set of an epoch is kept through the epoch that accepts its active messages, the clock bound is one round of every era, $`F_T`$ derives from `TARGET_TXS_PER_BLOCK` and $`f`$ of the era, and the network absorption $`\eta`$ is defined once, in Notation. | 2026-12-25 |
 
 # Introduction
 
@@ -488,7 +488,7 @@ Every active core node receives a reward. The activity of a node is verified in 
 - $`\Delta_{max}=3`$, as defined in the [Delaying](#delaying) section below.
 - $E=648000$, the number of rounds per epoch.
 - $`\beta_{max} = 3`$, the maximum number of blending operations of a single message.
-- $`\eta=2`$ rounds, the network absorption.
+- $`\eta=2`$ rounds, the network absorption of [Notation](#notation).
 - $`T_M = 17`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section.
 - $`W = \lceil M_W / (F_C \cdot (1 + R_C) \cdot \beta_{max}) \rceil = 30`$ rounds, the observation window: the rounds in which a core connection carries $`M_W`$ messages from cover traffic alone ([Expected Traffic](#expected-traffic)).
 - $`M_W = \lambda \cdot (\Phi_{CC} - 1) / (\Phi_{CC} - 2) = 90`$ messages. A neighbor sends a node every message except the ones it first received from that node ([Releasing](#releasing)). A neighbor holds at least $`\Phi_{CC} - 1`$ connections, so on average at most one message in $`\Phi_{CC} - 1`$ reaches it first from that node ([Connectivity Maintenance](#connectivity-maintenance)).
@@ -608,7 +608,7 @@ $$
 where:
 
 - $`\Delta_{max} = 3`$ defines the maximal blending delay;
-- $`\eta = 2`$ defines the network absorption of one hop ([Global Parameters](#global-parameters));
+- $`\eta = 2`$ is the network absorption ([Global Parameters](#global-parameters));
 - $`\beta_{max}=3`$ defines maximum number of blending operations of a single message.
 
 The transition period is the larger of $`\lfloor 1/f \rfloor`$ rounds, with $`f`$ the slot activation coefficient of [Constants](cryptarchia-protocol.md#constants), and the message traversal time plus one round:

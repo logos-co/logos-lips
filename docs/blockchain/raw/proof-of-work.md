@@ -28,7 +28,7 @@
 | 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
 | 1.4.2 | The key a reward claim pays its note to is named `spend_pk`, as in Mantle 2.1.2. The encoding and the ticket do not change | 2026-12-16 |
 | 1.5.0 | Bound `EMA_SMOOTHING_FACTOR`, the damping exponent and `BLEND_DIFFICULTY_BASE`, and compute the difficulty updates in unbounded integers. | 2026-12-22 |
-| 1.6.0 | A spent ticket is kept with the slot of its referenced block, and `REWARD_TARGET_FLOOR` derives from the smoothing parameters | 2026-12-22 |
+| 1.6.0 | A spent ticket is kept with the slot of its referenced block, `REWARD_TARGET_FLOOR` derives from the smoothing parameters, and `EMA_SMOOTHING_PRECISION` is at least 2 | 2026-12-25 |
 
 # Introduction
 
@@ -279,6 +279,8 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 The parameters must give an `epoch_pow_reward` above the fee of a claim transaction, which pays for the claim and the `TRANSFER` that spends its note, or a claim cannot pay its own fee.
 
 `EMA_SMOOTHING_FACTOR` must be below `EMA_SMOOTHING_PRECISION`. Otherwise $`P - F`$, the divisor in `REWARD_TARGET_FLOOR`, is not positive, and the [retarget](#reward-difficulty) stops lowering the target as claims rise.
+
+`EMA_SMOOTHING_PRECISION` must be at least 2. At 1, `EMA_SMOOTHING_FACTOR` is 0, and with a `TARGET_CLAIMS_PER_BLOCK` of 1 a block without claims leaves the target unchanged, so the target never rises.
 
 `REWARD_TARGET_CAP` must be above `REWARD_TARGET_FLOOR` and at most $`p - 1`$, as [Puzzle Target](#puzzle-target) requires. At or below the floor, every retarget would return `REWARD_TARGET_CAP`, so the target could not move.
 
