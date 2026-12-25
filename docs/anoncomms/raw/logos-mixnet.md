@@ -181,17 +181,14 @@ and the related [cover traffic extension](https://github.com/logos-co/logos-lips
 
 ## Cover Traffic
 
-Nodes SHOULD implement [Mix Cover Traffic](https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html).
-
-The `strategy_type` SHOULD be `CONSTANT_RATE` ([Mix Cover Traffic §7](https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html#7-recommended-strategy)).
-When implementing this strategy, the `cover_rate_fraction` MUST be 0.7.
-
-> *_Note:_* different cover traffic generation strategies are currently being investigated.
+Nodes MUST implement [Mix Cover Traffic](https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html)
+with a `μ_tick` of 0.48 seconds and an `ε_silent` of 0.01,
+the recommended values for the RLN parameters above and a mix path length of 3
+([Mix Cover Traffic §7](https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html#7-parameters)).
+Each epoch, the messaging rate of 100 is then split into an origination share of 33 messages and a forwarding share of 67.
 
 Cover loop paths MUST have length 3, equal to the mix path length.
 Cover packets use the reserved codec `/mix/cover/1.0.0`.
-Cover traffic shares the RLN rate limit budget with local messages and forwarded packets.
-See ([Mix Cover Traffic §4](https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html#4-rate-limit-budget-model)).
 
 ## Hidden Services
 

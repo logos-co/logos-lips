@@ -967,6 +967,8 @@ The construction MUST proceed as follows:
 
    This delay prevents timing correlation when multiple Sphinx packets are sent in quick succession.
    Such bursts may occur when an upstream protocol fragments a large message, or when several messages are sent close together.
+   A node that runs the origination clock of [Mix Cover Traffic](mix-cover-traffic.md)
+   transmits a locally originated message on a tick of that clock in place of this delay.
 
    - After the randomized delay elapses, transmit the serialized packet to the first hop via a libp2p stream negotiated under the `"/mix/1.0.0"` protocol identifier.
 
