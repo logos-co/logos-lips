@@ -31,6 +31,7 @@
 | 1.2.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.3.0 | The witness holds the nullifier key `nf_sk`, which derives the public key and the nullifier of the note, and the staking secret key `staking_sk`, which derives its staking key, the lottery ticket and the entropy contribution. The note commitment hashes the staking key, so a note whose staking key is `0` never leads. The leader reward note has `reward_public_key` as both its public key and its staking key. The threshold of the Taylor expansion of order 2 is written once, $`t := v(t_0 + t_1 \cdot v)`$ | 2026-11-25 |
 | 1.3.1 | The witness names the staking secret key `stake_sk` and the key of the leader reward note `reward_spend_pk`, and the circuit names the public key of the note `spend_pk`, as Mantle 2.1.2 does. The circuit does not change | 2026-12-16 |
+| 1.3.2 | `msg` covers the uncle entries of the block, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-24 |
 
 # Introduction
 
@@ -229,7 +230,7 @@ The PoL is bound to the block it proposes through its public input `msg`, the 32
 msg = FiniteField(block_id(header), byte_order="little", modulus= p)
 ```
 
-- `msg` covers every field of the [header](cryptarchia-protocol.md#block-header) but the proof. `entropy_contribution` and `reward_commitment` are outputs of the proof, but the leader computes them from values it holds before proving. Through `body_root`, `msg` covers the transactions and the uncle headers of the block.
+- `msg` covers every field of the [header](cryptarchia-protocol.md#block-header) but the proof. `entropy_contribution` and `reward_commitment` are outputs of the proof, but the leader computes them from values it holds before proving. Through `body_root`, `msg` covers the transactions and the uncle entries of the block.
 - A PoL is therefore valid for a single block: it cannot be attached to other content, and the leader reward cannot be redirected to another `reward_commitment`.
 - The leader proves the PoL once the content of its block is fixed, which also fixes the reward value.
 

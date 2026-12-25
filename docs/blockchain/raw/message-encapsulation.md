@@ -37,6 +37,7 @@
 | 1.5.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-21 |
 | 1.6.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-21 |
 | 1.6.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-21 |
+| 1.6.2 | Updated the value of `PAYLOAD_BODY_SIZE` to 16821 bytes, due to updated [Payload Formatting](payload-formatting.md) | 2026-12-24 |
 
 # Introduction
 
@@ -221,7 +222,7 @@ class Message:
     ```python
     EncryptedPayload = bytes
 
-    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 17757 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
+    PAYLOAD_BODY_SIZE = Max_Body_Length  # of Payload Formatting: 16821 at MAX_UNCLES = 4 and MAX_BLOCK_TXS = 1024
 
     class Payload:
         header: PayloadHeader
