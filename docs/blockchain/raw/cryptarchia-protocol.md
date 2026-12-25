@@ -47,6 +47,7 @@
 | 1.6.0 | Added the `schedule_fingerprint` header field after `slot` ([Readiness](bedrock-eras.md#readiness)), which no rule of [Block Header Validation](#block-header-validation) reads: the header and an uncle entry are 274 bytes, and the [Block ID](#block-id) absorbs the field after `slot`. Listed what the field reveals of a leader among the limitations, and recomputed the test vectors that hash a header. | 2026-12-15 |
 | 1.7.0 | Allowed a block to reference any fork block as an [uncle](#uncle-references), by its block ID and slot, raised $`W`$ to 240, and made the fork choice consider only chains whose recent blocks reference valid uncles. | 2026-12-17 |
 | 1.8.0 | Counted finality in slots: [Commit](#commit) uses the finality window `K` and the finality floor `φ` of occupied slots in place of the depth `k`. `K` and `φ` are fields of the parameter record of each era. Commit counts an uncle entry only if it is valid at the node. After a start under the Online rule, Commit waits until Initial Block Download completes or is skipped. | 2026-12-17 |
+| 1.9.0 | Set the finality window `K` to 36,000 slots, sized for one disturbance at a time under the bound of [Finality Window](#finality-window). Derived the finality floor `φ` from every slot the stake wins, and made [uncle selection](#uncle-selection) a rule for proposers. | 2026-12-17 |
 
 # Introduction
 
@@ -112,8 +113,8 @@ Our design starts from the solid foundation provided by Ouroboros Crypsinous: Pr
 | --- | --- | --- | --- |
 | $`f`$ | slot activation coefficient | The target rate of occupied slots. Not all slots contain blocks, many are empty.   (see [ANALYSIS-BLOCK-TIMES-BLEND-NETWORK](analysis-block-times-blend-network.md) for analysis leading to the choice of value) | 1/30 |
 | $`k`$ | security parameter | A number of blocks from which other constants are derived, each at its definition. | 2160 blocks |
-| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). It must meet the conditions of [Finality Window](#finality-window). | 75,600 slots (21 hours) |
-| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). A floor above what the chain holds in $`K`$ slots delays finality. | 1,457 occupied slots |
+| $`K`$ | finality window | The number of slots a block must lie behind the tip of the local chain before [Commit](#commit) can make it immutable. Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). It must meet the conditions of [Finality Window](#finality-window). | 36,000 slots (10 hours) |
+| $`\phi`$ | finality floor | The number of occupied slots that must follow a block before [Commit](#commit) can make it immutable, derived in [Finality Floor](#finality-floor). Each era sets it in its parameter record ([Era Parameters](bedrock-eras.md#era-parameters)). A floor above what the chain holds in $`K`$ slots delays finality. | 1,001 occupied slots |
 | *none* | slot length | The duration of a single slot. | 1 second |
 | MAX_BLOCK_SIZE | max block size | The maximum size of the transactions of the block body, measured as in rule 1 of [Block Header Validation](#block-header-validation) | 2 MiB (2,097,152 bytes) |
 | MAX_BLOCK_TXS | max block transactions | The maximum number of transactions in a block | 1024 |
@@ -388,7 +389,7 @@ def uncle_candidates(B) -> Set[Block]:
 
 `branch(X, B)` is the blocks after the fork point of $`X`$ up to $`X`$, and `fork_point(X, B)` is its fork point. `T_M` is the message traversal time ([Global Parameters](blend-protocol.md#global-parameters)) in slots. `broadcast(Y)` holds once the node has received a proposal with the header of $`Y`$ on the broadcasting channel ([Broadcasting](blend-protocol.md#broadcasting-2)), or has sent one there.
 
-The proposer then takes at most `MAX_UNCLES` of these candidates, oldest fork point first, and sets `uncles` to the result:
+The proposer then takes at most `MAX_UNCLES` of these candidates, oldest fork point first:
 
 ```python
 def select_uncles(B) -> list[UncleReference]:   # at most MAX_UNCLES entries, in selection order
@@ -404,7 +405,7 @@ def select_uncles(B) -> list[UncleReference]:   # at most MAX_UNCLES entries, in
     return selected
 ```
 
-A proposer must not reference a block that fails the `T_M` or the `broadcast` condition of `uncle_candidates`. The rest of this procedure is a recommendation.
+A proposer must set `uncles` to `select_uncles(B)`. [Block Header Validation](#block-header-validation) does not check this rule.
 
 ### Block Header Validation
 
@@ -522,12 +523,28 @@ $`\text{define } \textbf{commit}(T,c_{loc},B_\text{imm})\to (T', B_\text{imm}'):
 
 #### Finality Window
 
-$`K`$ must meet two conditions.
+$`K`$ meets two conditions.
 
 - It meets the bounds stated for $`T_\text{offline}`$ in [Constants](cryptarchia-bootstr-sync.md#constants), for $`s_{gen}`$ in [Definitions](fork-choice.md#definitions), and for the phases of the [Epoch Schedule](#epoch-schedule).
-- A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below and in each pair of its three disturbances.
+- A block is displaced with a chance of at most $`\varepsilon`$, in each state of the table below.
 
-A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery).
+The value of $`K`$ in [Constants](#constants) is the least whole number of hours that meets them.
+
+A block of slot $`s`$ is displaced if two honest nodes, each at slot $`s + K`$ or later, hold chains of which one holds the block and the other does not. Two honest nodes make conflicting blocks immutable only if a block is displaced. The chance is the bound of Theorem 2 of Gaži, Ren and Russell ("Practical Settlement Bounds for Longest-Chain Consensus", ePrint 2022/1571), evaluated on the slot lottery of [Leadership Lottery](#leadership-lottery) with the rules below.
+
+The bound follows two quantities of Theorem 2 over the slots after $`s`$: the reach $`\rho`$ and the margin $`\mu`$. It takes the slots in steps:
+
+- A phase is a step. It starts at a slot with an honest leader and ends after as many slots in a row without one as the delay of the state. In a phase, $`a`$ is the number of slots the coalition wins, $`a^+`$ the number of those after its first slot, and $`a_b`$ the number of those before its last slot with an honest leader. $`h`$ is the number of slots of the phase with an honest leader that each lie more than the delay of the state after the last slot counted. The first slot of the phase counts.
+- A slot outside a phase is a step. Its $`a`$ is 1 if the coalition wins it and 0 otherwise. It adds $`a`$ to $`\rho`$ and to $`\mu`$.
+
+Before the step that contains slot $`s`$, $`\rho`$ follows the stationary distribution of its updates. That step is taken whole and it is exposed. It updates $`\rho`$ as a later step of its kind does, and it sets $`\mu' = \rho'`$. Each later phase updates $`\rho`$ and $`\mu`$ as follows:
+
+1. $`\rho' = \max(a^+, \rho + a - h)`$.
+2. If $`\mu \lt -a_b`$, then $`\mu' = \mu + a - h`$.
+3. If $`\mu \ge 0`$ and the phase has exactly one honest leader, then $`\mu' = \min(\rho', \max(\mu + a - 1, \min(a^+, \rho + a - 1)))`$.
+4. Otherwise, $`\mu' = \rho'`$.
+
+A later step is exposed if $`\mu + a \ge 0`$, with $`\mu`$ taken at the start of the step. The chance is that of an exposed step ending after slot $`s + K`$. The number of honest leaders of a slot is taken as Poisson, with mean $`-\ln(1 - f)`$ times the honest stake online as a share of $`D`$.
 
 The bound is taken against a coalition that holds a share $`\alpha_\text{max}`$ of the total active stake, counted while all of the honest stake is online. The coalition leads the slots its stake wins, delays each honest block up to the delay of the state, and wins every tie. A block of slot $`s`$ that is $`d`$ slots late may be missing at the leaders of slots $`s + 1`$ to $`s + d`$.
 
@@ -538,28 +555,21 @@ The bound is taken against a coalition that holds a share $`\alpha_\text{max}`$ 
 | Stake offline | $`\Delta`$ | nine tenths | the stake that is online |
 | Coalition not inferred | $`\Delta`$ | all | the honest stake that is online |
 
-A pair of disturbances takes the larger delay, the smaller honest stake online and the smaller $`D`$ of its two rows.
-
 The targets are $`\alpha_\text{max} = 3/10`$, $`\Delta = 10`$ slots and $`\varepsilon = 10^{-9}`$. The conditions take the [epoch nonce](#epoch-nonce) as unbiased. A coalition can bias it, and the conditions are not shown for a biased nonce.
 
-A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of these targets requires the conditions to be checked again and $`\phi`$ to be derived again. [What the finality window holds](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-532-cryptarchia-count-finality-in-slots.md#what-the-finality-window-holds) gives the analysis behind the value.
+A change of $`k`$, $`f`$, the slot length, $`T_M`$, the epoch nonce or one of these targets requires $`K`$ to be sized again and $`\phi`$ to be derived again. [What the finality window holds](https://github.com/logos-co/logos-lips/blob/master/docs/blockchain/raw/rfc/RFC-533-cryptarchia-shorten-the-finality-window-to-10-hours.md#what-the-finality-window-holds) gives the analysis behind the value.
 
 #### Finality Floor
 
-$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ blocks in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)) and every block is delivered $`T_M`$ rounds late ([Global Parameters](blend-protocol.md#global-parameters)), each round one slot long ([Time](blend-protocol.md#time)). A block of the chain occupies its own slot, so the chain holds at least as many occupied slots as blocks.
+$`\phi`$ is the largest $`n`$ such that the chance of the chain holding fewer than $`n`$ occupied slots in $`K`$ slots is at most $`\varepsilon`$. The chance is taken while the stake that builds blocks equals the inferred total stake $`D`$ ([Epoch State](#epoch-state)), so each slot is won with chance $`f`$. The derivation counts every slot won as occupied, through a block of the chain or an [uncle](#uncle-references). It assumes that every honest proposer sets its uncles as [Uncle Selection](#uncle-selection) requires. The last $`T_M`$ slots ([Global Parameters](blend-protocol.md#global-parameters)) do not count, because their blocks may not have arrived. A round of $`T_M`$ is one slot long ([Time](blend-protocol.md#time)).
 
 ```python
 from math import exp, lgamma, log
 
 EPSILON = 1e-9      # ε of Finality Window, here the chance allowed that the chain misses the floor
 
-def blocks_short(n: int) -> float:
-    # The chance that fewer than n blocks fit in K slots. A gap between blocks is T_M
-    # slots plus the wait for the next win, whose chance per slot is f. So n blocks fit
-    # only if the slots left after n delays hold at least n wins.
-    slots = K - n * T_M
-    if slots < n:
-        return 1.0
+def slots_short(n: int) -> float:
+    slots = K - T_M
     return sum(
         exp(lgamma(slots + 1) - lgamma(i + 1) - lgamma(slots - i + 1)
             + i * log(f) + (slots - i) * log(1 - f))
@@ -568,12 +578,12 @@ def blocks_short(n: int) -> float:
 
 def finality_floor() -> int:
     n = 0
-    while blocks_short(n + 1) <= EPSILON:
+    while slots_short(n + 1) <= EPSILON:
         n += 1
     return n
 ```
 
-With $`K = 75600`$, $`f = 1/30`$ and $`T_M = 17`$, `finality_floor()` returns $`1457`$.
+With $`K = 36000`$, $`f = 1/30`$ and $`T_M = 17`$, `finality_floor()` returns $`1001`$.
 
 ### Fork Pruning
 
