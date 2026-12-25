@@ -29,6 +29,7 @@
 | | A node that restarts under the Online rule runs `commit` only when Initial Block Download completes or is skipped ([The restart path](#the-restart-path)) | |
 | | Merged master: the text follows its zero Prolonged Bootstrap Period and its completion of Initial Block Download | |
 | v7 | Merged master and the uncle references branch: the specifications' versions follow master's revisions, and the text no longer claims the Blend traversal time, the orphan check by slot and the rules of a failed download that master now carries | 2026-12-24 |
+| v8 | Downloading Blocks links a responder that holds none of the known blocks to its failure response. A request that ends without a response after the requester's Era Transition Period has begun counts as dropped, not failed | 2026-12-25 |
 
 ## Reviewer Orientation
 
@@ -554,7 +555,7 @@ def last_round(ibd_peers, local_tree, recorded):
 - When the Prolonged Bootstrap Period starts, the node records the latest block of `c_loc` whose slot lies at least `K` behind the slot of its tip, or `B_imm` if there is none. Each request names that block in `KnownBlocks.additional_blocks`.
 - The requests of a download also name the last valid block that the peer delivered in an earlier download of the round. If it has delivered none, they name the latest blocks of `c_loc` whose slots lie at least `T_offline`, `s_gen` and `K` behind the slot of its tip, where each exists.
 - In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a responder ignores a known block that it does not hold and starts its stream at the block after the highest LCA on the chain of `target_block`. The round relies on this.
-- In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a `GetTipRequest` dropped at the end of an [Era Transition Period](../bedrock-eras.md#era-transition-period) is sent again over the identifiers of the era in force.
+- In [Downloading Blocks](../cryptarchia-bootstr-sync.md#downloading-blocks), a request on the identifiers of the previous era that ends without a response after the [Era Transition Period](../bedrock-eras.md#era-transition-period) has begun at the requester counts as dropped, not failed. A dropped `GetTipRequest` is sent again over the identifiers of the era in force.
 - The handling of an IBD peer ends when `T_offline` has passed since the round started, or since the peer last delivered a block that counts, whichever is later. A block counts if it is valid and no download from the peer delivered it earlier in the round. The handling of any other peer ends `T_offline` after the round started. What is running then is cancelled, and the blocks it delivered stay.
 - The requests name each block once, since a block can be both the recorded block and one of the three behind the tip.
 - `download_blocks` gains the arguments `peers` and `known`. Without them it behaves as before.
@@ -642,7 +643,7 @@ The range stays `[s, s + p)`. `commit` counts through `floor_count(c, s, p)`, wh
 - [ ] Before the switch to Online, run the last round: for every IBD peer and every other connected peer in parallel, ask its tip, download the blocks up to it from that peer, wait `T_round` and repeat until the tip is in the local block tree, without terminating if no peer answers
 - [ ] Record, when the Prolonged Bootstrap Period starts, the block `K` behind the local tip, and name it in every request of the last round. Name with it the last valid block the peer delivered in an earlier download, or the three blocks behind the local tip if it delivered none. Name each block once
 - [ ] As a responder, ignore a known block that is not held
-- [ ] As a requester, send a `GetTipRequest` dropped at the end of an Era Transition Period again over the identifiers of the era in force
+- [ ] As a requester, count a request on the previous era's identifiers that ends without a response after the Era Transition Period has begun as dropped, not failed, and send a dropped `GetTipRequest` again over the identifiers of the era in force
 - [ ] In the last round, end the handling of an IBD peer when `T_offline` passes without a valid block it has not delivered before, and the handling of any other peer `T_offline` after the round started
 - [ ] At the switch, run `commit` before any further block
 - [ ] Refuse to start when `T_offline` is not shorter than `K`, or is below `2·T_M + n` slots, at the slot length and `f` of any era, with `n` computed exactly as the least whole number for which `(1 − f)^n ≤ ε`
