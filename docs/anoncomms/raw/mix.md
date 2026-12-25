@@ -968,7 +968,7 @@ The construction MUST proceed as follows:
    This delay prevents timing correlation when multiple Sphinx packets are sent in quick succession.
    Such bursts may occur when an upstream protocol fragments a large message, or when several messages are sent close together.
    A node that runs the origination clock of [Mix Cover Traffic](mix-cover-traffic.md)
-   transmits the packet on a tick of that clock in place of this delay.
+   transmits a locally originated message on a tick of that clock in place of this delay.
 
    - After the randomized delay elapses, transmit the serialized packet to the first hop via a libp2p stream negotiated under the `"/mix/1.0.0"` protocol identifier.
 
@@ -1379,7 +1379,6 @@ Once the destination responds with a reply message, the Exit Layer MUST perform 
 3. **Assemble and Transmit Reply Packet**
 
    Assemble the Sphinx packet using the SURB header $(α, β, γ)$ and encrypted payload $δ$ from step 2, following the packet format defined in [Section 8.5.2](#852-construction-steps) Step 3.e. Serialize the packet, then apply the randomized pre-send delay defined in [Section 8.5.2](#852-construction-steps) Step 3.f before transmitting it to $\mathrm{hop}_0$ (retrieved from the SURB) via a libp2p stream negotiated under the `"/mix/1.0.0"` protocol identifier. Without this delay, reply transmissions would be distinguishable from locally originated transmissions, which jitter their first-hop writes.
-   An exit that runs the origination clock of [Mix Cover Traffic](mix-cover-traffic.md) transmits the reply on a tick of that clock in place of this delay.
    Discard the SURB.
 
 #### 8.7.4 SURB Reply Processing
