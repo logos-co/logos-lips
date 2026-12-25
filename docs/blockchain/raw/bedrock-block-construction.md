@@ -45,6 +45,7 @@
 | 1.9.0 | Added the `schedule_fingerprint` header field after `slot`, the schedule fingerprint the proposer reports ([Readiness](bedrock-eras.md#readiness)): the header and an uncle entry are 274 bytes, and the maximum proposal 17,757 bytes. | 2026-12-15 |
 | 1.10.0 | Defined the canonical encoding of a block. | 2026-12-18 |
 | 1.10.1 | The leader reward note is created under `reward_spend_pk`, its staking key `reward_stake_pk`, named as in Mantle 2.1.2 | 2026-12-22 |
+| 1.11.0 | Limited step 1 of [Block Execution](#block-execution) to the first block of an epoch. | 2026-12-22 |
 
 # Introduction
 
@@ -385,7 +386,9 @@ This section specifies how a Logos Blockchain node executes a valid block propos
 
 Given a `ValidBlock` that has successfully passed proposal validation, the node must, in this order:
 
-1. Execute the reward distribution protocol defined in [**Service Reward Distribution Protocol**](bedrock-service-reward-distribution.md) to generate reward notes locally and include them in the ledger, debiting the Blend reward notes from `blend_rewards_closed`, returning what they do not use to `rewards_reserve` and moving `blend_rewards_pending` into `blend_rewards_closed`, then remove the withdrawn declarations, as defined in [SDP Epoch Finalization](bedrock-service-declaration-protocol.md#sdp-epoch-finalization). At the first block of an epoch, also set the epoch PoW reward, as defined in [Reward Pool](proof-of-work.md#reward-pool), and update the price per Logos Blockchain Storage Gas and the usage EMA for each timeframe elapsed since the parent, as defined in [State Variables](storage-markets.md#state-variables).
+1. At the first block of an epoch:
+    - Execute the reward distribution protocol defined in [**Service Reward Distribution Protocol**](bedrock-service-reward-distribution.md) to generate reward notes locally and include them in the ledger, debiting the Blend reward notes from `blend_rewards_closed`, returning what they do not use to `rewards_reserve` and moving `blend_rewards_pending` into `blend_rewards_closed`, then remove the withdrawn declarations, as defined in [SDP Epoch Finalization](bedrock-service-declaration-protocol.md#sdp-epoch-finalization).
+    - Set the epoch PoW reward, as defined in [Reward Pool](proof-of-work.md#reward-pool), and update the price per Logos Blockchain Storage Gas and the usage EMA for each timeframe elapsed since the parent, as defined in [State Variables](storage-markets.md#state-variables).
 2. Apply, in the order they were posted, the channel and SDP withdrawals whose due slot is reached and whose inputs are still unspent, as defined in [CHANNEL_WITHDRAW](bedrock-mantle-channels.md#channel_withdraw).
 3. Execute the Mantle Transactions included in the block in the order they appear, using the execution rules defined in the [Mantle](bedrock-mantle.md).
 4. Update `pooled_fees_window`, `rewards_reserve`, `rewards_pool`, `blend_rewards_pending` and `pow_reward_pool` with the pooled fees, the release, the payout, the Blend share and the proof of work share of the block, as defined in [Block Rewards](block-rewards.md#deterministic-implementation), and insert the leader reward of the block in the ledger, its value computed from the release and the payout of that update and compared with `reward_value` by [Block Proposal Validation](#block-proposal-validation). Add the Logos Blockchain Storage Gas of the transactions of the block to the usage of its timeframe, as defined in [State Variables](storage-markets.md#state-variables).

@@ -36,6 +36,7 @@
 | 1.3.0 | [Initial Block Download](#initial-block-download) gives up on a fetched tip that stays out of the local block tree for more than $`N_\text{tip}`$ rounds in a row, so an IBD peer whose tip cannot be downloaded no longer keeps IBD from completing. IBD fails if every fetched tip is given up on. | 2026-12-15 |
 | 1.4.0 | Defined the wire encoding of the sync messages and their framing on a stream. | 2026-12-18 |
 | 1.4.1 | The orphan check compares the slot of the orphan block with the slot of the latest immutable block. | 2026-12-22 |
+| 1.4.2 | A `Message` is at most 16 MiB. | 2026-12-22 |
 
 # Introduction
 
@@ -389,7 +390,7 @@ DownloadBlocksFailure  = %x02 DownloadBlocksFailureReason
 DownloadBlocksFailureReason = %x00 Hash32 / %x01 / %x02
 ```
 
-- A `Message` must take exactly `FrameLength` bytes. A receiver knows from the stream which of the three messages to decode.
+- A `Message` must take exactly `FrameLength` bytes, and is at most 16 MiB, $`2^{24}`$ bytes. A receiver knows from the stream which of the three messages to decode.
 - `AdditionalBlocks` lists its block IDs in strictly increasing order, comparing their bytes lexicographically. A responder rejects a request whose list is out of order or repeats an ID.
 - A receiver reads `FrameLength` first. If it exceeds the largest encoding of the message the receiver expects, the receiver rejects the frame without reading the rest.
 

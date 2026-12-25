@@ -55,6 +55,7 @@
 | 1.12.0 | The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases. | 2026-12-18 |
 | 1.13.0 | Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs. | 2026-12-21 |
 | 1.13.1 | Named the generator $`\text{CSPRBG}`$, as [Message Encapsulation](message-encapsulation.md) names it. | 2026-12-21 |
+| 1.14.0 | The provider set of an epoch is kept through the epoch that accepts its active messages, the clock bound is one round of every era, $`F_T`$ derives from `TARGET_TXS_PER_BLOCK` and $`f`$ of the era, and the network absorption $`\eta`$ is defined once, in Notation. | 2026-12-25 |
 
 # Introduction
 
@@ -487,16 +488,16 @@ Every active core node receives a reward. The activity of a node is verified in 
 - $`\Delta_{max}=3`$, as defined in the [Delaying](#delaying) section below.
 - $E=648000$, the number of rounds per epoch.
 - $`\beta_{max} = 3`$, the maximum number of blending operations of a single message.
-- $`\eta=2`$ rounds, the network absorption.
+- $`\eta=2`$ rounds, the network absorption of [Notation](#notation).
 - $`T_M = 17`$ rounds, the message traversal time, as derived in the [Transition Period](#transition-period) section.
 - $`W = \lceil M_W / (F_C \cdot (1 + R_C) \cdot \beta_{max}) \rceil = 30`$ rounds, the observation window: the rounds in which a core connection carries $`M_W`$ messages from cover traffic alone ([Expected Traffic](#expected-traffic)).
 - $`M_W = \lambda \cdot (\Phi_{CC} - 1) / (\Phi_{CC} - 2) = 90`$ messages. A neighbor sends a node every message except the ones it first received from that node ([Releasing](#releasing)). A neighbor holds at least $`\Phi_{CC} - 1`$ connections, so on average at most one message in $`\Phi_{CC} - 1`$ reaches it first from that node ([Connectivity Maintenance](#connectivity-maintenance)).
 - $`\lambda = 60`$ messages. For deliveries arriving at random, an honest neighbor delivers nothing within $`W`$ rounds with probability at most $`e^{-\lambda}`$, and is closed as not live ([Connectivity Maintenance](#connectivity-maintenance)). A larger $`\lambda`$ lengthens $`W`$: a neighbor that delivers nothing holds a connection slot for longer, a neighbor closed as not live is refused for longer, and a blacklist entry lasts longer.
 - $`F_C=1`$, the network generates one cover message per round on average.
-- $`F_D=1/30`$, the network generates one block proposal every $`30`$ rounds on average ([Cryptarchia Protocol](cryptarchia-protocol.md)).
-- $`F_T = 130/30`$, the network carries $`130`$ messages per slot of $`30`$ rounds, each carrying one transaction ([Payload Formatting](payload-formatting.md)), whatever quota backs them: $`\left(F_1 / \beta_{max} - \max(F_C \cdot (1 + R_C), F_D \cdot (1 + R_D))\right) \cdot 30 = 130`$ at $`F_1 = 16`$ ([Expected Traffic](#expected-traffic)).
+- $`F_D = f = 1/30`$, the network generates one block proposal every $`30`$ rounds on average: $`f`$ is the slot activation coefficient of [Constants](cryptarchia-protocol.md#constants), and a round lasts one slot ([Time](#time)).
+- $`F_T`$ = `TARGET_TXS_PER_BLOCK` $`\cdot\, F_D = 130/30`$, the network carries `TARGET_TXS_PER_BLOCK` messages per block proposal ([Parameters](proof-of-work.md#parameters)), each carrying one transaction ([Payload Formatting](payload-formatting.md)), whatever quota backs them.
 - $`R_C=0`$ and $`R_D=1`$: a cover message is not replicated, and a block proposal is replicated once. A transaction is not replicated.
-- $`\Phi_{CC}=4`$, the peering degree ([Connectivity Maintenance](#connectivity-maintenance)). $`3 \le \Phi_{CC} \le 5`$. Below $`3`$ a node opens no connection of its own; above $`5`$ nodes must open more connections than nodes can accept, and dials are refused.
+- $`\Phi_{CC}=4`$, the peering degree ([Connectivity Maintenance](#connectivity-maintenance), [Era Parameters](bedrock-eras.md#era-parameters)).
 - $`V = 156`$ messages per second the slowest node the protocol targets processes, one below the $`157`$ measured on one core of a Raspberry Pi 5 ([benchmark](https://github.com/logos-blockchain/research/tree/blend-header-verification-benchmark/tools/benchmarks/blend-header-verification)).
 - $`r_1 = 20`$ messages a node reads from a core connection per round, and $`r_E = 24`$ connections with edge nodes it accepts per round: $`r_1 = \lfloor (2V/3) / (\Phi_{CC} + 1) \rfloor`$ and $`r_E = \lfloor 2V/3 \rfloor - \Phi_{CC} \cdot r_1`$, so a node at its peering degree reads two thirds of $`V`$, and at one above it $`(\Phi_{CC} + 1) \cdot r_1 + r_E = 124 \le V`$ ([Expected Traffic](#expected-traffic)).
 - $`T_E=1`$ round, the time an edge node is given to send its message, as derived in [Connectivity Maintenance](#connectivity-maintenance).
@@ -543,7 +544,7 @@ $$
 F_1 = \left( \max\left(F_C \cdot (1 + R_C),\ F_D \cdot (1 + R_D)\right) + F_T \right) \cdot \beta_{max} = 16.0
 $$
 
-Flooding delivers each message once per neighbor, so $`F_1`$ must be below $`r_1`$; at $`r_1`$ a backlog on a connection never drains. $`F_T`$ is sized so that a backlog of one round's share drains, at $`r_1 - F_1`$ per round, within the time a message may spend at one hop, $`\Delta_{max} + \eta`$ ([Transition Period](#transition-period)): $`F_1 = r_1 \cdot (1 - 1 / (\Delta_{max} + \eta)) = 16`$. Messages backed by a proof of work count within $`F_T`$, which is the reference load of [Blend Difficulty](proof-of-work.md#blend-difficulty).
+Flooding delivers each message once per neighbor, so [Era Parameters](bedrock-eras.md#era-parameters) requires $`F_1 \lt r_1`$. The reference `TARGET_TXS_PER_BLOCK` is sized so that a backlog of one round's share drains, at $`r_1 - F_1`$ per round, within the time a message may spend at one hop, $`\Delta_{max} + \eta`$ ([Transition Period](#transition-period)): $`F_1 = r_1 \cdot (1 - 1 / (\Delta_{max} + \eta)) = 16`$, so `TARGET_TXS_PER_BLOCK` = $`\left(F_1 / \beta_{max} - \max(F_C \cdot (1 + R_C), F_D \cdot (1 + R_D))\right) / F_D = 130`$. Messages backed by a proof of work count within $`F_T`$, which is the reference load of [Blend Difficulty](proof-of-work.md#blend-difficulty).
 
 A node reads at most $`(\Phi_{CC} + 1) \cdot r_1 + r_E = 124`$ messages in a round, which must not exceed $`V`$, and verifies the public header of novel messages only ([Relaying](#relaying)). At $`18883`$ bytes per message, the `Max_Payload_Length` of [Message Formatting](message-formatting.md) plus the encapsulation overhead, that is $`2.34`$ MB/s.
 
@@ -607,7 +608,7 @@ $$
 where:
 
 - $`\Delta_{max} = 3`$ defines the maximal blending delay;
-- $`\eta = 2`$ defines the network absorption of one hop ([Global Parameters](#global-parameters));
+- $`\eta = 2`$ is the network absorption ([Global Parameters](#global-parameters));
 - $`\beta_{max}=3`$ defines maximum number of blending operations of a single message.
 
 The transition period is the larger of $`\lfloor 1/f \rfloor`$ rounds, with $`f`$ the slot activation coefficient of [Constants](cryptarchia-protocol.md#constants), and the message traversal time plus one round:
@@ -618,7 +619,7 @@ $$
 
 After this period, all old connections can be safely terminated, and messages for the past epoch must not be processed anymore.
 
-Nodes must keep their clocks synchronized so that $`T_C`$ is below one round. $`T`$ then exceeds $`T_M + T_C`$. With a larger $`T_C`$, a node whose clock runs ahead can stop processing past-epoch messages while some are still crossing the network, and their senders wait for a delivery that can no longer happen ([Detection](#detection)). A node releases a message it generates in the new epoch no earlier than one round after its own epoch changes ([Releasing](#releasing)). With a larger $`T_C`$, such a message can also reach a node whose clock runs behind before that node's epoch changes, and that node discards it.
+Nodes must keep their clocks synchronized so that $`T_C`$ is below one round of every era. $`T`$ then exceeds $`T_M + T_C`$. With a larger $`T_C`$, a node whose clock runs ahead can stop processing past-epoch messages while some are still crossing the network, and their senders wait for a delivery that can no longer happen ([Detection](#detection)). A node releases a message it generates in the new epoch no earlier than one round after its own epoch changes ([Releasing](#releasing)). With a larger $`T_C`$, such a message can also reach a node whose clock runs behind before that node's epoch changes, and that node discards it.
 
 When a new **epoch** begins:
 
@@ -1128,6 +1129,8 @@ The ledger accepts an active message included in a block of epoch $`e+1`$ only w
 6. The Hamming distance between the blending token $`t`$ these fields form and the next epoch randomness $`R_{e+1}`$ is at most the [Activity Threshold](#activity-threshold) $`{\mathcal A}_{\epsilon}`$, as defined in [Activity Proof](#activity-proof).
 7. The ledger has accepted no other active message for epoch $`e`$ with the same `provider_id`.
 
+At the first block of epoch $`e+1`$, the ledger takes $`\mathcal N = \text{SDP}(e)`$ from the [Active Set](bedrock-service-declaration-protocol.md#active-set) of epoch $`e`$. It keeps $`\mathcal N`$ until the last block of epoch $`e+1`$, and the checks above read $`\mathcal N`$ and the values derived from it.
+
 Checks 4 to 6 make the activity proof $`\pi_{A}^{l,t,e}`$ of the message true, so a message that attests no service neither sets the `active` field of its declaration ([Active](bedrock-service-declaration-protocol.md#active)) nor enters the reward. For epoch $`e`$, the ledger keeps the `provider_id` of every accepted active message, which check 7 reads, and the Hamming distance of its blending token, which the [Reward Calculation](#reward-calculation) reads.
 
 ### Reward Calculation
@@ -1146,7 +1149,7 @@ The node rewards for epoch $`s`$ are calculated according to the following schem
 
 4. Calculate the base reward:
     $$R = \left\lfloor {I \over B + P} \right\rfloor$$
-    where $`I`$ is the value of income for the Blend Network service for the epoch $`s`$, which is `blend_rewards_closed` at the first block of the epoch after next ([Block Rewards](block-rewards.md#deterministic-implementation)). No reward is calculated when $`B + P = 0`$.
+    where $`I`$ is the $`Rewards\_Epoch`$ of the Blend Network service for the epoch $`s`$ ([Service Reward Calculation](bedrock-service-reward-distribution.md#service-reward-calculation)). No reward is calculated when $`B + P = 0`$.
 
 5. Calculate the reward of the node $`n`$:
     $$R(n) = R \cdot [\mathrm{true}(\pi_{A}^{i,t,e}) + \min_{\Delta_{\mathcal H}}(\mathrm{true}(\pi_{A}^{i,t,e}))]$$
@@ -1160,7 +1163,7 @@ The rewards are distributed according to [Service Reward Distribution Protocol](
 
 1. To receive a reward, a node must send an Active Message as described in the [Active Message](bedrock-service-declaration-protocol.md#active-message), where the `metadata` field is encoded as defined in [Active Message](#active-message). The node must point to a single declaration (`declaration_id`) and use a single provider identity (`provider_id`) for constructing the Active Message. Any reuse of the `provider_id` must make the Active Message invalid.
 2. The Active Message must not be released before the epoch transition period of epoch $`e+1`$ has elapsed ([Transition Period](#transition-period)).
-3. When the following epoch begins ($`e+2`$) Mantle distributes rewards ([Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)). This delay is required to calculate the partition of rewards as defined in the above section.
+3. Mantle distributes the rewards in the block that follows the last block of epoch $`e+1`$ ([Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)). This delay is required to calculate the partition of rewards as defined in the above section.
 4. If a node does not send the Active Message on time, then it will not receive a reward.
 
 # Analysis

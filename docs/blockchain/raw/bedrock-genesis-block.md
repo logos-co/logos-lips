@@ -42,6 +42,7 @@
 | 1.5.3 | Genesis initializes the state of the Permanent Storage market: the initial price, a usage EMA of `0` and a usage of `0` for epoch 0 | 2026-12-01 |
 | 1.6.0 | The Genesis block header carries a `schedule_fingerprint` of two zero bytes ([Bedrock Eras](bedrock-eras.md#schedule-fingerprint)). | 2026-12-15 |
 | 1.6.1 | The initial notes are created under `spend_pk` and the Genesis declarations name `note_spend_pk`, as in Mantle 2.1.2. Genesis does not change | 2026-12-16 |
+| 1.7.0 | The Genesis inscriptions carry no mini-block, the placeholder Operation proofs are all zero, and `pooled_fees_window` starts with $`T`$ zeros. | 2026-12-22 |
 
 # Introduction
 
@@ -134,7 +135,7 @@ BLEND_DECLARATIONS = [
         note_stake_pk=NOTE_STAKE_PK_0,
         inputs=[],
         commitment_root=EMPTY_MMR_ROOT,
-        amount=1000,
+        amount=min_stake.threshold,  # the minimum stake of the era of the Genesis slot
     ))),
     # ... 32 total declarations
 ]
@@ -170,7 +171,7 @@ These parameters are encoded in the Genesis block as an inscription sent to the 
 CHAIN_ID = "logos-blockchain-mainnet"
 START_TIME = 1767640835  # 2026-01-05T19:20:35Z
 EPOCH_NONCE = "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567800"
-POW_REWARD_POOL = 300_000_000_000
+POW_REWARD_POOL = 50_000_000_000_000_000
 CONSENSUS_EXCLUDED_KEYS = []  # ZkPublicKey values
 
 chain_id_enc = CHAIN_ID.encode("utf-8")
@@ -186,7 +187,7 @@ inscription = (chain_id_len + chain_id_enc + start_time + epoch_nonce
                + pow_reward_pool + consensus_excluded_keys)
 
 # >>> inscription.hex()
-# '186c6f676f732d626c6f636b636861696e2d6d61696e6e6574030f5c69abcdef1234567890abcdef1234567890abcdef1234567890abcdef123456780000b864d94500000000000000'
+# '186c6f676f732d626c6f636b636861696e2d6d61696e6e6574030f5c69abcdef1234567890abcdef1234567890abcdef1234567890abcdef12345678000000c52ebca2b10000000000'
 
 GENESIS_INSCRIPTION = Inscribe(
     channel=bytes(32),
@@ -280,7 +281,7 @@ STAKE_DISTRIBUTION = [
 CHAIN_ID = "logos-blockchain-mainnet"
 START_TIME = 1767640835  # 2026-01-05T19:20:35Z
 EPOCH_NONCE = "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567800"
-POW_REWARD_POOL = 300_000_000_000
+POW_REWARD_POOL = 50_000_000_000_000_000
 CONSENSUS_EXCLUDED_KEYS = []  # ZkPublicKey values
 
 chain_id_enc = CHAIN_ID.encode("utf-8")
@@ -326,7 +327,7 @@ BLEND_DECLARATIONS = [
         note_stake_pk=NOTE_STAKE_PK_0,
         inputs=[],
         commitment_root=EMPTY_MMR_ROOT,
-        amount=1000,
+        amount=min_stake.threshold,  # the minimum stake of the era of the Genesis slot
     ))),
     # ... more declarations
 ]
@@ -364,13 +365,13 @@ The Genesis block is not a block proposal and is not validated as one: none of t
 
 Validating the Genesis Mantle Transaction is not what makes the Genesis block trustworthy. The block is agreed upon out of band, every node starts from the same one, and a node that rejected it would have no chain to join. The checks are kept for two reasons: a malformed or inconsistent Genesis block is then reported when a node is set up rather than surfacing later as unexplained runtime behaviour, and Genesis stays on the ordinary Operation processing path instead of needing an unvalidated path of its own. This is why the exemptions below are a closed list rather than a general licence to skip validation.
 
-The Genesis Mantle Transaction holds, in this order, the `CHANNEL_INSCRIBE` Operation carrying the Genesis Parameters, the `CHANNEL_INSCRIBE` Operation publishing the initial distribution, and one `SDP_DECLARE` Operation per initial service provider. A Genesis Mantle Transaction whose Operations do not follow that shape, or that holds an Operation of any other opcode, is invalid.
+The Genesis Mantle Transaction holds, in this order, the `CHANNEL_INSCRIBE` Operation carrying the Genesis Parameters and the `CHANNEL_INSCRIBE` Operation publishing the initial distribution, both with no mini-block, and one `SDP_DECLARE` Operation per initial service provider. A Genesis Mantle Transaction whose Operations do not follow that shape, or that holds an Operation of any other opcode, is invalid.
 
 ## Genesis Validation Exemptions
 
 The checks below, and only these, are skipped when the Genesis Mantle Transaction is processed. Each one is skipped because the Genesis block, coming before any note exists and signed by keys that are either fixed out of band or held by no one, cannot satisfy it.
 
-1. **Every proof and signature.** No Operation proof is verified at Genesis: neither the `Ed25519Signature` of the inscriptions, nor the `provider_sig` and the `zk_proof` of the `SDP_DECLARE` Operations. The inscriptions are signed by the null key whose secret key nobody holds, and the keys a declaration would prove are already fixed by the out of band agreement on the Genesis block, so verifying them would establish nothing a node does not already have to trust. The `op_proofs` list still holds one entry per Operation, of the type that Operation requires, and those entries are placeholders.
+1. **Every proof and signature.** No Operation proof is verified at Genesis: neither the `Ed25519Signature` of the inscriptions, nor the `provider_sig` and the `zk_proof` of the `SDP_DECLARE` Operations. The inscriptions are signed by the null key whose secret key nobody holds, and the keys a declaration would prove are already fixed by the out of band agreement on the Genesis block, so verifying them would establish nothing a node does not already have to trust. The `op_proofs` list still holds one entry per Operation, of the type that Operation requires, and those entries are placeholders whose every byte is zero.
 
 2. **The transaction balance covering the mandatory fees.** The Genesis Mantle Transaction consumes no note, so it has no excess to pay any fee from. Step 3 of [Validation](bedrock-mantle.md#validation) is skipped, no mandatory fee is charged and no `tx_priority_tip` is derived. The Genesis Mantle Transaction is accounted as costing no gas.
 
@@ -397,7 +398,7 @@ The pow reward pool is initialized at the same time:
 3. `difficulty_blend` is set to `BLEND_DIFFICULTY_BASE` for **epochs 0 and 1**, as given in [Blend Difficulty](proof-of-work.md#blend-difficulty): the value for an epoch is fixed at the preceding epoch's nonce snapshot from the load of the epoch before that, and no complete input epoch exists before epoch 2. The schedule begins with epoch 2's value, computed during epoch 1 from epoch 0's load.
 4. `difficulty_reward` is set to the genesis value given in [Reward Difficulty](proof-of-work.md#reward-difficulty), and `pow_nullifiers` is empty.
 
-The block reward stocks are initialized with them: `rewards_reserve` is set to its initial balance $`B_0`$, `rewards_pool`, `blend_rewards_closed` and `blend_rewards_pending` to `0`, and `pooled_fees_window` to $`120`$ zeros, as defined in [Block Rewards](block-rewards.md#deterministic-implementation). The values of the published distribution, the amounts of the `SDP_DECLARE` Operations, the pow reward pool and the rewards reserve must sum to the maximum supply $`S_{cap}`$, and a node for which they do not must reject the Genesis block.
+The block reward stocks are initialized with them: `rewards_reserve` is set to its initial balance $`B_0`$, `rewards_pool`, `blend_rewards_closed` and `blend_rewards_pending` to `0`, and `pooled_fees_window` to $`T`$ zeros, $`T`$ being the look-back window of the era of Genesis, as defined in [Block Rewards](block-rewards.md#deterministic-implementation). The values of the published distribution, the amounts of the `SDP_DECLARE` Operations, the pow reward pool and the rewards reserve must sum to the maximum supply $`S_{cap}`$, and a node for which they do not must reject the Genesis block.
 
 The state of the Permanent Storage market is initialized from its constants: the price per Logos Blockchain Storage Gas is set to $`P_{\text{storage}}(0)`$, the usage EMA to $`T_{\text{RA}}(-1) = 0`$ and the usage of epoch 0 to `0`, as defined in [Storage Markets](storage-markets.md#state-variables).
 

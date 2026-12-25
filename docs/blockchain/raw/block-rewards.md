@@ -29,6 +29,7 @@
 | 1.4.1 | Links to Block Construction point to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
 | 1.4.2 | Count every amount in LEPTA, which scales three constants of the integer rule by $`10^{9}`$ | 2026-12-02 |
 | 1.5.0 | The window of pooled fees holds the $`T`$ of the era of the block: an era that shrinks $`T`$ drops the oldest blocks, and one that grows it starts the window over | 2026-12-18 |
+| 1.6.0 | Added the minimum emission rate to the integer rule, made the first block of an epoch pay the Blend reward of the epoch before its parent's epoch, and counted 0 in the window for the blocks before it last started over | 2026-12-25 |
 
 > Disclaimer:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -39,7 +40,7 @@
 
 # Introduction
 
-This document specifies how many tokens each block of the Logos Blockchain distributes as rewards. The reward of a block combines two sources: a release from the LOGOS rewards reserve allocated at genesis, and the average of the transaction fees pooled over the last blocks, paid back out. An emission rate factor, driven by network Key Performance Indicators (KPIs), sets the balance between the two. The leader of a block receives its share of the reward, with the tips of the block, in the block itself; the Blend service is paid its share of the rewards of an epoch at the first block of the epoch after next.
+This document specifies how many tokens each block of the Logos Blockchain distributes as rewards. The reward of a block combines two sources: a release from the LOGOS rewards reserve allocated at genesis, and the average of the transaction fees pooled over the last blocks, paid back out. An emission rate factor, driven by network Key Performance Indicators (KPIs), sets the balance between the two. The leader of a block receives its share of the reward, with the tips of the block, in the block itself; the Blend service is paid its share of the rewards of an epoch in the block that follows the last block of the next epoch.
 
 The two KPIs are the inferred total stake, as a security indicator, and the average fee pooling rate, to keep the supply in equilibrium. The resulting model has the following properties:
 
@@ -53,7 +54,7 @@ How the reward of a block is divided between the block leader and the Blend serv
 
 ## Key Principles
 
-- Fee pooling: The execution base fees and permanent storage fees of every block are collected into a rewards pool, less the share diverted to the proof of work reward pool. Each block pays out of the pool and the reserve a reward based on the average of the pooled fees over the look-back window $`T`$: 40% of it goes to the leader of the block, in the block itself, together with the tips of the block, and 60% to the Blend service, paid at the first block of the epoch after next. The fees thus reach the leaders directly, smoothed over $`T`$ blocks.
+- Fee pooling: The execution base fees and permanent storage fees of every block are collected into a rewards pool, less the share diverted to the proof of work reward pool. Each block pays out of the pool and the reserve a reward based on the average of the pooled fees over the look-back window $`T`$: 40% of it goes to the leader of the block, in the block itself, together with the tips of the block, and 60% to the Blend service, paid in the block that follows the last block of the next epoch. The fees thus reach the leaders directly, smoothed over $`T`$ blocks.
 - Reserve release: The rewards are topped up by releasing tokens from a reserve pre-allocated from the fixed supply cap, not by minting.
 - KPI driven: The balance between the reserve release and the pooled fees is computed at each block from the inferred total stake and the moving average of the pooled fees over the look-back window $`T`$.
 - Global metrics over local signals: The reward follows network-wide KPIs and averages, rather than the fees of a single block, which its leader could steer.
@@ -122,7 +123,7 @@ The following values are read at the block at height $`t`$:
 
 - $`D_{0,t}`$ is the inferred total stake of the epoch of the block ([Total Stake Inference](cryptarchia-protocol.md#total-stake-inference)).
 - $`D_{1,t} = R_\text{block}`$ is the amount of Execution base fees and Permanent Storage fees collected in the block and routed to the rewards pool, net of the share diverted to the [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool). Refer to [Execution Market](execution-market.md) and [Storage Markets](storage-markets.md) for how the fees are computed.
-- $`\bar{R}_t = \dfrac{1}{T} \sum_{\tau=t-T+1}^{t} D_{1,\tau}`$ is the average pooled reward: the moving average of $`R_\text{block}`$ over the look-back window $`T`$, the blocks before the first one counting as pooling nothing.
+- $`\bar{R}_t = \dfrac{1}{T} \sum_{\tau=t-T+1}^{t} D_{1,\tau}`$ is the average pooled reward: the moving average of $`R_\text{block}`$ over the look-back window $`T`$, the blocks before the first one, or before the window last started over ([Deterministic Implementation](#deterministic-implementation)), counting as pooling nothing.
 
 ## Emission Rate Factor Function
 
@@ -158,7 +159,7 @@ The following behavior is expected:
 - When the KPIs are far from their targets, $`A_t \rightarrow 1`$, the reward is the maximum reserve release of a block $`I_{max} \cdot S_{cap} \cdot \Delta_t`$, and the pool keeps the fees.
 - When the KPIs are close to their targets, $`A_t \rightarrow 0`$, the reserve release vanishes and the reward settles at the average pooled fees $`\bar{R}_t`$, paid back.
 
-The recycled component distributes the average pooled reward $`\bar{R}_t`$, rather than the single-block fee $`R_\text{block}`$, which smooths it across the window $`T`$: the leader of a block is paid from the fees of the last $`T`$ blocks, its own included, so a rise of the fees raises the reward of the leaders gradually, and a leader paying fees in its own block gets back only a small share of them. Rearranging the equation isolates the role of the reserve release:
+The recycled component distributes the average pooled reward $`\bar{R}_t`$, rather than the single-block fee $`R_\text{block}`$, which smooths it across the window $`T`$: the leader of a block is paid from the fees that the window holds, its own included, so a rise of the fees raises the reward of the leaders gradually, and a leader paying fees in its own block gets back only a small share of them. Rearranging the equation isolates the role of the reserve release:
 
 $$
 R_t = \bar{R}_t + A_t \cdot \left( I_{max} \cdot S_{cap} \cdot \Delta_t - \bar{R}_t \right).
@@ -254,7 +255,7 @@ $$
 R_t = \iota_t + \pi_t.
 $$
 
-The reserve balance `rewards_reserve`, the pool balance `rewards_pool`, the Blend share of the last closed epoch `blend_rewards_closed` and the Blend share of the current epoch `blend_rewards_pending` are consensus state, set at Genesis to $`B_0 = 10^{18}`$, $`0`$, $`0`$ and $`0`$. The nodes also keep `pooled_fees_window`, the pooled fees of the last $`T`$ blocks, `0` for the blocks before the first one. $`T`$ is that of the era of the block. When a block's era sets a smaller $`T`$ than the window holds, the window drops its oldest blocks. When it sets a larger $`T`$, the window starts over with `0` for every block. When the leader reward of a block is computed ([Block Execution](bedrock-block-construction.md#block-execution)), the pooled fees of the block enter the window, the reserve pays $`\iota_t`$, the pool receives the pooled fees of the block and pays $`\pi_t`$, the Blend share of the reward waits to be paid, and the proof of work share of the fees of the block is credited to the [Proof of Work Reward Pool](proof-of-work.md#reward-pool):
+The reserve balance `rewards_reserve`, the pool balance `rewards_pool`, the Blend share of the last closed epoch `blend_rewards_closed` and the Blend share of the current epoch `blend_rewards_pending` are consensus state, set at Genesis to $`B_0 = 10^{18}`$, $`0`$, $`0`$ and $`0`$. The nodes also keep `pooled_fees_window`, the pooled fees of the last $`T`$ blocks, `0` for the blocks before the first one or before the window last started over. $`T`$ is that of the era of the block. When a block's era sets a smaller $`T`$ than the window holds, the window drops its oldest blocks. When it sets a larger $`T`$, the window starts over with `0` for every block. When the leader reward of a block is computed ([Block Execution](bedrock-block-construction.md#block-execution)), the pooled fees of the block enter the window, the reserve pays $`\iota_t`$, the pool receives the pooled fees of the block and pays $`\pi_t`$, the Blend share of the reward waits to be paid, and the proof of work share of the fees of the block is credited to the [Proof of Work Reward Pool](proof-of-work.md#reward-pool):
 
 ```python
 # pooled_fees is D_1_t, the pooled fees of the block, and total_stake is D_0_t
@@ -273,7 +274,7 @@ pow_reward_pool += pow_share
 
 `leader_share`, `get_collected_fees` and `get_pow_pool_refill` are defined in [Blend Service and Consensus Leaders](overview-cryptoeconomics.md#blend-service-and-consensus-leaders) and [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool).
 
-At the first block of an epoch, the Blend reward of the epoch before the previous one is paid from `blend_rewards_closed` ([Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)), and what it does not distribute, when no reward is calculated or as the remainder of the division among the nodes, returns to `rewards_reserve`: the pool pays only what the fee window sets, so a balance left in it would never circulate. `blend_rewards_pending` then moves into `blend_rewards_closed` and is reset to `0`.
+At the first block of an epoch, the Blend reward of the epoch before the epoch of its parent is paid from `blend_rewards_closed` ([Service Reward Distribution Protocol](bedrock-service-reward-distribution.md)), and what it does not distribute, when no reward is calculated or as the remainder of the division among the nodes, returns to `rewards_reserve`: the pool pays only what the fee window sets, so a balance left in it would never circulate. `blend_rewards_pending` then moves into `blend_rewards_closed` and is reset to `0`.
 
 Every pooled fee is paid out at most once across the $`T`$ blocks of its window, so the pool never goes below zero. The reference implementation is:
 
@@ -283,6 +284,7 @@ LEPTA_PER_LOGOS: int128 = 10**9
 A_SCALE: int128 = 120_000_000 * LEPTA_PER_LOGOS      # denominator of A_t
 STAKE_TARGET: int128 = 3_000_000_000 * LEPTA_PER_LOGOS  # D_0_target
 FEE_AVG_NUMERATOR: int128 = 10_512       # alpha_a / (I_max * D_1_target * Delta_t * T), over A_SCALE
+MIN_EMISSION_OFFSET: int128 = 0          # I_min / I_max, over A_SCALE
 FEE_WINDOW: int128 = 120                 # T, the blocks of the moving average
 RELEASE_NUMERATOR: int128 = 62_500 * LEPTA_PER_LOGOS  # numerator of I_max * S_cap * Delta_t
 RELEASE_DENOMINATOR: int128 = 657        # denominator of I_max * S_cap * Delta_t
@@ -293,14 +295,16 @@ BLEND_SHARE_DENOMINATOR: int128 = 10     # denominator of the Blend nodes' share
 def block_reward(total_stake: TokenValue, pooled_fees_window: list[TokenValue],
                  reserve: TokenValue) -> tuple[TokenValue, TokenValue]:
     # pooled_fees_window holds the pooled fees of the last FEE_WINDOW blocks, this block last,
-    # 0 for the blocks before the first one. Returns the reserve release and the pool
-    # payout of the block, whose sum is the block reward. Intermediates are int128:
-    # the pooled fees of a block never exceed the maximum supply of 10**19, so every
-    # product stays below 2**127.
+    # 0 for the blocks before the first one or before the window last started over.
+    # Returns the reserve release and the pool payout of the block, whose sum is the
+    # block reward. Intermediates are int128, within which the record rules of Era
+    # Parameters (bedrock-eras.md) keep every step.
     stake: int128 = total_stake
     sum_fees: int128 = sum(pooled_fees_window)
 
-    a_numerator: int128 = min(max(STAKE_TARGET - stake + FEE_AVG_NUMERATOR * sum_fees, 0), A_SCALE)
+    a_numerator: int128 = min(
+        max(STAKE_TARGET - stake + MIN_EMISSION_OFFSET + FEE_AVG_NUMERATOR * sum_fees, 0),
+        A_SCALE)
 
     # the release cannot exceed what the reserve still holds
     release: int128 = min(RELEASE_NUMERATOR * a_numerator // (RELEASE_DENOMINATOR * A_SCALE),
@@ -309,7 +313,17 @@ def block_reward(total_stake: TokenValue, pooled_fees_window: list[TokenValue],
     return TokenValue(release), TokenValue(payout)
 ```
 
-`block_reward` uses the constants of the era of the block's slot. They derive from $`S_{cap}`$ and the `block_rewards` parameters of the era ([Era Parameters](bedrock-eras.md#era-parameters)), with $`\Delta_t`$ the `slot_duration_in_seconds` of the era over its `slot_activation_coeff` $`f`$, in years of 365 days: `STAKE_TARGET` is $`D_{0,target}`$, `A_SCALE` is $`D_{0,target} \cdot I_{max} / \alpha_d`$ and `FEE_AVG_NUMERATOR` is $`\alpha_a \cdot D_{0,target} / (\alpha_d \cdot D_{1,target} \cdot \Delta_t \cdot T)`$, each rounded down, `FEE_WINDOW` is $`T`$, `RELEASE_NUMERATOR` over `RELEASE_DENOMINATOR` is $`I_{max} \cdot S_{cap} \cdot \Delta_t`$ in lowest terms, and `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` is `blend_share`. `total_stake` is the inferred total stake $`D`$ of the epoch of the block's slot ([Epoch State](cryptarchia-protocol.md#epoch-state)).
+`block_reward` uses the constants of the era of the block's slot. They derive from $`S_{cap}`$ and the `block_rewards` parameters of the era ([Era Parameters](bedrock-eras.md#era-parameters)), with $`\Delta_t`$ the `slot_duration_in_seconds` of the era over its `slot_activation_coeff` $`f`$, in years of 365 days. `STAKE_TARGET`, `A_SCALE`, `FEE_AVG_NUMERATOR` and `MIN_EMISSION_OFFSET` are each computed from the exact $`D_{0,target}`$ and rounded down once.
+
+- `STAKE_TARGET` is $`D_{0,target}`$.
+- `A_SCALE` is $`D_{0,target} \cdot I_{max} / \alpha_d`$.
+- `FEE_AVG_NUMERATOR` is $`\alpha_a \cdot D_{0,target} / (\alpha_d \cdot D_{1,target} \cdot \Delta_t \cdot T)`$.
+- `MIN_EMISSION_OFFSET` is $`D_{0,target} \cdot I_{min} / \alpha_d`$.
+- `FEE_WINDOW` is $`T`$.
+- `RELEASE_NUMERATOR` over `RELEASE_DENOMINATOR` is $`I_{max} \cdot S_{cap} \cdot \Delta_t`$ in lowest terms.
+- `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` is `blend_share`.
+
+`total_stake` is the inferred total stake $`D`$ of the epoch of the block's slot ([Epoch State](cryptarchia-protocol.md#epoch-state)).
 
 `get_block_rewards(b)` is `release + payout`, the sum of the two values `block_reward` returns in the update of the block `b` above, once the pooled fees of `b` have entered the window.
 
