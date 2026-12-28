@@ -216,6 +216,12 @@ In the base Kad DHT specification, signatures are optional,
 typically implemented as a PKI signature over the tuple `(key || value || author)`.
 In this RFC digital signatures MUST be used to
 authenticate advertisements and tickets.
+Advertisement signatures are produced by the private identity key of the node that created the **advertisement**.
+Ticket signatures are produced by the private identity key of the registrar node.
+To prevent cross-protocol signature confusion, the signature inputs MUST live in disjoint namespaces.
+For advertisements, the namespace is determined by the [advertisement encoding](#advertisement-encoding).
+For tickets, we define a constant `TICKET_DOMAIN` as described in the [base message structure](#base-message-structure).
+`TICKET_DOMAIN` is the ASCII string `"logos-service-discovery-ticket-v1"` with no length prefix and no NUL terminator.
 
 ### Expiry Time `E`
 
@@ -282,6 +288,7 @@ Implementations SHOULD modify them as needed based on specific requirements.
 | `C` | 1,000 | Advertisement cache capacity |
 | `P_occ` | 10 | Occupancy exponent for waiting time calculation |
 | `G` | 10⁻⁷ | Safety parameter for waiting time calculation |
+| `IP_free` | 5 | Number of cached advertisements from one IP (one /64 for IPv6) before the IP score is set to 1 (see [Colocated Advertisements](#colocated-advertisements)) |
 | `δ` | 1 second | Registration window time |
 | `m`  | 16 | Number of buckets for service-specific tables |
 
@@ -364,7 +371,8 @@ message Register {
         // Remaining wait time in seconds
         uint32 t_wait_for = 4;
 
-        // Ed25519 signature over (ad || t_init || t_mod || t_wait_for)
+        // Ed25519 signature over (TICKET_DOMAIN || SHA256(ad) || t_init || t_mod || t_wait_for)
+        // TICKET_DOMAIN = "logos-service-discovery-ticket-v1" (ASCII, no NUL)
         bytes signature = 5;
     }
 
@@ -707,8 +715,8 @@ For XPR-encoded advertisements:
 ```text
 VERIFY_ADVERTISEMENT(encoded_ad_bytes, service_id_hash):
     envelope = DECODE_SIGNED_ENVELOPE(encoded_ad_bytes)
-    assert(envelope.domain == "libp2p-routing-state")
-    assert(envelope.payload_type == "/libp2p/extensible-peer-record/")
+    assert(envelope.domain == "libp2p-peer-record") // same as libp2p SignedPeerRecord (backwards compatible)
+    assert(envelope.payload_type == 0x0301) // same as libp2p SignedPeerRecord (backwards compatible)
 
     xpr = DECODE_XPR(envelope.payload)
     public_key = DERIVE_PUBLIC_KEY(xpr.peer_id)
@@ -951,6 +959,10 @@ Registrars MUST maintain a cache of advertisements, `ad_cache`,
 that associates each `advertisement`
 to only one advertiser's `peer_id`, `service_id`
 and expiry timestamp based on admission time plus configured expiry time, `E`.
+Each entry also records the IPs of the advertiser's connection at admission
+(in the form used by the [waiting time calculation](#waiting-time-calculation)),
+so that the registrar can update the [IP tree](#ip-similarity-score)
+when the entry expires or is replaced.
 Once an `ad` has expired, it SHOULD be removed from the `ad_cache`.
 
 ### Handling REGISTER requests
@@ -1155,7 +1167,33 @@ w(ad) = E × (1/(1 - c/C)^P_occ) × (c(ad.service_id_hash)/C + score(getIP(adver
 - `getIP(advertiser.addrs)` is a function to get the IP addresses
 from the multiaddresses of the advertiser's connection information.
 - `score(getIP(advertiser.addrs))`: IP similarity score (0 to 1).
+It is 1 once the advertiser's own IP has `IP_free` or more cached advertisements,
+and otherwise computed without them.
 Refer to the [IP Similarity Score section](#ip-similarity-score)
+and [Colocated Advertisements](#colocated-advertisements)
+
+An IP in the waiting time calculation, including the
+[Lower Bound Enforcement](#lower-bound-enforcement),
+refers to the following form of the address:
+
+- An IPv4-mapped IPv6 address (`::ffff:0:0/96`) is the IPv4 address.
+- An IPv6 address is its /64 prefix,
+since a single advertiser can use any address in its /64.
+
+`getIP()` returns each IP at most once.
+When the advertiser has more than one IP,
+the largest IP component is used
+(see [Lower Bound Enforcement](#lower-bound-enforcement)).
+
+In all waiting time calculations,
+`advertiser.addrs` refers to the addresses the registrar reads
+from its connection to the advertiser.
+Registrars SHOULD NOT use IP addresses the advertiser encodes itself,
+such as those in its advertisements,
+since these can be forged.
+
+The waiting time is applied together with the
+[Lower Bound Enforcement](#lower-bound-enforcement) rules.
 
 Section [System Parameters](#system-parameters) can be referred
 for the definitions of the remaining parameters in the formula.
@@ -1211,11 +1249,17 @@ by increasing their waiting time.
 The IP similarity mechanism MUST:
 
 - Calculate a score (0-1): higher scores indicate similar IP prefixes (potential Sybil attacks)
+- Exclude the cached advertisements from the advertiser's own IP
+when calculating the score for that advertiser.
+These entries are limited by `IP_free` instead
+(see [Colocated Advertisements](#colocated-advertisements)).
 - Track IP addresses as a multiset: each IP is counted once per
 `ad_cache` entry that uses it
 (see [Advertisement Cache](#advertisement-cache) for what constitutes an entry)
 - MUST update the count once per `ad_cache` entry, when:
   - A new entry is admitted to the `ad_cache`: MUST increment the count for that IP
+  - An entry is replaced: MUST decrement the count for the IP of the replaced entry
+  and increment the count for the IP of the new entry
   - An entry expires after time `E`: MUST decrement the count for that IP
 - Recalculate score for each registration attempt
 
@@ -1257,14 +1301,15 @@ incrementing counters at each visited node.
 ```text
 procedure ADD_IP_TO_TREE(tree, IP):
     v ← tree.root
+    v.IP_counter ← v.IP_counter + 1
     bits ← IP.toBinary()
     for i in 0, 1, ..., 31:
-        v.IP_counter ← v.IP_counter + 1
         if bits[i] = 0:
             v ← v.left
         else:
             v ← v.right
         end if
+        v.IP_counter ← v.IP_counter + 1
     end for
 end procedure
 ```
@@ -1273,11 +1318,17 @@ end procedure
 
 The algorithm traverses the tree following the IP's binary representation
 to detect how many IPs share common prefixes, providing a Sybil attack measure.
-At each node, if the `IP_counter` is larger than expected in a perfectly balanced tree,
+All of the IP's own entries, `own`, are subtracted from every counter on its path and from the total.
+At each node, if the remaining `IP_counter` is larger than expected in a perfectly balanced tree,
 it indicates too many IPs share that prefix, incrementing the similarity score.
 
 ```text
 procedure CALCULATE_IP_SCORE(tree, IP):
+    own ← COUNT_IP_ENTRIES(tree, IP)
+    total ← tree.root.IP_counter - own
+    if total = 0:
+        return 0
+    end if
     v ← tree.root
     score ← 0
     bits ← IP.toBinary()
@@ -1287,11 +1338,36 @@ procedure CALCULATE_IP_SCORE(tree, IP):
         else:
             v ← v.right
         end if
-        if v.IP_counter > tree.root.IP_counter / 2^i:
+        if v = None or v.IP_counter - own = 0:
+            break
+        end if
+        if v.IP_counter - own > total / 2^(i+1):
             score ← score + 1
         end if
     end for
     return score / 32
+end procedure
+```
+
+#### `COUNT_IP_ENTRIES()` algorithm
+
+The number of cached advertisements from an IP is the counter of the last node on its path.
+
+```text
+procedure COUNT_IP_ENTRIES(tree, IP):
+    v ← tree.root
+    bits ← IP.toBinary()
+    for i in 0, 1, ..., 31:
+        if bits[i] = 0:
+            v ← v.left
+        else:
+            v ← v.right
+        end if
+        if v = None:
+            return 0
+        end if
+    end for
+    return v.IP_counter
 end procedure
 ```
 
@@ -1303,21 +1379,65 @@ decrementing counters at each visited node.
 ```text
 procedure REMOVE_FROM_IP_TREE(tree, IP):
     v ← tree.root
+    v.IP_counter ← v.IP_counter - 1
     bits ← IP.toBinary()
     for i in 0, 1, ..., 31:
-        v.IP_counter ← v.IP_counter - 1
         if bits[i] = 0:
             v ← v.left
         else:
             v ← v.right
         end if
+        v.IP_counter ← v.IP_counter - 1
     end for
 end procedure
 ```
 
-Implementations can extend the IP tree algorithms to IPv6
-by using a 128-level binary tree,
-corresponding to the 128-bit length of IPv6 addresses.
+For IPv6, the same algorithms apply to a separate 64-level binary tree
+keyed by the /64 prefix of the address,
+with 64 in place of 32 in the loops and in the score divisor.
+
+### Colocated Advertisements
+
+The IP similarity score allows a few cached advertisements from the same IP
+without counting them,
+for example a node advertising several services.
+Beyond that, the IP scores 1:
+
+```text
+score(IP) = CALCULATE_IP_SCORE(tree, IP)  if n < IP_free
+score(IP) = 1                             if n ≥ IP_free
+```
+
+- `n`: Number of cached advertisements from the IP
+(see [`COUNT_IP_ENTRIES()`](#count_ip_entries-algorithm)),
+excluding the entry that the `ad` would replace
+(same `peer_id` and `service_id_hash`), if that entry is from the same IP
+- `IP_free`: Number of entries from the same IP admitted without raising the score.
+It MUST be at least 1, since with `IP_free = 0` every IP scores 1.
+
+`n` is only used for this check.
+`CALCULATE_IP_SCORE()` always subtracts all of the IP's entries.
+
+With a score of 1, each further entry from the IP waits about `E`
+when the `ad_cache` is mostly empty.
+Without this exception, the score is already about 1 after the first entry from an IP.
+
+Requests with `n ≥ IP_free` also set `bound(IP)`
+(see [Lower Bound Enforcement](#lower-bound-enforcement)) to about `E`,
+and that bound applies to every request from the IP,
+including renewals of its other entries.
+So an IP with more than `IP_free` entries waits about as long as it would without this exception.
+
+`IP_free` is a local policy of each registrar
+and SHOULD cover the number of services a node is expected to advertise.
+Nodes sharing an IP, for example behind a NAT, share its `IP_free` entries.
+In small networks, such as test networks, the same registrars are selected
+for every service of a node, so these entries are all at the same registrar.
+
+Each IP gets up to `IP_free` entries at its subnet's score,
+so an attacker with many scattered IPs gets up to `IP_free` cheap entries per IP instead of one.
+An advertiser with both an IPv4 address and an IPv6 /64 is counted in each tree separately,
+so it gets `IP_free` entries in each.
 
 ### Safety Parameter
 
@@ -1335,25 +1455,41 @@ To prevent "ticket grinding" attacks where advertisers
 repeatedly request new tickets hoping for better waiting times,
 registrars MUST enforce lower bounds.
 
-Invariant: a newly issued waiting time at time `t_current`
-MUST NOT be smaller than a previously issued waiting time
-by more than the elapsed time since that waiting time was issued.
+The waiting time is split into a service component and an IP component,
+and the lower bound is enforced on each component separately:
+
+```text
+occupancy = 1/(1 - c/C)^P_occ
+w_service_base = E × occupancy × (c(ad.service_id_hash)/C + G)
+w_ip_base(IP) = E × occupancy × score(IP)
+```
+
+`w_service_base + max(w_ip_base(IP_1), w_ip_base(IP_2), ...)`
+equals the waiting time given by the [formula](#formula).
+
+Invariant: a newly issued component at time `t_current`
+MUST NOT be smaller than the previously issued value of the same component
+by more than the elapsed time since that value was issued.
 
 Formally:
 
 ```text
-w_new ≥ w_previous - (t_current - t_previous)
+w_component_new ≥ w_component_previous - (t_current - t_previous)
 ```
+
+Bounding the total waiting time would carry the wait of one service
+to every other service from the same IP,
+and the IP component of one advertiser to every advertiser of the same service.
 
 For each `service_id_hash`, the registrar MUST maintain:
 
-- `bound(service_id_hash)`: the last issued waiting time
-- `timestamp(service_id_hash)`: the time at which the waiting time was issued
+- `bound(service_id_hash)`: the last issued service component
+- `timestamp(service_id_hash)`: the time at which the service component was issued
 
 For each `IP` in the IP tree, the registrar MUST maintain:
 
-- `bound(IP)`: the last issued waiting time
-- `timestamp(IP)`: the time at which the waiting time was issued
+- `bound(IP)`: the last issued IP component
+- `timestamp(IP)`: the time at which the IP component was issued
 
 The final waiting time respects the lower bound only if
 both service-level and IP-level bounds are enforced.
@@ -1383,8 +1519,8 @@ timestamp(IP) = current_time
 ```
 
 When a new ticket request arrives at time `t_current`,
-the registrar first calculates the base waiting time `w_base`
-using the [waiting time formula](#formula).
+the registrar first calculates the base components
+`w_service_base` and `w_ip_base(IP)` as defined above.
 
 For the corresponding `service_id_hash`,
 the registrar calculates the elapsed time since the bound
@@ -1406,25 +1542,25 @@ remaining_service_bound =
 exceeds the previous bound. This is expected and MUST NOT
 be clamped to zero.
 
-The service-level waiting time is then calculated as:
+The service component is then calculated as:
 
 ```text
 w_service =
-  max(w_base, remaining_service_bound)
+  max(w_service_base, remaining_service_bound)
 ```
 
 After the ticket is issued, the registrar updates the
-service-level lower-bound state only if the base waiting time
+service-level lower-bound state only if the base service component
 exceeds the remaining service-level bound:
 
 ```text
-if w_base > remaining_service_bound:
+if w_service_base > remaining_service_bound:
   bound(service_id_hash) = w_service
   timestamp(service_id_hash) = t_current
 ```
 
-The same logic is applied for each IP associated with
-the advertisement:
+The same logic is applied to the IP component for each IP associated with
+the advertiser:
 
 ```text
 elapsed_ip_time =
@@ -1434,18 +1570,18 @@ remaining_ip_bound =
   bound(IP) - elapsed_ip_time
 
 w_ip =
-  max(w_base, remaining_ip_bound)
+  max(w_ip_base(IP), remaining_ip_bound)
 
-if w_base > remaining_ip_bound:
+if w_ip_base(IP) > remaining_ip_bound:
   bound(IP) = w_ip
   timestamp(IP) = t_current
 ```
 
-The final waiting time issued in the ticket is the maximum
-of the service-level and IP-level waiting times:
+The final waiting time issued in the ticket is the sum
+of the service component and the largest IP component:
 
 ```text
-w_final = max(w_service, w_ip_1, w_ip_2, ...)
+w_final = w_service + max(w_ip_1, w_ip_2, ...)
 ```
 
 The lower-bound state is removed when the corresponding
@@ -1523,6 +1659,20 @@ but implementations MAY consider one of the following approaches:
 
 Implementations MAY combine these strategies or use alternative approaches
 based on their specific requirements for performance, security, and resilience.
+
+### Per-IP Entry Tracking
+
+The number of cached advertisements from an IP is the `IP_counter`
+of the last node on its path in the IP tree
+(see [`COUNT_IP_ENTRIES()`](#count_ip_entries-algorithm)),
+so no separate structure is needed.
+
+### Waiting Time Overflow
+
+With the default `E`, `C` and `P_occ`, `E` times the occupancy score
+overflows a signed 64-bit count of seconds once `c` reaches about `0.975 × C`.
+Implementations SHOULD saturate the waiting time
+at a value that does not overflow when added to the current time.
 
 ## References
 

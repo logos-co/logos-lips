@@ -23,6 +23,8 @@
 | --- | --- | --- |
 | 1.0.0 | Initial revision. | 2025-08-20 |
 | 1.0.1 | Renamed Nomos to Logos Blockchain | 2026-04-17 |
+| 1.0.2 | Links to Block Construction point to `bedrock-block-construction.md` and links to Mantle Transaction Encoding to `bedrock-mantle-encoding.md` | 2026-11-25 |
+| 1.0.3 | Messages use bincode 1.x with little-endian fixed-width integers and no trailing bytes, and a decoder rejects a message over the bound of its protocol, or a length prefix over the bytes remaining, before allocating for it | 2026-12-03 |
 
 # Introduction
 
@@ -81,14 +83,16 @@ struct Foo
 
 Logos Blockchain messages are encoded using bincode - a compact binary serialization format with zero overhead. The format is defined as "a compact encoder/decoder pair that uses a binary zero-fluff encoding scheme." Bincode has been battle-tested in other blockchain protocol implementations, making it production-ready.
 
-The complete specification can be found in the [official documentation](https://docs.rs/bincode/latest/bincode/).
+Messages use bincode 1.x with little-endian fixed-width integers and no trailing bytes. Each protocol bounds the size of its messages, and a decoder rejects a message larger than that bound, or one whose length prefix exceeds the bytes remaining, before allocating for it.
 
-This applies to transport-level message framing. Consensus structures that must be byte-identical across implementations define their own canonical encoding instead, and where they do, that encoding takes precedence: see [Mantle Transaction Encoding](mantle-transaction-encoding.md) for transactions and [Canonical Encoding](bedrock-v1.1-block-construction.md#canonical-encoding) for the block proposal.
+The complete specification can be found in the [official documentation](https://docs.rs/bincode/1.3.3/bincode/).
+
+This applies to transport-level message framing. Consensus structures that must be byte-identical across implementations define their own canonical encoding instead, and where they do, that encoding takes precedence: see [Mantle Transaction Encoding](bedrock-mantle-encoding.md) for transactions and [Canonical Encoding](bedrock-block-construction.md#canonical-encoding) for the block proposal.
 
 # Reference
 
 - [C structure layout](https://www.gnu.org/software/c-intro-and-ref/manual/html_node/Structure-Layout.html)
 - [Rust](https://doc.rust-lang.org/nomicon/other-reprs.html#reprc)[repr(c)](https://doc.rust-lang.org/nomicon/other-reprs.html#reprc)
-- [Bincode serialization specification](https://docs.rs/bincode/latest/bincode/)
-- [Bincode rust crate docs](https://docs.rs/bincode/2.0.1/bincode/)
+- [Bincode serialization specification](https://docs.rs/bincode/1.3.3/bincode/config/index.html)
+- [Bincode rust crate docs](https://docs.rs/bincode/1.3.3/bincode/)
 

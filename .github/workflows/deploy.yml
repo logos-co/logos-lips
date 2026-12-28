@@ -1,0 +1,48 @@
+name: deploy
+
+on:
+  push:
+    branches: [master, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      GIT_AUTHOR_NAME: status-im-auto
+      GIT_AUTHOR_EMAIL: auto@status.im
+      GIT_COMMITTER_NAME: status-im-auto
+      GIT_COMMITTER_EMAIL: auto@status.im
+      DEPLOY_BRANCH: ${{ github.ref_name == 'master' && 'deploy-master' || 'deploy-develop' }}
+      DEPLOY_DOMAIN: ${{ github.ref_name == 'master' && 'lip.logos.co' || 'dev-lip.logos.co' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 #v6
+        with:
+          fetch-depth: 0
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 #v31.11.5
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build
+        run: nix develop --command make build
+        env:
+          LIPS_GENERATE_HISTORY: 1
+
+      - name: Build metadata
+        run: |
+          cat > book/build.json <<EOF
+          {"commit":"${GITHUB_SHA}","branch":"${GITHUB_REF_NAME}","run":"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}","timestamp":"$(date -u +%FT%TZ)"}
+          EOF
+
+      - name: Publish
+        run: |
+          git fetch origin "${DEPLOY_BRANCH}:${DEPLOY_BRANCH}" || true
+          nix develop --command ghp-import -b "${DEPLOY_BRANCH}" -c "${DEPLOY_DOMAIN}" -p book
