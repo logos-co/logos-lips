@@ -185,7 +185,7 @@
     "title": "Mix Cover Traffic",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-09-07",
+    "updated": "2026-12-29",
     "path": "anoncomms/raw/mix-cover-traffic.html"
   },
   {
@@ -221,7 +221,7 @@
     "title": "LOGOS-MIXNET",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-09-07",
+    "updated": "2026-12-29",
     "path": "anoncomms/raw/logos-mixnet.html"
   },
   {
@@ -293,7 +293,7 @@
     "title": "LIBP2P-MIX",
     "status": "raw",
     "category": "Standards Track",
-    "updated": "2026-11-17",
+    "updated": "2026-12-29",
     "path": "anoncomms/raw/mix.html"
   },
   {

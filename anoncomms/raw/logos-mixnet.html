@@ -193,6 +193,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-29</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a77f6c59e30aedba1d20a90f088f48bf7c8e4723/docs/anoncomms/raw/logos-mixnet.md"><code>a77f6c5</code></a> — docs(anoncomms): replace constant-rate cover with the Poisson-rate emission strategy (#613)</li>
 <li><strong>2026-09-07</strong> — <a href="https://github.com/logos-co/logos-lips/blob/074fb7910ee416c9da40af7c8568144edbc4cf20/docs/anoncomms/raw/logos-mixnet.md"><code>074fb79</code></a> — Stake-Weighted Mix RLN DoS Protection spec (#327)</li>
 <li><strong>2026-09-03</strong> — <a href="https://github.com/logos-co/logos-lips/blob/9f1f69280a994b7ca1dbcd8ef5bd6cec85a2409a/docs/anoncomms/raw/logos-mixnet.md"><code>9f1f692</code></a> — docs(anoncomms): add Logos Mixnet specification (#387)</li>
 </ul>
@@ -320,16 +321,13 @@ Research on stake-weighted rate limits for the Logos Mixnet continues.
 Refer to the <a href="https://github.com/logos-co/logos-lips/pull/327">stake-weighted RLN proposal</a>
 and the related <a href="https://github.com/logos-co/logos-lips/pull/341">cover traffic extension</a>.</p>
 <h2 id="cover-traffic"><a class="header" href="#cover-traffic">Cover Traffic</a></h2>
-<p>Nodes SHOULD implement <a href="https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html">Mix Cover Traffic</a>.</p>
-<p>The <code>strategy_type</code> SHOULD be <code>CONSTANT_RATE</code> (<a href="https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html#7-recommended-strategy">Mix Cover Traffic §7</a>).
-When implementing this strategy, the <code>cover_rate_fraction</code> MUST be 0.7.</p>
-<blockquote>
-<p><em><em>Note:</em></em> different cover traffic generation strategies are currently being investigated.</p>
-</blockquote>
+<p>Nodes MUST implement <a href="https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html">Mix Cover Traffic</a>
+with a <code>μ_tick</code> of 0.48 seconds and an <code>ε_silent</code> of 0.01,
+the recommended values for the RLN parameters above and a mix path length of 3
+(<a href="https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html#7-parameters">Mix Cover Traffic §7</a>).
+Each epoch, the messaging rate of 100 is then split into an origination share of 33 messages and a forwarding share of 67.</p>
 <p>Cover loop paths MUST have length 3, equal to the mix path length.
-Cover packets use the reserved codec <code>/mix/cover/1.0.0</code>.
-Cover traffic shares the RLN rate limit budget with local messages and forwarded packets.
-See (<a href="https://lip.logos.co/anoncomms/raw/mix-cover-traffic.html#4-rate-limit-budget-model">Mix Cover Traffic §4</a>).</p>
+Cover packets use the reserved codec <code>/mix/cover/1.0.0</code>.</p>
 <h2 id="hidden-services"><a class="header" href="#hidden-services">Hidden Services</a></h2>
 <p><em>To be defined.</em>
 Research on hidden services for mix continues.

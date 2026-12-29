@@ -192,6 +192,7 @@
 </div><!-- timeline:start -->
 <h2 id="timeline"><a class="header" href="#timeline">Timeline</a></h2>
 <ul>
+<li><strong>2026-12-29</strong> — <a href="https://github.com/logos-co/logos-lips/blob/a77f6c59e30aedba1d20a90f088f48bf7c8e4723/docs/anoncomms/raw/mix.md"><code>a77f6c5</code></a> — docs(anoncomms): replace constant-rate cover with the Poisson-rate emission strategy (#613)</li>
 <li><strong>2026-11-17</strong> — <a href="https://github.com/logos-co/logos-lips/blob/84d7eb8c4886e5662e48596f8c6f315876b1d64a/docs/anoncomms/raw/mix.md"><code>84d7eb8</code></a> — docs(anoncomms): mix key rotation (#527)</li>
 <li><strong>2026-08-24</strong> — <a href="https://github.com/logos-co/logos-lips/blob/19d6c887939d8be8fcc265ceec4604ffeb29a435/docs/anoncomms/raw/mix.md"><code>19d6c88</code></a> — docs(anoncomms): apply sender pre-send delay to SURB replies and cover emission (#403)</li>
 <li><strong>2026-05-25</strong> — <a href="https://github.com/logos-co/logos-lips/blob/f1017b9f30cfdf8cb4f53d5f3286e4bdf0bdfcd1/docs/anoncomms/raw/mix.md"><code>f1017b9</code></a> — Add LIONESS specification for Mix payload encryption (#329)</li>
@@ -978,7 +979,9 @@ The final Sphinx packet is structured as defined in <a href="#83-packet-componen
 <li>Sample a randomized delay from the same distribution family used for per-hop delays (in step 3.c.) with an independently chosen mean.</li>
 </ul>
 <p>This delay prevents timing correlation when multiple Sphinx packets are sent in quick succession.
-Such bursts may occur when an upstream protocol fragments a large message, or when several messages are sent close together.</p>
+Such bursts may occur when an upstream protocol fragments a large message, or when several messages are sent close together.
+A node that runs the origination clock of <a href="mix-cover-traffic.html">Mix Cover Traffic</a>
+transmits a locally originated message on a tick of that clock in place of this delay.</p>
 <ul>
 <li>After the randomized delay elapses, transmit the serialized packet to the first hop via a libp2p stream negotiated under the <code>"/mix/1.0.0"</code> protocol identifier.</li>
 </ul>
