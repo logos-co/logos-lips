@@ -52,7 +52,7 @@ compatible with [Mix DoS Protection](./mix-dos-protection.md)
 and specifically with [Mix RLN DoS Protection](./mix-dos-protection-rln.md).
 It removes that weakness for the packets a node originates.
 A node emits one packet on every tick of a clock whose gaps are exponentially distributed and independent of its traffic,
-taking a message of its own when one is waiting and a loop packet when none is,
+emitting a message of its own when one is queued and a loop packet when none is,
 so its originations have the same rate and distribution whatever the node is doing ([Section 8.1](#81-emission-unobservability)).
 The SURB replies it sends as an exit do not wait for a tick
 and are treated like forwarded packets ([Section 5.4](#54-surb-replies)).
