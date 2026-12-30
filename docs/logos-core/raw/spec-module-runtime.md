@@ -1973,7 +1973,6 @@ logos.runtime_control.runtime_endpoint = {
 logos.runtime_control.open_admission_result = {
     admission: logos.runtime.admission_reference,
     export: logos.runtime.export_reference,
-    valid_until: uint64,
     share_control_connection: bool,
 }
 
@@ -2836,6 +2835,17 @@ This includes forwarding Runtime Control requests and establishing or using prov
 This check is independent of the target Runtime's authorization of the requested operation.
 Releasing the binding neither revokes remote-use authority nor removes this requirement for surviving routes.
 
+Each required remote-use decision is a condition of continued use, not the authorization installed on the provider session.
+At establishment and continuation, the source Runtime MUST verify each such decision independently
+and MUST NOT use its deadline to set the session's wall or monotonic expiry.
+For each continuing remote-use decision, the source Runtime MUST enforce `valid_until` and a monotonic bound no longer than the remaining wall interval at installation.
+Clock rollback MUST NOT extend that bound.
+If the source Runtime cannot establish both bounds, it MUST NOT install the decision.
+When a live binding, route or session needs remote-use authority beyond the current decision's validity,
+the source Runtime MUST seek a fresh decision before expiry, even without traffic.
+To maintain continuous authority, the source Runtime MUST install a fresh allow for the same consumer and binding before either decision expires on either clock.
+Replacing the decision does not itself end or extend the session or its subscriptions.
+
 When policy invalidates a remote-use decision, the source Runtime MUST block new dependent operations and event deliveries until a fresh allow covers the same consumer and binding.
 A temporary evaluation failure does not by itself withdraw authority or extend its validity.
 If continued use is denied, remote-use authority is withdrawn or it expires without replacement, the source Runtime MUST terminate dependent sessions and subscriptions.
@@ -2966,14 +2976,13 @@ Both limits apply per receiving listener and in aggregate.
 Once evaluation begins, the audit requirements of LOGOS-MODULE-CAPABILITY-AUTHORITY Section 9 apply regardless of the outcome.
 
 The successful Hello response `token` contains the Logos deterministic-CBOR encoding of one `logos.runtime_control.open_admission_result`.
-The result carries the decision's admission reference, exact requested export and expiry under Section 9.3.12.
+The result carries the admission reference and exact requested export.
 The target Runtime sets `share_control_connection` to `true` if and only if the Control connection uses `logos.remote.open.quic` and the listener that accepted it is the requested invocation listener.
 It compares that listener's complete address with `export.listener`, including optional field presence, without name resolution.
 The source Runtime MUST reject the token unless all of the following hold:
 
 - `admission.target_runtime` identifies the authenticated target Runtime.
 - `export` equals the requested export, including optional field presence, without name resolution.
-- `valid_until` is later than the source Runtime's accepted current time.
 - If `share_control_connection` is `true`, both the Control connection and `export.listener` use `logos.remote.open.quic`.
 
 An invalid response token fails the Hello under LOGOS-MODULE-TRANSPORT Section 3.1.
@@ -2988,10 +2997,11 @@ If an otherwise valid and authorized request for that association differs from t
 Releasing one binding does not end an association still needed by another binding, a route or an operation in progress.
 The source Runtime closes the association when none remain or when the consumer initialization ends.
 Both Runtimes MUST bound resources for pending and live associations and their dependent sessions.
+The evaluation limits and audit requirements of Section 9.3.9.1 also apply to admission refreshes.
 
-The admission ends on loss of the Control association, restart of either Runtime, expiry or withdrawal.
+The admission ends on loss of the Control association, restart of either Runtime, withdrawal or expiry of admission authority without replacement.
 The target Runtime enforces the admission decision throughout the association under LOGOS-MODULE-CAPABILITY-AUTHORITY Section 8.
-Route and provider session renewal cannot extend admission.
+Route and provider session renewal cannot substitute for continued admission authority.
 Loss of a provider session alone leaves an otherwise valid admission intact.
 
 When admission ends, both Runtimes MUST stop admitting operations and committing events under that admission.
@@ -3102,7 +3112,7 @@ Every ready route returned to its consumer by `establish_route` or `renew_route`
 Every ready route returned to its consumer whose authorization has a validity end MUST contain `expires_at`.
 `expires_at` is the end of that authorization validity; a route lifetime or idle-time policy MUST NOT shorten the reported value.
 For a ready remote route, the enclosing `route_record` MUST also contain `expires_at`.
-Under Open Admission, the route, its tickets and its provider sessions MUST expire no later than the admission's `valid_until`.
+Under Open Admission, the route, its tickets and its provider sessions remain subject to Section 9.3.9.2 independently of their own expiry.
 The reported deadline does not prevent earlier route failure, including a `route-timeout`, or authority withdrawal, and does not extend in-flight completion policy.
 Its consumer, provider, module, contract, access, route, and expiry
 define the authorization and session constraints for the invocation.
@@ -3611,11 +3621,12 @@ Under Open Admission, both Runtimes check the session's binding to the original 
 
 Each peer MUST replace authorization strictly before both predecessor and successor expiry on its wall and monotonic clocks.
 The provider's effective successor wall expiry is the renewed route's `expires_at`, subject to the limits below.
-The consumer's effective successor wall expiry is the earliest of the provider's reported expiry, local renewed route authority expiry and the remote-use deadlines in force at installation.
-Under Open Admission, the provider's Runtime also limits that expiry to the current admission deadline and the consumer's Runtime to the deadline verified at admission establishment.
+The consumer's effective successor wall expiry is the earlier of the provider's reported expiry and the local renewed route authority expiry, subject to the limits below.
+Under Open Admission, the provider's Runtime MUST verify current admission authority at replacement without using the local decision's expiry as a session limit.
 For each connection the session depends on, a peer that authenticates the other Runtime MUST also cap its expiry at that connection's certificate deadline under LOGOS-MODULE-TRANSPORT Section 8.4.
 Loss of authentication ends use of the affected connection independently of the reported expiry.
 Each peer MUST bound monotonic validity by the remaining wall interval at replacement and every governing successor decision or independent local deadline, without extending validity on wall-clock rollback.
+Remote-use and admission decision deadlines apply independently under Sections 9.3.8 and 9.3.9.2, not as limits on that interval.
 Missing required validity evidence, an elapsed bound or arithmetic overflow forbids replacement; the ticket redemption deadline is not a successor authority cap, and route readiness remains independently enforced.
 Renewal supplies no per-operation permission and does not change required audit or the completion policy for admitted work.
 

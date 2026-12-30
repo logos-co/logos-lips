@@ -284,7 +284,7 @@ Open Admission requires explicit selection and an allow decision by the target's
 The target verifies continuity of the live Control association, not the identity of the source Runtime, module or user.
 It uses an `admission_reference` rather than a source `module_instance_address` and refuses operations that require facts the association does not establish.
 Only route establishment, renewal and closure for that export are available through this association, each subject to separate authorization.
-Loss of the association, expiry or withdrawal ends admission and dependent access.
+Loss of the association, withdrawal or expiry of admission authority without replacement ends admission and dependent access.
 
 ### 6.2 Route Establishment And Session Credentials
 

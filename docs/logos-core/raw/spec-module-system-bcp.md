@@ -191,6 +191,23 @@ It owns the following transport concepts:
 This layer consumes contract, method, and value identities and generic ABI mechanics from Interface and Commitment.
 It does not redefine method identity or value-root identity.
 
+### 3.2.1 Execution and Invocation Dimensions (Informative)
+
+One CDDL contract defines the module interface independently of how the module is realized or invoked.
+Three distinct dimensions describe a module interaction:
+
+| Dimension | Question | Forms |
+| --------- | -------- | ----- |
+| Placement | Where does the provider execute relative to the consumer? | In-process, local IPC, remote |
+| Linkage | How is the native implementation bound to its executing process? | Static, dynamic |
+| Invocation | How are method arguments and results exchanged at the native ABI boundary? | Typed C ABI, deterministic-CBOR dispatch |
+
+In-process placement does not imply a particular linkage or invocation mechanism.
+Both statically and dynamically bound implementations can expose typed native functions and generic dispatch.
+Typed native invocation can avoid serialization of method arguments and results.
+Local IPC and remote calls use Transport with deterministic-CBOR payloads.
+All paths preserve the same contract semantics, authorization requirements and value commitments.
+
 ### 3.3 Runtime-Adjacent Module Services
 
 LOGOS-MODULE-CAPABILITY-AUTHORITY defines the Capability Authority module contract for authorization decisions, denials, grants, evidence, remote Runtime trust provisioning, and audit references.

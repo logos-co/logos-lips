@@ -617,16 +617,16 @@ Consequently, a module may be authored from a conforming C contract without requ
 The metadata-extended form preserves schema facts that the declaration-only C form cannot represent.
 
 `LOGOS_C_MAPPING_REVISION` identifies the compatibility generation of the canonical C declarations and fixed common-header environment.
-Its value in this specification is `7u`.
+Its value in this specification is `8u`.
 An incompatible change to those declarations or their ABI semantics requires a new value.
 A generator release or a change that preserves that compatibility MUST NOT by itself change the value.
 
 Generated contract headers MUST include `logos_types.h` and check the generation they target before any declaration-suppressing guard.
-For generation `7u`, the check is:
+For generation `8u`, the check is:
 
 ```c
 #include "logos_types.h"
-#if !defined(LOGOS_C_MAPPING_REVISION) || LOGOS_C_MAPPING_REVISION != 7u
+#if !defined(LOGOS_C_MAPPING_REVISION) || LOGOS_C_MAPPING_REVISION != 8u
 #error "Incompatible Logos C mapping"
 #endif
 ```
@@ -3397,7 +3397,7 @@ The common declarations are mapping inputs in the same sense as `uint64_t`: a re
 #include <stdbool.h>
 #include <stddef.h>
 
-#define LOGOS_C_MAPPING_REVISION 7u
+#define LOGOS_C_MAPPING_REVISION 8u
 
 #define LOGOS_C_CONTEXT_MODEL_6c6f676f732e636f6d6d69746d656e742d6d6f64656c2e323032362d3130 1
 #define LOGOS_C_CONTEXT_PROFILE_6c6f676f732e686173682d70726f66696c652e323032362d30382e63686f6963652d696e646578 1
@@ -3688,7 +3688,7 @@ typedef struct {
 
 /* -- Runtime Control binding and route handle -- */
 
-#define LOGOS_RUNTIME_CONTROL_VTABLE_ABI_VERSION 5u
+#define LOGOS_RUNTIME_CONTROL_VTABLE_ABI_VERSION 6u
 #define LOGOS_ROUTE_VTABLE_ABI_VERSION 3u
 
 typedef uint64_t logos_subscription_id_t;
@@ -3768,8 +3768,7 @@ struct logos_runtime_control_vtable {
         const uint8_t*                         endpoint_cbor,
         size_t                                 endpoint_cbor_len,
         const uint8_t                          expected_contract_root[32],
-        logos_runtime_control_binding_t*       out_binding,
-        uint64_t*                              out_admission_valid_until
+        logos_runtime_control_binding_t*       out_binding
     );
 
     void (*release)(
@@ -3878,7 +3877,7 @@ A module that does not support the version or receives a structure too
 small to contain the fields defined by that version MUST return `LOGOS_ERR_VERSION_MISMATCH` and a null context.
 Unknown appended fields within a supported version are ignored.
 
-The Runtime Control vtable uses ABI version `5` and the route vtable uses ABI version `3`.
+The Runtime Control vtable uses ABI version `6` and the route vtable uses ABI version `3`.
 Each `struct_size` is the number of initialized bytes available in that vtable.
 A binding consumer MUST reject a null vtable, a null state pointer, an unsupported version, a structure too small to contain every field defined by that version, or a null required operation pointer.
 A binding consumer MUST NOT read beyond `struct_size`.
@@ -3944,11 +3943,8 @@ Success requires both fields to be non-null and transfers ownership of the acqui
 Failure MUST leave both fields null and MUST NOT retain a live acquired binding.
 The output structure is caller-owned; its vtable and opaque state are Runtime-owned.
 
-The caller MUST supply `out_admission_valid_until` pointing to a `uint64_t` initialized to zero.
-On success under Open Admission, the owning Runtime MUST set this output to the `valid_until` verified at admission establishment, in whole milliseconds since the Unix epoch.
-Reusing an admission returns the same deadline, not a new lifetime.
-The admission can end earlier under LOGOS-MODULE-RUNTIME Section 9.3.9.2.
-On failure or under Mutual Runtime Enrollment, the output MUST remain zero.
+Open Admission remains subject to LOGOS-MODULE-RUNTIME Section 9.3.9.2.
+A local refresh of admission authority requires no action by the consumer.
 
 Remote `call`, `subscribe`, `unsubscribe` and `materialize_route` operations preserve their existing consumer, contract, validation and ownership requirements.
 

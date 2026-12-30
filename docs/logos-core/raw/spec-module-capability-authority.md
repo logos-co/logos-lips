@@ -142,7 +142,7 @@ Capability Authority MUST NOT allow admission if the profile does not establish 
 
 An Open Admission decision MUST NOT by itself authorize discovery, administration, route establishment or provider access.
 Runtime MUST enforce the admission as a continuing condition of dependent access under Section 8.
-Loss of the association, expiry or withdrawal ends the admission and dependent access.
+Loss of the association, withdrawal or expiry of admission authority without replacement ends admission and dependent access.
 
 ## 3. Authority Scopes
 
@@ -472,14 +472,16 @@ The `consumer` is the admission reference described in Section 2.
 An admission scope is not valid in a grant.
 
 An allow decision MUST preserve the exact requested export and include a finite `valid_until`.
-The target Runtime enforces that deadline under LOGOS-MODULE-RUNTIME Section 9.3.12.
-Re-evaluation under Section 8 cannot change the consumer or export or extend the original admission deadline.
+The target Runtime enforces that deadline for the decision under Section 8.
+Refreshing the decision does not establish a new admission.
+Capability Authority enforces any policy cutoff by limiting `valid_until` and refusing further admission when policy no longer permits it.
 
 ### 3.7 Remote Use
 
 `remote_use_scope` covers acquisition and continued use of a remote Runtime Control binding and its dependent routes.
 An allow decision used to maintain remote-use authority beyond a single operation MUST include `valid_until`.
 The source Runtime may request a fresh decision for the same consumer and binding without a new consumer request.
+LOGOS-MODULE-RUNTIME Section 9.3.8 specifies when it MUST do so.
 The source Runtime may reuse a remote-use decision only under Sections 5 and 8.
 An incompatible change to the binding input for a transport profile requires a new profile identifier.
 The source Runtime supplies the calling module's `module_instance_address` as `consumer` and the exact `remote_binding_input` as `binding`.
@@ -1021,12 +1023,19 @@ An allow decision covering the bound scope keeps the route, replaces its `decisi
 A deny decision, or an allow decision narrower than the bound scope, MUST place the route in `revoked` state with failure code `authority-denied`.
 If the evaluation fails, the route MUST remain unusable for protected operations until a later evaluation reauthorizes it.
 
+While an Open Admission is live, the target Runtime MUST seek a fresh admission decision locally before the current decision expires.
+For each admission decision, the target Runtime MUST enforce `valid_until` and a monotonic bound no longer than the remaining wall interval at installation.
+Clock rollback MUST NOT extend that bound.
+If it cannot establish both bounds, the target Runtime MUST NOT install the decision.
+The target Runtime MUST install a replacement only while that admission is live on the same association and under the same Authority binding generation.
+A fresh allow maintains continuous admission only if installed before either decision expires on either clock.
+Expiry without replacement ends admission.
+
 When the target Runtime processes a policy change that invalidates an Open Admission decision,
 it MUST block new dependent operations and event-delivery commitments until it obtains a fresh allow decision under Section 3.6.
-Re-evaluation uses the same Authority binding generation, admission reference and export.
-A temporary evaluation failure does not by itself withdraw the admission.
+Every admission re-evaluation uses the same Authority binding generation, admission reference and export.
+A temporary evaluation failure does not by itself withdraw the admission or extend a decision's validity.
 Runtime may retain the live Control association and bounded session state while access is blocked.
-On a fresh allow decision, the target Runtime MUST enforce the earlier of the current admission deadline and the decision's `valid_until`.
 Re-evaluation cannot revive an ended admission or replace independent authorization checks.
 If re-evaluation denies admission, Runtime MUST withdraw it under LOGOS-MODULE-RUNTIME Section 9.3.9.2.
 
