@@ -28,6 +28,7 @@
 | 1.5.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-22 |
 | 1.6.0 | Every record meets the parameter rules of [Proof of Work](proof-of-work.md) and of the Blend core quota. | 2026-12-22 |
 | 1.7.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-22 |
+| 1.8.0 | Bounded the uncle reference window of each record by its Lottery Constants Finalization phase and by `T_M`, and of each era by the Lottery Constants Finalization phase of the era before it, due to updated [Cryptarchia Protocol](cryptarchia-protocol.md) (uncle references). | 2026-12-24 |
 
 # Introduction
 
@@ -505,7 +506,9 @@ In every record, `max_transactions` is at least 1. Otherwise no block can carry 
 
 In every record, the largest [Block Proposal](bedrock-block-construction.md#block-proposal) is at most 65,535 bytes. Otherwise it does not fit the `body_length` of [Length](payload-formatting.md#length), and Blend cannot carry it. A transaction holding one `CLAIM_POW_REWARD` and the `TRANSFER` that spends its note fits both that size and `max_transactions_size`. Otherwise a reward claim can reach no block.
 
-In every record, the largest block, with `max_uncles` uncle headers and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
+In every record, the largest block, with `max_uncles` uncle entries and `max_transactions_size` bytes of transactions, fits a synchronization message of at most 16 MiB. Otherwise a node cannot [download](cryptarchia-bootstr-sync.md#downloading-blocks) it.
+
+In every record, $`\lfloor W\cdot f^{-1} \rfloor`$ is at most the length of the Lottery Constants Finalization phase ([Epoch Schedule](cryptarchia-protocol.md#epoch-schedule)) and greater than `T_M` of [Uncle Selection](cryptarchia-protocol.md#uncle-selection). Otherwise the uncle of a valid entry can be won under an epoch state other than that of the chain that references it, or that selection finds no candidate. A $`\textbf{w}(B_\text{imm})`$ ([Notation](cryptarchia-protocol.md#notation)) of 0 makes rule 7 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation) reject every block and [Fork Pruning](cryptarchia-protocol.md#fork-pruning) remove every block after $`B_\text{imm}`$.
 
 In every record, the number of slots of an epoch, `epoch_length` of [Era Boundaries](#era-boundaries), times `max_transactions_size` is below $`2^{64}`$. Otherwise the storage gas of an epoch can exceed the `uint64` Timeframe Usage of [State Variables](storage-markets.md#state-variables).
 
@@ -533,7 +536,7 @@ In every record, `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` 
 
 In every record, the sum of `transaction_ttl_in_seconds` and `retirement_grace_in_seconds` is below $`2^{64}`$. Otherwise the age at which a node discards a transaction retired for its age ([Expiry](mempool.md#expiry), [Effects of Retirement](mempool.md#effects-of-retirement)) does not fit a `uint64` number of seconds.
 
-Every era after the first keeps its uncle reference window within the finalization window of the era before it: $`\lfloor W_n \cdot f_n^{-1} \rfloor \le s_{n-1}/5`$, with $`W_n`$, $`f_n`$ and $`s_{n-1}`$ the $`W`$, $`f`$ and $`s`$ of [Constants](cryptarchia-protocol.md#constants) of the era indicated. This adds to the bound of [Uncle Selection](cryptarchia-protocol.md#uncle-selection) within each era. Otherwise, while the latest immutable block still lies in era $`n-1`$, a block of era $`n`$ can reference an uncle whose parent lies below the latest immutable block.
+Every era after the first keeps $`\lfloor W_n \cdot f_n^{-1} \rfloor`$ at most the length of the Lottery Constants Finalization phase of era $`n-1`$, with $`W_n`$ and $`f_n`$ the $`W`$ and $`f`$ of era $`n`$. The epoch state of the first epoch of era $`n`$ is fixed in that phase. Otherwise the uncle of a valid entry can be won under an epoch state other than that of the chain that references it.
 
 A release that changes anything a version names defines a new version, used by the eras that adopt it. Otherwise the nodes of two releases apply different rules under one fork digest.
 
@@ -620,7 +623,7 @@ Eras begin in increasing order, so the first era that has not begun at slot `sl`
 
 ## Era of Chain Data
 
-A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message, which is verified as [Era Migration](#era-migration) specifies, and the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references. `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
+A block or proposal, and everything it carries, is parsed, validated and executed under the rules of the era of its slot, $`\textbf{era}(sl)`$. The exceptions are a transaction, which is parsed under the era whose fork digest it carries, an active message, which is verified as [Era Migration](#era-migration) specifies, the acceptance window of a reward claim, which is that of the era of the slot of the block the claim references, and rule 7 of [Block Header Validation](cryptarchia-protocol.md#block-header-validation), which reads $`\textbf{w}(B_\text{imm})`$ ([Notation](cryptarchia-protocol.md#notation)). `slot` is the first field of the header ([Block Header](cryptarchia-protocol.md#block-header)) and has the same encoding in every era. The encoding of every block and proposal begins with its header, in its [canonical encoding](bedrock-block-construction.md#canonical-encoding). Otherwise a node cannot parse a block before it knows the block's era.
 
 Every transaction begins with its fork digest ([Mantle Transaction](bedrock-mantle.md#mantle-transaction)), in the same encoding in every era. Otherwise a node cannot parse a transaction before it knows the transaction's era. The `MAX_OPERATION_DATA_SIZE` that parsing checks ([Channel Operations](bedrock-mantle-encoding.md#channel-operations)) is that of the era that validates the transaction: the era of the slot of the block that carries it, or the era in force when the mempool admits it. A transaction that arrives on the [mempool topic](mempool.md#dissemination) of an era, or in a Blend data message on a connection of an era, must also meet that era's `MAX_OPERATION_DATA_SIZE`. A transaction is valid under era `n` only if `accepts_fork_digest` holds for `n` and the transaction's `fork_digest`:
 
