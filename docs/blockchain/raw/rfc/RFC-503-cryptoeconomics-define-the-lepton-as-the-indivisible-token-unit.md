@@ -467,7 +467,7 @@ The rounding paragraphs of [Execution Market](../execution-market.md#base-fee-up
 
 ## Chores
 
-- LGO becomes LOGOS in [Block Rewards](../block-rewards.md), [Bedrock Genesis Block](../bedrock-genesis-block.md), [\[Analysis\] Block Rewards](../analysis-block-rewards.md), [\[Analysis\] Block Reward Parameter Calibration](../analysis-block-reward-parameter-calibration.md) and [\[Analysis\] Static Minimum Stake Estimation for the Service Declaration Protocol](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md).
+- LGO becomes LOGOS in [Block Rewards](../block-rewards.md), [Bedrock Genesis Block](../bedrock-genesis-block.md), [\[Analysis\] Block Rewards](RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#derivations), [\[Analysis\] Block Reward Parameter Calibration](RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#parameter-rationale) and [\[Analysis\] Static Minimum Stake Estimation for the Service Declaration Protocol](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md).
 - The heading $`\text{Stake}_{LGO}`$ becomes $`\text{Stake}_{LOGOS}`$. Its anchor `minimum-stake-textstakelgo` stays, so links to it hold.
 
 # Implementation
@@ -489,6 +489,6 @@ The rounding paragraphs of [Execution Market](../execution-market.md#base-fee-up
 | [Execution Market](../execution-market.md) | Modified | reachable floor of the base fee |
 | [Total Stake Inference](../cryptarchia-total-stake-inference.md) | Modified | the stake estimate times `PRECISION` in a signed 128-bit integer |
 | [Bedrock Genesis Block](../bedrock-genesis-block.md) | Modified | LGO becomes LOGOS |
-| [\[Analysis\] Block Rewards](../analysis-block-rewards.md) | Modified | LGO becomes LOGOS |
-| [\[Analysis\] Block Reward Parameter Calibration](../analysis-block-reward-parameter-calibration.md) | Modified | LGO becomes LOGOS |
+| [\[Analysis\] Block Rewards](RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#derivations) | Modified | LGO becomes LOGOS |
+| [\[Analysis\] Block Reward Parameter Calibration](RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#parameter-rationale) | Modified | LGO becomes LOGOS |
 | [\[Analysis\] Static Minimum Stake Estimation for the Service Declaration Protocol](../analysis-static-minimum-stake-estimation-for-service-declaration-protocol.md) | Modified | LGO becomes LOGOS |

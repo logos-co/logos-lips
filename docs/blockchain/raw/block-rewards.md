@@ -50,7 +50,7 @@ The released component is anchored to one measured indicator, the inferred total
 
 Fee computation and stake inference are out of scope. Refer to [Execution Market](execution-market.md) and [Storage Markets](storage-markets.md) for the fee amount, and to [Total Stake Inference](cryptarchia-total-stake-inference.md) for the stake estimate. Distribution to individual recipients is also out of scope. The leader of a block receives its share of the reward, with the tips of the block, in the block itself, as specified in [Block Execution](bedrock-block-construction.md#block-execution). The Blend service is paid its share of the rewards of an epoch at the first block of the epoch after next, as specified in [Blend Protocol](blend-protocol.md) and [Service Reward Distribution Protocol](bedrock-service-reward-distribution.md). This document defines the amount of the block reward, its split between the two recipient classes, and the stocks that hold it until it is paid. The Execution market tips are outside that amount. They are paid in full to the leader of the block, within its leader reward, as specified in [Blend Service and Consensus Leaders](overview-cryptoeconomics.md#blend-service-and-consensus-leaders).
 
-The properties this mechanism satisfies, its behaviour across the range of its state variables, the incentives it creates, its failure modes, and the trade-offs taken are derived in [\[Analysis\] Block Rewards](analysis-block-rewards.md). Results proved there are referenced from this document by the labels P for derived properties, S for scenarios, I for incentive results, and F for failure modes.
+The properties this mechanism satisfies, its behaviour across the range of its state variables, the incentives it creates, its failure modes, and the trade-offs taken are derived in [RFC-430](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#derivations). Results proved there are referenced from this document by the labels P for derived properties, S for scenarios, I for incentive results, and F for failure modes.
 
 # Overview
 
@@ -66,7 +66,7 @@ $$
 
 The distinction is economic, and it is also a difference in provenance. Block fees move from circulation into the rewards pool directly, recycling tokens the block itself collected. Released rewards move from the reserve pool into the rewards pool, drawing down an allocation made at genesis and expanding the circulating supply. The two components arrive at the same destination along different edges, as Figure 1 shows.
 
-Neither component creates tokens, which is why [Derived Property P1](analysis-block-rewards.md#p1-conservation) holds.
+Neither component creates tokens, which is why [Derived Property P1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p1-conservation) holds.
 
 Two neighbouring terms are not rewards:
 
@@ -86,19 +86,19 @@ The Blend share is therefore an obligation accrued at block time and discharged 
 
 ## Requirements
 
-The mechanism is specified to satisfy the following requirements. Each is discharged by a numbered result in [\[Analysis\] Block Rewards](analysis-block-rewards.md). The requirement is normative here; the proof that the mechanism meets it is in that document.
+The mechanism is specified to satisfy the following requirements. Each is discharged by a numbered result in [RFC-430](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#derivations). The requirement is normative here; the proof that the mechanism meets it is in that RFC.
 
 | | Requirement | Discharged by |
 | --- | --- | --- |
-| R1 | The token supply is fixed. The mechanism never mints. The stocks it controls are conserved under every state transition. | [Derived Property P1](analysis-block-rewards.md#p1-conservation) |
+| R1 | The token supply is fixed. The mechanism never mints. The stocks it controls are conserved under every state transition. | [Derived Property P1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p1-conservation) |
 | R2 | The released component responds to measured network state instead of elapsed time. A larger deviation of the key performance indicator from its target produces a larger draw on the pre-allocated reserve. | [Key Performance Indicator](#key-performance-indicator), [Security Controller](#security-controller) |
-| R3 | Released rewards are strictly positive whenever the security shortfall is positive **and the reserve is non-empty**. | [Derived Property P3](analysis-block-rewards.md#p3-block-reward-bounds-and-monotonicity), scoped by [Derived Property P7](analysis-block-rewards.md#p7-the-reserve-reaches-zero-in-finite-time) |
-| R4 | The block reward is a continuous function of the state. No threshold produces a jump in the amount paid. | [Derived Property P6](analysis-block-rewards.md#p6-the-reserve-pool-covers-every-released-reward) |
-| R5 | Gross emission into circulation is bounded per block and per year, in every state, independently of fee revenue. | [Derived Property P3](analysis-block-rewards.md#p3-block-reward-bounds-and-monotonicity) |
-| R6 | No stock accumulates without a release rule. The fees of a block are paid out in its block reward, and the Blend rewards an epoch does not distribute return to the reserve. | [Derived Property P2](analysis-block-rewards.md#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next) |
-| R7 | No participant profits from inflating the fees in a block. | [Incentive Analysis I1](analysis-block-rewards.md#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded) |
+| R3 | Released rewards are strictly positive whenever the security shortfall is positive **and the reserve is non-empty**. | [Derived Property P3](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p3-block-reward-bounds-and-monotonicity), scoped by [Derived Property P7](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p7-the-reserve-reaches-zero-in-finite-time) |
+| R4 | The block reward is a continuous function of the state. No threshold produces a jump in the amount paid. | [Derived Property P6](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p6-the-reserve-pool-covers-every-released-reward) |
+| R5 | Gross emission into circulation is bounded per block and per year, in every state, independently of fee revenue. | [Derived Property P3](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p3-block-reward-bounds-and-monotonicity) |
+| R6 | No stock accumulates without a release rule. The fees of a block are paid out in its block reward, and the Blend rewards an epoch does not distribute return to the reserve. | [Derived Property P2](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next) |
+| R7 | No participant profits from inflating the fees in a block. | [Incentive Analysis I1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded) |
 | R8 | The consensus rule is integer-valued and deterministic across nodes. | [Deterministic Implementation](#deterministic-implementation) |
-| R9 | The leader share is paid in the block that accrues it. The Blend share accrued over an epoch is closed in full at the first block of the next epoch, and the pending Blend share retains no balance across epochs. | [Derived Property P2](analysis-block-rewards.md#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next) |
+| R9 | The leader share is paid in the block that accrues it. The Blend share accrued over an epoch is closed in full at the first block of the next epoch, and the pending Blend share retains no balance across epochs. | [Derived Property P2](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next) |
 
 R3 holds only over a bounded horizon. The reserve receives nothing but the Blend rewards an epoch does not distribute, so a shortfall that persists long enough exhausts it, and the released component is from then on limited to those returns. R3 is therefore a statement about the reserve's lifetime, not about all future states.
 
@@ -191,12 +191,12 @@ Consensus state read by this mechanism is $`(B_{t-1}, D_t, R^{\text{block}}_t)`$
 | Symbol | Definition | Value | Basis |
 | --- | --- | --- | --- |
 | $`S_{cap}`$ | Maximum token supply | $`10^{10}`$ LOGOS | Hard cap. Bounded above by [Token Units and Precision](overview-cryptoeconomics.md#token-units-and-precision). |
-| $`I_{max}`$ | Maximum annual release rate | $`1\%`$ | Sets the release-funded yield floor over the saturated region at $`I_{max} S_{cap} / (D_{target} - \Lambda) = 4.0\%`$, and the reserve at $`B_0 = I_{max} S_{cap} Y`$. See [Parameter rationale](analysis-block-rewards.md#parameter-rationale). |
+| $`I_{max}`$ | Maximum annual release rate | $`1\%`$ | Sets the release-funded yield floor over the saturated region at $`I_{max} S_{cap} / (D_{target} - \Lambda) = 4.0\%`$, and the reserve at $`B_0 = I_{max} S_{cap} Y`$. See [Parameter rationale](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#parameter-rationale). |
 | $`Y`$ | Reserve lifetime at $`I_{max}`$ | $`10`$ years | Sets $`B_0 = 10^9`$ LOGOS, $`10\%`$ of $`S_{cap}`$. A lower bound: under a saturated controller the reserve lasts $`Y`$ calendar years regardless of fee revenue, and longer by the Blend rewards that return to it. |
 | $`\Delta_t`$ | Time step | $`1/(365 \cdot 2880)`$ | One block every 30 seconds. |
 | $`f`$ | Block proposals per time step | $`1`$ | $`\Delta_t`$ chosen so $`f = 1`$. |
 | $`c`$ | Per-block release cap | $`62500/657 \approx 95.129`$ LOGOS | Derived from the four rows above. |
-| $`D_{target}`$ | Target inferred total stake | $`3 \cdot 10^9`$ LOGOS | $`\theta_{target} = 30\%`$. See [Parameter rationale](analysis-block-rewards.md#parameter-rationale). |
+| $`D_{target}`$ | Target inferred total stake | $`3 \cdot 10^9`$ LOGOS | $`\theta_{target} = 30\%`$. See [Parameter rationale](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#parameter-rationale). |
 | $`\Lambda`$ | Stake shortfall at controller saturation | $`5 \cdot 10^8`$ LOGOS | Equivalently $`\delta^\ast = \Lambda / D_{target} = I_{max} / \alpha_d = 1/6`$, so $`A_t = 1`$ below $`\theta = 25\%`$ and the proportional band runs from there to $`30\%`$. Jointly with $`I_{max}`$ it fixes the release-funded yield floor, since the base at saturation is $`D_{target} - \Lambda`$. |
 | $`\alpha_d`$ | Control responsiveness to the stake deviation | $`3/50`$ | $`I_{max} / \delta^\ast`$, the form in which an era record carries $`\Lambda = D_{target} \cdot I_{max} / \alpha_d`$. See [Deterministic Implementation](#deterministic-implementation). |
 | $`\ell`$ | Slots per epoch | $`648000`$ | The Cryptarchia epoch length, $`7.5`$ days at one slot per second. See [Epoch Schedule](cryptarchia-protocol.md#epoch-schedule). Epochs are counted in slots because the number of blocks in an epoch is random. |
@@ -380,7 +380,7 @@ $$
 
 so that every intermediate fits in an `int128`. At the adopted parameters the largest is $`\Lambda^{\ast} M = 2.15 \cdot 10^{27}`$.
 
-The stocks are sized against the conservation bound $`P_t \le S_{cap}^{\ast} = 10^{19}`$ LEPTA, not against the reserve-funded part. $`10^{19} < 2^{64}`$, so each stock fits in a `TokenValue`. [Derived Property P10](analysis-block-rewards.md#p10-integer-arithmetic-bounds) discusses the widths.
+The stocks are sized against the conservation bound $`P_t \le S_{cap}^{\ast} = 10^{19}`$ LEPTA, not against the reserve-funded part. $`10^{19} < 2^{64}`$, so each stock fits in a `TokenValue`. [Derived Property P10](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p10-integer-arithmetic-bounds) discusses the widths.
 
 ### Reference
 
@@ -442,28 +442,28 @@ The rule uses the constants of the era of the block's slot. `total_stake` is the
 
 ## Lifecycle Phases
 
-Let $`\theta_t`$ denote the security level. The regimes are keyed on $`\theta_t`$ and on the reserve balance. Fee revenue no longer selects a regime; it scales the reward within one. Each is evaluated in full in [Scenario Analysis](analysis-block-rewards.md#scenario-analysis).
+Let $`\theta_t`$ denote the security level. The regimes are keyed on $`\theta_t`$ and on the reserve balance. Fee revenue no longer selects a regime; it scales the reward within one. Each is evaluated in full in [Scenario Analysis](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#scenario-analysis).
 
-- **Bootstrap.** $`\theta_t \le 25\%`$, so $`A_t = 1`$. The release is at $`c`$ every block, the reserve drains at its maximum rate, and the staking yield against a small base is high. [Scenario S1](analysis-block-rewards.md#s1-bootstrap)
-- **Stabilization.** $`\theta_t \in (25\%, 30\%)`$. $`A_t`$ falls linearly with the shortfall, the release shrinks, and a growing share of the block reward is fees. [Scenario S3](analysis-block-rewards.md#s3-proportional-band)
-- **Self-sustaining.** $`\theta_t \ge 30\%`$, so $`A_t = 0`$. Nothing is released, the reward is fees alone, and the reserve is frozen at its current balance rather than drained. The mechanism spends the reserve only in the states that call for it. [Scenario S2](analysis-block-rewards.md#s2-target-reached-no-usage), [Scenario S4](analysis-block-rewards.md#s4-high-adoption)
-- **Terminal.** $`B_{t-1} = 0`$. The reserve is spent and the reward is fees alone from that block onward, whatever the security state. This state is absorbing up to the Blend rewards an epoch does not distribute, the only inflow of the reserve, which are released as they return. [Scenario S5](analysis-block-rewards.md#s5-depleted-reserve-security-below-target), [Failure Mode F1](analysis-block-rewards.md#f1-terminal-reserve-exhaustion-and-the-yield-cliff)
+- **Bootstrap.** $`\theta_t \le 25\%`$, so $`A_t = 1`$. The release is at $`c`$ every block, the reserve drains at its maximum rate, and the staking yield against a small base is high. [Scenario S1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#s1-bootstrap)
+- **Stabilization.** $`\theta_t \in (25\%, 30\%)`$. $`A_t`$ falls linearly with the shortfall, the release shrinks, and a growing share of the block reward is fees. [Scenario S3](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#s3-proportional-band)
+- **Self-sustaining.** $`\theta_t \ge 30\%`$, so $`A_t = 0`$. Nothing is released, the reward is fees alone, and the reserve is frozen at its current balance rather than drained. The mechanism spends the reserve only in the states that call for it. [Scenario S2](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#s2-target-reached-no-usage), [Scenario S4](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#s4-high-adoption)
+- **Terminal.** $`B_{t-1} = 0`$. The reserve is spent and the reward is fees alone from that block onward, whatever the security state. This state is absorbing up to the Blend rewards an epoch does not distribute, the only inflow of the reserve, which are released as they return. [Scenario S5](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#s5-depleted-reserve-security-below-target), [Failure Mode F1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#f1-terminal-reserve-exhaustion-and-the-yield-cliff)
 
 The self-sustaining regime is reversible and the terminal regime is not. The difference between them is the subject of [Reserve Horizon and Terminal State](#reserve-horizon-and-terminal-state).
 
 ## Properties
 
-Each claim below is a result proved in the analysis document.
+Each claim below is a result proved in RFC-430.
 
-- **Conservation.** $`S_t + P_t + B_t`$ is invariant, with the Blend share counted as paid at once, at every block. The mechanism never mints. [Derived Property P1](analysis-block-rewards.md#p1-conservation)
-- **Epoch discharge.** The pending Blend share accrues within an epoch and returns to zero when the next epoch opens. The leader share is paid in the block. [Derived Property P2](analysis-block-rewards.md#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next)
-- **Bounded emission.** Released rewards are at most $`c`$ per block, that is $`I_{max} S_{cap}`$ per year, in every state and at any fee level. The bound is unconditional on fees rather than mediated by the fee gap. [Derived Property P3](analysis-block-rewards.md#p3-block-reward-bounds-and-monotonicity)
-- **Unbounded block reward.** $`R_t`$ has no upper bound, since it contains the block's fees uncapped. No ceiling on $`R_t`$ may be assumed by downstream protocols. [Derived Property P3](analysis-block-rewards.md#p3-block-reward-bounds-and-monotonicity), [Failure Mode F5](analysis-block-rewards.md#f5-the-settled-reward-is-not-a-bounded-signal)
-- **Separability.** The fee component and the released component are additively separable, with zero cross-partial. Fee revenue neither displaces nor triggers a release. [Derived Property P4](analysis-block-rewards.md#p4-the-two-components-are-additively-separable)
-- **Monotone supply.** Circulating supply, counting the Blend share as paid at once, rises by every release and falls only by the Blend rewards that return to the reserve. No fee level contracts it. The flows of the proof of work reward pool are set aside. [Derived Property P5](analysis-block-rewards.md#p5-closed-form-for-the-stock-dynamics)
-- **Reserve solvency.** Released rewards never exceed the reserve pool balance, by the clamp in equation (2). [Derived Property P6](analysis-block-rewards.md#p6-the-reserve-pool-covers-every-released-reward)
-- **Finite reserve horizon.** The reserve reaches zero in finite time under a persistent shortfall, and the terminal state is absorbing up to the Blend rewards that return to the reserve. [Derived Property P7](analysis-block-rewards.md#p7-the-reserve-reaches-zero-in-finite-time), [Derived Property P8](analysis-block-rewards.md#p8-reserve-horizon)
-- **Manipulation resistance.** Inflating the fees in a block is never profitable for a participant whose combined share of the block reward is below one. The leader of a block gets back, in that block, the $`40\%`$ leader share of the fees it pays into the pool. The rest goes to the Blend service. The recovered fraction is constant in the fee paid. [Incentive Analysis I1](analysis-block-rewards.md#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded)
+- **Conservation.** $`S_t + P_t + B_t`$ is invariant, with the Blend share counted as paid at once, at every block. The mechanism never mints. [Derived Property P1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p1-conservation)
+- **Epoch discharge.** The pending Blend share accrues within an epoch and returns to zero when the next epoch opens. The leader share is paid in the block. [Derived Property P2](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next)
+- **Bounded emission.** Released rewards are at most $`c`$ per block, that is $`I_{max} S_{cap}`$ per year, in every state and at any fee level. The bound is unconditional on fees rather than mediated by the fee gap. [Derived Property P3](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p3-block-reward-bounds-and-monotonicity)
+- **Unbounded block reward.** $`R_t`$ has no upper bound, since it contains the block's fees uncapped. No ceiling on $`R_t`$ may be assumed by downstream protocols. [Derived Property P3](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p3-block-reward-bounds-and-monotonicity), [Failure Mode F5](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#f5-the-settled-reward-is-not-a-bounded-signal)
+- **Separability.** The fee component and the released component are additively separable, with zero cross-partial. Fee revenue neither displaces nor triggers a release. [Derived Property P4](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p4-the-two-components-are-additively-separable)
+- **Monotone supply.** Circulating supply, counting the Blend share as paid at once, rises by every release and falls only by the Blend rewards that return to the reserve. No fee level contracts it. The flows of the proof of work reward pool are set aside. [Derived Property P5](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p5-closed-form-for-the-stock-dynamics)
+- **Reserve solvency.** Released rewards never exceed the reserve pool balance, by the clamp in equation (2). [Derived Property P6](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p6-the-reserve-pool-covers-every-released-reward)
+- **Finite reserve horizon.** The reserve reaches zero in finite time under a persistent shortfall, and the terminal state is absorbing up to the Blend rewards that return to the reserve. [Derived Property P7](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p7-the-reserve-reaches-zero-in-finite-time), [Derived Property P8](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p8-reserve-horizon)
+- **Manipulation resistance.** Inflating the fees in a block is never profitable for a participant whose combined share of the block reward is below one. The leader of a block gets back, in that block, the $`40\%`$ leader share of the fees it pays into the pool. The rest goes to the Blend service. The recovered fraction is constant in the fee paid. [Incentive Analysis I1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded)
 - **Minimal consensus state.** The rule reads the reserve pool balance, the stake estimate, the block's fees, the Blend share waiting to be paid and the slots of the block and its parent. No fee window or history is maintained.
 
 ## Calibration of the Release Cap
@@ -482,7 +482,7 @@ $$
 r^{\iota}(D_t) = \frac{I_{max} S_{cap}}{D_t} \;\ge\; \frac{I_{max} S_{cap}}{D_{target} - \Lambda} ,
 $$
 
-which at the adopted parameters is at least $`4.0\%`$, on a base of $`2.5 \cdot 10^9`$ LOGOS, and rises without bound as the staked base falls. Across the proportional band the release-funded yield is $`A_t I_{max} S_{cap} / D_t`$, which falls monotonically from $`4.0\%`$ at $`\theta = 25\%`$ to zero at $`\theta = 30\%`$. [Failure Mode F1](analysis-block-rewards.md#f1-terminal-reserve-exhaustion-and-the-yield-cliff) tabulates $`r^{\iota}`$ across the range.
+which at the adopted parameters is at least $`4.0\%`$, on a base of $`2.5 \cdot 10^9`$ LOGOS, and rises without bound as the staked base falls. Across the proportional band the release-funded yield is $`A_t I_{max} S_{cap} / D_t`$, which falls monotonically from $`4.0\%`$ at $`\theta = 25\%`$ to zero at $`\theta = 30\%`$. [Failure Mode F1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#f1-terminal-reserve-exhaustion-and-the-yield-cliff) tabulates $`r^{\iota}`$ across the range.
 
 ## Reserve Horizon and Terminal State
 
@@ -492,9 +492,9 @@ $$
 B_t = B_0 - \sum_{s \le t} \iota_s + \text{(Blend rewards returned up to block } t \text{)} , \qquad B_0 = I_{max} S_{cap} Y .
 $$
 
-Setting the returns aside, which only lengthen it, the horizon under a saturated controller, $`A_t = 1`$ at every block, is $`B_0 / c = 1.0512 \cdot 10^7`$ blocks, that is $`Y = 10`$ years. Under a mean controller value $`\bar{A}`$ over the interval, the horizon is $`Y / \bar{A}`$ years, tabulated in [Derived Property P8](analysis-block-rewards.md#p8-reserve-horizon). The reserve is spent only in the states that call for it, so a chain that reaches its stake target early conserves the balance indefinitely; a chain that never reaches it spends the reserve in ten years.
+Setting the returns aside, which only lengthen it, the horizon under a saturated controller, $`A_t = 1`$ at every block, is $`B_0 / c = 1.0512 \cdot 10^7`$ blocks, that is $`Y = 10`$ years. Under a mean controller value $`\bar{A}`$ over the interval, the horizon is $`Y / \bar{A}`$ years, tabulated in [Derived Property P8](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p8-reserve-horizon). The reserve is spent only in the states that call for it, so a chain that reaches its stake target early conserves the balance indefinitely; a chain that never reaches it spends the reserve in ten years.
 
-Once $`B_t = 0`$ the state is absorbing up to the Blend rewards that return to the reserve, per [Derived Property P7](analysis-block-rewards.md#p7-the-reserve-reaches-zero-in-finite-time). Released rewards are limited to those returns from that block onward, the block reward is otherwise fees alone, and the mechanism has no instrument left if the stake subsequently falls below target. The release also stops abruptly rather than tapering: it falls from $`A_t c`$ to zero across two consecutive blocks, removing up to $`I_{max} S_{cap} / D_t`$ of annual staking yield at that instant. [Failure Mode F1](analysis-block-rewards.md#f1-terminal-reserve-exhaustion-and-the-yield-cliff) quantifies the cliff and evaluates the available mitigations.
+Once $`B_t = 0`$ the state is absorbing up to the Blend rewards that return to the reserve, per [Derived Property P7](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#p7-the-reserve-reaches-zero-in-finite-time). Released rewards are limited to those returns from that block onward, the block reward is otherwise fees alone, and the mechanism has no instrument left if the stake subsequently falls below target. The release also stops abruptly rather than tapering: it falls from $`A_t c`$ to zero across two consecutive blocks, removing up to $`I_{max} S_{cap} / D_t`$ of annual staking yield at that instant. [Failure Mode F1](rfc/RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve.md#f1-terminal-reserve-exhaustion-and-the-yield-cliff) quantifies the cliff and evaluates the available mitigations.
 
 ## Supply Dynamics
 

@@ -1,55 +1,162 @@
-# ANALYSIS-BLOCK-REWARDS
+# [RFC] Block Rewards: Pay fees in full and release from the reserve
 
-| Field | Value |
-| --- | --- |
-| Name | [Analysis] Block Rewards |
-| Slug | 185 |
-| Status | raw |
-| Category | Informational |
-| Editor | Frederico Teixeira <frederico@logos.co> |
-| Contributors | Filip Dimitrijevic <filip@logos.co> |
+**Motivation and proposal:** [PR #430](https://github.com/logos-co/logos-lips/pull/430)
 
-<!-- timeline:start -->
+## Change log
 
-## Timeline
-
-- **2026-05-27** — [`b7602ed`](https://github.com/logos-co/logos-lips/blob/b7602ed8a225d41ca0bfaaa432524dc84d2ded7e/docs/blockchain/raw/analysis-block-rewards.md) — chore: move blockchain specs from notion to github
-
-<!-- timeline:end -->
-
-# Revisions History
-
-| Version | Changes | Date |
+| **Revision** | **Description** | **Date** |
 | --- | --- | --- |
-| 1.0.0 | Initial revision. | 2026-04-24 |
-| 1.0.1 | Renamed the token LGO to LOGOS | 2026-10-26 |
-| 1.0.2 | Re-derived against the new block reward formula $`R_t = R^{\text{block}}_t + A_t c`$ | 2026-12-28 |
-| 1.0.3 | Follow [Block Rewards](block-rewards.md) 1.6.0 as merged: the leader share is paid in the block and the Blend share per epoch, the Blend rewards an epoch does not distribute return to the reserve, the pooled fees are net of the proof of work share, and amounts are counted in LEPTA. I1 re-derived for a leader paying fees in its own block | 2026-12-28 |
+| v1 | Initial RFC | 2026-12-30 |
+| v2 | Moved the analysis and the parameter rationale into [Derivations](#derivations). Retired both analysis documents. | 2026-12-30 |
 
+## Reviewer Orientation
 
-> Disclaimer:
-> This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
->
-> All information regarding project details, token design, distribution mechanisms, technical parameters, and any forward-looking statements is preliminary and subject to change without notice. No representations or warranties are made as to the completeness or accuracy of the information herein.
->
-> Nothing in this material should be relied upon for investment or business decisions. Recipients of this information assume all risks associated with its use and are responsible for seeking independent professional advice regarding any actions based on it.
+The proofs are in [Derivations](#derivations), at the end. P, S, I and F labels point there.
 
-# Introduction
+| # | Priority | Document / Change | What to look for |
+| --- | --- | --- | --- |
+| 1 | Critical | **Start here**: [Block Rewards](#1-reward-rule) | new reward rule, integer arithmetic, clamp |
+| 2 | Critical | **Start here**: [Bedrock Eras](#2-era-parameter-record) | record encoding, and so the fork digest, changes |
+| 3 | Critical | [Parameters](#3-parameters) | `alpha_d` moves from 1/4 to 3/50 |
+| 4 | High | [Block Construction and Genesis](#4-consensus-state) | fee window removed from state |
+| 5 | High | [Derivations](#derivations) | proofs and yield assumption |
+| 6 | High | [Anonymous Leaders Reward (deprecated)](#open-items) | text conflicts with in-block payment |
+| 7 | Medium | [Execution Market, Storage Markets, Overview](#5-dependent-descriptions) | fee routing matches the new rule |
+| 8 | Low | [Parameter rationale](#parameter-rationale) | rationale for the new parameters |
 
-This document analyses the mechanism specified in [Block Rewards](block-rewards.md). It derives the properties the mechanism satisfies, evaluates it across its state variables, examines the incentives it creates, identifies the conditions under which it fails, and states the trade-offs taken.
+# Discussion
 
-It defines no mechanism of its own. Every symbol, equation, and parameter used here is defined in [Block Rewards](block-rewards.md).
+## Changes against 1.5.0
 
-Labels of the form R1 to R9 refer to the numbered rows of [Requirements](block-rewards.md#requirements). Results established here are labelled P for derived properties, S for scenarios, I for incentive results, and F for failure modes, and are referenced by those labels from the specification.
+- **No value accrual.** Under 1.5.0 the pool could keep fees and remove them from circulation ([F4](#f4-no-fee-capture-and-a-monotone-supply-path)).
+- **Weaker fee manipulation bound.** The 120-block window returned a small share of a leader's own fees. A leader now recovers 40% in its own block ([I1](#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded)).
 
-## Objectives
+The other costs are in [Trade-offs](#trade-offs). [F1](#f1-terminal-reserve-exhaustion-and-the-yield-cliff) lists four mitigations for reserve exhaustion, and this change adopts none.
 
-The analysis seeks to:
+## Compatibility and migration
 
-- Derive the properties of the mechanism and discharge requirements R1 to R9 (P1 to P10).
-- Evaluate the reward across the security level $`\theta`$ and the reserve balance $`B`$, the two variables that select its regime (S1 to S6).
-- Examine the incentives the mechanism creates for fee inflation, staking and under-reporting of the stake indicator (I1 to I3).
-- Identify the conditions under which the mechanism fails, and state the trade-offs taken (F1 to F5, Trade-offs).
+This is a consensus change. Nodes on 1.5.0 and nodes on this rule compute different rewards from the same block.
+
+Removing two record fields changes `encode`, hence every era digest and fork digest. [Bedrock Eras](../bedrock-eras.md) still names these rules `version` 1.
+
+> **TODO (author):** State the rollout: a new era with a new `version`, or a change before any network fixes its schedule.
+
+## Open items
+
+1. The [deprecated Anonymous Leaders Reward](../../deprecated/bedrock-anonymous-leaders-reward.md) gains text on epoch settlement and pooled priority fees. Both contradict in-block payment. Revert that edit.
+2. [Bedrock Eras](../bedrock-eras.md#era-parameters) keeps `min_emission_rate` and `pooled_fees_target`. The rule reads neither, and Parameters no longer defines their symbols.
+3. The 1.6.0 revision row in Block Rewards omits the change to `alpha_d`.
+4. The derivations claim to discharge R1 to R9, but Block Rewards discharges R2 and R8 itself.
+
+# Details
+
+## 1. Reward rule
+
+[Block Rewards](../block-rewards.md#deterministic-implementation) replaces the 1.5.0 rule. Amounts are in LEPTA.
+
+```diff
+- R_t = A_t * I_max * S_cap * dt + (1 - A_t) * mean(fees of last T blocks)
+- A_t = clamp((alpha_d * delta_t + alpha_a * gamma_t + I_min) / I_max, 0, 1)
++ R_t = R_block_t + iota_t
++ iota_t = min(floor(a_t * c / M), B_{t-1})
++ a_t = floor(min(Lambda, max(0, D_target - D_t)) * M / Lambda)
+```
+
+- `R_block_t` is the block's base and storage fees, net of the proof of work share. Tips stay outside it.
+- The leader receives `floor(2 * R_t / 5)` in the block. The Blend service receives the rest, settled per epoch.
+- `Lambda = D_target * I_max / alpha_d`, and `M = 2^32`.
+- Every intermediate fits in `int128`.
+
+The block update changes as follows:
+
+```diff
+-release, payout = block_reward(total_stake, pooled_fees_window, rewards_reserve)
++release, payout = block_reward(total_stake, pooled_fees, rewards_reserve)
+ rewards_reserve -= release
+-rewards_pool += pooled_fees
+-rewards_pool -= payout
++rewards_pool += pooled_fees + release
++rewards_pool -= payout + release
+```
+
+## 2. Era parameter record
+
+[Bedrock Eras](../bedrock-eras.md#era-parameters):
+
+```diff
+ block_rewards.stake_deviation_weight
+-block_rewards.pooled_fees_weight
+-block_rewards.pooled_fees_window
+ block_rewards.blend_share
+```
+
+The validity rules now require `stake_deviation_weight > 0` and `LAMBDA >= 1`. They drop the conditions on `pooled_fees_window` and `A_SCALE`.
+
+## 3. Parameters
+
+| Parameter | 1.5.0 | This change |
+| --- | --- | --- |
+| `alpha_d` | 1/4 | 3/50 |
+| Saturation shortfall `delta*` | 4% of target | 1/6 of target |
+| Full release up to this staked share | 28.8% with no fees | 25% |
+| `alpha_a` | 1 | removed |
+| `T` | 120 blocks | removed |
+| `D_1,target` | `S_cap` | removed |
+
+`I_max` (1%), `Y` (10 years) and `D_target` (30% of `S_cap`) do not change.
+
+## 4. Consensus state
+
+- [Block Construction](../bedrock-block-construction.md#block-execution): block execution no longer updates `pooled_fees_window`.
+- [Genesis Block](../bedrock-genesis-block.md): Genesis no longer sets `pooled_fees_window`.
+- `rewards_pool` is `0` between blocks.
+
+## 5. Dependent descriptions
+
+- [Execution Market](../execution-market.md): pooled base fees return in full within the block reward. It adds the priority fee aggregate, paid to the leader.
+- [Storage Markets](../storage-markets.md): storage fees enter `R_block` net of the proof of work share.
+- [Cryptoeconomics Overview](../overview-cryptoeconomics.md): the KPI takes the inferred total stake alone. The proof of work diversion now lowers the fee term of each block directly.
+
+## Chores
+
+- Re-derive the parameter rationale for the new rule, with a new figure.
+- Repoint links from the retired documents to this RFC, and remove them from `scripts/blockchain_structure.py`.
+- Replace the old figures of Block Rewards with a token flow diagram.
+- Update the execution market lifecycle diagram.
+- Fix list numbering, inline math and spacing in the Overview and Execution Market.
+
+# Implementation
+
+- [ ] Replace the reward computation with the integer rule of section 1.
+- [ ] Remove `pooled_fees_window` from ledger state and Genesis.
+- [ ] Remove the two fields from the era record and its encoder.
+- [ ] Set `stake_deviation_weight` to 3/50 in each era schedule.
+- [ ] Regenerate era digests and fork digests.
+- [ ] Add test vectors at the saturation boundary, at the target and at reserve exhaustion.
+- [ ] Verify the implementation matches this specification.
+
+# Affected Specifications
+
+| Specification | Status | Note |
+| --- | --- | --- |
+| [Block Rewards](../block-rewards.md) | Modified | 1.6.0, new reward rule |
+| `analysis-block-rewards.md` | Retired | content moved to [Derivations](#derivations) |
+| `analysis-block-reward-parameter-calibration.md` | Retired | content moved to [Parameter rationale](#parameter-rationale) |
+| [Bedrock Eras](../bedrock-eras.md) | Modified | two record fields removed |
+| [Block Construction](../bedrock-block-construction.md) | Modified | fee window removed |
+| [Genesis Block](../bedrock-genesis-block.md) | Modified | fee window removed |
+| [Execution Market](../execution-market.md) | Modified | fee routing |
+| [Storage Markets](../storage-markets.md) | Modified | fee routing |
+| [Cryptoeconomics Overview](../overview-cryptoeconomics.md) | Modified | reward description |
+| [Anonymous Leaders Reward](../../deprecated/bedrock-anonymous-leaders-reward.md) | Modified | deprecated document, see open item 1 |
+
+---
+
+# Derivations
+
+This part derives the properties of the mechanism in [Block Rewards](../block-rewards.md), which defines every symbol used here. R1 to R9 are its [Requirements](../block-rewards.md#requirements). P labels derived properties, S scenarios, I incentive results and F failure modes.
+
+**Yield assumption.** Every Blend node also leads, so the whole block reward reaches stakers. Yield figures are averages over that stake. A staker who runs no Blend node earns only the 40% leader share. The [Cryptoeconomics Overview](../overview-cryptoeconomics.md#blend-service-and-consensus-leaders) describes the incentive for Blend nodes to lead.
 
 ## Requirements & Rationale
 
@@ -60,26 +167,25 @@ The architecture of Logos Blockchain fixes four constraints that shape the mecha
 - The reward is a function of network-wide state, not of proposer-local or single-transaction data.
 - Rewards are computed per block. The leader share is paid in the block and the Blend share per epoch.
 
-The mechanism must meet requirements R1 to R9, stated in [Requirements](block-rewards.md#requirements). Each is discharged by a result in this document.
+The mechanism must meet requirements R1 to R9, stated in [Requirements](../block-rewards.md#requirements). Each is discharged by a result in this RFC.
 
 The subsections below record why the mechanism has the form specified. The results that follow do not depend on them.
 
-### Choice of indicator
+#### Choice of indicator
 
 The release is anchored to the inferred total stake rather than to a block height or a transaction count. A block height tracks time but says nothing about the state of the chain. A per-transaction count is manipulable by the proposer.
 
-### The staking loop
+#### The staking loop
 
 The loop is closed. A larger deviation raises the block reward, a higher block reward raises the staking yield, and a higher yield attracts stake, which reduces the deviation. Fee revenue reinforces the same loop from the other side, since it adds to the yield without displacing the release.
 
-### Response above target
+#### Response above target
 
 When $`\delta_t < 0`$ the response is clamped at zero rather than reversed, since the mechanism has no instrument for reducing stake.
 
-### Parameter rationale
+#### Parameter values
 
-- $`I_{max} = 1\%`$ is comparable to the annual supply growth of gold.
-- $`D_{target}`$ is set at $`\theta_{target} = 30\%`$. Chains with utility exhibit a negative relation between usage and staking ratio, so a target above $`50\%`$ is not appropriate. The lower end of the observed $`30\%`$ to $`50\%`$ band stops the release sooner.
+See [Parameter rationale](#parameter-rationale).
 
 ## Key Findings
 
@@ -94,11 +200,11 @@ Under the adopted parameters, the analysis shows:
 - With an empty reserve, the equilibrium security level is proportional to fee coverage and is not capped at the target (F2).
 - The mechanism has no value accrual, and circulating supply, counting the Blend share as paid at once, falls only by the Blend rewards that return to the reserve (F4).
 
-# Analysis
+## Analysis
 
-Refer to [Notation](block-rewards.md#notation) and [Parameters](block-rewards.md#parameters) for the definition of the parameters.
+Refer to [Notation](../block-rewards.md#notation) and [Parameters](../block-rewards.md#parameters) for the definition of the parameters.
 
-## P1. Conservation
+### P1. Conservation
 
 Let $`S_t`$ be the circulating supply, counting the Blend share of the rewards as paid at once, and $`S^{tot}_t = S_t + P_t + B_t`$. At every block the fees and the release enter the rewards pool, and the pool pays their sum $`R_t = R^{\text{block}}_t + \iota_t`$ out,
 
@@ -124,11 +230,11 @@ Every flow is a transfer between stocks:
 
 The mechanism never mints. This discharges R1.
 
-The [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool) is a stock of the same kind, holding tokens allocated at genesis and topped up by the share of the fees diverted before they reach $`P_t`$, and paying them into circulation as claims are made. It joins the controlled total, which is $`S_t + P_t + B_t + W_t`$, writing $`W_t`$ for this pool, or $`S_t + P_t + B_t + W_t + E_t`$ with the Blend share taken out of $`S_t`$, and is constant for the same reason: every movement is between stocks. Net circulating growth over the reserve's life is bounded by $`B_0 + W_0`$, the two stocks that begin full and drain into circulation.
+The [Proof of Work Reward Pool](../overview-cryptoeconomics.md#proof-of-work-reward-pool) is a stock of the same kind, holding tokens allocated at genesis and topped up by the share of the fees diverted before they reach $`P_t`$, and paying them into circulation as claims are made. It joins the controlled total, which is $`S_t + P_t + B_t + W_t`$, writing $`W_t`$ for this pool, or $`S_t + P_t + B_t + W_t + E_t`$ with the Blend share taken out of $`S_t`$, and is constant for the same reason: every movement is between stocks. Net circulating growth over the reserve's life is bounded by $`B_0 + W_0`$, the two stocks that begin full and drain into circulation.
 
 Conservation holds at every block, whether or not it opens an epoch.
 
-## P2. The Blend share accrues within an epoch and closes at the next
+### P2. The Blend share accrues within an epoch and closes at the next
 
 The leader share $`\lfloor 2 R_t / 5 \rfloor`$ is paid in the block that accrues it and creates no obligation. The Blend share is the rest. Within epoch $`e`$ the pending Blend share is the running sum
 
@@ -138,7 +244,7 @@ $$
 
 which is non-decreasing in $`t`$ and reaches $`\Pi_e`$ at the last block of the epoch. The first block of the next epoch moves $`\Pi_e`$ into the closed Blend share and resets the pending one to zero before its own reward accrues. The pending Blend share therefore holds no balance across epochs, which discharges R9.
 
-The closed Blend share is paid at the first block of the epoch after that. Its only outflows are the Blend reward notes and what they do not use, $`\rho`$, which returns to the reserve pool. $`\rho`$ is the whole of $`\Pi_e`$ when no reward is calculated. Otherwise it is the remainder of the division of $`\Pi_e`$ by the number of base and premium rewards of [Reward Calculation](blend-protocol.md#reward-calculation), hence below twice the number of declared nodes, in LEPTA.
+The closed Blend share is paid at the first block of the epoch after that. Its only outflows are the Blend reward notes and what they do not use, $`\rho`$, which returns to the reserve pool. $`\rho`$ is the whole of $`\Pi_e`$ when no reward is calculated. Otherwise it is the remainder of the division of $`\Pi_e`$ by the number of base and premium rewards of [Reward Calculation](../blend-protocol.md#reward-calculation), hence below twice the number of declared nodes, in LEPTA.
 
 R9 separates accrual from payment. Without it the pending Blend share would be a free variable and the conservation argument would not close at any single point in time.
 
@@ -152,7 +258,7 @@ where the second term is at most $`\frac{3}{5} L c = 1.233 \cdot 10^6`$ LOGOS, o
 
 R6 is discharged by the accounts together. The rewards pool is emptied by every block, the Blend share is paid out epoch by epoch, and what is not distributed returns to the reserve pool, from which the release rule draws. No stock accumulates a balance without a release rule.
 
-## P3. Block reward bounds and monotonicity
+### P3. Block reward bounds and monotonicity
 
 $$
 R^{\text{block}}_t \;\le\; R_t \;\le\; R^{\text{block}}_t + c , \qquad 0 \;\le\; \iota_t \;\le\; c , \qquad \frac{\partial R_t}{\partial A_t} = \begin{cases} c, & A_t c < B_{t-1} \\ 0, & A_t c > B_{t-1} . \end{cases}
@@ -166,7 +272,7 @@ The block reward has no upper bound. $`R_t`$ grows without limit with the fee fl
 
 R3 follows for the released component: $`\iota_t > 0`$ whenever $`A_t > 0`$ and $`B_{t-1} > 0`$. The second condition is not automatic, and [P7](#p7-the-reserve-reaches-zero-in-finite-time) is what scopes it.
 
-### Corollary: the release-funded yield profile
+#### Corollary: the release-funded yield profile
 
 Annualizing $`\iota_t`$ against the staked base gives the yield the release alone delivers, before fees:
 
@@ -184,13 +290,13 @@ $`r^{\iota}`$ is strictly decreasing in $`D_t`$ on $`(0, D_{target})`$ and conti
 - The reference base for a full release is the saturation boundary $`D_{target} - \Lambda`$, not the target. There the release is still at $`c`$ and the yield takes its minimum over the saturated region, $`I_{max} S_{cap} / (D_{target} - \Lambda)`$, which is $`4.0\%`$ on a base of $`2.5 \cdot 10^9`$ LOGOS at the adopted parameters. Quoting the release yield at $`D_{target}`$ instead is misleading: at the target $`A_t = 0`$, the release is zero, and the block reward is pure fee recycling. Quoting it against $`\Lambda`$ is also wrong, since $`\Lambda`$ is a shortfall rather than a staked base, and $`I_{max} S_{cap} / \Lambda = 20\%`$ is the yield on a base of a $`5\%`$ security level, which is not a distinguished point of the mechanism.
 - Across the proportional band the yield falls from $`4.0\%`$ to zero, so the band is where the subsidy is withdrawn rather than where it is delivered.
 
-![Release-funded yield against the security level](analysis-block-rewards/assets/release-yield.png)
+![Release-funded yield against the security level](RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve/assets/release-yield.png)
 
 > <sub>Figure 2. The release-funded yield $`r^{\iota}`$ against the security level $`\theta = D_t / S_{cap}`$. The left panel covers the full range, the right panel resolves the proportional band. Fee revenue is not included.</sub>
 
 $`r^{\iota}`$ is also the quantity that vanishes at reserve exhaustion. The cliff is the whole of $`r^{\iota}(D_t)`$ lost in one block, and the $`4.00\%`$ row of that table is this corollary evaluated at the saturation boundary.
 
-## P4. The two components are additively separable
+### P4. The two components are additively separable
 
 $$
 R_t = \underbrace{R^{\text{block}}_t}_{\text{fee pass-through}} \; + \; \underbrace{\min \lbrace A_t c, \, B_{t-1} \rbrace}_{\text{function of } (D_t, B_{t-1}) \text{ alone}} , \qquad \frac{\partial^2 R_t}{\partial R^{\text{block}}_t \, \partial A_t} = 0 .
@@ -198,14 +304,14 @@ $$
 
 The block reward is a sum of one term in the fee flow and one term in the security and reserve state, with no interaction. Fees and released rewards are independent.
 
-Four consequences run through the rest of this document.
+Four consequences run through the rest of this RFC.
 
 - **Emission does not fall with adoption.** The reserve drains at $`A_t c`$ whether the chain is empty or saturated. See [I2](#i2-staking-response-to-fee-revenue) for the magnitude and [P8](#p8-reserve-horizon) for the effect on the horizon.
 - **The controller does not damp fee variance.** See [P9](#p9-block-reward-variance-equals-fee-variance).
 - **Fee manipulation cannot move the release.** An attacker who inflates $`R^{\text{block}}_t`$ changes $`\iota_t`$ by nothing. See [I1](#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded).
 - **The reward is linear in the fee.** The amount reaching recipients depends on the mean of the fee distribution and not on its dispersion, so the calibration needs no dispersion input.
 
-## P5. Closed form for the stock dynamics
+### P5. Closed form for the stock dynamics
 
 The reserve pool has one outflow, $`\iota_t`$, and one inflow, the Blend rewards that return to it. Write $`\mathcal{A}_t = \sum_{s \le t} A_s`$ for the cumulative controller and $`\mathcal{R}_t`$ for the Blend rewards returned up to block $`t`$. While the clamp does not bind,
 
@@ -231,7 +337,7 @@ $$
 
 that is $`10\%`$ of $`S_{cap}`$, reached exactly when the shortfall persists for the full horizon. The supply that can be spent is $`S_t - E_t`$. It lags by the Blend share of one to two epochs, which is fee-dependent and unbounded by the protocol, per [P2](#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next).
 
-## P6. The reserve pool covers every released reward
+### P6. The reserve pool covers every released reward
 
 Released rewards are the only debit from the reserve pool, since the fees never enter it. The clamp gives the bound directly:
 
@@ -244,7 +350,7 @@ Three consequences follow.
 * R4 holds. $`\min`$ of two continuous functions is continuous, so $`R_t`$ is continuous in $`D_t`$, in $`R^{\text{block}}_t`$ and in $`B_{t-1}`$, and no threshold produces a jump in the amount paid as a function of the state. What is not continuous is the realized time path, treated in [P7](#p7-the-reserve-reaches-zero-in-finite-time).
 * Flow order remains free. The fee flow does not touch $`B_t`$, and $`\iota_t`$ is computed from $`B_{t-1}`$, so the two block flows commute and a node may apply them in any order. The Blend rewards returned at the first block of an epoch are credited before the release of that block is computed, so $`B_{t-1}`$ includes them there.
 
-## P7. The reserve reaches zero in finite time
+### P7. The reserve reaches zero in finite time
 
 Assume the controller is bounded away from zero, $`A_t \ge \underline{A} > 0`$ for all $`t`$, and set the returned Blend rewards aside. Then $`\mathcal{A}_t \ge \underline{A} \, t`$, and by [P5](#p5-closed-form-for-the-stock-dynamics)
 
@@ -266,7 +372,7 @@ $$
 
 so the per-block release falls from $`Ac`$ to zero across two consecutive blocks, a drop of up to $`c`$. The consequence for the staking yield is [F1](#f1-terminal-reserve-exhaustion-and-the-yield-cliff).
 
-## P8. Reserve horizon
+### P8. Reserve horizon
 
 Under a time-averaged controller $`\bar{A}`$, and with the returned Blend rewards set aside, the exhaustion time of [P7](#p7-the-reserve-reaches-zero-in-finite-time) is
 
@@ -282,7 +388,7 @@ $$
 | $`0.25`$ | $`2.5 \cdot 10^7`$ LOGOS | $`40.0`$ yr | $`4.20 \cdot 10^7`$ |
 | $`0.10`$ | $`1.0 \cdot 10^7`$ LOGOS | $`100.0`$ yr | $`1.05 \cdot 10^8`$ |
 
-![Reserve horizon and release path](analysis-block-rewards/assets/reserve-horizon.png)
+![Reserve horizon and release path](RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve/assets/reserve-horizon.png)
 
 > <sub>Figure 3. Reserve balance and released rewards for several values of the time-averaged controller. Fee revenue does not enter either panel.</sub>
 
@@ -290,7 +396,7 @@ Fee revenue does not move the horizon. Only the security state does, through $`\
 
 One conservation property is worth stating. Because $`A_t = 0`$ whenever $`D_t \ge D_{target}`$, the reserve is frozen rather than drained in every state where the security target is met. The mechanism spends the reserve only in the states that call for it, so a chain that reaches its target early conserves the balance indefinitely.
 
-## P9. Block reward variance equals fee variance
+### P9. Block reward variance equals fee variance
 
 Conditional on the state, the release is deterministic, so
 
@@ -306,7 +412,7 @@ The absolute magnitude of that variance is small where the release dominates. Fe
 
 The reserve drawdown path remains fully predictable, since $`\iota_t`$ is a deterministic function of $`D_t`$ and $`B_{t-1}`$. It is the amount paid, not the amount emitted, that inherits the fee variance.
 
-## P10. Integer arithmetic bounds
+### P10. Integer arithmetic bounds
 
 The fee term enters the integer rule exactly, with no scaling and no floor. All approximation error in $`R_t`$ is therefore confined to the released component.
 
@@ -320,11 +426,11 @@ which fits in `int128` with a factor of $`7.9 \cdot 10^{10}`$ of headroom. `uint
 
 The Blend share of an epoch has a reserve-funded part of about $`\frac{3}{5} L c^{\ast} \approx 1.23 \cdot 10^{15}`$ LEPTA. The only bound on the total is conservation, $`E_t \le S_{cap}^{\ast} = 10^{19}`$ LEPTA. The same bound holds for every stock. A `TokenValue`, a `uint64`, accommodates it with a factor of $`1.84`$ of headroom.
 
-# Scenario Analysis
+## Scenario Analysis
 
 The state space is $`(\theta, B)`$. Fee coverage $`u = R^{\text{block}}_t / c`$ is used only as a convenient unit for the fee flow; by [P4](#p4-the-two-components-are-additively-separable) it selects no regime and enters every reward additively.
 
-## S1. Bootstrap
+### S1. Bootstrap
 
 State: $`\theta_t \rightarrow 0`$, $`B \approx B_0`$, $`u`$ small.
 
@@ -332,7 +438,7 @@ $`A_t = 1`$, so $`\iota_t = c`$ and $`R_t = R^{\text{block}}_t + c`$. The releas
 
 The reward is not deterministic since it carries the block's fees, per [P9](#p9-block-reward-variance-equals-fee-variance).
 
-## S2. Target reached, no usage
+### S2. Target reached, no usage
 
 State: $`\theta_t \ge 30\%`$, $`u = 0`$.
 
@@ -340,13 +446,13 @@ $`A_t = 0`$, so $`\iota_t = 0`$ and $`R_t = 0`$. The mechanism pays nothing: the
 
 Stake then falls, $`A_t`$ rises, and the release resumes. The loop is self-correcting for as long as the reserve lasts. Its equilibrium is treated in [F2](#f2-persistent-under-funding-is-a-solvency-constraint-not-a-mechanism-defect).
 
-## S3. Proportional band
+### S3. Proportional band
 
 State: $`\theta_t = 27.5\%`$.
 
 $`\delta_t = 1/12`$ and $`\delta^\ast = 1/6`$, so $`A_t = 0.5`$ and $`R_t = R^{\text{block}}_t + 0.5 c`$. The annualized release is $`5 \cdot 10^7`$ LOGOS and the horizon is $`20`$ years, per [P8](#p8-reserve-horizon). This is the regime the mechanism is designed to spend most of its life in, and it is the only one in which the controller is doing proportional work.
 
-## S4. High adoption
+### S4. High adoption
 
 State: $`u = 3`$, $`\theta_t \ge 30\%`$.
 
@@ -362,7 +468,7 @@ Fee revenue above the security budget is income to be distributed.
 
 Assume the security level later falls. Then $`A_t > 0`$ and the release resumes, against a balance of at most $`B_0`$. There is no counter-cyclical buffer: while the Blend service runs, the reserve does not grow during high usage, so no value accumulated in the good states is available when security has to be repurchased.
 
-## S5. Depleted reserve, security below target
+### S5. Depleted reserve, security below target
 
 State: $`B = 0`$, $`\theta_t < 25\%`$, $`u = 0.5`$.
 
@@ -370,17 +476,17 @@ $`A_t = 1`$ but $`\iota_t = 0`$, so $`R_t = R^{\text{block}}_t`$. The controller
 
 The path into this state and the date of arrival are the subject of [F1](#f1-terminal-reserve-exhaustion-and-the-yield-cliff). The security level it settles at, as a function of fee coverage, is [F2](#f2-persistent-under-funding-is-a-solvency-constraint-not-a-mechanism-defect).
 
-## S6. Fee volatility
+### S6. Fee volatility
 
 By [P9](#p9-block-reward-variance-equals-fee-variance) the block reward inherits the fee variance in full, in every regime, and the band $`[R^{\text{block}}_t, R^{\text{block}}_t + c]`$ has constant width $`c`$ in the controller rather than a width that closes as the network matures.
 
 Dispersion does not matter. Because the reward is linear in the fee, the mean reward over $`N`$ blocks depends only on the mean fee, so no Jensen gap arises and the calibration takes no dispersion input.
 
-# Incentive Analysis
+## Incentive Analysis
 
-## I1. Inflating fees is not profitable, but its effect is unbounded
+### I1. Inflating fees is not profitable, but its effect is unbounded
 
-Assume a participant submits transactions solely to raise $`R^{\text{block}}_t`$ and pays base and storage fees $`F`$. The share $`\beta`$ diverted to the [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool), `POW_SHARE / SHARE_DEN`, does not reach the rewards pool. By [P4](#p4-the-two-components-are-additively-separable) the block reward rises by exactly $`(1 - \beta) F`$ and the release is unchanged. Let $`\kappa \in [0,1]`$ be the participant's combined share of the leader and Blend shares of that reward. The net position is
+Assume a participant submits transactions solely to raise $`R^{\text{block}}_t`$ and pays base and storage fees $`F`$. The share $`\beta`$ diverted to the [Proof of Work Reward Pool](../overview-cryptoeconomics.md#proof-of-work-reward-pool), `POW_SHARE / SHARE_DEN`, does not reach the rewards pool. By [P4](#p4-the-two-components-are-additively-separable) the block reward rises by exactly $`(1 - \beta) F`$ and the release is unchanged. Let $`\kappa \in [0,1]`$ be the participant's combined share of the leader and Blend shares of that reward. The net position is
 
 $$
 \kappa (1 - \beta) F - F \;\le\; -(1 - \kappa) F \;\le\; 0 .
@@ -399,12 +505,12 @@ The first row is the relevant one for a leader, which chooses the content of its
 
 Three qualifications bound the strength of the result:
 * The favourable-case bound is $`-\beta F`$, reached at $`\kappa = 1`$, and it is zero if an era sets $`\beta = 0`$. $`\kappa = 1`$ requires the whole Blend reward, so the guarantee rests on $`s_{blend} < 1`$. The protection is structural rather than mechanical: it comes from the distribution architecture, not from the reward rule.
-* The loss is the price of an attack, not a bar to it. A leader can fill its block with its own transactions to raise the base fee for every user, and pays at least $`(1 - \kappa) F`$ for it. The base fee responds to the smoothed usage of [Execution Market](execution-market.md), which limits the effect of one block.
+* The loss is the price of an attack, not a bar to it. A leader can fill its block with its own transactions to raise the base fee for every user, and pays at least $`(1 - \kappa) F`$ for it. The base fee responds to the smoothed usage of [Execution Market](../execution-market.md), which limits the effect of one block.
 * Magnitude is not bounded. Recovery is $`\kappa (1 - \beta) F`$, linear in the spend and unbounded, and so is the reward it inflates. Profitability is excluded; effect is not. See [F5](#f5-the-settled-reward-is-not-a-bounded-signal).
 
 The attack triggers no emission, since $`\iota_t`$ is independent of fees. Fee concentration is therefore not available as a griefing strategy against the rewards of others.
 
-## I2. Staking response to fee revenue
+### I2. Staking response to fee revenue
 
 $`\partial R_t / \partial R^{\text{block}}_t = 1`$. A portion of the base fees and all the priority fees passes to stakers, so it raises the yield, attracts stake, and reduces the shortfall. This indirect channel is the only route by which fee revenue conserves the reserve.
 
@@ -414,7 +520,7 @@ Whether this is the right behaviour depends on a judgement the mechanism does no
 
 The waste is transient, because the stake it attracts drives $`A_t`$ to zero and stops the release. It is bounded by the length of the transition rather than by any parameter, and it is drawn from a reserve that [P7](#p7-the-reserve-reaches-zero-in-finite-time) shows to be finite.
 
-## I3. Under-reporting the stake KPI
+### I3. Under-reporting the stake KPI
 
 Assume $`D_t`$ can be biased downward. This implies a higher $`A_t`$ and a larger release. The gain per block is $`c \, \Delta A_t \le c`$, flat and independent of the fee level, so the attack pays as much on a mature fee-rich chain as on a young one.
 
@@ -422,9 +528,9 @@ The cumulative magnitude is still bounded by $`B_0`$, and the attack cannot crea
 
 The attack carries no marginal cost signal. The release stays at $`A_t c`$ until the reserve is empty, at which point it stops entirely, so the only feedback is terminal. What the attack brings forward is the cliff of [F1](#f1-terminal-reserve-exhaustion-and-the-yield-cliff).
 
-# Failure Modes
+## Failure Modes
 
-## F1. Terminal reserve exhaustion and the yield cliff
+### F1. Terminal reserve exhaustion and the yield cliff
 
 Assume the shortfall persists to $`T_{ex}`$. By [P7](#p7-the-reserve-reaches-zero-in-finite-time) the reserve reaches zero at a finite block, the state is absorbing up to the returned Blend rewards, and the release drops from $`A_t c`$ to zero across two consecutive blocks. Annualized, the staking yield loses $`I_{max} S_{cap} A_t / D_t`$ at that instant.
 
@@ -444,7 +550,7 @@ There are four possible mitigations:
 * A hard floor $`B_{min}`$ below which the release stops does not help: it converts one cliff into an earlier and smaller cliff plus a permanently stranded balance. 
 * A governance top-up moves the problem outside the mechanism.
 
-## F2. Persistent under-funding is a solvency constraint, not a mechanism defect
+### F2. Persistent under-funding is a solvency constraint, not a mechanism defect
 
 Assume the reserve is empty and the annual fee flow is $`\Phi_{fee} = u \cdot I_{max} S_{cap}`$. The block reward is $`R^{\text{block}}_t`$. Let $`r_{req}`$ be the reservation yield of a marginal staker. The equilibrium stake solves $`\Phi_{fee} / D^\ast = r_{req}`$, hence
 
@@ -471,7 +577,7 @@ The equilibrium is not capped at the target. Since the fee term enters the rewar
 
 The unsaturated form should not be read far past $`u \approx 1.5`$. The [rationale for $`D_{target}`$](#parameter-rationale) notes that chains with utility exhibit a negative relation between usage and staking ratio, so a high-$`u`$ chain is unlikely to sustain a high $`D^\ast/S_{cap}`$ in practice, and the table's upper rows are an upper bound.
 
-## F3. Sensitivity to the saturation shortfall
+### F3. Sensitivity to the saturation shortfall
 
 $`\Lambda`$ sets the width of the proportional band and is the only parameter shaping the emission path.
 
@@ -488,7 +594,7 @@ A small $`\Lambda`$ holds $`A_t = 1`$ across nearly the whole approach to target
 
 The calibration is not about sensitivity. Through $`\bar{A}`$ and $`T_{ex} = Y / \bar{A}`$, $`\Lambda`$ sets the date of an absorbing failure.
 
-## F4. No fee capture, and a monotone supply path
+### F4. No fee capture, and a monotone supply path
 
 The reserve has no inflow from fees, so circulating supply, counting the Blend share as paid at once, falls only by the Blend rewards that return to the reserve, per [P5](#p5-closed-form-for-the-stock-dynamics). Value accrual through fee capture is not a property of this mechanism.
 
@@ -496,13 +602,13 @@ Total net emission over the chain's life is bounded by $`B_0`$, that is $`10\%`$
 
 F4 and [F1](#f1-terminal-reserve-exhaustion-and-the-yield-cliff) are the supply-side and security-side consequences of the same decision. Whether the absence of capture is acceptable is a question about the value of a contracting supply against the value of paying the whole fee flow to stakers, and the answer is not derivable from the mechanism.
 
-## F5. The settled reward is not a bounded signal
+### F5. The settled reward is not a bounded signal
 
 The block reward $`R_t`$ and the settlement amount $`\Pi_e`$ are bounded only by conservation, per [P2](#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next). No protocol constant bounds them, and they scale with fee revenue without limit.
 
 By [I1](#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded) a participant can raise both without limit, at a cost of at least $`(1 - \kappa)`$ per unit of fees paid. Any downstream protocol that reads the block reward or the settled amount, or a staking yield derived from it, as evidence of organic demand can therefore be driven arbitrarily by an agent willing to burn value at a known rate. This is not an attack on the block reward mechanism, which remains solvent and unmanipulated in its emission, but it is an obligation on anything that consumes its output.
 
-# Trade-offs
+## Trade-offs
 
 | Element | Buys | Costs |
 | --- | --- | --- |
@@ -513,3 +619,107 @@ By [I1](#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded) a part
 | Per-block fee pass-through | No window in consensus state; the manipulation bound holds block by block | The block reward carries the full fee variance in every regime, including bootstrap [P9](#p9-block-reward-variance-equals-fee-variance) |
 | Leader share paid in the block | No obligation toward the leaders is carried, and no claim is needed; unlinkability rests on the leader reward note, whose spending does not reveal it | A leader recovers $`40\%`$ of the pooled fees it pays in its own block with certainty, where a share of an epoch settlement would return it only in proportion to its stake [I1](#i1-inflating-fees-is-not-profitable-but-its-effect-is-unbounded); one truncation per block instead of per epoch |
 | Epoch settlement of the Blend share $`\Pi_e`$ | The Blend reward of an epoch is divided once, by the activity of the epoch, and what is not distributed returns to the reserve | A settlement float is owed but unpaid for one to two epochs, fee-dependent and unbounded by the protocol [P2](#p2-the-blend-share-accrues-within-an-epoch-and-closes-at-the-next); the supply that can be spent lags the circulating supply by it |
+
+## Parameter rationale
+
+Here $`\delta_t = (D_{target} - D_t) / D_{target}`$ is the shortfall of inferred total stake, and $`\delta^\ast = \Lambda / D_{target}`$.
+
+The calibrated parameters set four things: the target ($`D_{target}`$), the width of the proportional band ($`\Lambda`$), the maximum release rate ($`I_{max}`$) and the reserve lifetime ($`Y`$). The goal is to pay for security while stake is below target and to release nothing at or above it.
+
+| Parameter | Value | Sets |
+| --- | --- | --- |
+| $`D_{target}`$ | $`3 \cdot 10^9`$ LOGOS | Stake at which the release stops |
+| $`\Lambda`$ | $`5 \cdot 10^8`$ LOGOS | Shortfall at which the release is maximal |
+| $`\alpha_d`$ | $`3/50`$ | The era record form of $`\Lambda`$ |
+| $`I_{max}`$ | $`1\%`$ | Maximum annual release, as a fraction of $`S_{cap}`$ |
+| $`Y`$ | $`10`$ years | Initial reserve, $`B_0 = 10^9`$ LOGOS |
+
+The values of $`S_{cap}`$, $`\Delta_t`$, $`f`$ and the integer constants are listed in [Parameters](../block-rewards.md#parameters).
+
+### The Saturation Shortfall ($`\Lambda`$)
+
+$`\Lambda`$ is the stake shortfall, in LOGOS, at which the security controller reaches $`1`$. Expressed as a normalized deviation, it is $`\delta^\ast = \Lambda / D_{target}`$. At the adopted values $`\delta^\ast = 1/6`$, so $`A_t = 1`$ for a security level $`\theta \le 25\%`$ and falls linearly to $`0`$ at $`\theta = 30\%`$.
+
+#### Width of the band against stake noise
+
+$`\Lambda`$ should be chosen against the expected noise of the inferred total stake around its target. A narrow band turns that noise into swings between no release and full release. A wide band keeps the release small near the target.
+
+Figure 1 applies both cases to the same path of $`\delta_t`$. The path starts at $`1`$, decays to within $`1\%`$ after $`2`$ years, and carries Gaussian noise with a standard deviation of $`0.01`$. With $`\delta^\ast = 1\%`$ the release keeps reaching the maximum. With $`\delta^\ast = 1/6`$ it stays close to zero once stake is at target.
+
+![Release rate for a narrow and for the adopted proportional band](RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve/assets/release-rate.png)
+
+> <sub>Figure 1. Annualized release $`I_{max} A_t`$ for two band widths, generated by [release-rate.py](RFC-430-block-rewards-pay-fees-in-full-and-release-from-the-reserve/assets/release-rate.py).</sub>
+
+The controller responds to a shortfall and not to an excess. Noise centered on the target therefore still releases on average. For Gaussian noise of standard deviation $`\sigma \ll \delta^\ast`$, the mean annual release is about $`I_{max} \, \sigma / (\delta^\ast \sqrt{2 \pi})`$ of $`S_{cap}`$.
+
+At $`\sigma = 0.1`$ the clamp at $`A_t = 1`$ already matters, and the mean release is $`0.23\%`$ of $`S_{cap}`$ per year.
+
+#### Width of the band against yield
+
+The release-funded yield over the saturated region is at least $`I_{max} S_{cap} / (D_{target} - \Lambda)`$. A wider band lowers the security level at which the full release starts and raises this floor.
+
+| $`\Lambda`$ (LOGOS) | $`\delta^\ast`$ | Full release at or below $`\theta`$ | Yield floor at saturation |
+| --- | --- | --- | --- |
+| $`2.5 \cdot 10^8`$ | $`1/12`$ | $`27.5\%`$ | $`3.64\%`$ |
+| $`5 \cdot 10^8`$ (adopted) | $`1/6`$ | $`25\%`$ | $`4.00\%`$ |
+| $`10^9`$ | $`1/3`$ | $`20\%`$ | $`5.00\%`$ |
+| $`1.5 \cdot 10^9`$ | $`1/2`$ | $`15\%`$ | $`6.67\%`$ |
+
+The adopted band starts to withdraw the subsidy $`5`$ points of security level below the target.
+
+#### The era record form ($`\alpha_d`$)
+
+An era record does not carry $`\Lambda`$. It carries $`\alpha_d`$, and the node derives $`\Lambda = D_{target} \cdot I_{max} / \alpha_d`$ ([Era constants](../block-rewards.md#era-constants)). With $`I_{max} = 1\%`$ and $`\delta^\ast = 1/6`$ this gives $`\alpha_d = I_{max} / \delta^\ast = 3/50`$.
+
+$`\Lambda`$ therefore depends on three record fields. An era that changes $`I_{max}`$ and keeps $`\alpha_d`$ also changes the band: at $`I_{max} = 2\%`$, $`\Lambda`$ doubles to $`10^9`$ LOGOS. To keep the band, such an era must scale $`\alpha_d`$ by the same factor as $`I_{max}`$.
+
+### The Target Inferred Total Stake ($`D_{target}`$)
+
+The target is a security level of $`\theta_{target} = D_{target} / S_{cap} = 30\%`$. The token supply has to cover three uses:
+
+- Allocations to team, investors, ecosystem and others, subject to different vesting schemes.
+- The security of the blockchain.
+- Access to the blockchain utility.
+
+The first allocation is fixed. The other two must be balanced, so that security is sufficient and access to utility stays easy.
+
+Assume a constant growth rate of the inferred total stake:
+
+- A higher target takes longer to reach, so the reserve releases more before the release stops.
+- A lower target is reached sooner, so the reserve releases less.
+
+There is no closed formula for the target. The rationale rests on observations of existing blockchains, using the [Staking Rewards](https://www.stakingrewards.com/assets/proof-of-stake?sort=real_reward_rate&timeframe=7d&order=asc&byChange=false&columns=staking_ratio%2Creal_reward_rate%2Ctotal_roi_365d%2Cinflation_rate) data on participation ratios.
+
+Among chains that did not define a target upfront, utility and staked amount were negatively correlated at the time of writing. Logos Blockchain aims to be a chain with utility, so a very high target, above $`50\%`$, is not recommended. Many chains sit between $`30\%`$ and $`50\%`$, and the lower end of that range stops the release sooner.
+
+### Maximum Release Rate ($`I_{max}`$)
+
+$`I_{max}`$ caps the tokens released from the reserve into circulation per year. Nothing is minted. It sets the release cap $`c`$, the size of the reserve $`B_0`$ and, with $`\Lambda`$, the yield floor at saturation.
+
+| $`I_{max}`$ | $`c`$ (LOGOS per block) | $`B_0`$ as a share of $`S_{cap}`$, $`Y = 10`$ | Yield floor at saturation, $`\Lambda = 5 \cdot 10^8`$ |
+| --- | --- | --- | --- |
+| $`1\%`$ (adopted) | $`95.13`$ | $`10\%`$ | $`4\%`$ |
+| $`2\%`$ | $`190.26`$ | $`20\%`$ | $`8\%`$ |
+| $`3\%`$ | $`285.39`$ | $`30\%`$ | $`12\%`$ |
+| $`5\%`$ | $`475.65`$ | $`50\%`$ | $`20\%`$ |
+
+The following information is available:
+
+- Gold's supply grows by $`1\%`$ to $`2\%`$ per year.
+- $`I_{max}`$ is the main variable behind node APY from releases while stake is below target.
+- Analysis of other blockchain networks indicates that an $`8\%`$ emission rate is excessively high.
+
+From this:
+
+- $`I_{max} \lt 1\%`$ is too conservative. There is insufficient evidence to support it.
+- $`I_{max}`$ between $`1\%`$ and $`3\%`$ is moderate.
+- $`I_{max}`$ between $`3\%`$ and $`5\%`$ risks overpaying for security, and needs $`30\%`$ to $`50\%`$ of the supply in reserve.
+- $`I_{max} \gt 5\%`$ is aggressive, and needs more than half of the supply in reserve.
+
+The adopted value is $`I_{max} = 1\%`$, the low end of the moderate range and comparable to gold. It keeps the reserve at $`10\%`$ of $`S_{cap}`$ and the yield floor at saturation at $`4\%`$.
+
+### Reserve Lifetime ($`Y`$)
+
+$`Y`$ is the number of years the reserve lasts at a controller saturated at $`1`$. It sets $`B_0 = I_{max} S_{cap} Y`$, which is $`10^9`$ LOGOS at $`Y = 10`$.
+
+Under a mean controller value $`\bar{A}`$, the reserve lasts $`Y / \bar{A}`$ years, longer with the Blend rewards that return to it. A larger $`Y`$ delays exhaustion and allocates more of the supply to the reserve at genesis. [Failure Mode F1](#f1-terminal-reserve-exhaustion-and-the-yield-cliff) describes what happens at exhaustion.
