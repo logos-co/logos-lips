@@ -30,6 +30,7 @@
 | 1.3.0 | The integer price update follows any $`\alpha`$ and $`\beta`$ an era sets, those of the era of the timeframe ([Bedrock Eras](bedrock-eras.md)) | 2026-11-05 |
 | 1.3.1 | Set the initial price to $`8 \cdot 10^{5}`$ LEPTA per Permanent Storage Gas | 2026-12-02 |
 | 1.3.2 | The price, the usage EMA and the usage of the current timeframe are typed and bounded consensus state, set at Genesis. Each block adds its storage gas to the usage, and the price update runs at the first block of an epoch, before its transactions, once per elapsed timeframe, with no usage for an epoch without a block. The reference code computes on unsigned 128-bit integers | 2026-12-01 |
+| 1.3.3 | Align every block-reward reference with [Block Rewards](block-rewards.md) 1.6.0: the pooled fees are paid back in full within the block reward of their block, notation harmonised to $`R^{\text{block}}`$. No change to the price mechanism. | 2026-12-28 |
 
 > **Disclaimer:**
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -59,7 +60,7 @@ Justification. As will be discussed later, the tradeoff between adaptability and
 
 The proposed fee mechanism operates on a simple but powerful principle: the price for Logos Blockchain Storage is fixed and predictable within a given timeframe (epoch for Permanent Storage), but it adjusts smoothly between timeframes based on observed network usage.
 
-When a user submits data, a fee is calculated based on the Logos Blockchain Storage Gas consumption. This fee is determined by a price per Gas, $`P_{storage}`$, which is known in advance for the entire timeframe. The collected fee is routed into the network's shared rewards pool, the same pool that funds block rewards (see [Fee Routing](#fee-routing)).
+When a user submits data, a fee is calculated based on the Logos Blockchain Storage Gas consumption. This fee is determined by a price per Gas, $`P_{storage}`$, which is known in advance for the entire timeframe. The collected fee is routed into the network's shared rewards pool, the pool that pays the block rewards (see [Fee Routing](#fee-routing)).
 
 At the end of each timeframe, the protocol tallies the total amount of Logos Blockchain Storage Gas that was stored. It compares this actual usage to an adaptive target a "healthy" usage level that is itself a dynamic blend of a long-term policy goal and recent historical usage. Based on whether the actual usage was above or below this target, the price $`P_{storage}`$ for the next timeframe is adjusted slightly up or down.
 
@@ -102,13 +103,13 @@ $$
 
 Each Logos Blockchain Storage fee $`F_{\text{storage}}`$ is routed into the network's shared rewards pool at the moment its transaction is included, less the fixed share diverted to the [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool), rather than paid to any participant or removed from supply. This is the same pool fed by the [Execution Market](execution-market.md) and drawn down to pay leaders and Blend nodes.
 
-Aggregated over a block, the Storage fees of its transactions form the Storage-market component of the per-block pool inflow $`R_{block}`$ used to compute block rewards:
+Aggregated over a block, the Storage fees of its transactions form, less that diverted share, the Storage-market component of that block's fee inflow $`R^{\text{block}}`$, the quantity carried into the block reward by [Block Rewards](block-rewards.md):
 
 $$
 \hat{R}_{\text{storage}} = \sum_{t \in \mathcal{B}} S_{\text{gas}}(t) \cdot P_{\text{storage}}(s) = P_{\text{storage}}(s) \sum_{t \in \mathcal{B}} S_{\text{gas}}(t),
 $$
 
-where $`\mathcal{B}`$ is the set of transactions in the block, $`S_{\text{gas}}(t)`$ is the Logos Blockchain Storage Gas consumed by transaction $t$, and $`P_{\text{storage}}(s)`$ is the fixed price of the enclosing timeframe $s$. The Execution market contributes the remaining component of $`R_{block}`$, the pooled base fees $`\hat{R}_{\text{pooled}}`$ (cf. [Execution Market](execution-market.md)), giving $`R_{block} = \hat{R}_{\text{storage}} + \hat{R}_{\text{pooled}}`$. This pooled inflow is distributed to leaders and Blend nodes through the reward mechanism of [Block Rewards](block-rewards.md). The Storage market governs only the price $`P_{\text{storage}}(s)`$; the routing and subsequent distribution of the resulting fee are defined by the block-reward mechanism.
+where $`\mathcal{B}`$ is the set of transactions in the block, $`S_{\text{gas}}(t)`$ is the Logos Blockchain Storage Gas consumed by transaction $t$, and $`P_{\text{storage}}(s)`$ is the fixed price of the enclosing timeframe $s$. The Execution market contributes the remaining component of $`R^{\text{block}}`$, the pooled base fees $`\hat{R}_{\text{pooled}}`$ (cf. [Execution Market](execution-market.md)), so that $`R^{\text{block}}`$ is $`\hat{R}_{\text{storage}} + \hat{R}_{\text{pooled}}`$ less the share diverted to the [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool). This inflow is paid back in full within the block reward of the block ([Block Rewards](block-rewards.md)): the leader receives its share in the block itself, and the Blend nodes theirs at the first block of the epoch after next. The Storage market governs only the price $`P_{\text{storage}}(s)`$; the routing and subsequent distribution of the resulting fee are defined by the block-reward mechanism.
 
 ### Protocol Constants
 

@@ -7,7 +7,7 @@
 | Status | raw |
 | Category | Informational |
 | Editor | Thomas Lavaur <thomas@logos.co> |
-| Contributors | Marcin Pawlowski <marcin@logos.co>, Filip Dimitrijevic <filip@logos.co> |
+| Contributors | Marcin Pawlowski <marcin@logos.co>, Filip Dimitrijevic <filip@logos.co>, Frederico Teixeira <frederico@logos.co> |
 
 <!-- timeline:start -->
 
@@ -31,6 +31,7 @@
 | 1.4.0 | Define the LEPTON as the indivisible token unit, with one LOGOS equal to $`10^{9}`$ LEPTA | 2026-10-26 |
 | 1.5.0 | Pay the leader reward of a block in the block itself, as a note under a public key the leader keeps private. Aligned the maximum block size with the 2 MiB of [Cryptarchia](cryptarchia-protocol.md#constants). The Execution Gas limit deducts the measured fixed part of the ZkTransfer batch verification. The leader share is 40% of the block reward rounded down, the remainder going to the Blend reward, held in `blend_rewards_pending` until it is paid. The overview figure follows. Removed the reference to the hardware requirements | 2026-10-07 |
 | 1.5.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.5.2 | Align with [Block Rewards](block-rewards.md) 1.6.0 and the reviewed [Execution Market](execution-market.md): the pooled fees of a block are paid back in full within its block reward, and the release from the reserve depends on the inferred total stake alone | 2026-12-28 |
 
 > **Disclaimer**:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -45,7 +46,7 @@ This document outlines the cryptoeconomic model for the Logos Blockchain protoco
 
 The Logos Blockchain framework rests on three core mechanisms: a cryptoeconomic model that manages supply and distribution across actors, a fee market system that efficiently allocates network resources and regulates demand, and a rewards structure that incentivizes participation from various network contributors.
 
-Logos Blockchain implements a three-part fee structure covering execution and  permanent storage, each addressing specific aspects of network resource consumption. The reward system distinguishes between block-proposing leaders and service providers (like Blend), with mechanisms that preserve leaders privacy while maintaining economic efficiency.
+Logos Blockchain implements a three-part fee structure covering execution and permanent storage, each addressing specific aspects of network resource consumption. The reward system distinguishes between block-proposing leaders and service providers (like Blend), with mechanisms that preserve leaders privacy while maintaining economic efficiency.
 
 In this document, we detail the mathematical models underlying these systems, explain the rationale for key parameter choices, and describe the participant behaviors these mechanisms are designed to encourage.
 
@@ -63,11 +64,11 @@ In this section we present an overview of the cryptoeconomical aspects of the Lo
 - Transactions may incur up to two types of fees:
     - Execution fee: covers the computational resources consumed by the transaction.
     - Permanent Storage fee: covers the permanent Ledger storage resources consumed by the transaction.
-- Execution base fees and storage fees are routed into the rewards pool for each block, removing them from circulation, except for the share diverted to the [Proof of Work Reward Pool](#proof-of-work-reward-pool).
+- Execution base fees and storage fees are routed into the rewards pool for each block and paid back in full within the block reward, except for the share diverted to the [Proof of Work Reward Pool](#proof-of-work-reward-pool).
 - Rewards are distributed per block for leaders and on an epoch basis for Blend nodes:
     - Leaders (block proposers) include Mantle Transactions in every block. Each transaction pays Permanent Storage and Execution fees: the storage fees and the Execution base fees are routed into the rewards pool, and the Execution tips go to the leader of the block according to the [Execution Market](execution-market.md). For each block, a reward is calculated following the [Block Rewards](block-rewards.md). These two sources determine the total rewards allocated to leaders, as explained in [Blend Service and Consensus Leaders](#blend-service-and-consensus-leaders), which correspond to tips from the Execution market and 40% of block rewards. The leader receives them in the block itself, as a note under a public key it keeps private (see [Block Execution](bedrock-block-construction.md#block-execution)).
     - Blend nodes provide Blend service to the network for at least one epoch. Using the same [Block Rewards](block-rewards.md), the protocol determines the total rewards allocated to the Blend network, as explained in [Blend Service and Consensus Leaders](#blend-service-and-consensus-leaders) which correspond to 60% of the block rewards. 
-    When an epoch $`e`$  ends, Blend validators have one additional epoch $`e+1`$  to send an active message used by the [Reward Distribution Protocols](#reward-distribution-protocols) to determine reward distribution among validators. During the first block of epoch $`e+2$, Blend validators from epoch $`e`$ receive their portion of [Blend Service and Consensus Leaders](#blend-service-and-consensus-leaders) rewards, with proportions determined by the [Reward Distribution Protocols](#reward-distribution-protocols). These rewards are distributed at the start of the next epoch.
+    When an epoch $`e`$  ends, Blend validators have one additional epoch $`e+1`$  to send an active message used by the [Reward Distribution Protocols](#reward-distribution-protocols) to determine reward distribution among validators. During the first block of epoch $`e+2`$, Blend validators from epoch $`e`$ receive their portion of [Blend Service and Consensus Leaders](#blend-service-and-consensus-leaders) rewards, with proportions determined by the [Reward Distribution Protocols](#reward-distribution-protocols). These rewards are distributed at the start of the next epoch.
 - The [Service Rewards Distribution Protocol](#service-rewards-distribution-protocol) handles payments of rewards for Blend Services to individual nodes.
 
 # Constructions
@@ -156,12 +157,12 @@ The following sections explain how these principles apply to different roles in 
 
 ### Blend Service and Consensus Leaders
 
-The Blend service and the leaders proposing the blocks share a same block reward that is calculated for each block based on a KPI function. This KPI function takes as input the inferred total stake and the amount of Execution and Permanent Storage fees of the block. How the KPI function calculates each block reward is explained in [Block Rewards](block-rewards.md).
+The Blend service and the leaders proposing the blocks share the same block reward that is calculated for each block. It is the sum of the block's Execution base fees and Permanent Storage fees, net of the share diverted to the [Proof of Work Reward Pool](#proof-of-work-reward-pool) and otherwise passed through in full, and a release from the reserve sized by a KPI function. That KPI function takes a single input, the inferred total stake, and does not depend on fee revenue. How each block reward is calculated is explained in [Block Rewards](block-rewards.md).
 
 - Blend rewards are distributed among all active Blend Nodes. Blend rewards are composed of a fraction of the block rewards. These rewards of epoch $`e`$ are defined when a new Blend epoch $`e+1`$ starts (a defined number of blocks) and are allocated to nodes based on their reported Active Messages and the [Reward Distribution Protocols](#reward-distribution-protocols) during epoch $`e+2`$ . The [Service Reward Distribution Protocol](bedrock-service-reward-distribution.md) manages the direct payment to nodes.
 - Leaders receive, for each block they propose, a single note whose value is a fraction of the block reward plus the [Execution Market](execution-market.md) tips of that block. The note is created during the execution of the block under a public key the leader keeps private ([Block Execution](bedrock-block-construction.md#block-execution)).
 
-Each block reward of each block is split as follows between the Blend service and the leader:
+Each block reward is split as follows between the Blend service and the leader:
 
 - 40% for the leader.
 - 60% for the Blend service.
@@ -208,14 +209,12 @@ def get_pow_pool_refill(b: block): # refill by the block b
 
 ### Who pays for the diversion
 
-No tokens are created. [Block Rewards](block-rewards.md) counts this pool as a fourth stock, beside the circulating supply, the rewards pool and the reserve. The diversion moves tokens that would otherwise have reached the rewards pool. The reserve is never drawn on to refill this pool, and a claim is paid only from what the pool holds.
+No tokens are created. [Block Rewards](block-rewards.md) counts this pool as a further stock, beside the circulating supply, the rewards pool, the reserve and the Blend share waiting to be paid. The diversion moves tokens that would otherwise have reached the rewards pool. The reserve is never drawn on to refill this pool, and a claim is paid only from what the pool holds.
 
-A block reward is a release from the reserve plus the average of the pooled fees. Diverting a share of the fees lowers that average by the same share, so it lowers the second part of the reward in the same proportion. Who bears that depends on the era:
+A block reward is a release from the reserve plus the pooled fees of the block. Diverting a share of the fees lowers the second part of the reward in the same proportion and leaves the first unchanged. Who bears that depends on the era:
 
 - While the reserve release dominates the reward, the reward barely moves. The diverted tokens still reach circulation, through claims instead of block rewards.
-- Once the reserve release approaches zero and the reward settles at the average pooled fee, a share diverted is a share not distributed. **The cost falls on the Blend service and the leaders**, in the 60/40 proportion in which they divide the block reward. That proportion is unchanged; the total they divide is smaller.
-
-The emission rate factor is computed in part from the pooling rate, so the released part of the reward responds to the diversion as well. That response vanishes in both eras above, and between them it is comparable to the direct effect.
+- Once the reserve release approaches zero and the reward settles at the pooled fees of the block, a share diverted is a share not distributed. **The cost falls on the Blend service and the leaders**, in the 60/40 proportion in which they divide the block reward. That proportion is unchanged; the total they divide is smaller.
 
 `POW_SHARE` is therefore a further claim on the flow that funds the privacy layer and consensus, and must be chosen on that basis.
 
@@ -230,8 +229,8 @@ To protect leaders' privacy, a leader must not be linked to the spending of its 
 The [Blend Protocol - Rewarding](blend-protocol.md) mechanism determines how Blend nodes receive compensation. Only active nodes qualify for rewards, with activity verification conducted through a probabilistic system that works as follows:
 
 1. During an epoch $`e`$, nodes collect blending tokens embedded in processed messages.
-1. When epoch $`e+1`$ begins, the system generates a random target token. Nodes must submit their single blending token closest to this target as proof of activity.
-1. In epoch $`e+2`$, rewards are distributed to all nodes whose tokens fall sufficiently close to the target, with additional bonuses for those achieving the closest matches.
+2. When epoch $`e+1`$ begins, the system generates a random target token. Nodes must submit their single blending token closest to this target as proof of activity.
+3. In epoch $`e+2`$, rewards are distributed to all nodes whose tokens fall sufficiently close to the target, with additional bonuses for those achieving the closest matches.
 
 The rewards for Blend are given to nodes on the basis of a lottery system where the winning chances are proportional to the work performed by the node. The Blend node receives a base reward for providing the basic service and a bonus reward for an extra work. Both are identical for all qualifying nodes in an epoch and are calculated by the Blend rewarding logic on the basis of the block rewards. For more details on block reward calculations, see [Blend Service and Consensus Leaders](#blend-service-and-consensus-leaders).
 
@@ -243,8 +242,8 @@ The [Service Reward Distribution Protocol](bedrock-service-reward-distribution.m
 
 In this section we provide references to the core specifications that define the mechanisms introduced throughout this document. Together, these specifications form the foundation of the Logos Blockchain cryptoeconomic model by detailing how fees are collected, how rewards are determined, and how incentives align across different roles in the network. Below is a short overview of each:
 
-- [Block Rewards](block-rewards.md). Outlines the KPI-based reward emission model that governs leader and Blend rewards. It details how emission from the reserve rewards pool adapts to network conditions using inferred stake and fee-inflow rates, ensuring sustainability, security, and downward pressure on circulating supply when demand is high.
-- [Execution Market](execution-market.md). Describes the fee mechanism for execution resources, including the use of a dynamic base fee and priority tips. It explains how execution demand is smoothed over time, how fees are routed into the rewards pool and later distributed as rewards, and how the system mitigates manipulation risks while maintaining predictable costs.
+- [Block Rewards](block-rewards.md). Outlines the reward model that governs leader and Blend rewards. It details how the block's fees are passed through in full, and how the release from the reserve adapts to network conditions using the inferred total stake alone, bounding emission per block and per year for as long as the reserve lasts.
+- [Execution Market](execution-market.md). Describes the fee mechanism for execution resources, including the use of a dynamic base fee and priority tips. It explains how execution demand is smoothed over time, how the base fee is routed into the rewards pool and the priority fee paid to the leader of the block, and how the system mitigates manipulation risks while maintaining predictable costs.
 - [Storage Markets](storage-markets.md). Defines the transaction fee mechanism for the Permanent Storage market. It introduces a timeframe-based model where prices are fixed during an epoch and adjusted smoothly between them, ensuring predictability for users while allowing the market to adapt to long-term trends.
 
 These documents serve as complementary technical references, offering the deeper mathematical and procedural foundations that support the economic model described here.

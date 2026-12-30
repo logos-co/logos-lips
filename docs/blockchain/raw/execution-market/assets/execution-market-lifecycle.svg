@@ -162,8 +162,8 @@
 <title>block_reward</title>
 <path fill="#1f2020" stroke="#cfcfcf" stroke-width="1.5" d="M522.5,-92C522.5,-92 217.5,-92 217.5,-92 211.5,-92 205.5,-86 205.5,-80 205.5,-80 205.5,-28 205.5,-28 205.5,-22 211.5,-16 217.5,-16 217.5,-16 522.5,-16 522.5,-16 528.5,-16 534.5,-22 534.5,-28 534.5,-28 534.5,-80 534.5,-80 534.5,-86 528.5,-92 522.5,-92"/>
 <text text-anchor="middle" x="370" y="-68.2" font-family="Helvetica,sans-Serif" font-size="16.00" fill="#d8d8d8">Block Reward</text>
-<text text-anchor="middle" x="370" y="-50.2" font-family="Helvetica,sans-Serif" font-size="16.00" fill="#d8d8d8">paying back the average pooled fees</text>
-<text text-anchor="middle" x="370" y="-32.2" font-family="Helvetica,sans-Serif" font-size="16.00" fill="#d8d8d8">of the last 120 blocks</text>
+<text text-anchor="middle" x="370" y="-50.2" font-family="Helvetica,sans-Serif" font-size="16.00" fill="#d8d8d8">paying back the pooled fees</text>
+<text text-anchor="middle" x="370" y="-32.2" font-family="Helvetica,sans-Serif" font-size="16.00" fill="#d8d8d8">of the block in full</text>
 </g>
 <!-- pooled&#45;&gt;block_reward -->
 <g id="edge10" class="edge">

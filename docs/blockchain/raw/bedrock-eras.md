@@ -28,6 +28,7 @@
 | 1.5.0 | Encoded `learning_rate` as a ratio above 0 and at most 2, dropped the lower bound that Total Stake Inference put on `slot_activation_coeff`, and bounded the epoch length. | 2026-12-22 |
 | 1.6.0 | Every record meets the parameter rules of [Proof of Work](proof-of-work.md) and of the Blend core quota. | 2026-12-22 |
 | 1.7.0 | Every era of a schedule starts before slot $`2^{64}`$, and no epoch starts at or after it. | 2026-12-22 |
+| 1.7.1 | Removing parameters that [Block Rewards](block-rewards.md) 1.6.0 removes | 2026-12-28 |
 
 # Introduction
 
@@ -436,8 +437,6 @@ A field holds the value of its source constant under the rules of the era. The E
 | `block_rewards` | `stake_target` | `ratio` | $`D_{0,target}`$ over $`S_{cap}`$ of [Parameters](block-rewards.md#parameters) |
 | `block_rewards` | `pooled_fees_target` | `ratio` | $`D_{1,target}`$ over $`S_{cap}`$ of [Parameters](block-rewards.md#parameters) |
 | `block_rewards` | `stake_deviation_weight` | `ratio` | $`\alpha_d`$ of [Parameters](block-rewards.md#parameters) |
-| `block_rewards` | `pooled_fees_weight` | `ratio` | $`\alpha_a`$ of [Parameters](block-rewards.md#parameters) |
-| `block_rewards` | `pooled_fees_window` | `UINT16` | $`T`$ of [Parameters](block-rewards.md#parameters) |
 | `block_rewards` | `blend_share` | `ratio` | `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) |
 | `gas_profile` | `transfer` | `UINT64` | `EXECUTION_TRANSFER_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
 | `gas_profile` | `channel_config` | `UINT64` | `EXECUTION_CHANNEL_CONFIG_GAS` of [Gas Determination](bedrock-mantle.md#gas-determination) |
@@ -523,7 +522,7 @@ In every record, `max_gas_per_block` is at least 2. Otherwise $`G_{\mathrm{targe
 
 In every record, the ratios of `execution_market` and `storage_market`, and `max_emission_rate`, `stake_target` and `blend_share`, lie strictly between 0 and 1. Otherwise a price can fall to 0 or stop following usage, an average can stop smoothing usage, the reserve releases nothing or at least the supply cap in a year, the stake target is 0 or at least the supply cap, or the Blend nodes or the leaders receive no share of the block reward.
 
-In every record, `stake_deviation_weight` and `pooled_fees_target` are above 0 and `pooled_fees_window` is at least 1. The constants that [Deterministic Implementation](block-rewards.md#deterministic-implementation) derives from `block_rewards` each fit in 64 bits, `A_SCALE` is at least 1, and every step of `block_reward` stays within an `int128` while each pooled fee is at most $`S_{cap}`$. Otherwise deriving the constants divides by zero, or `block_reward` divides by zero or overflows.
+In every record, `stake_deviation_weight` is above 0. The constants that [Deterministic Implementation](block-rewards.md#deterministic-implementation) derives from `block_rewards` each fit in 64 bits, `LAMBDA` is at least 1, and every step of `block_reward` stays within an `int128`. Otherwise deriving the constants divides by zero, or `block_reward` divides by zero or overflows.
 
 In every record, `rate_den`, `share_den`, `target_claims_per_block`, `max_step` and `target_transactions_per_block` are at least 1, and `pow_share` is at most `share_den`. Otherwise a proof of work update divides by zero, a block pools a negative fee, or the Blend difficulty falls to 0.
 
