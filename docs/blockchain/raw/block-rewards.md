@@ -250,7 +250,7 @@ $$
 $`\delta^\ast`$ is the deviation at which the response saturates and $`\Lambda`$ is the same threshold expressed in tokens. The two are one parameter in two units. Substituting $`\delta_t`$ gives the form used by the consensus rule, in which no division by $`D_{target}`$ appears:
 
 $$
-A_t = \frac{\min \lbrace \Lambda, \; \max \lbrace 0, \; D_{target} - D_t \rbrace \rbrace}{\Lambda} .
+A_t = \min \lbrace \Lambda, \; \max \lbrace 0, \; \frac{D_{target} - D_t}{\Lambda} \rbrace \rbrace.
 $$
 
 Both forms are equivalent. The second is normative for implementation because $`\Lambda`$ is measured in tokens and can be compared directly against the stake shortfall.
@@ -316,7 +316,7 @@ $$
 
 The first reduces to $`S_t = S_{t-1} + \iota_t`$ and the second to $`P_t = P_{t-1} = 0`$. The reserve falls with each release and rises only by the Blend rewards an epoch does not distribute.
 
-The controlled total $`S_t + P_t + B_t`$ is constant: the mechanism never mints tokens. A reserve release moves tokens from $`B_t`$ into circulation, and a fee leaves circulation and returns to it within the block reward. Circulating supply $`S_t`$ rises as the reserve drains, and no fee level contracts it.
+The controlled total $`S_t + P_t + B_t`$ is constant. A reserve release moves tokens from $`B_t`$ into circulation, and a fee leaves circulation and returns to it within the block reward. Circulating supply $`S_t`$ rises as the reserve drains, and no fee level contracts it.
 
 The [Proof of Work Reward Pool](overview-cryptoeconomics.md#proof-of-work-reward-pool) is a stock of the same kind, holding tokens allocated at genesis and topped up by the share of the fees diverted before they reach $`P_t`$, and paying them into circulation as claims are made. It joins the controlled total, which is $`S_t + P_t + B_t + W_t`$, writing $`W_t`$ for this pool, and is constant for the same reason: every movement is between stocks. Its flows, and the Execution market tips, which leave circulation and return to it in the same block, are left out of the equations above. Net circulating growth over the reserve's life is bounded by $`B_0 + W_0`$, the two stocks that begin full and drain into circulation. The Blend share of a block reward waits in a stock of the same kind, `blend_rewards_pending` and then `blend_rewards_closed`, together written $`E_t`$, until the epoch it is paid in: at a block, circulation gains only the leader share of $`R_t`$ and $`E_t`$ the rest, and the Blend reward notes later move it into circulation, what they do not use returning to $`B_t`$. The controlled total is therefore $`S_t + P_t + B_t + W_t + E_t`$, constant since every movement is between stocks. $`S_t`$ counts the outputs of an `SDP_WITHDRAW` from the withdrawal on, although they reach the ledger note set when the declaration is removed.
 
@@ -411,8 +411,6 @@ def block_reward(total_stake: TokenValue, pooled_fees: TokenValue,
     return released(total_stake, reserve), pooled_fees
 ```
 
-
-
 When the leader reward of a block is computed ([Block Execution](bedrock-block-construction.md#block-execution)), the reserve pays $`\iota_t`$ into the pool, the pool receives the pooled fees of the block and pays the block reward, the Blend share of the reward waits to be paid, and the proof of work share of the fees of the block is credited to the [Proof of Work Reward Pool](proof-of-work.md#reward-pool):
 
 ```python
@@ -499,7 +497,6 @@ Setting the returns aside, which only lengthen it, the horizon under a saturated
 Once $`B_t = 0`$ the state is absorbing up to the Blend rewards that return to the reserve, per [Derived Property P7](analysis-block-rewards.md#p7-the-reserve-reaches-zero-in-finite-time). Released rewards are limited to those returns from that block onward, the block reward is otherwise fees alone, and the mechanism has no instrument left if the stake subsequently falls below target. The release also stops abruptly rather than tapering: it falls from $`A_t c`$ to zero across two consecutive blocks, removing up to $`I_{max} S_{cap} / D_t`$ of annual staking yield at that instant. [Failure Mode F1](analysis-block-rewards.md#f1-terminal-reserve-exhaustion-and-the-yield-cliff) quantifies the cliff and evaluates the available mitigations.
 
 ## Supply Dynamics
-
 
 With $`S_t`$ counting the Blend share of the rewards as paid at once, the fees cancel and the supply moves at each block by the release alone,
 
