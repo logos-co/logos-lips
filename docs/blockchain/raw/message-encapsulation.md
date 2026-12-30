@@ -37,6 +37,7 @@
 | 1.5.0 | Encrypt the private header with one key stream, sliced by blending header position | 2026-12-21 |
 | 1.6.0 | Covered the private header in the public header and blending header signatures and stated their byte order, and corrected the order and the scope of the decapsulation checks | 2026-12-21 |
 | 1.6.1 | Corrected the reference pseudocode, and gave each symbol one quantity | 2026-12-21 |
+| 1.7.0 | Removed the seen-key check from decapsulation, and stated every failed decapsulation check as a failed decapsulation | 2026-12-24 |
 
 # Introduction
 
@@ -540,15 +541,14 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
     $`\kappa^{n,l}_l = K^{n}_l \cdot p^l`$.
 
-2. If fewer than $`|\mathbf h|`$ bytes follow the public header, discard the message. Otherwise decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
+2. If fewer than $`|\mathbf h|`$ bytes follow the public header, the decapsulation fails. Otherwise decrypt the private header using the shared key $`\kappa^{n,l}_l`$, with one key stream:
 
     $`\mathbf{h} = D_{H_\mathbf{b}(\kappa^{n,l}_l)}(\mathbf{h})=\mathbf{h} \oplus \text {CSPRBG}(H_\mathbf{b}(\kappa^{n,l}_l))_{[0,~ |\mathbf h|)}`$.
 
 3. Verify the header:
-    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, discard the message. Every condition of the [Proof of Selection](blend-protocol.md#proof-of-selection) is verified, including the one that ties it to the proof of quota of the public header.
-    2. If the key $`K^{n}_{l-1} \in \mathbf b_1`$ was already seen, discard the message. A key enters the set of seen keys once the message is accepted, not when it is looked up.
-    3. If $`\Omega \in \mathbf b_1`$ is neither $`0`$ nor $`1`$, discard the message.
-    4. If $`\Omega \in \mathbf b_1`$ equals $`0`$ and the proof of quota the blending header carries, for the key $`K^{n}_{l-1}`$ it also carries, is incorrect, discard the message. This is $`\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1`$, not the proof of quota of the public header.
+    1. If the proof $`\pi^{K^{n}_l,l}_{S}\in \mathbf b_1`$ is not correct, the decapsulation fails. Every condition of the [Proof of Selection](blend-protocol.md#proof-of-selection) is verified, including the one that ties it to the proof of quota of the public header.
+    2. If $`\Omega \in \mathbf b_1`$ is neither $`0`$ nor $`1`$, the decapsulation fails.
+    3. If $`\Omega \in \mathbf b_1`$ equals $`0`$ and the proof of quota the blending header carries, for the key $`K^{n}_{l-1}`$ it also carries, is incorrect, the decapsulation fails. This is $`\pi^{K^{n}_{l-1}}_{Q} \in \mathbf b_1`$, not the proof of quota of the public header.
 
 4. Using the blending header $`\mathbf b_1`$, set the public header:
 
@@ -578,7 +578,7 @@ If a message $`\mathbf M`$ is received by the node and its public header is corr
 
     $`\mathbf h_{E_{l-1}} = \{`$ $`…`$ $`\mathbf{b}_{\beta_{max}} = \hat b`$, $`\}`$.
 
-10. If the signature carried by the blending header $`\mathbf b_1`$ does not match the reconstructed header and the decrypted payload, discard the message:
+10. If the signature carried by the blending header $`\mathbf b_1`$ does not match the reconstructed header and the decrypted payload, the decapsulation fails:
 
     $`\text{verify\_sig}(\sigma_{K^{n}_{l-1}}(\mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}) \in \mathbf b_1, \mathbf{h}_{E_{l-1}}| \mathbf{P}_{l-1}, K^{n}_{l-1} \in \mathbf b_1)`$.
 
@@ -612,9 +612,9 @@ def decapsulate(
     ]
 
     # Step 3: Verify the first blending header. This covers the check on the flag
-    # only. The proof of selection, the seen key and the proof of quota are verified
-    # by the caller, which holds the node set, the seen keys and the chain that this
-    # function is not given; the blending header is returned so the caller has them.
+    # only. The proof of selection and the proof of quota are verified by the caller,
+    # which holds the node set and the chain that this function is not given; the
+    # blending header is returned so the caller has them.
     first_blending_header = BlendingHeader.from_bytes(private_header[0])
     first_blending_header.validate()
 

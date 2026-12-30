@@ -55,6 +55,7 @@
 | 1.12.0 | The traversal time counts the broadcast of the payload, and a node caches the PoQ nullifier of every message it releases. | 2026-12-18 |
 | 1.13.0 | Stated the public header and blending header signatures, and the relaying check of them, over the private header and the payload; removed the three checks decapsulation performs. | 2026-12-21 |
 | 1.13.1 | Named the generator $`\text{CSPRBG}`$, as [Message Encapsulation](message-encapsulation.md) names it. | 2026-12-21 |
+| 1.14.0 | The nullifier cache survives a restart, and takes the nullifier of a decapsulated public header when Processing checks it. | 2026-12-24 |
 
 # Introduction
 
@@ -405,10 +406,10 @@ Every message that passes Relaying verification is processed as follows:
         2. If the type is a transaction, submit the payload to the mempool; a payload that does not parse as a transaction is discarded.
         3. If the type is a cover message, discard the payload.
     3. Otherwise, examine the decapsulated header:
-        1. Verify the PoQ nullifier of the decapsulated public header was not already seen; if it was, discard the message.
+        1. Verify the PoQ nullifier of the decapsulated public header was not already seen; if it was, discard the message, and otherwise add it to the nullifier cache.
         2. Format the message according to the [Message Formatting](message-formatting.md).
         3. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
-        4. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release it to all neighbors.
+        4. If the decapsulation fails, randomly delay the message and release it to all neighbors.
 3. If decapsulation fails, return the appropriate decapsulation failure message.
 
 For a complete description of the processing logic, refer to [Processing](#processing).
@@ -910,7 +911,7 @@ The relaying logic is defined as follows:
     1. If the neighbor is a core node, then the message counts towards the liveness of the connection and towards its share ([Connectivity Maintenance](#connectivity-maintenance)).
     2. If the neighbor is an edge node, then close the connection with the neighbor.
     3. If the header of the message is incorrect, then discard the message, close the connection and blacklist the neighbor ([Connectivity Maintenance](#connectivity-maintenance)). We assume that an adversary cannot inject any spoofed message to the connection.
-    4. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the [Transition Period](#transition-period). The node also adds to the cache, when it releases them, the PoQ nullifier of every message it generates or processes, so that a copy coming back from a neighbor is a duplicate.
+    4. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the public header of the message is already in the nullifier cache, then the message is a duplicate and must be discarded. Cached entries are retained for the duration of the current epoch and the [Transition Period](#transition-period), including across a restart of the node. The node also adds to the cache the PoQ nullifier of every message it generates, when it releases it, so that a copy coming back from a neighbor is a duplicate. The PoQ nullifier of a decapsulated public header enters the cache at Processing step 2.3.1.
     5. If the signature $`\sigma_{K^{n}_{i}}(\mathbf h|\mathbf P_i) \in \mathbf H`$ from the public header of the message is invalid, then the message must be discarded, the connection closed and the neighbor blacklisted ([Connectivity Maintenance](#connectivity-maintenance)).
     6. If the proof of quota $`\pi^{K^{n}_i}_{Q} \in \mathbf H`$ from the public header is invalid, then the message must be discarded and must not be relayed. The node reacts to the neighbor as defined in [Connectivity Maintenance](#connectivity-maintenance).
 2. Release the message according to the [Releasing](#releasing) logic.
@@ -949,10 +950,10 @@ When a message $`\mathbf M`$ has passed the [Relaying](#relaying) checks, it is 
         3. If the payload is a cover message, then the payload is discarded.
 
     3. Else:
-        1. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the decapsulated public header was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by [Relaying](#relaying).
+        1. If the PoQ nullifier $`\nu_i \in \mathbf H`$ from the decapsulated public header was already seen, then the node was not allowed to use the same PoQ nullifier and the message must be discarded. The cache is the one maintained by [Relaying](#relaying). Otherwise the node adds $`\nu_i`$ to the cache.
         2. Format the message according to the [Message Formatting](message-formatting.md).
         3. Attempt a subsequent decapsulation to validate whether the node is the recipient (return to step 1). This must be done recursively to remove all consecutive encapsulation layers where the node is the intended recipient.
-        4. If the decapsulation fails (meaning no more layers remain), randomly delay the message and release the formatted message according to the [Releasing](#releasing) logic.
+        4. If the decapsulation fails, randomly delay the message and release the formatted message according to the [Releasing](#releasing) logic.
 
   3. If decapsulation fails, return the appropriate decapsulation failure message.
 
