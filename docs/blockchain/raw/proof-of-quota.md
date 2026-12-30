@@ -33,6 +33,7 @@
 | 1.4.0 | Require `pol_sl` to be a slot of the epoch in every branch, with the public inputs `pol_window_first_slot` and `pol_window_last_slot` | 2026-11-10 |
 | 1.5.0 | The leader branch takes the nullifier key and the staking secret key of the PoL note, `pol_nullifier_key` and `pol_staking_secret_key`, follows the Proof of Leadership over the staking key of the note, and derives the selection randomness of a leader from the staking secret key. The proof is encoded as a `Groth16Proof` | 2026-11-25 |
 | 1.5.1 | The leader branch names the nullifier key and the staking secret key of the PoL note `pol_nf_sk` and `pol_stake_sk`. The circuit does not change | 2026-12-16 |
+| 1.6.0 | The `key_nullifier` is encoded as a `FieldElement` | 2026-12-25 |
 
 
 # Introduction
@@ -251,7 +252,7 @@ class UncompressedProof:
 
 ## Proof Serialization
 
-The `ProofOfQuota` structure contains `key_nullifier` and the compressed `proof`, encoded as a `Groth16Proof` of [Mantle Transaction Encoding](bedrock-mantle-encoding.md#common-structures). The `key_nullifier` must be transformed into bytes. The bytes of the compressed proof are then concatenated together with the bytes representing the `key_nullifier`, with the encoded `key_nullifier` preceding the encoded compressed `proof`. Reconstruction of a serialized `ProofOfQuota` interpreting the bytes as the concatenation of the `key_nullifier` and of the compressed `proof` following the same rule of conversion.
+The `ProofOfQuota` structure contains the `key_nullifier`, encoded as a `FieldElement`, and the compressed `proof`, encoded as a `Groth16Proof`, both of [Mantle Transaction Encoding](bedrock-mantle-encoding.md#common-structures). The bytes of the compressed proof are then concatenated together with the bytes representing the `key_nullifier`, with the encoded `key_nullifier` preceding the encoded compressed `proof`. Reconstruction of a serialized `ProofOfQuota` interpreting the bytes as the concatenation of the `key_nullifier` and of the compressed `proof` following the same rule of conversion.
 
 ```python
 class ProofOfQuota:

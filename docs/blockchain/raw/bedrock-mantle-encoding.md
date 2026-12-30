@@ -43,6 +43,7 @@
 | 2.2.1 | Every decompressed point of a `Groth16Proof` lies on its curve and in its prime-order subgroup, or the proof is invalid | 2026-12-03 |
 | 2.2.2 | The `BlockHash` of `ClaimPowReward` is the Block ID of the recent block the solution is anchored to | 2026-12-01 |
 | 2.2.3 | The `NotePk` production of `SDPDeclare` is renamed `NoteSpendPk`. The bytes do not change | 2026-12-16 |
+| 2.3.0 | A decoder applies the point rules to every `Groth16Proof` and the field-element rule to `proof_of_selection` and the `key_nullifier` of `proof_of_quota`, and the length of a `Locator` is a `UINT16` | 2026-12-25 |
 
 # Introduction
 
@@ -156,7 +157,7 @@ SDPDeclare    = ServiceType Locators ProviderId ZkId NoteSpendPk NoteStakePk Inp
 ServiceType   = Byte          ; 0 = BN
 Locators      = LocatorCount *Locator
 LocatorCount  = Byte          ; Max 8
-Locator       = 2Byte *BYTE   ; Max 329 bytes, multiaddr binary form
+Locator       = UINT16 *BYTE  ; Max 329 bytes, multiaddr binary form
 ProviderId    = Ed25519PublicKey
 ZkId          = ZkPublicKey
 NoteSpendPk   = ZkPublicKey
@@ -172,7 +173,7 @@ ActivityMetadataType    = Byte ; 0x01 = Blend
 ActivityMetadataPayload = BlendActivityProof ; Selected by ActivityMetadataType
 ```
 
-`ActivityMetadataType` is a one-byte discriminant. The only currently valid value is `0x01`, which selects `BlendActivityProof`; a decoder MUST reject any other value. `BlendActivityProof` is the 228-byte concatenation of `epoch_number`, `signing_key`, `proof_of_quota`, and `proof_of_selection` defined in [Blend Protocol — Active Message](blend-protocol.md#active-message), excluding that section's `metadata_type` byte, which is encoded here as `ActivityMetadataType`.
+`ActivityMetadataType` is a one-byte discriminant. The only currently valid value is `0x01`, which selects `BlendActivityProof`; a decoder MUST reject any other value. `BlendActivityProof` is the 228-byte concatenation of `epoch_number`, `signing_key`, `proof_of_quota`, and `proof_of_selection` defined in [Blend Protocol — Active Message](blend-protocol.md#active-message), excluding that section's `metadata_type` byte, which is encoded here as `ActivityMetadataType`. Its `proof_of_quota` is a `ProofOfQuota` of [Proof Serialization](proof-of-quota.md#proof-serialization), which ends in a `Groth16Proof`, and its `proof_of_selection` is a `FieldElement`.
 
 The current Blend variant occupies 229 bytes including its discriminant. Its encoding and validation follow the selected variant's rules; `MAX_OPERATION_DATA_SIZE` does not apply to `SDPActive.Metadata`.
 
@@ -209,8 +210,8 @@ Commitments and nullifiers are defined in [Note Commitment and Nullifier](bedroc
 
 ```schema
 OpsProofs = *OpProof ; 1. Lenth must equal OpCount
-                     ; 2. OpProof variant is derived from the corresponding Op.
-                     ;    That is, type(OpProofs[i]) == ProofFor(Op[i])
+                     ; 2. OpProof variant is the one specified for the corresponding Op, in the section
+                     ;    that the Opcodes table of Mantle links to
 
 OpProof   = Ed25519SigProof /
             ZkTransferProof /
@@ -272,8 +273,8 @@ A `G1Point` holds the coordinate `x` of the point as 32 little-endian bytes. A `
 - Bit 7 is set when `y` is the larger of `y` and `-y`. Elements of the base field compare as integers, and elements of its quadratic extension by `c1`, then by `c0`.
 - Bit 6 flags the point at infinity, which has no encoding: a decoder MUST reject a point with bit 6 set.
 
-A decoder MUST also reject a coordinate not less than the modulus $`q`$ of the base field of BN254, so that a point has a single encoding.
+A decoder MUST also reject a coordinate not less than the modulus $`q`$ = 0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd47 of the base field of BN254, so that a point has a single encoding.
 
 `IC` has exactly 9 points, since every STF proof has eight public inputs ([STF Verification Key](bedrock-mantle-zk-channels.md#stf-verification-key)), so every `Groth16VerificationKey` has the same length and no other length can be encoded.
 
-A `Groth16Proof` is decompressed only when it is verified. Every decompressed point of the proof, `pi_a`, `pi_b` and `pi_c`, MUST lie on its curve and in its prime-order subgroup, as the points of a verification key must ([ZK_CHANNEL_CREATE](bedrock-mantle-zk-channels.md#zk_channel_create)), and a proof failing this check is invalid, since the soundness of Groth16 holds only for points of $`\mathbb{G}_1`$ and $`\mathbb{G}_2`$. $`\mathbb{G}_1`$ has cofactor 1, so the curve check suffices for `pi_a` and `pi_c`, while `pi_b` must also lie in the subgroup $`\mathbb{G}_2`$ of its curve, whose cofactor is larger than 1. The null proof of the [Genesis Block](bedrock-genesis-block.md#block-header-fields), never verified, is 128 zero bytes, which encode no point.
+A decoder MUST reject a `Groth16Proof` whose `pi_a`, `pi_b` or `pi_c` has bit 6 set or a coordinate not less than $`q`$. A `Groth16Proof` is decompressed only when it is verified. Every decompressed point of the proof, `pi_a`, `pi_b` and `pi_c`, MUST lie on its curve and in its prime-order subgroup, as the points of a verification key must ([ZK_CHANNEL_CREATE](bedrock-mantle-zk-channels.md#zk_channel_create)), and a proof failing this check is invalid, since the soundness of Groth16 holds only for points of $`\mathbb{G}_1`$ and $`\mathbb{G}_2`$. $`\mathbb{G}_1`$ has cofactor 1, so the curve check suffices for `pi_a` and `pi_c`, while `pi_b` must also lie in the subgroup $`\mathbb{G}_2`$ of its curve, whose cofactor is larger than 1. The null proof of the [Genesis Block](bedrock-genesis-block.md#block-header-fields), never verified, is 128 zero bytes, which encode no point.

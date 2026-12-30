@@ -28,6 +28,7 @@
 | 1.4.1 | The block a reward claim references must be on the chain the block including the claim extends | 2026-12-01 |
 | 1.4.2 | The key a reward claim pays its note to is named `spend_pk`, as in Mantle 2.1.2. The encoding and the ticket do not change | 2026-12-16 |
 | 1.5.0 | Bound `EMA_SMOOTHING_FACTOR`, the damping exponent and `BLEND_DIFFICULTY_BASE`, and compute the difficulty updates in unbounded integers. | 2026-12-22 |
+| 1.6.0 | A spent ticket is kept with the slot of its referenced block, `REWARD_TARGET_FLOOR` derives from the smoothing parameters, and `EMA_SMOOTHING_PRECISION` is at least 2 | 2026-12-25 |
 
 # Introduction
 
@@ -127,7 +128,7 @@ Validators must maintain the following state to process proof of work Operations
 pow_reward_pool: TokenValue      # Reserve the rewards are paid from
 epoch_pow_reward: TokenValue     # Reward per claim, fixed for the epoch
 difficulty_reward: PowTarget     # the reward threshold, retargeted every block
-pow_nullifiers: set[zkhash]      # Spent solutions, retained for the acceptance window
+pow_nullifiers: dict[zkhash, SlotNumber]  # Spent solutions, each with the slot of its claim's referenced block
 block_slots: dict[hash, SlotNumber]  # Slots of the recent blocks of the chain the validated block extends, for the window check
 ```
 
@@ -167,7 +168,7 @@ ledger: Ledger
 current_slot: SlotNumber           # slot of the block including this claim
 WINDOW: SlotNumber                 # the acceptance window, in slots
 difficulty_reward: PowTarget       # retargeted every block
-pow_nullifiers: set[zkhash]        # spent solutions, retained for WINDOW
+pow_nullifiers: dict[zkhash, SlotNumber]  # spent solutions, each with the slot of its claim's referenced block
 pow_reward_pool: TokenValue
 epoch_pow_reward: TokenValue
 ```
@@ -217,17 +218,18 @@ ledger.sets[LEDGER_SET].tx_commitment_buffer.append(derive_note_commitment(outpu
 ```python
 claim: ClaimPowRewardOp
 puzzle_ticket: zkhash              # computed in validation step 3
+referenced_slot: SlotNumber        # block.slot of validation step 2
 output_note: Note                  # constructed in validation step 5
 
 ledger: Ledger
 pow_reward_pool: TokenValue
 epoch_pow_reward: TokenValue       # fixed for the epoch
-pow_nullifiers: set[zkhash]
+pow_nullifiers: dict[zkhash, SlotNumber]
 ```
 
   *Execute*
 
-  1. Add `puzzle_ticket` to the `pow_nullifiers` set. The entry is retained until the claim's referenced block leaves the [acceptance window](#acceptance-window).
+  1. Add `puzzle_ticket` to `pow_nullifiers`, with `referenced_slot`. The entry is retained until the claim's referenced block leaves the [acceptance window](#acceptance-window).
   2. Insert the output note into the ledger note set:
       ```python
       ledger.sets[LEDGER_SET].execute_adding([derive_note_commitment(output_note)])
@@ -265,10 +267,10 @@ POW_SHARE: uint64 = 10                          # beta, as the fraction POW_SHAR
 SHARE_DEN: uint64 = 100
 EMA_SMOOTHING_FACTOR: uint64 = 9                # F, the weight given to the previous estimate
 EMA_SMOOTHING_PRECISION: uint64 = 10            # P, the scale F is expressed against
-REWARD_TARGET_FLOOR: uint64 = 9                 # smallest target the retarget returns; see Reward Difficulty
+REWARD_TARGET_FLOOR: uint64 = max(1, -(-EMA_SMOOTHING_FACTOR // (EMA_SMOOTHING_PRECISION - EMA_SMOOTHING_FACTOR)))  # smallest target the retarget returns; see Reward Difficulty
 REWARD_TARGET_CAP: PowTarget = p // 2**26       # largest target the retarget returns, and its genesis value
 BLEND_DIFFICULTY_BASE: PowTarget = p // 2**19   # difficulty_blend at the reference load
-TARGET_TXS_PER_BLOCK: uint64 = 130              # Reference transactions per block, F_T / F_D
+TARGET_TXS_PER_BLOCK: uint64 = 130              # Reference transactions per block
 BLEND_DAMPING_NUM: uint64 = 1                   # a, where the exponent is alpha = a / b
 BLEND_DAMPING_DEN: uint64 = 2                   # b
 BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend may move per epoch
@@ -276,11 +278,13 @@ BLEND_MAX_STEP: uint64 = 2                      # Max factor difficulty_blend ma
 
 The parameters must give an `epoch_pow_reward` above the fee of a claim transaction, which pays for the claim and the `TRANSFER` that spends its note, or a claim cannot pay its own fee.
 
-`EMA_SMOOTHING_FACTOR` must be below `EMA_SMOOTHING_PRECISION`. Otherwise $`P - F`$, the divisor in `REWARD_TARGET_FLOOR` of [Reward Difficulty](#reward-difficulty), is not positive, and the retarget stops lowering the target as claims rise.
+`EMA_SMOOTHING_FACTOR` must be below `EMA_SMOOTHING_PRECISION`. Otherwise $`P - F`$, the divisor in `REWARD_TARGET_FLOOR`, is not positive, and the [retarget](#reward-difficulty) stops lowering the target as claims rise.
+
+`EMA_SMOOTHING_PRECISION` must be at least 2. At 1, `EMA_SMOOTHING_FACTOR` is 0, and with a `TARGET_CLAIMS_PER_BLOCK` of 1 a block without claims leaves the target unchanged, so the target never rises.
 
 `REWARD_TARGET_CAP` must be above `REWARD_TARGET_FLOOR` and at most $`p - 1`$, as [Puzzle Target](#puzzle-target) requires. At or below the floor, every retarget would return `REWARD_TARGET_CAP`, so the target could not move.
 
-`TARGET_TXS_PER_BLOCK` is the transaction rate the Blend network carries, $`F_T / F_D = 130`$ transactions per block ([Global Parameters](blend-protocol.md#global-parameters)).
+`TARGET_TXS_PER_BLOCK` is the number of transactions per block the Blend network carries, sized in [Expected Traffic](blend-protocol.md#expected-traffic).
 
 `BLEND_DAMPING_NUM` must be at least 1, and `BLEND_DAMPING_DEN` at least `BLEND_DAMPING_NUM` and at most 4. With $`a = 0`$, `difficulty_blend` does not follow the load. With $`a \gt b`$, $`\alpha`$ exceeds 1, and the bound on `BLEND_DIFFICULTY_BASE` no longer keeps `difficulty_blend` above 0. Without an upper bound, $`b`$ can exceed $`2^{32}`$ in an era record, and `BLEND_DIFFICULTY_BASE ** b` cannot be computed.
 
@@ -331,7 +335,7 @@ def compute_new_reward_difficulty(claims_in_block: uint64,
 
 `claims_in_block` counts the `CLAIM_POW_REWARD` Operations the block includes. Every claim in a block is validated against the target produced by the previous block's update; the update from a block's own count is applied after the block is processed and governs the next block. At genesis `difficulty_reward` is `REWARD_TARGET_CAP`.
 
-The update is multiplicative in the current target, so a target of zero never recovers. With $`F \gt 0`$, the update from a block without claims is $`\lfloor t \cdot P/F \rfloor`$, which equals $`t`$ for every $`t \lt F/(P-F)`$. `REWARD_TARGET_FLOOR` is the smallest target that a block without claims strictly raises, $`\max(1, \lceil F/(P-F) \rceil)`$, which is 9 at the specified smoothing.
+The update is multiplicative in the current target, so a target of zero never recovers. With $`F \gt 0`$, the update from a block without claims is $`\lfloor t \cdot P/F \rfloor`$, which equals $`t`$ for every $`t \lt F/(P-F)`$. `REWARD_TARGET_FLOOR` is the smallest target that a block without claims strictly raises.
 
 ## Blend Difficulty
 

@@ -31,6 +31,7 @@
 | 1.4.0 | Define the LEPTON as the indivisible token unit, with one LOGOS equal to $`10^{9}`$ LEPTA | 2026-10-26 |
 | 1.5.0 | Pay the leader reward of a block in the block itself, as a note under a public key the leader keeps private. Aligned the maximum block size with the 2 MiB of [Cryptarchia](cryptarchia-protocol.md#constants). The Execution Gas limit deducts the measured fixed part of the ZkTransfer batch verification. The leader share is 40% of the block reward rounded down, the remainder going to the Blend reward, held in `blend_rewards_pending` until it is paid. The overview figure follows. Removed the reference to the hardware requirements | 2026-10-07 |
 | 1.5.1 | Links to Mantle point to `bedrock-mantle.md`, links to Block Construction to `bedrock-block-construction.md` and links to the Cryptarchia Protocol to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.5.2 | `get_execution_market_tips(b)` is the sum of the priority tips of the transactions of the block | 2026-12-21 |
 
 > **Disclaimer**:
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -183,7 +184,7 @@ def get_blend_reward(e: epoch): # rewards for the epoch e
     return blend_rewards
 ```
 
-For each block, the leader reward is 40% of the block reward, what the Blend share `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) leaves, rounded down, plus the Execution market tips of the block. The rounding remainder goes to the Blend reward, so the two shares add up to the block reward:
+For each block, the leader reward is 40% of the block reward, what the Blend share `BLEND_SHARE_NUMERATOR` over `BLEND_SHARE_DENOMINATOR` of [Deterministic Implementation](block-rewards.md#deterministic-implementation) leaves, rounded down, plus the Execution market tips of the block. `get_execution_market_tips(b)` is the sum of the `tx_priority_tip` that step 3 of [Validation](bedrock-mantle.md#validation) derives for each Mantle Transaction of `b`. The rounding remainder goes to the Blend reward, so the two shares add up to the block reward:
 
 ```python
 def leader_share(b: block) -> TokenValue: # 40% of the rewards of the block b, rounded down

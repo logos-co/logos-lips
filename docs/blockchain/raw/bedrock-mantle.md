@@ -55,6 +55,7 @@
 | 2.1.0 | A note carries a staking key, `stake_public_key`, hashed in its commitment, and a note whose staking key is `0` cannot lead. The Keys section derives the nullifier key `nf_sk` from the spending secret key and the public key from `nf_sk`, the nullifier hashes `nf_sk`, and the ZkTransfer proves the spending secret key; `PK0` and `NF_SK0` are the keys of the spending secret key `0`. The Opcodes table lists `ZK_CHANNEL_CREATE`, which creates a ZK channel with its parent and its configuration, `ZK_CHANNEL_INSCRIBE`, `ZK_CHANNEL_DEPOSIT` and `ZK_CHANNEL_PROVE` at `0x40` to `0x43`, specified in Mantle ZK Channels: the excess value of `ZK_CHANNEL_DEPOSIT` pays fees, the ZkTransfers of `ZK_CHANNEL_PROVE` are bound to the `op_id` of the inscription the step proves and verified against the live MMR of the ZK channel note set, and the STF proof of the step is bound to the `mantle_txhash`. `EXECUTION_ZK_CHANNEL_KEY_GAS` and `EXECUTION_ZK_CHANNEL_PROOF_GAS` are not part of `gas_profile`. Validation reads the channels of both kinds, `CHANNEL` and `ZK_CHANNEL`, from one map, `channels: dict[ChannelId, ChannelState]`. The Ledger table gives every channel, the genesis channel included, a note set from index `2` on, in creation order. The test vectors cover the ZK channel Operations, a `ZK_CHANNEL_CREATE` with its parent and a `ZK_CHANNEL_PROVE` with the id of its inscription, its STF slot and a next configuration, each verification key with nine `ic` points, and follow the encoding of `ChannelInscribe` and `SDPDeclare` | 2026-11-25 |
 | 2.1.1 | The [Declaration Id](#declaration-id) test vector hashes the domain separation tag `DECLARATION_ID_V1` before `service` and `zk_id` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)) | 2026-12-15 |
 | 2.1.2 | The keys of a note are named `spend_sk`, `nf_sk` and `spend_pk`, and `stake_sk` and `stake_pk`: the `Note` fields `public_key` and `stake_public_key` become `spend_pk` and `stake_pk`, the ZkTransfer witness takes `inputs_spend_sk` and `outputs_spend_pk`, and a declaration names `note_spend_pk`. No encoding, hash or rule changes | 2026-12-16 |
+| 2.2.0 | A recent root records the `BlockHeight` that replaced it, and a block that adds to a full commitment MMR or nullifier IMT is invalid. The Opcodes section excepts the two unmeasured ZK channel gas values | 2026-12-25 |
 
 # Introduction
 
@@ -254,7 +255,7 @@ Mantle Validators execute each Operation in `ops` according to its opcode, in th
 
 ## Opcodes
 
-Each Operation is specified in the document of its protocol, and this table, the [Gas Determination](#gas-determination) table and the [Test Vectors](#test-vectors) cover them all.
+Each Operation is specified in the document of its protocol, and this table, the [Gas Determination](#gas-determination) table and the [Test Vectors](#test-vectors) cover them all. They do not give the two ZK channel gas values that [Gas Determination](#gas-determination) leaves to their measurement.
 
 | **Operation** | **Opcode** | **Description** |
 | --- | --- | --- |
@@ -470,6 +471,8 @@ NOTE_SET_DEPTH = 40  # depth of the commitment MMR and of the nullifier IMT of e
 ROOT_WINDOW = 1024   # number of blocks a commitment MMR root stays recent for the Operations
 ```
 
+A block is invalid if, outside its transactions, it appends a commitment to a full commitment MMR or inserts a nullifier into a full nullifier IMT.
+
 ```python
 class NoteSet:
     commitments: list[(MerkleRoot, int)]        # the peaks of the commitment MMR
@@ -482,8 +485,8 @@ class NoteSet:
 
 class RecentRoot:
     peaks: list[(MerkleRoot, int)]  # the peaks of the commitment MMR at this root
-    last_block: BlockHeight | None  # the height of the last block at whose end this was the root
-                                    # of the set, None for the current root
+    replaced_at: BlockHeight | None  # the height of the block at whose end this stopped being the
+                                     # root of the set, None for the current root
 
 class Ledger:
     sets: list[NoteSet]  # indexed as in the table above
@@ -501,20 +504,22 @@ def empty_note_set() -> NoteSet:
     )
 ```
 
+A `BlockHeight` is a `uint64`. The Genesis block has height 0, and every other block has the height of its parent plus one.
+
 At the end of a block at height `block_height`, after its transactions and its leader reward, every note set a commitment was appended to in the block records its commitment MMR root and forgets the roots that have left the window of the last `ROOT_WINDOW` blocks ([Block Execution](bedrock-block-construction.md#block-execution)), `note_sets_appended_to` giving the note sets a block or a Mantle Transaction appended a commitment to. The work of a block thus follows the note sets it changes, and a note set no block changes costs the later blocks nothing:
 
 ```python
 class NoteSet:
     def record_commitment_root(self, block_height: BlockHeight):
-        self.recent_commitment_roots[self.current_commitment_root].last_block = block_height - 1
+        self.recent_commitment_roots[self.current_commitment_root].replaced_at = block_height
         self.current_commitment_root = mmr_root(self.commitments)
         self.recent_commitment_roots[self.current_commitment_root] = RecentRoot(list(self.commitments), None)
         for root, recent in list(self.recent_commitment_roots.items()):
-            if recent.last_block is not None and recent.last_block < block_height - ROOT_WINDOW + 1:
+            if recent.replaced_at is not None and recent.replaced_at + ROOT_WINDOW <= block_height + 1:
                 del self.recent_commitment_roots[root]
 ```
 
-A root is recent for a block at height `block_height` if it is the current root of the set, or if its `last_block` is at least `block_height - ROOT_WINDOW`: a root is the root of the set at the end of each block from the one that recorded it until the block before the one that replaces it.
+A root is recent for a block at height `block_height` if it is the current root of the set, or if `replaced_at + ROOT_WINDOW` is above `block_height`: a root is the root of the set at the end of each block from the one that recorded it until the block before the one that replaces it.
 
 The note sets are what the [Proof of Leadership](cryptarchia-proof-of-leadership.md#eligible-sets) proves a note against.
 
@@ -622,8 +627,8 @@ class NoteSet:
         # Check the root is the commitment MMR root of the set at the end of one of the last
         # ROOT_WINDOW blocks, block_height being the height of the block validated
         assert commitment_root in self.recent_commitment_roots
-        last_block = self.recent_commitment_roots[commitment_root].last_block
-        assert last_block is None or last_block >= block_height - ROOT_WINDOW
+        replaced_at = self.recent_commitment_roots[commitment_root].replaced_at
+        assert replaced_at is None or replaced_at + ROOT_WINDOW > block_height
         # append the first covered commitments of tx_commitment_buffer, all of them by default,
         # to a copy of the peaks of the MMR of root commitment_root
         peaks = list(self.recent_commitment_roots[commitment_root].peaks)

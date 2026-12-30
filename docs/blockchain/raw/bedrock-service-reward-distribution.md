@@ -38,6 +38,7 @@
 | 1.5.1 | The reward `op_id` hashes the rewarded epoch **N** with BLAKE2b-256, unkeyed and untagged, with an example | 2026-12-01 |
 | 1.6.0 | The reward notes are appended by service, in ascending order of the `ServiceType` discriminant, and within a service by `zk_id`, smallest first, compared by the integer value of its field element | 2026-12-01 |
 | 1.6.1 | The reward notes are paid to the `note_spend_pk` and the `note_stake_pk` of the declaration | 2026-12-16 |
+| 1.7.0 | The rewards of epoch **N** are distributed in the block that follows the last block of epoch **N+1** | 2026-12-22 |
 
 # Introduction
 
@@ -56,7 +57,7 @@ The protocol unfolds over three key phases, aligned with validator epochs:
 
 1. **Service Activity Tracking** (epoch N+1): Service validators submit signed active messages to attest to their participation of epoch N through a Mantle Transaction (see [SDP_ACTIVE](bedrock-service-declaration-protocol.md#sdp_active)).
 2. **Service Reward Derivation** (End of epoch N+1): Nodes compute each validator’s reward based on validated active messages and the different service reward policies.
-3. **Service Reward Distribution** (First block of epoch N+2): Rewards are distributed to validators marked as active for the service. This is done by inserting new notes in the ledger corresponding to the reward amount for each active validator.
+3. **Service Reward Distribution** (Block after the last block of epoch N+1): Rewards are distributed to validators marked as active for the service. This is done by inserting new notes in the ledger corresponding to the reward amount for each active validator.
 
 ![Diagram](bedrock-service-reward-distribution/assets/341261aa-09df-804b-ae7f-cec3cb5d830c.png)
 
@@ -83,11 +84,11 @@ $$
 Rewards^n := serviceReward(n,Rewards\_Epoch)
 $$
 
-Where $`Rewards\_Epoch`$ are the total rewards of epoch **N**. The $`Rewards\_Epoch`$ of the Blend service is `blend_rewards_closed` at the first block of epoch **N+2** ([Block Rewards](block-rewards.md#deterministic-implementation)). $`Rewards^n`$ is stored as an array that maps each validator's `zk_id` to their allocated reward.
+Where $`Rewards\_Epoch`$ are the total rewards of epoch **N**. The $`Rewards\_Epoch`$ of the Blend service is `blend_rewards_closed` at the block that follows the last block of epoch **N+1** ([Block Rewards](block-rewards.md#deterministic-implementation)). $`Rewards^n`$ is stored as an array that maps each validator's `zk_id` to their allocated reward.
 
 ## Service Reward Distribution
 
-Starting immediately after epoch **N+1**, service rewards are distributed in the first block of epoch **N+2.** The rewards are inserted directly in the ledger without triggering any Mantle validation: the commitment of each reward note is appended to the commitment MMR of the ledger note set of the [Mantle Ledger](bedrock-mantle.md#ledger). The nonce of each note is `derive_note_nonce(op_id, output_number, value, note_spend_pk)`, over the public key of the note as for every note the ledger creates ([Note Commitment and Nullifier](bedrock-mantle.md#note-commitment-and-nullifier)), its uniqueness coming from `(op_id, output_number)`, using the result of `hash(`[`ServiceType`](bedrock-service-declaration-protocol.md)`|| epoch_number)` as the `op_id`, where `ServiceType` is serialized as its canonical one-byte discriminant ([Service Types](bedrock-service-declaration-protocol.md#service-types)) and `epoch_number` as the 4 bytes of an [`EpochNumber`](cryptarchia-protocol.md#epoch). A `zk_id` whose reward amount is zero receives no note. The output number is the position of the `zk_id` among the rewarded `zk_id`s, ordered by `zk_id`, smallest first, compared by the integer value of its field element.
+Service rewards are distributed in the block that follows the last block of epoch **N+1**. The rewards are inserted directly in the ledger without triggering any Mantle validation: the commitment of each reward note is appended to the commitment MMR of the ledger note set of the [Mantle Ledger](bedrock-mantle.md#ledger). The nonce of each note is `derive_note_nonce(op_id, output_number, value, note_spend_pk)`, over the public key of the note as for every note the ledger creates ([Note Commitment and Nullifier](bedrock-mantle.md#note-commitment-and-nullifier)), its uniqueness coming from `(op_id, output_number)`, using the result of `hash(`[`ServiceType`](bedrock-service-declaration-protocol.md)`|| epoch_number)` as the `op_id`, where `ServiceType` is serialized as its canonical one-byte discriminant ([Service Types](bedrock-service-declaration-protocol.md#service-types)) and `epoch_number` as the 4 bytes of an [`EpochNumber`](cryptarchia-protocol.md#epoch). A `zk_id` whose reward amount is zero receives no note. The output number is the position of the `zk_id` among the rewarded `zk_id`s, ordered by `zk_id`, smallest first, compared by the integer value of its field element.
 
 In the reward `op_id`, `epoch_number` is **N**, the epoch whose service the notes reward, the `Hash` of the [`declaration_id`](bedrock-service-declaration-protocol.md#declaration-storage), taken over the 5 bytes of the preimage. Each service rewards an epoch once, so `(ServiceType, N)` names a single distribution, and a rewarded node rebuilds the nonces of its notes from the epoch its active message attests to. Every Operation identifier hashes the 15-byte tag `OPERATION_ID_V1` before its payload ([`derive_op_id`](bedrock-mantle.md#note-commitment-and-nullifier)), so a reward `op_id` equals the `op_id` of an Operation only through a collision of BLAKE2b. For example, the Blend rewards of epoch 7 hash the 5 bytes `0x0007000000` into the `op_id` `0x06f8b4ebc72d94a9f5de5118e06090c9f0ecbf293e3cb65e095350725d5b5761`.
 
@@ -96,7 +97,7 @@ The reward must:
   - Transfer the correct reward amount according to [Service Reward Calculation](#service-reward-calculation).2
   - Be sent to the keys of the service note of the declaration of the `zk_id` ([Declaration Storage](bedrock-service-declaration-protocol.md#declaration-storage)): `note_spend_pk` as the public key of the note and `note_stake_pk` as its [staking key](bedrock-mantle.md#keys).
   - Be distributed as exactly one note per rewarded `zk_id`. Rewards are never summed or merged into a shared note.
-  - Be executed identically by every node processing the first block of epoch N+2. This happens by appending the notes by service, in ascending order of the `ServiceType` discriminant, and within a service in the order of their output numbers. Both orders depend on the keys alone, so every node appends the notes alike, however it stores its services or encodes the `zk_id`s.
+  - Be executed identically by every node processing the block that follows the last block of epoch N+1. This happens by appending the notes by service, in ascending order of the `ServiceType` discriminant, and within a service in the order of their output numbers. Both orders depend on the keys alone, so every node appends the notes alike, however it stores its services or encodes the `zk_id`s.
   - Be paid, for the Blend service, from `blend_rewards_closed` ([Block Rewards](block-rewards.md#deterministic-implementation)): the total of the reward notes is debited from it, and the part of the Blend reward of epoch N that the notes do not use, when no reward is calculated or as the remainder of the division among the nodes, moves from it to `rewards_reserve`.
 
 Nodes indirectly verify the correct inclusion of rewards because all consensus-validating nodes must maintain the same ledger view to derive the commitment roots of recent blocks and the eligible roots, which serve as inputs for verifying the transactions and the [Proof of Leadership](cryptarchia-proof-of-leadership.md).

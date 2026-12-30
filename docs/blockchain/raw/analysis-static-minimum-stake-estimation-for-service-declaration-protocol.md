@@ -25,6 +25,7 @@
 | 1.0.1 | [RFC] Remove Concept of a Session | 2026-06-22 |
 | 1.0.2 | Renamed the token LGO to LOGOS | 2026-10-26 |
 | 1.0.3 | Links to the Cryptarchia Protocol point to `cryptarchia-protocol.md` | 2026-11-25 |
+| 1.0.4 | The worked example takes the maximum supply at $`S_{cap}`$, 10 billion LOGOS, which gives a minimum stake of 100,000 LOGOS | 2026-12-25 |
 
 > **Disclaimer:**
 > This material, including any linked pages or documents, is provided for informational purposes only. It does not constitute investment advice, a solicitation, or an offer to buy or sell any securities, tokens, or other financial instruments, nor should it be construed as legal, financial, or tax advice.
@@ -74,9 +75,9 @@ $$
 
 Let
 
-- $`S_{\text{max}}`$ denote the maximum supply of LOGOS (e.g., 10 million LOGOS).
+- $`S_{\text{max}}`$ denote the maximum supply of LOGOS (e.g., 10 billion LOGOS).
 - $`\text{FDV}`$ denote the expected fully diluted valuation in FIAT (e.g., \$100 million).
-- $`S_{\text{TGE}}`$ denote the supply at token generation event (e.g., 1 million LOGOS).
+- $`S_{\text{TGE}}`$ denote the supply at token generation event (e.g., 1 billion LOGOS).
 - $`M_{\text{cap}}`$ denote the market cap at TGE in FIAT: $`M_{\text{cap}} = \dfrac{S_{\text{TGE}}}{S_{\text{max}}} \times \text{FDV}`$
 - $`P_{\text{LOGOS}}`$ denote the Price per LOGOS in FIAT: $`P_{\text{LOGOS}} = \dfrac{M_{\text{cap}}}{S_{\text{TGE}}}`$
 - $`r_{\text{stake}}`$ denote the fraction of TGE supply expected to be staked by a service (e.g., 15%).
@@ -150,8 +151,8 @@ Given that the mean and median of the above valuations of already established pr
 For the sake of this analysis, suppose that
 
 - $`\text{FDV}= \$100`$ million.
-- $`S_{\text{max}} = 100,000,000`$ LOGOS.
-- $`S_{\text{TGE}} = S_{\text{max}} = 100,000,000`$ LOGOS.
+- $`S_{\text{max}} = 10,000,000,000`$ LOGOS, the $`S_{cap}`$ of [Block Rewards](block-rewards.md#parameters).
+- $`S_{\text{TGE}} = S_{\text{max}} = 10,000,000,000`$ LOGOS.
 - $`\text{Stake}_{\text{LOGOS}} = 0.001\% \cdot S_{\text{TGE}}.`$
 - $`N_{\text{stakers}}=1000`$.
 
@@ -170,7 +171,7 @@ $$
 By plugging the numbers, and considering the above-mentioned assumptions, the single stake value for the SDP would be
 
 $$
-\text{Stake}_{\text{LOGOS}} = 1,000 \text{ LOGOS},
+\text{Stake}_{\text{LOGOS}} = 100,000 \text{ LOGOS},
 $$
 
 which would be valued at
