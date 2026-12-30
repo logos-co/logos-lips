@@ -46,7 +46,7 @@ This document outlines the cryptoeconomic model for the Logos Blockchain protoco
 
 The Logos Blockchain framework rests on three core mechanisms: a cryptoeconomic model that manages supply and distribution across actors, a fee market system that efficiently allocates network resources and regulates demand, and a rewards structure that incentivizes participation from various network contributors.
 
-Logos Blockchain implements a three-part fee structure covering execution and  permanent storage, each addressing specific aspects of network resource consumption. The reward system distinguishes between block-proposing leaders and service providers (like Blend), with mechanisms that preserve leaders privacy while maintaining economic efficiency.
+Logos Blockchain implements a three-part fee structure covering execution and permanent storage, each addressing specific aspects of network resource consumption. The reward system distinguishes between block-proposing leaders and service providers (like Blend), with mechanisms that preserve leaders privacy while maintaining economic efficiency.
 
 In this document, we detail the mathematical models underlying these systems, explain the rationale for key parameter choices, and describe the participant behaviors these mechanisms are designed to encourage.
 
@@ -229,8 +229,8 @@ To protect leaders' privacy, a leader must not be linked to the spending of its 
 The [Blend Protocol - Rewarding](blend-protocol.md) mechanism determines how Blend nodes receive compensation. Only active nodes qualify for rewards, with activity verification conducted through a probabilistic system that works as follows:
 
 1. During an epoch $`e`$, nodes collect blending tokens embedded in processed messages.
-1. When epoch $`e+1`$ begins, the system generates a random target token. Nodes must submit their single blending token closest to this target as proof of activity.
-1. In epoch $`e+2`$, rewards are distributed to all nodes whose tokens fall sufficiently close to the target, with additional bonuses for those achieving the closest matches.
+2. When epoch $`e+1`$ begins, the system generates a random target token. Nodes must submit their single blending token closest to this target as proof of activity.
+3. In epoch $`e+2`$, rewards are distributed to all nodes whose tokens fall sufficiently close to the target, with additional bonuses for those achieving the closest matches.
 
 The rewards for Blend are given to nodes on the basis of a lottery system where the winning chances are proportional to the work performed by the node. The Blend node receives a base reward for providing the basic service and a bonus reward for an extra work. Both are identical for all qualifying nodes in an epoch and are calculated by the Blend rewarding logic on the basis of the block rewards. For more details on block reward calculations, see [Blend Service and Consensus Leaders](#blend-service-and-consensus-leaders).
 
