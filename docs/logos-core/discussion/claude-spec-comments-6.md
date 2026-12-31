@@ -4,12 +4,14 @@ Revision `91b1e4cd` ("Preserve remote session continuity across authorization re
 the Logos Core module specs (`docs/logos-core/raw/spec-*.md`). It answers part of
 `claude-spec-comments-5.md`, whose findings VF-01 to VF-11 cite the preceding revision `513c8faa`. This
 document says where each of those findings stands at `91b1e4cd` and lists what the new text leaves open.
-`claude-spec-comments-5.md` is unchanged.
+`claude-spec-comments-5.md` is unchanged. This document was amended after a review of it; Appendix C lists
+what changed.
 
 **Conventions.**
-- Short names: RUNTIME, INTERFACE, TRANSPORT, CA (Capability Authority), SECURITY. `l.N` is a line of the
-  specification file at `91b1e4cd` (`git show 91b1e4cd:docs/logos-core/raw/<file>` gives the text,
-  whatever revision a working tree holds). With "old" before the name it is a line at `513c8faa`.
+- Short names: RUNTIME, INTERFACE, TRANSPORT, CA (Capability Authority), SECURITY, COMMITMENT (the
+  commitment model), BCP (the system BCP). `l.N` is a line of the specification file at `91b1e4cd` (`git
+  show 91b1e4cd:docs/logos-core/raw/<file>` gives the text, whatever revision a working tree holds). With
+  "old" before the name it is a line at `513c8faa`.
 - The new findings are `VF-12` to `VF-18`. They continue the numbering of the preceding document, because
   they concern the same mechanism and most of them follow from the answer to VF-01.
 - Roles are neutral: consumer C, provider P, source Runtime S (C's Runtime), target Runtime T (P's
@@ -25,7 +27,7 @@ document says where each of those findings stands at `91b1e4cd` and lists what t
 | VF-01 | An Open Admission cannot be renewed or replaced before it ends | answered (Appendix A) |
 | VF-02 | The code for exhausted evaluation capacity depends on where T checks it | open, unchanged |
 | VF-03 | No evidence is defined for carrying a marked method on a remote route | open, unchanged |
-| VF-04 | The remote transport profiles keep their identifiers across an incompatible change | open, one more case (Section 2) |
+| VF-04 | The remote transport profiles keep their identifiers across an incompatible change | open, unchanged; a related point (Section 2) |
 | VF-05 | The manifest schema root changes and no earlier root is listed as accepted | open, unchanged |
 | VF-06 | A connection that sends no Hello has no required time bound on an open listener | open, unchanged |
 | VF-07 | How Capability Authority learns the export of an admission reference is not stated | open, wider (Section 2) |
@@ -64,8 +66,10 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   decision current:
   "When a live binding, route or session needs remote-use authority beyond the current decision's validity," (RUNTIME l.2844)
   "the source Runtime MUST seek a fresh decision before expiry, even without traffic." (RUNTIME l.2845).
-  The fresh allow must be "for the same consumer and binding" (RUNTIME l.2846). For a route whose binding
-  was released, or which a second binding reaches as well, that binding is not determined.
+  The fresh allow must be "for the same consumer and binding" (RUNTIME l.2846). There the binding is the
+  input that a decision's scope carries (CA l.487), so each decision has its own. The "live binding" of
+  RUNTIME l.2844 is the handle that C holds. For a route whose handle was released, or which a second one
+  reaches as well, the text does not say for which input S must keep a decision current.
 - Point 3, that one scope serves a Control binding and an invocation address, is unchanged.
 
 ### VF-08 — Two of the twelve editorial points
@@ -92,14 +96,15 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   "While an Open Admission is live, the target Runtime MUST seek a fresh admission decision locally before the current decision expires." (CA l.1026).
   Each is an evaluation under the limits, with an audit record (RUNTIME l.3000). S holds no date at all
   (RUNTIME l.2979) and must still share the one live association (RUNTIME l.2994). The rules on when an
-  association counts as lost are as they were (RUNTIME l.3002, TRANSPORT l.1501, l.1504).
+  association counts as lost are as they were (RUNTIME l.3002, TRANSPORT l.1501, l.1504). They name an
+  idle timeout and require none, under either profile.
 - **Impact:** an association whose peer is gone stays live at T until policy refuses or an
   implementation's own limit ends it (RUNTIME l.2999). Capability Authority cannot see that nothing
   answers, so it has no reason to refuse a refresh. C gets the same dead association from every
   `connect_remote` for as long as its consumer initialization lasts.
 - **Suggested resolution:** as in the finding: a documented time after which a Control connection that
-  shows no sign of its peer counts as lost. At `513c8faa` that was one of two bounds. It is now the only
-  one.
+  shows no sign of its peer counts as lost, under both profiles. At `513c8faa` that was one of two bounds.
+  It is now the only one.
 
 ### VF-07 — A new task of Capability Authority needs what the finding asks for
 - **What changed:** Capability Authority now ends an admission by policy on its own:
@@ -108,15 +113,38 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   refresh brings the same inputs as the first evaluation:
   "Every admission re-evaluation uses the same Authority binding generation, admission reference and export." (CA l.1036).
   No method tells Capability Authority that an admission has ended, so the state that it keeps for a
-  reference has no end either.
+  reference has no end either. It also grows with every admission that is opened and dropped, and under
+  Open Admission any peer may do that as fast as the limits on Hellos allow (RUNTIME l.2974).
+- **What would remove that state:** the second resolution of the finding, with one addition. If every
+  evaluation for an admitted consumer carries the export and the time at which the admission was
+  established, supplied by T as the reference is (CA l.93), Capability Authority can apply such a cutoff
+  and keep nothing for a reference.
 - The sentence that the finding cites as CA l.1026 is CA l.1036 at `91b1e4cd`, and begins with "Every
   admission re-evaluation".
 
-### VF-04 — One more case
-- The result that a Hello of the Open Admission profiles returns loses its field `valid_until` (RUNTIME
-  l.1973-1977, against old RUNTIME l.1973-1978). An S of the preceding revision requires the field (old
-  RUNTIME l.2976), and so cannot establish an admission at a T of this one. The profile identifiers stay
-  as they are. Whether the rule of TRANSPORT l.1638 covers a map that RUNTIME defines is not said.
+### VF-04 — Unchanged, with a correction and a point on the Hello result
+- **Correction.** An earlier version of this document counted the changed Hello result as one more case of
+  this finding. It is not one. The result that a Hello of the Open Admission profiles returns loses its
+  field `valid_until` (RUNTIME l.1973-1977, against old RUNTIME l.1973-1978), and an S of the preceding
+  revision requires the field (old RUNTIME l.2976). But the two do not get that far. The result is
+  declared in the Runtime Control contract, and a schema's identity covers every declaration of that kind:
+  "The whole-schema identity commits to the schema namespace and the identities of the top-level named schema nodes." (COMMITMENT l.473).
+  So the Runtime Control schema root differs between the two revisions. T checks it before it validates
+  the export (RUNTIME l.2970), `schema_root` is part of the comparison (TRANSPORT l.543), and a difference
+  is answered with `VERSION_MISMATCH` (TRANSPORT l.547). The Hello tells the two revisions apart, which is
+  what the finding asks of a profile identifier (TRANSPORT l.1638).
+- **What the case shows instead.** No method or event of Runtime Control uses the result. It is the token
+  of one Hello response (RUNTIME l.2978, TRANSPORT l.578). Because it is declared in that contract, a
+  change that concerns the Open Admission profiles alone changes the root of Runtime Control for every use
+  of it: the Hello of every profile, the root that C passes to `connect_remote` (INTERFACE l.3930), and
+  the contract that a `runtime_control_scope` names (CA l.340). TRANSPORT declares the provider token of
+  the same profiles outside any contract (TRANSPORT l.1544).
+- **Suggested resolution:** Declare the result where the provider token is declared, while such a move
+  costs nothing.
+- **If compatibility between draft revisions is not a goal** before a first publication, this finding and
+  VF-05 need no new identifier and no list of earlier roots now. One sentence in each place would do: from
+  which revision the rule on profile identifiers applies, and that no earlier manifest root is accepted.
+  Both are the second resolutions that the findings suggest.
 
 ### VF-02, VF-03, VF-05, VF-06 — Unchanged
 - The revision does not touch the passages that these findings cite. For VF-02: the evaluation limits now
@@ -160,8 +188,8 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
 - **In one sentence:** when policy ends an admission at a fixed time, the text does not say whether an
   earlier refresh is allowed up to that time or denied, and the two answers end the admission at different
   moments and with different causes.
-- **Specs:** CA §3.6 l.477, §8 l.1026, l.1040; RUNTIME §9.3.8 l.2845, l.2851, §9.3.9.1 l.2974, §9.3.9.2
-  l.3000, l.3013, l.3015
+- **Specs:** CA §3.6 l.477, §5 l.628, §8 l.1026, l.1040; RUNTIME §9.3.8 l.2845, l.2851, §9.3.9.1 l.2974,
+  §9.3.9.2 l.3000, l.3013, l.3015
 - **Issue:** Policy ends an admission through the decisions:
   "Capability Authority enforces any policy cutoff by limiting `valid_until` and refusing further admission when policy no longer permits it." (CA l.477).
   T must ask before the current decision's end (CA l.1026). What Capability Authority answers to a refresh
@@ -175,19 +203,21 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   `authority-revoked` where the first reading gives `authority-expired` (RUNTIME l.3013, l.3015). Under
   the first reading a T that asks whenever less than its lead is left asks without pause until the cutoff,
   and each request is an evaluation under the limits of RUNTIME l.2974 and an audit record (RUNTIME
-  l.3000). The same holds at S for a remote-use decision (RUNTIME l.2845, l.2851). Implementations can
-  differ in both.
+  l.3000). That series also has no clean end: an allow needs a `valid_until` later than its `issued_at`
+  (CA l.628), so a request that is evaluated at the cutoff or after it gets no allow. Which cause T
+  records then depends on what reaches it first, the end of the decision that it holds or a deny. The same
+  holds at S for a remote-use decision (RUNTIME l.2845, l.2851). Implementations can differ in both.
 - **Suggested resolution:** State that a Capability Authority which ends an admission at a time answers an
   earlier refresh with an allow limited to that time. State whether a deny to a refresh takes effect at
   once or at the current decision's end. State that a Runtime need not ask again when a fresh decision
-  does not extend validity.
+  does not extend validity, or let a decision say that its end is final.
 
 ### VF-14 — Admission refreshes stand under the limits that unauthenticated Hellos fill
 - **In one sentence:** T must refresh every live admission and must also limit evaluations before it
   submits one, the text does not say which duty yields, and so peers without any authority can end the
   admissions of others.
-- **Specs:** RUNTIME §9.3.9.1 l.2974-2975, §9.3.9.2 l.2999-3000; CA §8 l.1026, l.1032, §9 l.1294, l.1305;
-  SECURITY §10 l.402
+- **Specs:** RUNTIME §9.3.9.1 l.2974-2975, §9.3.9.2 l.2999-3000; CA §5.1 l.649, l.656, l.666, §8 l.1026,
+  l.1032, §9 l.1294, l.1305-1306; SECURITY §10 l.402
 - **Issue:** Two duties meet. T must seek the refresh (CA l.1026). T must also limit evaluations before it
   submits one:
   "Before submitting an Open Admission request for evaluation, the target Runtime MUST enforce finite limits on the evaluation rate and the number of outstanding evaluations." (RUNTIME l.2974).
@@ -202,19 +232,26 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   limits. SECURITY l.402 names the pressure and its effect on "unrelated operations that share those
   resources", not the end of live admissions.
   The audit requirement is a second dependency of the same kind. Each refresh that is evaluated needs an
-  audit record (CA l.1294), and Capability Authority returns no decision before that record is retained
-  (CA l.1305). A slow audit store delays refreshes as a full limit does.
+  audit record (CA l.1294), and Capability Authority returns no decision before the record's retention is
+  acknowledged (CA l.1305), at a point that deployment policy defines (CA l.1306). Where that point waits
+  for the store, a slow audit store delays refreshes as a full limit does.
   The limits also have to be sized for the refreshes of all live admissions, which the text does not
   relate to the bound of RUNTIME l.2999.
+- **What the specs already have:** the same need is met for the renewal of an execution's authorization.
+  Runtime marks such a request (CA l.649), and capacity is kept for it:
+  "When deployment policy requires protected execution renewal, Capability Authority MUST reserve finite, nonzero admission capacity for execution-renewal requests that ordinary requests cannot consume." (CA l.656).
+  The protection reaches back to what lies before Capability Authority on the path (CA l.666). The
+  refreshes of an admission and of a remote-use decision are renewals of the same kind, and the mark does
+  not cover them.
 - **Suggested resolution:** State that the refreshes of live admissions have capacity of their own, or
-  precedence over Hellos: their number is already bounded by the live associations. Or add the case to
-  SECURITY §10.
+  precedence over Hellos: their number is already bounded by the live associations. Widening the rule of
+  CA §5.1 to these refreshes would do it. Or add the case to SECURITY §10.
 
 ### VF-15 — S cannot tell why an admission ended, and C has no date for its end
 - **In one sentence:** only T now holds an admission's end and its cause, so every end reaches S as the
   same refusal and closure, and what S records for the route and reports to C is not stated.
-- **Specs:** RUNTIME §9.3.9.1 l.2979, §9.3.9.2 l.3007, l.3009, l.3013-3016, §9.3.11 l.3115; TRANSPORT §8.1
-  l.1073-1074; INTERFACE §5.2 l.3947
+- **Specs:** RUNTIME §9.3.9.1 l.2979, §9.3.9.2 l.3007, l.3009, l.3013-3016, §9.3.11 l.3113, l.3115;
+  TRANSPORT §3.1 l.553, l.564, §8.1 l.1073-1074; INTERFACE §5.2 l.3947; CA §3.6 l.477
 - **Issue:** At `513c8faa` S verified the admission's deadline (old RUNTIME l.2976) and C received it from
   `connect_remote` (old INTERFACE l.3948). Now only T holds a date:
   "The result carries the admission reference and exact requested export." (RUNTIME l.2979).
@@ -234,10 +271,17 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   `expires_at` may lie after that end, since the route is subject to the admission "independently of their
   own expiry" (RUNTIME l.3115). A person in front of an application is told that it is not authorised,
   with no reason and nothing to do about it.
-- **Suggested resolution:** Let T name the class of the end to S on the Control association before it
-  closes it, within the observation scope: expired without replacement, withdrawn, listener or export
-  disabled, T's own limit. Or state which failure code S records when it learns of the end only through
-  the closure.
+- **Suggested resolution:** State which failure code S records, and what it reports to C, when it learns
+  of the end through the refusal or the closure alone. That needs no new message. Beyond it, T could name
+  the class of the end to S before it closes the association: expired without replacement, withdrawn,
+  listener or export disabled, T's own limit. Whether a peer that T has not authenticated may see that
+  much needs a decision of its own: where an admission is refused at its start, the text gives one refusal
+  for every cause (TRANSPORT l.553), without message or detail (TRANSPORT l.564).
+- **On the date:** the end of a single decision would tell C nothing, since a refresh replaces it. Only an
+  end that policy has fixed is worth telling, and it needs no field of its own. If Capability Authority
+  also limits to that end the decisions that it gives for routes under the admission, each route's
+  `expires_at` shows it, being the end of the route's authorization (RUNTIME l.3113). CA l.477 speaks of
+  the admission decision alone.
 
 ### VF-16 — Which bindings, routes and sessions need a fresh remote-use decision is not stated
 - **In one sentence:** S must seek a fresh remote-use decision when a live binding, route or session
@@ -269,7 +313,7 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   sessions and subscriptions", and the text does not say whether the route, the binding and the Control
   association of an Open Admission are among them, nor whether a later allow restores use.
 - **Specs:** RUNTIME §9.3.8 l.2833, l.2849-2851, §9.3.9.2 l.2993-2994, l.3002, l.3011, §9.3.13 l.3286; CA
-  §8 l.1039
+  §8 l.1039, l.1043
 - **Issue:** The rule names two things:
   "If continued use is denied, remote-use authority is withdrawn or it expires without replacement, the source Runtime MUST terminate dependent sessions and subscriptions." (RUNTIME l.2851).
   1. **The route and the binding are not named.** Nothing passes without authority: each use is checked
@@ -281,7 +325,10 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   "The Control association is the Runtime Control session established by the Open Admission Hello." (RUNTIME l.2993).
   If it is a dependent session, S closes it, and that ends the admission (RUNTIME l.3002) with every route
   under it, including those of the other bindings that share the association (RUNTIME l.2994). If it is
-  not, the admission stays live at T, and C goes on when S's authority is back.
+  not, the admission stays live at T, and C goes on when S's authority is back. The general rule of
+  Capability Authority names less:
+  "It MUST terminate dependent provider sessions and subscriptions when their continued use would exceed current authority." (CA l.1043).
+  A Control association is not a provider session.
   3. **A moment without an answer is enough.** A policy change only blocks until a fresh allow arrives
      (RUNTIME l.2849). An evaluation that fails at the wrong moment extends nothing (RUNTIME l.2850), so
      the decision expires without replacement and the rule above applies. That is VF-12 at S.
@@ -289,9 +336,10 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   sessions end, the route stays, and the next call asks again. Another closes the association, and C loses
   the admission and every route under it. From outside, both report `NOT_AUTHORISED`. Under Mutual Runtime
   Enrollment the same holds for the route: one S fails it, another keeps it.
-- **Suggested resolution:** State what the dependent sessions are: provider sessions only, or the Runtime
-  Control session of the binding as well. State whether a route and a binding whose remote-use decision
-  ended are failed, and with which code, or only blocked, and whether a later allow restores them.
+- **Suggested resolution:** State what the dependent sessions are: provider sessions only, as in CA
+  l.1043, or the Runtime Control session of the binding as well. State whether a route and a binding whose
+  remote-use decision ended are failed, and with which code, or only blocked, and whether a later allow
+  restores them.
 
 ## 4. Editorial
 
@@ -303,9 +351,18 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
 - "before either decision expires on either clock" (CA l.1031, RUNTIME l.2846): the two decisions are
   presumably the one in force and the fresh one. Then a fresh allow whose own end has passed when it
   arrives is not installed. Naming the two would remove the doubt.
-- A decision whose bounds cannot be established is not installed (CA l.1029, RUNTIME l.2843). What T
-  answers a Hello when that is the first admission decision is not said; presumably the uniform refusal of
-  TRANSPORT l.553 and l.554.
+- A decision whose bounds cannot be established is not installed (CA l.1029, RUNTIME l.2843). When that is
+  the first admission decision, T answers the Hello with the uniform refusal, since "every failure to
+  establish admission produces the same refusal" (TRANSPORT l.553). A reference from CA l.1029 to that
+  rule would spare a reader the search.
+- "binding" has two senses in two neighbouring sentences: the handle that C holds (RUNTIME l.2844), and
+  the input that a decision's scope carries (RUNTIME l.2846, CA l.487). RUNTIME l.2833 says "binding
+  input" for the second. That wording in RUNTIME l.2846 would separate them (see VF-11).
+- The new section of the system BCP says that "Typed native invocation can avoid serialization of method
+  arguments and results." (BCP l.207). That holds for a caller that owns the provider binding (RUNTIME
+  l.1024). A module that calls through a route handle hands over deterministic CBOR in direct mode as well
+  (RUNTIME l.1025, l.1264). The section can be read as a promise of calls between modules in one process
+  without serialization. One sentence there would prevent that.
 
 ## Appendix A. Findings of the preceding document that the revision resolves
 
@@ -339,6 +396,23 @@ and 28 removed (RUNTIME, CA, INTERFACE, one line of SECURITY, and an informative
 BCP). The changed passages were read again in the full text of `91b1e4cd`, together with the passages of
 TRANSPORT and SECURITY on admission. A program compared the quotations of the preceding document with the
 new text: three quoted sentences are no longer in the specs (old CA l.476, old RUNTIME l.2994, old RUNTIME
-l.3614), and VF-01, VF-07, VF-09, VF-10 and VF-11 cite a line that changed. Not checked: the eight
-specification files that the revision does not touch, beyond the passages of TRANSPORT on admission; and
-the new section of the system BCP beyond reading it, since it sets no rule.
+l.3614), and VF-01, VF-07, VF-09, VF-10 and VF-11 cite a line that changed. After the review, the rule of
+COMMITMENT on what a schema's identity covers was read, with the Hello rules of TRANSPORT and the section
+of CA on execution renewal, and the new section of the system BCP was compared with RUNTIME §5.2 and §6.6.
+Not checked: the eight specification files that the revision does not touch, beyond those passages and the
+passages of TRANSPORT on admission.
+
+## Appendix C. Changes after review
+
+A review of this document led to the changes below. Each stands on the specification lines that it cites.
+- **Corrected:** the changed Hello result is not a further case of VF-04 (Section 2). The sentence of
+  VF-14 on audit retention now says who defines the point of acknowledgement. The fourth point of VF-18
+  said that the answer to a Hello was not stated; TRANSPORT states it.
+- **Added:** to VF-04, where the Hello result is declared and what follows from it, and what the finding
+  and VF-05 need if draft revisions need not be compatible. To VF-07, that the state grows with admissions
+  that are opened and dropped, and what would remove it. To VF-09, that neither profile is required to
+  have an idle timeout. To VF-13, how a series of refreshes before a cutoff ends. To VF-14, the reserved
+  capacity that the specs already give to execution renewal. To VF-15, the limit on naming a cause to a
+  peer that is not authenticated, and a way to show a fixed end. To VF-17, the narrower wording of
+  Capability Authority. To VF-18, two points. In VF-11, the two senses of a binding.
+- **Reordered:** in VF-15 the resolution that needs no new message now comes first.
