@@ -5,14 +5,14 @@ the Logos Core module specs (`docs/logos-core/raw/spec-*.md`). It answers part o
 `claude-spec-comments-5.md`, whose findings VF-01 to VF-11 cite the preceding revision `513c8faa`. This
 document says where each of those findings stands at `91b1e4cd` and lists what the new text leaves open.
 `claude-spec-comments-5.md` is unchanged. This document was amended after a review of it; Appendix C lists
-what changed. VF-19 was added later and concerns text that the revision does not change.
+what changed. VF-19 and VF-20 were added later and concern text that the revision does not change.
 
 **Conventions.**
 - Short names: RUNTIME, INTERFACE, TRANSPORT, CA (Capability Authority), PM (Package Manager), SECURITY,
   COMMITMENT (the commitment model), BCP (the system BCP). `l.N` is a line of the specification file at
   `91b1e4cd` (`git show 91b1e4cd:docs/logos-core/raw/<file>` gives the text, whatever revision a working
   tree holds). With "old" before the name it is a line at `513c8faa`.
-- The new findings are `VF-12` to `VF-19`. They continue the numbering of the preceding document. `VF-12`
+- The new findings are `VF-12` to `VF-20`. They continue the numbering of the preceding document. `VF-12`
   to `VF-18` concern the same mechanism, and most of them follow from the answer to VF-01.
 - Roles are neutral: consumer C, provider P, source Runtime S (C's Runtime), target Runtime T (P's
   Runtime).
@@ -48,6 +48,7 @@ what changed. VF-19 was added later and concerns text that the revision does not
 | VF-17 | What ends with a remote-use decision that got no replacement is not stated | unclear rule |
 | VF-18 | Editorial points | editorial |
 | VF-19 | Two points on a module instance across a package update | editorial, outside the revision |
+| VF-20 | What a start answers that a later stop has ended | editorial, outside the revision |
 
 VF-12, VF-14 and VF-09 most need an answer. The revision lets an admission last as long as T's policy
 allows. These three decide how long it lasts otherwise: one slow evaluation ends it (VF-12), peers without
@@ -395,6 +396,41 @@ on bringing a module instance's persistent state to the next version of its pack
   storage? An implementer has to choose, and an observer sees the difference. Saying in RUNTIME l.3724
   what is reassigned would settle it.
 
+### VF-20 — What a start answers that a later stop has ended
+
+The point concerns text that the revision does not change. It came up in reading what the caller of
+`start_module` is told when another module stops the instance before it is `ready`.
+
+Two modules hold authority over one local module instance. The first calls `start_module` while the
+instance is `unloaded`, and the request is accepted. Before the instance is `ready`, the second calls
+`stop_module`. The specs say what the stop does to the attempt:
+"If `stop_module` is ordered after an incomplete start or recovery,"
+"Runtime MUST prevent that attempt from later making the instance `ready`." (RUNTIME l.1756, l.1757).
+What the first module's invocation returns has to be gathered from three sentences.
+
+- "For a local module implementation, success means Runtime has performed the lifecycle work needed to move the selected module instance toward `ready`, including native artifact loading and lifecycle initialization where applicable."
+  (RUNTIME l.3837). Read alone, a success tells the caller that the instance is on its way to `ready`.
+- "The response reports the resulting local runtime lifecycle state." (RUNTIME l.3841). By this the caller
+  receives a success that reports `stopping` or `unloaded`. The sentence follows the lines on a facade
+  provider (RUNTIME l.3838-3840), so it can be taken for a rule on facades alone. For `recover_module`
+  the same rule stands in a paragraph that is on a local instance only:
+  "The response reports the resulting local lifecycle state." (RUNTIME l.3719).
+- "**Typed error outcomes.** An outcome that a correct caller must expect is reported in the response `error` arm, not through the shared invocation-error channel."
+  (RUNTIME l.1887). A stop by another module is such an outcome. The `error` arm has three codes (RUNTIME
+  l.2040-2042), and each belongs to another case (RUNTIME l.1888, l.1890, l.1891).
+
+Together they leave one reading: the invocation succeeds and reports the state that the stop left. No
+sentence says so, and RUNTIME l.3837 reads against it. The same holds for a start whose attempt fails:
+"A subsequent startup denial or failure MUST NOT cancel that intent or change its origin." (RUNTIME
+l.3824) says what remains of the intent, and not what the invocation returns. The opposite order is
+ruled: a start that is ordered while the instance is `stopping`
+"MUST fail and MUST NOT schedule an implicit restart." (RUNTIME l.1759).
+
+A caller that takes a success for a start under way waits for a `ready` that does not come, and a Runtime
+that fails the invocation instead is not excluded by any sentence. Two additions would settle it: in
+RUNTIME l.3837, that a successful response may report `error`, `stopping` or `unloaded` when the attempt
+failed or a later stop ended it; and RUNTIME l.3841 placed so that it plainly covers a local instance.
+
 ## Appendix A. Findings of the preceding document that the revision resolves
 
 ### VF-01 — Answered
@@ -431,7 +467,9 @@ l.3614), and VF-01, VF-07, VF-09, VF-10 and VF-11 cite a line that changed. Afte
 COMMITMENT on what a schema's identity covers was read, with the Hello rules of TRANSPORT and the section
 of CA on execution renewal, and the new section of the system BCP was compared with RUNTIME §5.2 and §6.6.
 For VF-19, the rules of PM on installing, removing and updating a package were read, and those of RUNTIME
-on instance identity, state assignment, replacement instances and failure classifications.
+on instance identity, state assignment, replacement instances and failure classifications. For VF-20,
+the rules of RUNTIME on concurrent lifecycle requests were read, with its paragraphs on `start_module`,
+`recover_module` and `stop_module` and the definitions of their responses and of the typed errors.
 Not checked: the eight specification files that the revision does not touch, beyond those passages and the
 passages of TRANSPORT on admission.
 
