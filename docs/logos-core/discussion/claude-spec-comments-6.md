@@ -5,15 +5,15 @@ the Logos Core module specs (`docs/logos-core/raw/spec-*.md`). It answers part o
 `claude-spec-comments-5.md`, whose findings VF-01 to VF-11 cite the preceding revision `513c8faa`. This
 document says where each of those findings stands at `91b1e4cd` and lists what the new text leaves open.
 `claude-spec-comments-5.md` is unchanged. This document was amended after a review of it; Appendix C lists
-what changed.
+what changed. VF-19 was added later and concerns text that the revision does not change.
 
 **Conventions.**
-- Short names: RUNTIME, INTERFACE, TRANSPORT, CA (Capability Authority), SECURITY, COMMITMENT (the
-  commitment model), BCP (the system BCP). `l.N` is a line of the specification file at `91b1e4cd` (`git
-  show 91b1e4cd:docs/logos-core/raw/<file>` gives the text, whatever revision a working tree holds). With
-  "old" before the name it is a line at `513c8faa`.
-- The new findings are `VF-12` to `VF-18`. They continue the numbering of the preceding document, because
-  they concern the same mechanism and most of them follow from the answer to VF-01.
+- Short names: RUNTIME, INTERFACE, TRANSPORT, CA (Capability Authority), PM (Package Manager), SECURITY,
+  COMMITMENT (the commitment model), BCP (the system BCP). `l.N` is a line of the specification file at
+  `91b1e4cd` (`git show 91b1e4cd:docs/logos-core/raw/<file>` gives the text, whatever revision a working
+  tree holds). With "old" before the name it is a line at `513c8faa`.
+- The new findings are `VF-12` to `VF-19`. They continue the numbering of the preceding document. `VF-12`
+  to `VF-18` concern the same mechanism, and most of them follow from the answer to VF-01.
 - Roles are neutral: consumer C, provider P, source Runtime S (C's Runtime), target Runtime T (P's
   Runtime).
 - Every quotation is exact and was checked by program against the line it cites.
@@ -47,6 +47,7 @@ what changed.
 | VF-16 | Which bindings, routes and sessions need a fresh remote-use decision is not stated | unclear rule |
 | VF-17 | What ends with a remote-use decision that got no replacement is not stated | unclear rule |
 | VF-18 | Editorial points | editorial |
+| VF-19 | Two points on a module instance across a package update | editorial, outside the revision |
 
 VF-12, VF-14 and VF-09 most need an answer. The revision lets an admission last as long as T's policy
 allows. These three decide how long it lasts otherwise: one slow evaluation ends it (VF-12), peers without
@@ -364,6 +365,36 @@ any authority can crowd out its refresh (VF-14), and when its peer is gone nothi
   (RUNTIME l.1025, l.1264). The section can be read as a promise of calls between modules in one process
   without serialization. One sentence there would prevent that.
 
+### VF-19 — Two points on a module instance across a package update
+
+The two points concern text that the revision does not change. They came up in reading what the specs say
+on bringing a module instance's persistent state to the next version of its package.
+
+- **An instance whose package version an update replaced.** The update replaces the installed record:
+  "On success, replacement of the current root record with the updated root record MUST be atomic." (PM
+  l.1734). The instance keeps what it had:
+  "Installing or updating a package MUST NOT replace an existing instance's retained implementation selection."
+  (RUNTIME l.3721), and a later start "MUST use its retained accepted declaration and MUST NOT select a
+  replacement declaration." (RUNTIME l.3816). A handoff is defined "For an installed package" (PM l.1386).
+  So after the update no handoff exists for the declaration that the instance retains, and the instance
+  cannot be realized again unless that version is installed once more. No sentence draws this conclusion.
+  For removal, PM says what it does not do to instances (PM l.1714); `update_package` has no such
+  sentence. For a static binding RUNTIME names the same condition and its classification,
+  `static-binding-mismatch` (RUNTIME l.1335, l.1336). For an instance that came from a package no
+  classification is assigned to it: `prerequisite-unavailable` is in the list (RUNTIME l.3925), and the
+  rule that follows speaks of "a prerequisite instance that is not ready" (RUNTIME l.3933). Two sentences
+  would close it: what an update leaves of the instances of the replaced version, and the classification
+  that such an instance reports.
+- **Whether a state assignment can pass to another instance.**
+  "Retained grants, permission settings, configuration, state assignments and execution intent MUST remain attributed to their original module-instance addresses."
+  (RUNTIME l.2644).
+  "The replacement receives a fresh state assignment unless an explicit authorized state-reassignment or sharing policy applies."
+  (RUNTIME l.3724). Under a state-reassignment policy, is it the assignment itself that becomes the
+  replacement's, so that its module record shows the old `state_assignment` (RUNTIME l.2009)? Then RUNTIME
+  l.2644 has an exception that it does not name. Or does the replacement get a new assignment for the old
+  storage? An implementer has to choose, and an observer sees the difference. Saying in RUNTIME l.3724
+  what is reassigned would settle it.
+
 ## Appendix A. Findings of the preceding document that the revision resolves
 
 ### VF-01 — Answered
@@ -399,6 +430,8 @@ new text: three quoted sentences are no longer in the specs (old CA l.476, old R
 l.3614), and VF-01, VF-07, VF-09, VF-10 and VF-11 cite a line that changed. After the review, the rule of
 COMMITMENT on what a schema's identity covers was read, with the Hello rules of TRANSPORT and the section
 of CA on execution renewal, and the new section of the system BCP was compared with RUNTIME §5.2 and §6.6.
+For VF-19, the rules of PM on installing, removing and updating a package were read, and those of RUNTIME
+on instance identity, state assignment, replacement instances and failure classifications.
 Not checked: the eight specification files that the revision does not touch, beyond those passages and the
 passages of TRANSPORT on admission.
 
